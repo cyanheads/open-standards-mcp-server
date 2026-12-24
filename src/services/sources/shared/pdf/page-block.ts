@@ -1,0 +1,50 @@
+/**
+ * @fileoverview The blocks of a PDF between two steps: as a page gives them, with their lines still apart, and before they are put into sections.
+ * @module src/services/sources/shared/pdf/page-block
+ */
+
+import type { TextLine } from './text-lines.js';
+
+interface OnPages {
+  /** The page it ends on. */
+  lastPage: number;
+  /** The page it begins on, counted from 1. */
+  page: number;
+}
+
+/** Any block but a table. */
+export interface TextBlock extends OnPages {
+  /** For a list item: how many items it is inside, and itself. */
+  depth?: number;
+  /** A block after the first one of a list item. */
+  inItem?: boolean;
+  /** A list item without a mark of any kind, as when it began on the page before. */
+  isUnmarked?: boolean;
+  /**
+   * - `contents`: a line of a table of contents.
+   * - `figure`: the labels in a drawing.
+   */
+  kind: 'code' | 'contents' | 'figure' | 'heading' | 'list_item' | 'note' | 'paragraph';
+  /** For a heading: its depth, 1 at the top. */
+  level?: number;
+  lines: TextLine[];
+  /** The number of a list item or a footnote. */
+  marker?: string;
+  /** For a list item: where its mark stands, in points from the left. */
+  start?: number;
+}
+
+/** A table, or the rows of one that stand on a page. */
+export interface TableBlock extends OnPages {
+  headerRows: number;
+  kind: 'table';
+  rows: {
+    cells: TextLine[][];
+    /** The row's place in the whole table. */
+    index: number;
+  }[];
+  /** How many rows the whole table has. */
+  rowsInTree: number;
+}
+
+export type PageBlock = TableBlock | TextBlock;

@@ -80,14 +80,14 @@ Limits: 25 MB and 1,000 pages per file, one PDF parse at a time. Past either, th
 
 ### Tagged PDFs (NIST)
 
-All 16 NIST PDFs checked, from 2001 to 2025, are tagged on every page: the file itself says which text is a heading, list item, table cell, footnote, or page furniture. Read the tag tree, not the layout.
+26 of the 28 NIST PDFs checked are tagged on every page: the file itself says which text is a heading, list item, table cell, footnote, or page furniture. Read the tag tree there, not the layout. SP 800-92 has no tags and no outline, and SP 800-16 is a scan with a few. SP 800-32 and SP 800-38A have tags and no outline.
 
-1. Each text item sits in a marked-content run. A run whose id is in the page's tag tree belongs to that tag. A run tagged `Artifact` is a running header, footer, page number, or decoration, and is dropped. Text in neither is kept and joined to the block before it: SP 800-207 has a footnote mark and the words ") hosting the enterprise resource." there.
+1. Each text item sits in a marked-content run. A run whose id is in the page's tag tree belongs to that tag. A run tagged `Artifact` is a running header, footer, page number, or decoration, and is dropped. An `Artifact` tag inside the tree is a drawing, and its labels are kept (FIPS 198-1, page 11). Text in neither is kept and joined to the block before it: SP 800-207 has a footnote mark and the words ") hosting the enterprise resource." there.
 2. Blocks come out in tag-tree order.
 
 | Tag | Block |
 |:----|:------|
-| `P`, `Caption`, `BibEntry`, `BlockQuote`, `Figure` | `paragraph`; a figure gives the labels inside it |
+| `P`, `Caption`, `BibEntry`, `BlockQuote`, `Figure`, `Artifact` | `paragraph`; a figure gives the labels inside it |
 | `LI` | `list_item`, label and body joined; nested lists follow as their own items |
 | `Note` | `note`, `informative: true` |
 | `Table` | `table`, one row per `TR` |
@@ -100,6 +100,8 @@ All 16 NIST PDFs checked, from 2001 to 2025, are tagged on every page: the file 
 5. **Line ends.** Lines join with a space. After a line-end hyphen: drop it when the tag's `alt` is U+00AD (FIPS 203). Otherwise join without the hyphen if the unbroken word occurs more often in the document than the hyphenated one, and keep the hyphen in every other case.
 6. **Superscripts** are items under 85% of the block's main size whose baseline is raised by more than 15% of it.
 7. **Symbol fonts.** Code points U+F020 to U+F0FF in a font named `Symbol` map through Adobe's Symbol encoding (FIPS 180-4 has 466: U+F0C5 is ⊕, U+F0D9 is ∧). U+F8E6 to U+F8FE are bracket pieces and map to U+239B and following. Look up the font name only on pages that hold such a character.
+8. **A font that gives every formula letter twice** gives many of them wrong: FIPS 186-5's `0 < k < n` reads as two d's. Each pair becomes U+FFFD, so that the caller is told to open the page.
+9. **Characters.** U+0000 is dropped, and other control characters become U+FFFD.
 
 ### Sections from an outline
 
