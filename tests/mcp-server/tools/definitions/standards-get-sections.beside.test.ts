@@ -25,7 +25,7 @@ import {
   textOf,
 } from '../tool-world.js';
 
-/** Errata of RFC 7231 as the RFC Editor has them, their words cut to what differs. */
+/** Errata of RFC 7231. 4452, 4180, and 4072 are the RFC Editor's, their words cut to what differs. The others are made up. */
 const ERRATA: Erratum[] = [
   {
     id: '4452',
