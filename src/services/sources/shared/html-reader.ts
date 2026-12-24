@@ -51,7 +51,6 @@ export type Meaning = Readonly<Traits> &
           | 'section'
           | 'number'
           | 'keyword'
-          | 'dfn'
           | 'ul'
           | 'li'
           | 'dt'
@@ -66,6 +65,8 @@ export type Meaning = Readonly<Traits> &
           | 'hr'
           | 'title';
       }
+    /** `term` is the term when the element's own text isn't it. */
+    | { readonly as: 'dfn'; readonly term?: string }
     | { readonly as: 'heading'; readonly level: number }
     /** `style` and `start` come from the element's attributes when they are absent. */
     | { readonly as: 'ol'; readonly start?: number; readonly style?: ListStyle }
@@ -744,7 +745,8 @@ class Reader implements HtmlVisitor {
     return () => this.#flush();
   }
 
-  #openInline(element: HtmlElement, { as }: Meaning): End {
+  #openInline(element: HtmlElement, meaning: Meaning): End {
+    const { as } = meaning;
     if (element.tag === 'sup') return this.#readPower(() => this.#block?.run);
     if (as !== 'keyword' && as !== 'dfn') return undefined;
     if (this.#marks.has(as)) return undefined;
@@ -758,7 +760,10 @@ class Reader implements HtmlVisitor {
       const text = oneLine(block.run.since(block === outer ? start : 0));
       if (text === '') return;
       if (as === 'keyword') block.keywords.push(text);
-      else block.defines.push({ term: text, ...(element.id !== undefined && { id: element.id }) });
+      else {
+        const term = (meaning.as === 'dfn' && meaning.term) || text;
+        block.defines.push({ term, ...(element.id !== undefined && { id: element.id }) });
+      }
     };
   }
 

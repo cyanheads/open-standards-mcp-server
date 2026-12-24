@@ -47,7 +47,7 @@ export class ListPlan {
     for (const id of this.#lists.keys()) this.#checkNeeds(id, []);
   }
 
-  /** The list an id means. A part, such as `webref/fetch`, is read as its list is and needs nothing more. */
+  /** The list an id means. A part, such as `webref/ed/fetch`, is read as its list is and needs nothing more. */
   list(id: ListId): PlannedList {
     const whole = this.#lists.get(id);
     if (whole) return whole;

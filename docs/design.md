@@ -881,7 +881,7 @@ PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 20
 
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);            -- index_id: random, set at creation; last_rowid:<table>
 CREATE TABLE lease (id INTEGER PRIMARY KEY CHECK (id = 1), holder TEXT, expires_at INTEGER);
-CREATE TABLE lists (                         -- a part has a row of its own: 'webref/fetch'
+CREATE TABLE lists (                         -- a part has a row of its own: 'webref/ed/fetch'
   list TEXT PRIMARY KEY, etag TEXT, last_modified TEXT, read_at TEXT, rejected INTEGER NOT NULL DEFAULT 0,
   error TEXT, error_at TEXT);
 CREATE TABLE never_issued (id TEXT PRIMARY KEY COLLATE NOCASE) WITHOUT ROWID;
@@ -962,11 +962,11 @@ A stored document answers without a request when its version can't change (an RF
 |--:|:----------|--:|--:|
 | 0 | Documents a search wanted and ran out of time to read | — | — |
 | 1 | WHATWG, Ecma, OpenID, OpenAPI, JSON Schema, GraphQL, NIST, MCP, CloudEvents, OCI, CommonMark; 407 Internet Standards and Best Current Practices | 22 MB of RFC text, plus the small bodies | about 0.1 GB |
-| 2 | 3,917 current standards-track RFCs; 731 W3C specs; OASIS Standards | 235 MB, about 94 MB, about 65 MB | about 0.8 GB |
+| 2 | 3,917 current standards-track RFCs; 730 W3C specs; OASIS Standards | 235 MB, about 94 MB, about 65 MB | about 0.8 GB |
 | 3 | 3,976 other current RFCs | 182 MB | about 1.0 GB |
 | 4 | 1,586 superseded and Historic RFCs | 103 MB | about 1.2 GB |
 
-  RFC sizes are the published `.txt` files. Their text is 0.86 of that once page layout is gone, and the file is 1.83 times the text it holds. The W3C figure is 731 specs at the 128 KB average of a 36-spec sample.
+  RFC sizes are the published `.txt` files. Their text is 0.86 of that once page layout is gone, and the file is 1.83 times the text it holds. The W3C figure is 730 specs at the 128 KB average of a 36-spec sample.
 - **One document, one transaction.** Fetch, parse, then `BEGIN IMMEDIATE`, check the lease, write everything, commit. A document is searchable the moment it commits. Building 265,540 sections took 27 seconds of write time in all, and the longest single transaction was 330 ms.
 - **Pace.** The background lane of the HTTP client: one request at a time per host, at the host's published `Crawl-delay`, or two a second where it publishes none. Hosts are read side by side, so a slow one holds up only itself. The RFCs take about 82 minutes.
 - **Paths a publisher asks crawlers to skip are never filled.** `*.spec.whatwg.org` disallows `/commit-snapshots/` and `/review-drafts/`. The fill and refresh read only the living text. A snapshot is read when a caller names it, or when a comparison needs one for the caller's date, and is stored as `named`.
@@ -1220,7 +1220,7 @@ export type ListLoad =
       neverIssued?: string[];                               // RFC26
       errata?: Erratum[];
       definitions?: Definition[];
-      parts?: ListId[];                                     // further lists to load, most useful first: 'webref/fetch'
+      parts?: ListId[];                                     // further lists to load, most useful first: 'webref/ed/fetch'
     };
 
 /** An id, or a document outside the catalog. */

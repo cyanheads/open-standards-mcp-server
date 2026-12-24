@@ -374,8 +374,8 @@ HTML is `xml2rfc`. Text is `pagetext`. Section ids, keywords, and definitions ar
 | `published` | the date in `_links.latest-version.href` |
 | `currency.status` | `_links.latest-version.title` |
 | `url` | `shortlink` |
-| `textUrl` | the dated URL; see Fetch |
-| `indexable` | Recommendation, Statement, Candidate Recommendation Snapshot and Draft, Working Draft, First Public Working Draft: 733, or 731 without the two whose text is WHATWG's (`html`, `dom`) |
+| `textUrl` | the short URL in the list, which gives a version's date and not its dated name; the dated URL once `detail()` or `versions()` has read it. The short URL is never read; see Fetch |
+| `indexable` | Recommendation, Statement, Candidate Recommendation Snapshot and Draft, Working Draft, First Public Working Draft: 733, or 730 without the three whose series is WHATWG's `html` or `dom` |
 
 `seriesDefault`: the highest `version` among Recommendations; with none, among Candidate Recommendations; with none, among the rest that aren't Retired. `wcag` gives `WCAG22` and `css-grid` gives `css-grid-2`. Webref's `currentSpecification` is not used: it names drafts (`webauthn-4`, `did-1.1`).
 
@@ -396,7 +396,7 @@ HTML is `xml2rfc`. Text is `pagetext`. Section ids, keywords, and definitions ar
 
 **W3C's `html` and `dom` series are WHATWG's.** `/TR/html/`, `/TR/html52/`, and `/TR/dom/` redirect to the WHATWG specs. Every entry in them takes `series` `whatwg-html` or `whatwg-dom`, with `editionInForce` and `newerInSeries` set to the WHATWG entry, which is the `seriesDefault`. The list `whatwg` is therefore needed first.
 
-1,388 of the 1,726 are current. The 41 superseded specifications are not.
+1,386 of the 1,726 are current. The 41 superseded specifications are not.
 
 - `supersededBy`: the `supersedes` records, inverted. W3C states no successor for most Retired specifications, HTML 4.01 among them.
 - `newerInSeries`: entries of the same `series` with a higher `version`, compared number by number, that aren't Retired. A four-digit year is compared only with years: the `css` series mixes levels (`CSS2`, 2.1) with snapshots (`css-2026`). Drafts are listed and carry `status`.
@@ -412,12 +412,12 @@ HTML is `xml2rfc`. Text is `pagetext`. Section ids, keywords, and definitions ar
 
 ### Parse
 
-Three profiles: `respec`, `bikeshed`, `xmlspec`. `id` is the heading's or section's anchor (`grid-concepts`), since numbers change between versions; `number` is what the page prints.
+Three profiles: `respec`, `bikeshed`, `xmlspec`. A page without a generator is chosen by its markup: numbers marked with `.secno` and `section` elements, `respec`; marked numbers alone, `bikeshed`; `div.div1` or neither, `xmlspec`. `id` is the heading's or section's anchor (`grid-concepts`), since numbers change between versions; `number` is what the page prints.
 
 - **`respec`**: the anchor is the `section` id, else the heading's. `div.head` before the first section is `front`; headings inside it are paragraphs. An example is `informative`; its title is a paragraph before its code.
 - **`bikeshed`**: `.note`, `.example`, and `.issue` are informative, `.advisement` is a `note` that isn't. `dl.domintro` is informative.
 - **`label`**, in both: `example` on every block inside `.example`; `issue` on `.issue` and `.ednote`; `warning` on `.warning`, `.critical`, and `.advisement`. The printed word ("Example 3", "Warning") stays in the text.
-- **`xmlspec`**: anchors are `<a name>` inside the heading. A single capital before a heading is a number only inside `div.back` ("D Expansion of Entity and Character References").
+- **`xmlspec`**: anchors are `<a name>` inside the heading. XML 1.0 marks the word "Definition" and gives the term as the link's `title`. The names above its productions ("Encoding Declaration") are paragraphs, so that § 4.3.3 keeps its text. A single capital before a heading is a number only inside `div.back` ("D Expansion of Entity and Character References").
 - **WCAG**: a success criterion is a section with number `1.4.11`. WCAG 2.0 has no heading element for them: `div.sc` is the section and its first `strong.sc-handle` the heading. WCAG 2.0 declares no keyword convention, so it has no `convention`. `profiles` is every level whose claim includes the criterion: `A` gives `A`, `AA`, `AAA`; `AA` gives `AA`, `AAA`. `conformanceLevel` is the `(Level AA)` in its first blocks: 61, 78, and 86 criteria in 2.0, 2.1, and 2.2. Criterion 4.1.1 in 2.2 has no level and is `withdrawn`. The page carries all of it, so no separate WCAG data file is read.
 - `legal` is the copyright paragraph of `front`. `attribution.statusText` is the status and date line, which the W3C licence requires.
 
@@ -426,7 +426,7 @@ Three profiles: `respec`, `bikeshed`, `xmlspec`. `id` is the heading's or sectio
 - **Convention**: found as for RFCs, usually under Conformance. `caseRule` is `any` when the document says the words "do not appear in all uppercase letters", as CSS modules do.
 - **Tagged keywords**: `em.rfc2119` (226 in DID Core). Bikeshed tags none: match in text.
 - **Steps**: `algorithm` is true for ordered items inside `.algorithm` or `[data-algorithm]`, and for an ordered list introduced by a block that ends in a colon and says `step`, `steps`, `algorithm`, or `procedure`.
-- **Definitions**: webref, `https://raw.githubusercontent.com/w3c/webref/main/tr/index.json` (421 specifications, 374 with terms) and `ed/index.json` (775), then `{ed|tr}/dfns/{shortname}.json`. Each file is a part of the list `webref`. W3C specs use `tr`: all 374 short names there are W3C's, and `w3cId()` gives their ids. WHATWG's 27 and `ecmascript` and `ecma-402` use `ed`. The other 167 files under `ed` are for documents the catalog doesn't hold and are not read. Order: WHATWG, Ecma, then W3C Recommendations. Each has `id`, `linkingText`, `localLinkingText`, `type`, `for`, `access`, `informative`, `heading`, and `definedIn`. It has no definition text: `text` is the block that holds the id, with the list after it when that block ends in a colon. All 148 ids of CSS Grid 2 are found in the page, each under the heading webref names. A specification webref doesn't cover uses `dfn` elements, and `<a id title>` with no `href` in `xmlspec`.
+- **Definitions**: webref, `https://raw.githubusercontent.com/w3c/webref/main/tr/index.json` (421 specifications, 374 with terms) and `ed/index.json` (775), then `{ed|tr}/dfns/{shortname}.json`. Each file is a part of the list `webref`, named by its path: `webref/ed/fetch`, `webref/tr/css-grid-2`. The list itself comes from both indexes and has no validator. W3C specs use `tr`: all 374 short names there are W3C's, and `w3cId()` gives their ids. WHATWG's 27 and `ecmascript` and `ecma-402` use `ed`. The other 167 files under `ed` are for documents the catalog doesn't hold and are not read. Order: WHATWG, Ecma, then W3C Recommendations. Each has `id`, `linkingText`, `localLinkingText`, `type`, `for`, `access`, `informative`, `heading`, and `definedIn`. It has no definition text: `text` is the block that holds the id, with the list after it when that block ends in a colon. All 148 ids of CSS Grid 2 are found in the page, each under the heading webref names. A specification webref doesn't cover uses `dfn` elements, and `<a id title>` with no `href` in `xmlspec`.
 
 ### Traps
 
@@ -723,15 +723,15 @@ For each page: sections, numbered and informative ones, blocks by kind, tagged k
 | /TR/wai-aria-1.2 | 258 | 106 | 20 | 961 | 908 | 239 | 180 | 37 | 167 | 444 | 90 | 356,054 | 342,457 |
 | /TR/trace-context-1 | 59 | 55 | 11 | 153 | 122 | 18 | 0 | 16 | 0 | 95 | 1 | 39,374 | 39,223 |
 | /TR/activitypub | 71 | 67 | 15 | 197 | 102 | 45 | 30 | 17 | 0 | 134 | 0 | 59,052 | 59,040 |
-| /TR/css-grid-2 | 112 | 92 | 15 | 382 | 716 | 99 | 91 | 73 | 14 | 0 | 147 | 158,721 | 158,696 |
-| /TR/webauthn-3 | 230 | 219 | 49 | 747 | 2,116 | 471 | 124 | 111 | 17 | 0 | 465 | 513,826 | 510,025 |
-| /TR/xml | 107 | 67 | 10 | 323 | 98 | 56 | 20 | 39 | 39 | 193 | 69 | 104,484 | 104,438 |
+| /TR/css-grid-2 | 112 | 92 | 15 | 378 | 705 | 99 | 95 | 73 | 14 | 0 | 147 | 158,721 | 158,696 |
+| /TR/webauthn-3 | 230 | 219 | 49 | 746 | 2,091 | 496 | 125 | 111 | 17 | 0 | 465 | 513,826 | 510,025 |
+| /TR/xml | 72 | 67 | 10 | 358 | 98 | 56 | 20 | 39 | 39 | 193 | 69 | 104,484 | 104,438 |
 | /TR/html401 | 7 | 0 | 0 | 11 | 413 | 8 | 0 | 0 | 0 | 0 | 0 | 12,449 | 12,344 |
 | Infra | 52 | 40 | 0 | 336 | 623 | 30 | 42 | 0 | 2 | 0 | 210 | 70,438 | 70,433 |
 | URL | 46 | 33 | 0 | 213 | 1,041 | 28 | 71 | 13 | 9 | 0 | 232 | 90,208 | 90,094 |
-| Fetch | 85 | 62 | 1 | 510 | 2,502 | 229 | 215 | 43 | 7 | 0 | 541 | 244,976 | 244,749 |
+| Fetch | 85 | 62 | 1 | 510 | 2,504 | 229 | 213 | 43 | 7 | 0 | 541 | 244,976 | 244,749 |
 | DOM | 94 | 82 | 0 | 704 | 2,979 | 249 | 134 | 58 | 2 | 0 | 1,067 | 277,866 | 276,636 |
-| HTML `forms.html` | 14 | 13 | 9 | 117 | 88 | 39 | 7 | 24 | 1 | 0 | 41 | 45,166 | 39,505 |
+| HTML `forms.html` | 14 | 13 | 9 | 116 | 88 | 39 | 7 | 24 | 1 | 0 | 41 | 45,166 | 39,505 |
 | ECMA-262 17.0 | 2,267 | 2,260 | 27 | 3,950 | 15,410 | 0 | 1,613 | 1,716 | 103 | 0 | 388 | 1,801,997 | 1,691,487 |
 | ECMA-262 draft, `indexed-collections.html` | 158 | 158 | 0 | 229 | 1,719 | 0 | 174 | 0 | 2 | 0 | 24 | 205,317 | 121,128 |
 | ECMA-402 draft | 384 | 380 | 10 | 583 | 3,036 | 0 | 131 | 9 | 35 | 0 | 83 | 339,045 | 322,264 |

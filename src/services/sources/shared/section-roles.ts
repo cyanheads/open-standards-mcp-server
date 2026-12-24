@@ -11,7 +11,7 @@ import type { SectionRole } from '../../../domain/model.js';
 const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
   [
     'toc',
-    /^(?:(?:short|full|detailed|brief) )?(?:table of )?contents$|^list of (?:figures|tables)$|^appendices$/i,
+    /^(?:(?:short|full|detailed|brief|quick|expanded) )?(?:table of )?contents$|^list of (?:figures|tables)$|^appendices$/i,
   ],
   [
     'references',

@@ -28,7 +28,7 @@ export const SCHEMA_SQL = `
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE lease (id INTEGER PRIMARY KEY CHECK (id = 1), holder TEXT, expires_at INTEGER);
 
--- A part of a list has a row of its own: 'webref/fetch'.
+-- A part of a list has a row of its own: 'webref/ed/fetch'.
 CREATE TABLE lists (
   list TEXT PRIMARY KEY, etag TEXT, last_modified TEXT, read_at TEXT, rejected INTEGER NOT NULL DEFAULT 0,
   error TEXT, error_at TEXT);

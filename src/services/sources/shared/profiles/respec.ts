@@ -53,8 +53,8 @@ function boxOf(element: HtmlElement): Meaning | undefined {
 function meaningOf(element: HtmlElement): Meaning | undefined {
   const { tag } = element;
   if (element.attributes.has('class') && LEFT_OUT.some((name) => element.has(name))) return SKIP;
-  // "Note" and "Issue 3" are marked as headings of their boxes.
-  if (element.attributes.get('role') === 'heading') return BLOCK;
+  // "Note" and "Issue 3" are marked as headings of their boxes. Older pages mark their real headings so too.
+  if (element.attributes.get('role') === 'heading' && !/^h[1-6]$/.test(tag)) return BLOCK;
   switch (tag) {
     case 'a': {
       if (!element.has('self-link')) return;

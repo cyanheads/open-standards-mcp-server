@@ -87,7 +87,7 @@ export interface SourceIo extends CallScope {
   http: HostClient;
 }
 
-/** `ietf-rfc`, `ietf-draft`, `ietf-errata`, `w3c`, `webref`. A part of a list has the list's id first: `webref/fetch`. */
+/** `ietf-rfc`, `ietf-draft`, `ietf-errata`, `w3c`, `webref`. A part of a list has the list's id first: `webref/ed/fetch`. */
 export type ListId = string;
 
 /** What a list can hold. `never_issued`: numbers that were given to no document. */
@@ -147,7 +147,7 @@ export type ListLoad =
       neverIssued?: string[];
       errata?: Erratum[];
       definitions?: Definition[];
-      /** Further lists to load, most useful first: `webref/fetch`. */
+      /** Further lists to load, most useful first: `webref/ed/fetch`. */
       parts?: ListId[];
     };
 
