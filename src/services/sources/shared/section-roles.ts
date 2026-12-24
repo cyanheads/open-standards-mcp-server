@@ -36,19 +36,23 @@ const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
   ],
 ];
 
+/** SARIF has "Appendix A. (Informative) Acknowledgments". */
+const PREFIX = /^(?:appendix [a-z][.:]? ?)?\((non-?normative|informative|normative)\) ?/i;
+
 /** The longest heading that is one of these is far shorter. */
 const MAX_LENGTH = 120;
 
 /**
  * What a section is for, from its heading without the number. Undefined when the heading names a subject: the section then has its parent's role, or `body`.
  *
- * Case, a final `.` or `:`, and a suffix such as `(Non-Normative)` make no difference.
+ * Case, a final `.` or `:`, and a mark such as `(Non-Normative)` before or after it make no difference.
  */
 export function sectionRole(heading: string): SectionRole | undefined {
   if (heading.length > MAX_LENGTH) return undefined;
   const plain = heading
     .replace(/\s+/g, ' ')
     .replace(/[‘’]/g, "'")
+    .replace(PREFIX, '')
     .replace(/ ?\((?:non-?normative|informative|normative)\)$/i, '')
     .replace(/[.:]+$/, '')
     .trim();
@@ -60,10 +64,10 @@ const INFORMATIVE =
   /^(?:this|the following) (?:section|appendix|annex|guideline|clause|chapter)(?: and (?:all )?(?:of )?its (?:sub-?sections|appendices))?,? is (?:informative|non-?normative|not (?:a )?normative)\b|^non-normative[.:]?$/i;
 const NORMATIVE = /^this (?:section|appendix|annex|clause) is normative\b/i;
 
-/** Whether a heading's suffix marks its section as information only. Undefined when it has none. */
+/** Whether a mark at the end or the beginning of a heading makes its section information only. Undefined when it has none. */
 export function markedInformative(heading: string): boolean | undefined {
-  const suffix = SUFFIX.exec(heading)?.[1];
-  return suffix === undefined ? undefined : suffix.toLowerCase() !== 'normative';
+  const mark = (SUFFIX.exec(heading) ?? PREFIX.exec(heading))?.[1];
+  return mark === undefined ? undefined : mark.toLowerCase() !== 'normative';
 }
 
 /** Whether a paragraph says that its section is information only: "This section is non-normative." Undefined when it says neither. Ask it of a section's first three blocks. */

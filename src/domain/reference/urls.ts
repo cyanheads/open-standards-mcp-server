@@ -4,6 +4,7 @@
  */
 
 import type { BodyId, Locator, ParsedReference, ReferenceTarget } from '../model.js';
+import { readOasisFile } from './oasis-files.js';
 import { matchIdentifier } from './patterns.js';
 import { isoDate, versionName } from './versions.js';
 
@@ -445,19 +446,18 @@ export interface UrlGuess {
   target: ReferenceTarget;
 }
 
-const OASIS_STAGE = /-(os|cos\d\d|cs-?\d\d|csprd\d\d|csd\d\d|ps\d\d|psd\d\d)(?=-|$)/;
-
-/** `mqtt-v5.0-os` is stage `os` of `MQTT-5.0`, and `…-errata01-os-complete` is that document with its errata merged in. */
-function oasisFile(file: string): ReferenceTarget {
-  const merged = /-errata\d\d(?=-os-complete$)/.exec(file)?.[0];
-  const stage = OASIS_STAGE.exec(file)?.[1];
-  const id = file
-    .replace(/-errata\d\d-os-complete$/, '')
-    .replace(OASIS_STAGE, '')
-    .replace(/-v(?=\d)/, '-')
-    .toUpperCase();
-  const version = merged?.slice(1) ?? stage;
-  return { kind: 'id', body: 'oasis', id, ...(version !== undefined && { version }) };
+/** The document and the stage of a path on OASIS's server: the version folder, `/mqtt/mqtt/v5.0/os/`, or a file. */
+function oasisTarget(path: string): ReferenceTarget | undefined {
+  const folder = /(?:^|\/)([^/]+)\/(v\d[\d.]*)(?:\/([a-z]+\d*))?$/.exec(path);
+  const { folderStage, id, merged, stage } = readOasisFile(
+    folder
+      ? folder.slice(1).filter(Boolean).join('-')
+      : `/${path}`.replace(/\.(?:pdf|docx?|odt|zip|md)$/, ''),
+  );
+  const version = merged ?? stage ?? folderStage;
+  return id === ''
+    ? undefined
+    : { kind: 'id', body: 'oasis', id, ...(version !== undefined && { version }) };
 }
 
 /** The targets to try, in order, for an address the catalog doesn't hold as it stands. */
@@ -478,12 +478,8 @@ export function urlGuesses({ url }: Extract<ReferenceTarget, { kind: 'url' }>): 
     return inW3c(path[0], false);
   }
   if (host.startsWith('docs.oasis-open')) {
-    // The folder of a version has no file name: `/mqtt/mqtt/v5.0/`, `/mqtt/mqtt/v5.0/os/`.
-    const folder = /(?:^|\/)([^/]+)\/(v\d[\d.]*)(?:\/([a-z]+\d*))?$/.exec(path.join('/'));
-    const file = folder
-      ? folder.slice(1).filter(Boolean).join('-')
-      : last.replace(/\.(?:pdf|docx?|odt|zip|md)$/, '');
-    return file === '' ? [] : [{ isSame: true, target: oasisFile(file) }];
+    const target = oasisTarget(path.join('/'));
+    return target ? [{ isSame: true, target }] : [];
   }
   const release = /^(?:draft\/(\d{4}-\d{2})|(draft-\d{2}))\//.exec(path.join('/'));
   if (host === 'json-schema.org' && release && last !== 'relative-json-pointer') {

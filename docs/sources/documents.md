@@ -325,17 +325,19 @@ Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. O
 
 **An entry is an approval, not a document.** MQTT 5.0 has three, one per stage; OData 4.01 is one entry with two parts. Build catalog entries from the files:
 
-1. Take links to `.html`, `.htm`, and `.pdf` on `docs.oasis-open.org` and `docs.oasis-open-projects.org`. Read `http:` and `//` addresses as `https:`. Below the stage folder, skip folders named for schemas, examples, documentation, or models. Above it such a name is part of the title: `/tag/model/v1.0/os/` is the Test Assertions Model.
-2. Remove the stage from the file name: `mqtt-v5.0-os` gives `mqtt-v5.0`. Stages are `os`, `cosNN`, `csNN`, `cs-NN`, `csprdNN`, `csdNN`, `psNN`, `psdNN`. The folder names it when the file doesn't.
-3. `…-errata01-os-complete` is the standard with its errata merged: remove `-errata01` too. `…-errata01-os` without `complete` is the errata list, a document of its own.
-4. `id` is the result in capitals without the `v`: `MQTT-5.0`, `ODATA-4.01-PART1-PROTOCOL`. `series` is the id without its version.
+1. Take links to `.html`, `.htm`, and `.pdf` on `docs.oasis-open.org` and `docs.oasis-open-projects.org`. Read `http:` and `//` addresses as `https:`. Below the stage folder, skip folders named for schemas, examples, documentation, or models. Above it such a name is part of the title: `/tag/model/v1.0/os/` is the Test Assertions Model. Skip a copy with changes marked (`-diff`) and the page at a namespace's address (`-namespace`).
+2. Remove the stage from the file name: `mqtt-v5.0-os` gives `mqtt-v5.0`. Stages are `os`, `cosNN`, `csNN`, `csprdNN`, `csdNN`, `psNN`, `psdNN`; `cs1` and `cs-01` are `cs01`. A name can begin with its stage (`cs-UBL-2.0-idd01`). The folder names it when the file doesn't. Remove `-en` and `-index` from the end too: with them one document stood under two ids.
+3. A name with `-errata01-` that ends in `-complete` is the standard with its errata merged: remove both. `…-errata01-os` without `complete` is the errata list, a document of its own.
+4. `id` is the result in capitals without the `v`: `MQTT-5.0`, `ODATA-4.01-PART1-PROTOCOL`. The version is the last dotted number in the id, or the folder's when the id has none, and `series` is the id without it: `XACML-3.0-RBAC-1.0` is version 1.0 of `XACML-3.0-RBAC`.
 5. Files with the same id are versions of one entry. HTML is preferred to PDF.
+
+`readOasisFile()` in `domain/reference/oasis-files.ts` is the one place that reads a file name, for the list and for an address a caller pastes.
 
 **PDFs that are read: SAML 2.0's eight, and no others.** Of the 203 OASIS Standards, 172 link HTML, 22 only a PDF, and 9 neither. HTML is read from `docs.oasis-open.org` and `docs.oasis-open-projects.org`, which hold it for 169. The other 34 are link only.
 
 `seriesDefault` is the highest version that is an OASIS Standard, or the highest of any type when none is.
 
-451 approvals give 795 files and 514 documents: 306 from an OASIS Standard, 207 from a committee or project specification, 1 untyped. HTML exists for 472. `indexable` is true for the 266 OASIS Standard documents with HTML. 32 approvals link no usable file and stay link only.
+451 approvals give 508 documents. HTML exists for 468. `indexable` is true for the 265 OASIS Standard documents with HTML. 32 approvals link no file of a kind that is read. Each is an entry with a link only, whose id comes from its title (`RELAX-NG-SPECIFICATION`) and which has no `series`, so a bare "XACML" can't lead to one. That makes 540 entries.
 
 `aliases` are the title, the name in brackets in "Cite as" (`mqtt-v5.0`, on 309 entries), and the file name.
 
@@ -351,9 +353,9 @@ Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. O
 - The current version of an entry is the highest errata with the text merged in, then the OASIS Standard, then the highest stage number.
 - `isDraft` is true only for a file at a draft stage: `csd`, `csprd`, `psd`, `cnd`, `wd`. A committee specification is finished work that is not an OASIS Standard, and `status` says so.
 - `isCurrent` is always true: OASIS publishes no supersession and no withdrawal. `meaning` in the `statuses` topic says so.
-- `newerInSeries` lists higher versions in the same series. 67 documents have one: MQTT 3.1.1 has MQTT 5.0.
+- `newerInSeries` lists higher versions in the same series. 62 documents have one: MQTT 3.1.1 has MQTT 5.0.
 - An errata list goes in `updatedBy` when no merged text exists.
-- The words "OASIS Standard:" above the file links are on every entry, committee specifications included. Read the type from the class, and the stage from "Cite as". At least one citation names no stage: take that one from the title page of the document.
+- The words "OASIS Standard:" above the file links are on every entry, committee specifications included. Read the type from the class, and the stage from the file name, then "Cite as", then the folder. The citation for "Subject-based Profiles for SAML V1.1 Assertions" says 02, where its title page and file name say 01. Four citations name a committee specification without its number, eContracts 1.0 among them, whose title page has none either: `status` is then "Committee Specification", and eContracts takes its version name from the folder.
 - "Latest version" can point at another version: TAXII 2.1 gives the address of TAXII 2.0. Never take the version from it.
 
 ### Fetch
@@ -382,6 +384,10 @@ Two families: Word exports (MQTT, STIX, SARIF, OData, XACML, SAML errata), and g
 | `p.Note`, `blockquote` | `note`, `informative: true` |
 | `p.Definitionterm` with `p.Definition`, `dt` with `dd` | `definition` |
 | `a.toc` holding "←" | left out |
+| AMQP's `table.pre` and `table.signature` | `code`: the layout of the lines carries the meaning |
+| text in `display:none` | left out: the page numbers Word hides in the contents |
+
+Word marks lists, code, notes, and appendix headings only by class, font, and margin. `rewriteWordHtml()` first turns a Word export into the HTML its look stands for, and the shared reader reads that.
 
 - **Number and parent.** The number is in the heading text, AMQP included ("2.1.1 Conceptual Model"). The parent is the section with the number one level shorter, not the enclosing heading level.
 - **`anchor`** is the first anchor in the heading. Anchors change between editions, so `id` is always the printed number. 17 XACML headings have none; their link is the parent's.
@@ -394,7 +400,8 @@ Two families: Word exports (MQTT, STIX, SARIF, OData, XACML, SAML errata), and g
 
 - A requirement is highlighted (`background:yellow`) and followed by its id in brackets: `[MQTT-3.1.0-2]`. The highlighted text is the statement when it contains a keyword. Otherwise the statement is the sentence holding the id: 10 of the 250 ids in MQTT 5.0 have no highlight, and MQTT-3.1.3-5 has a highlight broken into pieces.
 - 30 paragraphs of MQTT 5.0 hold two or three ids, and one paragraph of MQTT 3.1.1 holds four.
-- **Appendix B repeats the requirements, and not always in the same words.** Of 240 highlighted statements in the body, 187 match their appendix sentence. For MQTT-3.1.2-9 the body requires the "Will Payload" field and the appendix the "Will Message" field. The appendix heading says "(non-normative)". It has role `back-index` and sets no `requirementId`. MQTT-3.2.2-8 and MQTT-4.2.0-1 exist only there; a lookup of either answers from the appendix and says so.
+- **Appendix B repeats the requirements, and not always in the same words.** Of 240 highlighted statements in the body, 187 match their appendix sentence. For MQTT-3.1.2-9 the body requires the "Will Payload" field and the appendix the "Will Message" field. The appendix heading says "(non-normative)". It has role `back-index` and sets no `requirementId`. MQTT-3.2.2-8 exists only there; a lookup of it answers from the appendix and says so. The body prints MQTT-4.2.0-1 as `[MQTT-4.2-1]`, and each id leads to where it is printed.
+- MQTT 3.1.1 has 141 ids. Three are misprinted (`[MQTT-3.1.2.7]`, `[MQTT-3.3.1.-1]`, `[MQTT-3-8.3-4]`) and are stored in the usual form. Four stand alone after a list, and each numbers every item of it. MQTT-3.1.3-5 spans two paragraphs in both versions, and both carry it.
 - "**Non-normative comment**" and "**Non-normative example**" are indented bold paragraphs. That paragraph and the indented ones after it are `note`, `informative: true`, up to a heading or a paragraph with no left margin.
 
 ### SAML 2.0
@@ -445,19 +452,19 @@ A keyword block is a block outside notes and code, in a normative body section, 
 | SP 800-38D | 43 | 491 | 333 | 112 | 42 | 2 | 0 | 2 | 73 |
 | SP 800-61r3 | 17 | 258 | 191 | 64 | 0 | 0 | 0 | 3 | 27 |
 | SP 800-63B-4 | 146 | 960 | 472 | 291 | 171 | 19 | 2 | 5 | 256 |
-| MQTT 5.0 | 296 | 1,818 | 962 | 621 | 0 | 175 | 1 | 59 | 255 |
-| MQTT 3.1.1 | 167 | 1,036 | 537 | 369 | 0 | 60 | 12 | 58 | 144 |
-| STIX 2.1, contents lines counted as paragraphs | 313 | 2,150 | 1,656 | 186 | 0 | 0 | 158 | 150 | 292 |
-| SARIF 2.1.0 | 549 | 2,979 | 1,227 | 920 | 91 | 560 | 177 | 4 | 777 |
-| CSAF 2.0 | 318 | 2,380 | 881 | 966 | 0 | 197 | 333 | 3 | 266 |
-| OData 4.01 Part 1 | 215 | 1,608 | 972 | 505 | 0 | 0 | 127 | 4 | 550 |
-| XACML 3.0 | 239 | 2,200 | 1,467 | 558 | 43 | 24 | 91 | 17 | 367 |
-| AMQP 1.0 Transport | 70 | 377 | 212 | 16 | 43 | 0 | 0 | 106 | 103 |
-| SAML errata | 92 | 741 | 575 | 154 | 0 | 2 | 10 | 0 | 148 |
+| MQTT 5.0 | 297 | 1,797 | 969 | 586 | 0 | 179 | 4 | 59 | 255 |
+| MQTT 3.1.1 | 169 | 1,035 | 544 | 369 | 0 | 61 | 3 | 58 | 144 |
+| STIX 2.1 | 314 | 2,150 | 1,344 | 497 | 0 | 0 | 159 | 150 | 290 |
+| SARIF 2.1.0 | 550 | 2,975 | 1,224 | 965 | 91 | 509 | 182 | 4 | 777 |
+| CSAF 2.0 | 316 | 2,380 | 881 | 966 | 0 | 197 | 333 | 3 | 268 |
+| OData 4.01 Part 1 | 216 | 1,605 | 970 | 504 | 0 | 0 | 127 | 4 | 550 |
+| XACML 3.0 | 240 | 2,173 | 1,373 | 557 | 43 | 13 | 170 | 17 | 367 |
+| AMQP 1.0 Transport | 70 | 435 | 278 | 8 | 43 | 0 | 86 | 20 | 102 |
+| SAML errata | 93 | 738 | 593 | 133 | 0 | 2 | 10 | 0 | 148 |
 | SAML Core 2.0 | 161 | 1,307 | 869 | 327 | 0 | 0 | 111 | 0 | 259 |
 | CommonMark 0.31.2 | 46 | 2,823 | 1,310 | 154 | 0 | 0 | 1,359 | 0 | 0 |
 
-NIST PDF rows count lowercase keywords, "may", "required", and "recommended" included. Contents lines are list items, except in STIX.
+NIST PDF rows count lowercase keywords, "may", "required", and "recommended" included. Contents lines are list items.
 
 ## Decisions
 

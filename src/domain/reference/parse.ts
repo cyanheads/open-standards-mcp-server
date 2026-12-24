@@ -27,7 +27,7 @@ export interface ParsedCitation extends ParsedReference {
   mentions?: Mention[];
   /** Set with `mentions`: `nameKey()` of the text without them. */
   unmentioned?: string;
-  /** Set when a name was split from an address: `nameKey()` of the two together, since a title can hold such a word itself, as in "Considerations for G.723 Annex A". */
+  /** Set when a name was split from an address, or an identifier from words after it: `nameKey()` of the two together, since both can be one title, as in "Considerations for G.723 Annex A" and "SAML Conformance Clause for AS4/ebMS". */
   whole?: string;
   /** The half that names the document, as written. It can be an entry's id, copied from an earlier answer. */
   written?: string;
@@ -412,7 +412,8 @@ export function parseReference(text: string): ParsedCitation | undefined {
   const read = readDocument(half);
   const document: ParsedCitation = {
     ...read,
-    ...(cut && read.target.kind === 'name' && { whole: nameKey(written) }),
+    ...(cut &&
+      (read.target.kind === 'name' || cut.locator.kind === 'text') && { whole: nameKey(written) }),
     written: half,
   };
   const locator = cut ? joinLocators(document.locator, cut.locator) : document.locator;

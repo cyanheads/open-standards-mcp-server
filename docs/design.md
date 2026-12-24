@@ -1349,7 +1349,7 @@ src/
     attribution.ts                  attributionFor(), when a legal notice is due
     cursor.ts                       encode, decode, returned-row sets
     reference/
-      parse.ts  patterns.ts  urls.ts  versions.ts  names.ts  resolve.ts
+      parse.ts  patterns.ts  urls.ts  oasis-files.ts  versions.ts  names.ts  resolve.ts
   services/
     http/{host-client,host-queue,decode-text}.ts
     store/
@@ -1358,7 +1358,8 @@ src/
     sources/
       source-adapter.ts             the contract
       registry.ts                   every adapter, once
-      shared/                       html-walk.ts  html-reader.ts  page-text.ts  pdf-reader.ts  markdown-reader.ts
+      shared/                       html-walk.ts  html-reader.ts  word-html.ts  page-text.ts  pdf-reader.ts
+                                    markdown-reader.ts
                                     pdf/ page-content.ts  text-lines.ts  font-text.ts  tagged-page.ts
                                     page-block.ts  furniture.ts  notes.ts  outline.ts  headings.ts
                                     section-number.ts  join-blocks.ts  hyphens.ts  lists.ts  list-marks.ts
@@ -1368,7 +1369,7 @@ src/
       ietf-rfc.ts  ietf-draft.ts  w3c.ts  webref.ts  whatwg.ts  ecma.ts  openid.ts  openapi.ts
       json-schema.ts  graphql.ts  mcp.ts  cloudevents.ts  oci.ts  commonmark.ts
       nist.ts                       with nist/ list.ts  oscal.ts  pdf.ts  pages.ts  glossary.ts
-      oasis.ts                      with oasis/ html.ts  saml.ts
+      oasis.ts                      with oasis/ list.ts  html.ts  saml.ts
     catalog/                        catalog-service.ts  catalog-reader.ts  list-plan.ts  list-loader.ts
                                     shared-loads.ts  entry-facts.ts
     library/                        library-service.ts  document-reader.ts  held-text.ts  merge-pages.ts

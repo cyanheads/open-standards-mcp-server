@@ -564,24 +564,23 @@ export function resolveReference(
   citation: ParsedCitation,
   catalog: CatalogLookup,
 ): ResolvedReference {
-  const { target, written = '' } = citation;
+  const { target, whole, written = '' } = citation;
   let { locator } = citation;
   let result: ResolvedReference;
   // An id copied from an earlier answer means that entry. None is a plain word, so a plain word is always a name.
   const exact = /[^\p{L}]/u.test(written) ? catalog.entry(written) : undefined;
+  const titled =
+    whole !== undefined && catalog.named(whole).length > 0
+      ? resolveName({ kind: 'name', key: whole }, catalog)
+      : undefined;
   if (exact?.id === written) result = found([exact]);
-  else if (target.kind === 'name') {
-    const { whole } = citation;
-    const titled =
-      whole !== undefined && catalog.named(whole).length > 0
-        ? resolveName({ kind: 'name', key: whole }, catalog)
-        : undefined;
-    const named = titled ?? resolveName(target, catalog);
+  else if (titled) {
+    result = titled;
+    locator = undefined;
+  } else if (target.kind === 'name') {
+    const named = resolveName(target, catalog);
     const isPage = isPageName(citation);
-    if (titled) {
-      result = titled;
-      locator = undefined;
-    } else if (named) {
+    if (named) {
       result = named;
       // `MCP DPoP` is a document, so the word is no page of another one.
       if (isPage) locator = undefined;
