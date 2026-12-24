@@ -215,6 +215,11 @@ export class CatalogService {
       });
   }
 
+  /** How many documents the stored lists of each publisher name, current or not. A publisher is absent while they name none. */
+  documentCounts(): Map<string, number> {
+    return this.#store.countByBody();
+  }
+
   /** Calls `listener` after each new copy of a list that this process stores. The function it returns ends that. */
   onListChange(listener: ListListener): () => void {
     return this.#loader.onChange(listener);

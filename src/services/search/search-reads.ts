@@ -159,9 +159,16 @@ export function nothingSearched(
     names.length > 0 ? `${listed.format(new Set(names))} ${what}` : [],
   );
   if (said.length === 0) return;
+  const isReading = late.length > 0 && failed.length === 0;
   return serviceUnavailable(
     `Nothing could be searched: ${said.join('; ')}.`,
-    { reason: 'source_unavailable', isReading: failed.length === 0 },
+    {
+      reason: 'source_unavailable',
+      isReading,
+      ...(isReading && {
+        recovery: { hint: 'It is still being read. Call again in a minute.' },
+      }),
+    },
     { cause: errors.find((error) => error !== undefined) },
   );
 }

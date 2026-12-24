@@ -6,7 +6,7 @@
 import { type Context, z } from '@cyanheads/mcp-ts-core';
 import { escapeMarkdownInline } from '@cyanheads/mcp-ts-core/utils';
 import { BODIES } from '../../../domain/bodies.js';
-import type { Block, DocumentRef } from '../../../domain/model.js';
+import type { Block, CatalogEntry, DocumentRef } from '../../../domain/model.js';
 import type { ListStatus } from '../../../services/catalog/catalog-service.js';
 import {
   accessTo,
@@ -184,16 +184,26 @@ const textRules: readonly Rule[] = [
     const reason = REASONS.get(why ?? stored?.error) ?? REASONS.get('no_text');
     return `${entry.id} has no text this server can read: ${reason}. Open the link.`;
   },
-  // `checkedAt` is the time of the entry's own list, which tells it from the publisher's others.
-  ({ currency, entry }, lists) => {
-    const late = lists.find(
-      ({ bodies, isLate, readAt }) =>
-        isLate && readAt === currency.checkedAt && bodies.includes(entry.body),
-    );
-    if (!late) return;
-    return `The ${BODIES[entry.body].name} list was last read on ${currency.checkedAt.slice(0, 10)}. What it says of whether a document is current may be out of date.`;
-  },
+  ({ entry }, lists) => lateList(entry, lists),
 ];
+
+/** `checkedAt` is the time of the entry's own list, which tells it from the publisher's others. */
+function lateList(
+  { body, currency: { checkedAt } }: Pick<CatalogEntry, 'body' | 'currency'>,
+  lists: readonly ListStatus[],
+): string | undefined {
+  const isLate = lists.some(
+    (list) => list.isLate && list.readAt === checkedAt && list.bodies.includes(body),
+  );
+  if (!isLate) return;
+  return `The ${BODIES[body].name} list was last read on ${checkedAt.slice(0, 10)}. What it says of whether a document is current may be out of date.`;
+}
+
+/** The last of `documentNotices()` alone, for a result that shows entries and no cards. */
+export const lateListNotices = (
+  entries: readonly Pick<CatalogEntry, 'body' | 'currency'>[],
+  lists: readonly ListStatus[],
+): string[] => [...new Set(entries.flatMap((entry) => lateList(entry, lists) ?? []))];
 
 /** A status that isn't in the server's table settles nothing, unless something else does. */
 const unknownStatus: Rule = (shown) => {

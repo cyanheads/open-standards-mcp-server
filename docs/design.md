@@ -420,7 +420,7 @@ A document that resolves but has no readable text is a success with its link and
 
 Output: `searched_for` (the words and phrases used), `results`, `documents`, `total` (sections with every word), `total_some_words`, `superseded_matches`, `coverage`, `not_searched`, `next_cursor?`.
 
-- **Result:** `document`, `section`, `heading`, `path` (headings above it), `anchor?`, `informative`, `is_current?`, `is_draft?`, `status`, `matched` (`all_words` or `some_words`), `missing_words`, `keywords` (requirement keywords in the section), `passage: { text, kind, label?, anchor?, page?, whole }`, `url`. `whole: false` means the passage is part of a longer block.
+- **Result:** `document`, `section`, `heading`, `version?` (when the text isn't the latest, since a call can name two versions of one document), `path` (headings above it), `anchor?`, `informative` (of the whole section), `is_current?`, `is_draft?`, `status`, `matched` (`all_words` or `some_words`), `missing_words`, `keywords` (requirement keywords in the section), `passage: { text, kind, label?, informative, anchor?, page?, whole }`, `url`. `whole: false` means the passage is part of a longer block. A plain paragraph can be informative inside a normative section, as the discussion of a control in SP 800-53 is, so the passage has a mark of its own.
 - **`coverage`:** one row per body in scope: `body`, `documents?` (in the index's scope; absent until the publisher's list has been read), `indexed` (those of `read_now` included), `read_now`, `unreadable`, `complete`.
 - **`coverage`** and **`not_searched`** come on the first page only: later pages walk what was there at the start. When `documents` is given, `bodies` and `include_superseded` don't count.
 - **`documents` that names a group** (`JSON Schema 2020-12`, `SAML 2.0`) searches every member.
@@ -432,7 +432,7 @@ Output: `searched_for` (the words and phrases used), `results`, `documents`, `to
 | `ambiguous` | `Pass one of the candidate ids.` |
 | `link_only` | `This document has no text this server can read. Open its url.` |
 | `unavailable` | `The publisher did not answer. Call again in a minute.` |
-| `out_of_time` | `It is still being read. Call again in a minute.` |
+| `out_of_time` | `It is still being read. Call again in a minute.` When no read is under way: `The time ran out before it was read. Pass it alone in another call.` |
 | `not_stored` | `It was read, but the index was locked. Call again in a minute.` |
 | `older_version` | Definitions only: `Definitions are kept for the latest text. Read this version with standards_get_sections.` |
 | `over_the_cap` | `Pass it in another call.` |
@@ -444,14 +444,16 @@ Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 | Condition | Notice |
 |:----------|:-------|
 | No section has every word | `No section contains all of these words. These contain some of them; missing_words names the rest.` |
-| Nothing matched | `No section searched contains these words. This does not show that no standard covers it. Try fewer or other words, or find the document with standards_search_documents and name it in documents.` |
-| A body in scope isn't complete | `Searched {indexed} of {documents} {body} documents, {read_now} of them read just now. Name a document in documents to have it searched now.` One sentence per body, the three least complete |
+| Nothing matched | `No section searched contains these words. This does not show that no standard covers it. Try fewer or other words, or find the document with standards_search_documents and name it in documents.` With `documents`: `… or leave out documents to search everything in the index.` |
+| Nothing could be searched, and that is no failure | `No text was searched, so this page shows nothing.` |
+| A body in scope isn't complete | `Searched {indexed} of {documents} {body} documents, {read_now} of them read just now. {n} of the others have no text this server can read.` For the three bodies with the most documents left out, then `{n} more publishers were not searched whole; coverage has the counts.` and once `Name a document in documents to have it searched now.` |
 | `superseded_matches` > 0 | `{n} more sections match in documents that are no longer current. Set include_superseded to see them.` |
 | `not_searched` isn't empty | `{n} of the named documents could not be searched; not_searched says why.` Without `documents`: `{n} documents likely to match could not be read; not_searched says why.` |
 | The query contains a citation and `documents` is empty | `{id} is a document. To search only inside it, pass it in documents.` |
+| The query is a citation and nothing else | With a section: `"{query}" is a citation. standards_get_sections with document set to it returns that section.` Without one: `"{query}" is a citation of {id}. standards_get_documents describes it, and standards_get_sections reads it.` |
 | Words past the 16th | `Only the first 16 words were used. Left out: …` |
-| The walk has returned 10,000 sections and more are left | `This list ends after 10,000 sections, with {n} left. Add words, or name documents or bodies, to reach the rest.` |
-| A draft or unindexed title matches the query and nothing else did | `{title} is not in the index. Open it with standards_get_sections.` |
+| The walk has returned 10,000 sections or more, and more are left | `This list ends here, with {n} sections left. Add words, or name documents or bodies, to reach the rest.` |
+| A draft or unindexed title matches the query and nothing else did | `{title} ({id}) is not in the index. Open it with standards_get_sections.` Not for one that `not_searched` has |
 
 ### standards_search_documents
 
@@ -477,10 +479,12 @@ Errors: `invalid_input` (nothing to filter by, or an impossible date), `invalid_
 
 | Condition | Notice |
 |:----------|:-------|
-| Nothing matched | `No title, abstract, or keyword matches.` Then, when removing one filter gives rows, the one that gives the most: `Without {filter} there are {n}.` Otherwise: `For wording inside a document, use standards_search_sections.` |
+| Nothing matched | `No title, abstract, or keyword matches.` Without a query: `No document fits these filters.` Then, when removing one filter gives rows, the one that gives the most: `Without {filter} there are {n}.` Otherwise: `For wording inside a document, use standards_search_sections.` or, without a query, `Give words of a title in query instead.` |
 | An unknown status | `No {body} document has the status "{value}". standards_list_reference with topic statuses lists them.` |
-| Drafts left out | `{n} expired, replaced, or withdrawn Internet-Drafts also match. Set statuses to Expired, Replaced, or Withdrawn by Submitter to list them.` |
-| A list could not be read | `The {body} list could not be read, so its documents are missing here. Call again in a minute.` |
+| Drafts left out | `{n} expired, replaced, or withdrawn Internet-Drafts also match. Set statuses to Expired, Replaced, Withdrawn by Submitter, or Withdrawn by IETF to list them.` |
+| A list could not be read | `The {body} list could not be read, so its documents are missing here. Call again in a minute.` It has the list's name when the publisher has several: `The IETF list "ietf-draft" …` |
+| The list a row comes from is two intervals late | As under a document's notices |
+| The walk has returned 10,000 documents or more, and more are left | `This list ends here, with {n} documents left. Add words or filters to reach the rest.` |
 
 ### standards_get_documents
 
@@ -631,19 +635,20 @@ Notices: those about a document, and these. The words "the spec does not require
 
 Output: `definitions`, `documents`, `total`, `superseded_matches`, `similar_terms`, `similar_total`, `coverage`, `not_searched`, `next_cursor?`.
 
-- **`definitions[]`:** `term`, `defined_for?` (the interface or property it belongs to; for a glossary's heading, the term its source prints instead), `text?`, `text_missing` (true when the place is known and the words couldn't be read; open the link), `steps_follow` (true when the term names an algorithm: `text` is its opening sentence, and `standards_get_sections` with `anchor` reads the steps), `document?`, `source?` (a printed citation outside this server's coverage), `section?`, `heading?`, `anchor?`, `is_current?` (absent when unknown), `is_draft?`, `status?`, `basis`, `url`.
+- **`definitions[]`:** `term`, `defined_for?` (the interface or property it belongs to; for a glossary's heading, the term its source prints instead), `text?`, `text_missing` (true when the place is known and the words couldn't be read; open the link), `steps_follow` (true when the term names an algorithm: `text` is its opening sentence, and `standards_get_sections` with `anchor` reads the steps), `document?`, `source?` (a printed citation outside this server's coverage), `section?`, `heading?`, `anchor?`, `page?` (of a PDF), `is_current?` (absent when unknown), `is_draft?`, `status?`, `basis`, `url`.
 - **Order:** the term exactly as written, then the same term in another form, then newest document first.
-- **`similar_terms`:** up to 20 terms that contain every word of `term`, shortest first, with `similar_total` for how many there are. Never returned as answers.
+- **`similar_terms`:** up to 20 terms that contain every word of `term`, shortest first, with `similar_total` for how many there are. Never returned as answers, and on the first page only.
 - **`coverage`** and **`not_searched`** are as in `standards_search_sections`. `complete` also needs the body's marked definitions to have been read.
 
 Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 
 | Condition | Notice |
 |:----------|:-------|
-| Nothing matched | `No covered standard marks a definition of "{term}". Terminology sections were read in {n} of {m} documents. For uses of the phrase, search it in quotes with standards_search_sections.` |
-| Nothing matched, and `similar_terms` isn't empty | `These terms contain it: call again with one of similar_terms.` |
+| Nothing matched | `No definition of "{term}" is marked in what was searched. Terminology sections were read in {n} of {m} documents. For uses of the phrase, search it in quotes with standards_search_sections.` |
+| Nothing matched, and `similar_terms` isn't empty | In the middle of that: `Other terms contain it: call again with one of similar_terms.` |
 | `superseded_matches` > 0 | `{n} more definitions are in documents that are no longer current. Set include_superseded to see them.` |
 | Marked definitions are still being read | `Marked definitions were read for {n} of {m} specs. The rest are being read now: call again in a minute.` |
+| A list of terms could not be read | `A list of {bodies} terms or documents could not be read, so what is on it is missing here. Call again in a minute.` |
 
 ### standards_compare_versions
 
@@ -693,11 +698,11 @@ Output: `topic` and one array named for it, each present only for its own topic.
 
 | Topic | Row |
 |:------|:----|
-| `bodies` | `body`, `name`, `documents?`, `indexable?`, `indexed`, `unreadable`, `list_read_at?`, `index_state` (`waiting`, `filling`, `complete`, `paused`, `off`), `url` |
-| `references` | `body`, `form`, `example`, `resolves_to` |
+| `bodies` | `body`, `name`, `documents?` (all that its lists name), `indexable?`, `indexed`, `unreadable`, `list_read_at?`, `index_state` (`waiting`, `filling`, `complete`, `paused`, `off`), `url` |
+| `references` | `body`, `form`, `example`, `resolves_to`: the id, the series, or the group, then the version and the place. A series has no fixed id, because its latest edition changes |
 | `statuses` | `body`, `status`, `is_current`, `is_draft`, `meaning` |
-| `keywords` | `body`, `convention`, `lowercase_counts`, `note` |
-| `licences` | `body`, `licence`, `url`, `notice` (full text) |
+| `keywords` | `body`, `convention`, `lowercase_counts` (`yes`, `no`, `varies`: the documents of the IETF, W3C, and NIST differ), `note` |
+| `licences` | `body`, `licence`, `url`, `notice` (full text), `notice_url` (the page it was copied from, since a year in it belongs to that page) |
 
 No errors declared. It reads the bundled tables and the store and makes no request. A list that hasn't been read yet leaves out its counts.
 

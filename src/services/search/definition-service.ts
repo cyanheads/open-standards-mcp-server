@@ -75,6 +75,8 @@ export interface DefinitionResult {
   /** Of the source, as its glossary or its publisher says. Absent when neither does. */
   isCurrent?: boolean;
   isDraft?: boolean;
+  /** The page of the PDF file its words are on. */
+  page?: number;
   /** In the words of whoever says it. */
   status?: string;
   /** The term names an algorithm. `definition.text` is what stands before its steps. */
@@ -110,6 +112,16 @@ const MOST_SIMILAR = 20;
 /** Documents read for the words of the definitions a page shows, and the time for it. */
 const MOST_READ = 5;
 const WORDS_MS = 10_000;
+
+/** What a document says at the place of a definition. */
+interface Words extends Pick<DefinitionResult, 'page' | 'stepsFollow'> {
+  text: string;
+}
+
+/** A definition as the store has it, with what its document adds. */
+interface Row extends Pick<DefinitionResult, 'page' | 'stepsFollow'> {
+  found: FoundDefinition;
+}
 
 /** What is known after the lists and the named documents have been read. */
 interface Prepared {
@@ -295,8 +307,8 @@ export class DefinitionService {
       const nextCursor =
         page.next && encodeWalk(TOOL, args, database.indexId, { ...start, counts }, page.next);
       return {
-        definitions: rows.map(({ found: { definition, entry }, stepsFollow }) =>
-          toResult(definition, entry === undefined ? undefined : described.get(entry), stepsFollow),
+        definitions: rows.map((row) =>
+          toResult(row, row.found.entry === undefined ? undefined : described.get(row.found.entry)),
         ),
         documents: [...described.values()],
         supersededMatches: page.supersededMatches,
@@ -307,11 +319,9 @@ export class DefinitionService {
   }
 
   /** Gives each definition the words of its document, as far as that is stored. A glossary has its own. */
-  #withWords(
-    definitions: readonly FoundDefinition[],
-  ): { found: FoundDefinition; stepsFollow: boolean }[] {
+  #withWords(definitions: readonly FoundDefinition[]): Row[] {
     const { documents } = this.#options;
-    const rows = definitions.map((found) => ({ found, stepsFollow: false }));
+    const rows = definitions.map((found): Row => ({ found, stepsFollow: false }));
     const byEntry = Map.groupBy(rows, ({ found: { definition, entry } }) =>
       definition.basis === 'glossary' ? undefined : entry,
     );
@@ -326,9 +336,9 @@ export class DefinitionService {
       for (const row of own) {
         const known = words.get(row.found.definition);
         if (!known) continue;
-        const { stepsFollow, text } = known;
+        const { text, ...rest } = known;
         row.found = { ...row.found, definition: { ...row.found.definition, text } };
-        row.stepsFollow = stepsFollow;
+        Object.assign(row, rest);
       }
     }
     return rows;
@@ -369,9 +379,8 @@ export class DefinitionService {
 
 /** A glossary's note on its source goes before what the publisher's list says of the document. */
 function toResult(
-  definition: Definition,
+  { found: { definition }, page, stepsFollow }: Row,
   document: DescribedDocument | undefined,
-  stepsFollow: boolean,
 ): DefinitionResult {
   const { sourceStatus } = definition;
   const { isCurrent, isDraft, status } = document?.currency ?? {};
@@ -385,6 +394,7 @@ function toResult(
     ...(document && { document }),
     ...(standing.isCurrent !== undefined && { isCurrent: standing.isCurrent }),
     ...(isDraft !== undefined && { isDraft }),
+    ...(page !== undefined && { page }),
     ...(standing.status !== undefined && { status: standing.status }),
   };
 }
@@ -401,10 +411,10 @@ function hasStepsBelow({ blocks }: ParsedSection, first: number): boolean {
 function wordsOf(
   { sections }: ParsedDocument,
   definitions: readonly Definition[],
-): Map<Definition, { stepsFollow: boolean; text: string }> {
+): Map<Definition, Words> {
   const byAnchor = Map.groupBy(definitions, ({ anchor }) => anchor);
   const unanchored = Map.groupBy(byAnchor.get(undefined) ?? [], ({ sectionId }) => sectionId);
-  const words = new Map<Definition, { stepsFollow: boolean; text: string }>();
+  const words = new Map<Definition, Words>();
   for (const section of sections) {
     const read = (first: number, those: readonly Definition[] = []) => {
       const waiting = those.filter((definition) => !words.has(definition));
@@ -415,7 +425,9 @@ function wordsOf(
         rest.some(({ algorithm }) => algorithm === true) || hasStepsBelow(section, first);
       const shown = stepsFollow ? [opening] : [opening, ...rest];
       const text = shown.map((block) => block?.text ?? '').join('\n');
-      for (const definition of waiting) words.set(definition, { stepsFollow, text });
+      const page = opening?.page;
+      const said = { stepsFollow, text, ...(page !== undefined && { page }) };
+      for (const definition of waiting) words.set(definition, said);
     };
     for (const [i, { anchor, defines = [], ids = [], text }] of section.blocks.entries()) {
       const own = unanchored.get(section.id)?.filter((definition) => definition.text === text);

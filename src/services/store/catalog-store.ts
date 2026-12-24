@@ -398,6 +398,16 @@ export class CatalogStore {
     return Number(row?.n);
   }
 
+  /** How many entries each publisher's stored lists name. It reads the whole table, as `count()` does. */
+  countByBody(): Map<string, number> {
+    const rows = this.#database.read(() =>
+      this.#database
+        .prepare('SELECT body, count(*) AS n FROM entries WHERE listed = 1 GROUP BY body')
+        .all(),
+    );
+    return new Map(rows.map(({ body, n }) => [String(body), Number(n)]));
+  }
+
   /**
    * Does the part of storing a list that needs no database: the facts of every entry. It lets the process do other work in between, and `replaceList()` then holds the write lock for less time.
    */
