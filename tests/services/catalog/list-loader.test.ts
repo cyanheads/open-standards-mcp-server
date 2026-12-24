@@ -3,7 +3,7 @@
  * @module tests/services/catalog/list-loader.test
  */
 
-import { JsonRpcErrorCode, McpError } from '@cyanheads/mcp-ts-core/errors';
+import { JsonRpcErrorCode, McpError, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it } from 'vitest';
 import type { Definition } from '../../../src/domain/model.js';
 import { withPublisher } from '../../../src/services/catalog/list-loader.js';
@@ -486,6 +486,38 @@ describe('two processes over one file', () => {
     expect(slow.entries.lists().get('ietf-rfc')?.stamp).toEqual({
       readAt: at(3 * DAY + 2 * MINUTE),
     });
+  });
+});
+
+describe('a first read that fails in one process and then in another', () => {
+  it('has the reason of the later one, and not the time that the earlier one was told', async () => {
+    const options = { clock: new FakeClock(), folder: newFolder() };
+    const [own, other] = [owedList(), owedList()];
+    const [world, second] = [
+      await openWorld([own.rfc], options),
+      await openWorld([other.rfc], options),
+    ];
+    const closed = 'www.rfc-editor.org takes no more requests until half past twelve.';
+    const data = { reason: 'source_unavailable', retryAt: at(30 * MINUTE) };
+    const failing = load(world);
+    (await own.copy(0)).fail(serviceUnavailable(closed, data));
+    await failing;
+    // The row has the message alone. The time is known to the process that was told.
+    expect(await load(world)).toMatchObject([
+      { error: { message: closed, data: { ...data, body: 'ietf' } } },
+    ]);
+
+    options.clock.pass(30 * SECOND);
+    const failingLater = load(second);
+    (await other.copy(0)).fail(silence('www.rfc-editor.org'));
+    await failingLater;
+    const [unread] = await load(world);
+    expect(unread?.error).toMatchObject({
+      code: JsonRpcErrorCode.ServiceUnavailable,
+      message: 'www.rfc-editor.org did not answer.',
+    });
+    expect(unread?.error).toHaveProperty('data', { reason: 'source_unavailable', body: 'ietf' });
+    expect([own.copies.length, other.copies.length]).toEqual([1, 1]);
   });
 });
 

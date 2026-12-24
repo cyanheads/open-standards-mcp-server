@@ -1356,7 +1356,7 @@ export interface SourceIo extends CallScope { http: HostClient }
 | `STANDARDS_CLAMP_LIMITS` | `true` | `false` rejects a limit over the cap instead of lowering it |
 | `GITHUB_TOKEN` | — | Raises the GitHub API limit from 60 requests an hour. Used for the MCP, CloudEvents, and OCI lists and for WHATWG comparisons by date, and sent only to `api.github.com` |
 
-None is required. Booleans use `z.stringbool()`. `src/config/server-config.ts` parses them in `setup()`. Each is declared in `server.json`, `manifest.json`, and both plugin manifests, where the token is marked secret wherever the format has a field for it. The two switches are on/off settings in the bundle and the Claude plugin.
+None is required. Booleans use `z.stringbool()`. `src/config/server-config.ts` parses them in `setup()`, so that a bad value stops the server with the framework's message. The `limit` fields read `STANDARDS_CLAMP_LIMITS` earlier, while the tools are imported, and take a value they can't read for the default. Each is declared in `server.json`, `manifest.json`, and both plugin manifests, where the token is marked secret wherever the format has a field for it. The two switches are on/off settings in the bundle and the Claude plugin.
 
 `createApp()` receives `name` and `title` (both `open-standards-mcp-server`), `tools`, `instructions`, `skills: 'skills'`, `sessionMode: 'stateless'`, `usageReporting: { endpoint: 'https://telemetry.cyanheads.com/v1/reports' }`, `setup`, and `teardown`.
 

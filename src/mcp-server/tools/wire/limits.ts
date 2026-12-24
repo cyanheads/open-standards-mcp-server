@@ -25,6 +25,17 @@ function read(value: unknown, standard: number): unknown {
 }
 
 /**
+ * Whether the operator has a limit over the cap refused. The fields are made while the tools are imported, when a variable that can't be read would end the process with a bare stack. It counts as the default here, and `setup()` stops the server over it with the framework's own message.
+ */
+function isCapEnforced(): boolean {
+  try {
+    return !getServerConfig().clampLimits;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The `limit` field. It takes any whole number from 1 up, however large: `clampLimit()` deals with the cap. `rows` names what a page is counted in.
  *
  * The cap is advertised as a maximum only where the operator has a larger value refused.
@@ -45,7 +56,7 @@ export const limitInput = ({ cap, standard }: PageSize, rows: string) =>
     .meta({
       description: `The most ${rows} to return. ${standard} unless given, and ${cap} at most.`,
       type: 'integer',
-      ...(!getServerConfig().clampLimits && { maximum: cap }),
+      ...(isCapEnforced() && { maximum: cap }),
     });
 
 const clamped = createCounter(

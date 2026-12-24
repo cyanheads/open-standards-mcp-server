@@ -555,3 +555,7 @@ Cut with `cut-pdf.py`, and with the words of the pages beside them in a `.txt`, 
 | `saml-conformance-2.0.pdf` | SAML 2.0, conformance | 6, 7, 9 | Tables without borders, one of them over two pages; cells for several rows |
 | `saml-profiles-2.0.pdf` | SAML 2.0, profiles | 15, 52 | A drawing below three bold names; a list in two columns |
 | `dita-1.0-langspec.pdf` | DITA 1.0, language specification | 8, 10 | Names in two lines; a heading and a program right below a table |
+
+## `start/`: a stand-in for the network
+
+`preload.mjs` is written for `tests/integration/start.int.test.ts` and is no publisher's text. A server started with it finds one page, `commonmark/index.html` at `https://spec.commonmark.org/`. Every other request is printed and never answered.
