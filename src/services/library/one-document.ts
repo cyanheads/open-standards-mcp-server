@@ -260,7 +260,7 @@ export function endsWithPage(
   if (!partial || sections.some(({ id: each }) => each.includes('#'))) return false;
   const page = (address: string) => address.replace(/#.*$/s, '');
   const after = sections.slice(sections.findIndex((section) => section.id === id) + 1);
-  const next = after.find((section) => section.level <= level || page(section.url) !== page(url));
+  const next = after.find((section) => section.level <= level);
   return next === undefined || page(next.url) !== page(url);
 }
 

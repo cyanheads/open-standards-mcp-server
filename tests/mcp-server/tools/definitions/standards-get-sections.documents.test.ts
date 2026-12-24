@@ -270,7 +270,7 @@ describe('a document kept as several pages', () => {
 
 describe('a section that goes on over several pages', () => {
   const at = (page: string, id: string, heading: string) =>
-    section(id, heading, [`About ${heading}.`], {
+    section(id, heading, [{ text: `About ${heading}.`, anchor: `p-${id}` }], {
       url: `https://html.test/${page}#section-${id}`,
     });
   const PAGES = [
@@ -290,7 +290,7 @@ describe('a section that goes on over several pages', () => {
     const asked: string[] = [];
     const text = ({ addresses = [] }: ReadRequest) => {
       const pages = PAGES.filter((page) =>
-        page.some(({ id }) => addresses.some(({ value }) => value === id)),
+        page.some(({ id }) => addresses.some(({ value }) => value.replace('p-', '') === id)),
       );
       asked.push(pages.length > 0 ? pages.map(([first]) => first?.id).join(' ') : 'everything');
       return pages.length > 0 ? textOf('', pages.flat(), { partial: true }) : rest();
@@ -341,7 +341,7 @@ describe('a section that goes on over several pages', () => {
     await startTools(lists);
     const input: Input = {
       document: 'whatwg-html',
-      sections: ['4.3.1', '4', '4'],
+      sections: ['4.3.1', '4', 'Elements'],
       subsections: true,
     };
     const got = await read(input);
@@ -360,6 +360,8 @@ describe('a section that goes on over several pages', () => {
     const got = await read({ document: 'whatwg-html', sections: ['4.1'], subsections: true });
     expect([ids(got), got.notice]).toEqual([['4.1', '4.1.1'], []]);
     // Nor for a paragraph of one that doesn't.
+    const line = await read({ document: 'whatwg-html', sections: ['p-4'], subsections: true });
+    expect([texts(line), line.notice]).toEqual([['About Elements.'], []]);
     expect(asked).toEqual(['4']);
   });
 });
