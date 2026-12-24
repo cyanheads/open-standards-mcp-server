@@ -21,8 +21,8 @@ interface RfcPage {
   sections: ParsedSection[];
 }
 
-/** `Request for Comments: 2119`, spelled `Commments` in RFC 2348. */
-const STATED_NUMBER = /\brequests?\s+for\s+com+ents?\s*[:#-]?\s*(?:no\.?\s*)?(\d{1,5})\b/i;
+/** `Request for Comments: 2119`, `Request for Comments: RFC 1006`, spelled `Commments` in RFC 2348. */
+const STATED_NUMBER = /\brequests?\s+for\s+com+ents?\s*[:#-]?\s*(?:(?:no\.?|rfc)\s*)?(\d{1,5})\b/i;
 /** `RFC:  791`, `NWG/RFC# 640`. */
 const MENTIONED_NUMBER = /\bRFC\s*[:#-]?\s*(\d{1,5})\b/gi;
 const OPENING_LENGTH = 3000;

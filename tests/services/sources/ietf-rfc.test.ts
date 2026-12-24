@@ -283,6 +283,13 @@ describe('the number that a page gives itself', () => {
         'Network Working Group                                   K. Pogran (MIT-Multics)\nRequest for Comments: 614                                   N. Neigus (BBN-NET)\nNIC #21530                                                             Jan 1974\nReferences: RFC #607, RFC #542',
       ),
     ],
+    [
+      'Request for Comments: RFC 1006, above "Request for Comments 983"',
+      1006,
+      opening(
+        'Network Working Group                    Marshall T. Rose, Dwight E. Cass\nRequest for Comments: <a href="./rfc1006">RFC 1006</a>    Northrop Research and Technology Center\nObsoletes: RFC <a href="./rfc983">983</a>                                               May 1987\n\nStatus of this Memo\n\n   This memo specifies version 3 of the protocol and supersedes\n   [<a href="./rfc983">RFC983</a>].  Changes between the protocol as described in Request for\n   Comments 983 and this memo are minor.',
+      ),
+    ],
     // Nothing in it says which of the two it is.
     [
       'RFC 354 and RFC 385',
