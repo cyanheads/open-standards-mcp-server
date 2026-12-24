@@ -1,0 +1,21 @@
+#!/usr/bin/env node
+/**
+ * @fileoverview open-standards-mcp-server MCP server entry point.
+ * @module index
+ */
+
+import { createApp } from '@cyanheads/mcp-ts-core';
+import { echoPrompt } from './mcp-server/prompts/definitions/echo.prompt.js';
+import { echoResource } from './mcp-server/resources/definitions/echo.resource.js';
+import { echoAppUiResource } from './mcp-server/resources/definitions/echo-app-ui.app-resource.js';
+import { echoTool } from './mcp-server/tools/definitions/echo.tool.js';
+import { echoAppTool } from './mcp-server/tools/definitions/echo-app.app-tool.js';
+
+await createApp({
+  name: 'open-standards-mcp-server',
+  title: 'open-standards-mcp-server',
+  tools: [echoTool, echoAppTool],
+  resources: [echoResource, echoAppUiResource],
+  prompts: [echoPrompt],
+  usageReporting: { endpoint: 'https://telemetry.cyanheads.com/v1/reports' },
+});

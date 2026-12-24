@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "open-standards-mcp-server",
+  "version": "0.1.0",
+  "description": "Search, read, and compare RFCs, W3C, WHATWG, NIST, OASIS, and other open standards by section, with their current status, via MCP. STDIO or Streamable HTTP.",
+  "author": {
+    "name": "Casey Hand",
+    "email": "casey@caseyjhand.com",
+    "url": "https://caseyjhand.com"
+  },
+  "homepage": "https://github.com/cyanheads/open-standards-mcp-server#readme",
+  "repository": "https://github.com/cyanheads/open-standards-mcp-server",
+  "license": "Apache-2.0",
+  "keywords": [
+    "standards",
+    "specifications",
+    "rfc",
+    "ietf",
+    "w3c",
+    "whatwg",
+    "nist",
+    "oasis",
+    "ecmascript",
+    "openapi",
+    "wcag",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai-agents",
+    "typescript",
+    "bun",
+    "stdio",
+    "streamable-http",
+    "cyanheads"
+  ]
+}

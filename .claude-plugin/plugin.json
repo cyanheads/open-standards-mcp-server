@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "open-standards-mcp-server",
+  "version": "0.1.0",
+  "description": "Search, read, and compare RFCs, W3C, WHATWG, NIST, OASIS, and other open standards by section, with their current status, via MCP. STDIO or Streamable HTTP.",
+  "author": {
+    "name": "cyanheads",
+    "email": "casey@caseyjhand.com",
+    "url": "https://github.com/cyanheads"
+  },
+  "homepage": "https://github.com/cyanheads/open-standards-mcp-server#readme",
+  "repository": "https://github.com/cyanheads/open-standards-mcp-server",
+  "license": "Apache-2.0",
+  "keywords": [
+    "standards",
+    "specifications",
+    "rfc",
+    "ietf",
+    "w3c",
+    "whatwg",
+    "nist",
+    "oasis",
+    "ecmascript",
+    "openapi",
+    "wcag",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai-agents",
+    "typescript",
+    "bun",
+    "stdio",
+    "streamable-http",
+    "cyanheads"
+  ],
+  "mcpServers": {
+    "open-standards-mcp-server": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@cyanheads/open-standards-mcp-server"
+      ],
+      "env": {
+        "MCP_TRANSPORT_TYPE": "stdio"
+      }
+    }
+  }
+}

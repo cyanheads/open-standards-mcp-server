@@ -1,0 +1,12 @@
+{
+  "open-standards-mcp-server": {
+    "command": "npx",
+    "args": [
+      "-y",
+      "@cyanheads/open-standards-mcp-server"
+    ],
+    "env": {
+      "MCP_TRANSPORT_TYPE": "stdio"
+    }
+  }
+}
