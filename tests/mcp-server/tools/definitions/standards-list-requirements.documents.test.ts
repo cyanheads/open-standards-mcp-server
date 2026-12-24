@@ -638,9 +638,11 @@ describe('a document kept as several pages', () => {
 
   it('does not say how many are missing when its publisher names no pages', async () => {
     const text = textOf('RFC1', [section('1', 'Rules', ['You MUST alpha.'])], { partial: true });
-    await startTools(alone(text));
+    const world = await startTools(alone(text));
     const { s } = await list({ document: 'RFC 1' });
     expect(s.not_listed).toEqual([{ reason: 'unread_pages', note: FAILED }]);
+    // The whole was asked for, so nobody is asked for the rest of it.
+    expect(world.asked.filter((what) => what.startsWith('read '))).toEqual(['read RFC1']);
   });
 
   it('is empty as far as it was read', async () => {

@@ -135,6 +135,9 @@ describe('reads', () => {
     expect(await rowsFor()).toEqual([UNREAD]);
     // The whole text was asked for, and came without a page.
     expect(await rowsFor(['outline'])).toEqual([UNREAD]);
+    // One that is on a page that came is found.
+    const { s } = await lookUp({ references: ['MCP 2025-11-25 client'] });
+    expect(s.references[0]).toMatchObject({ outcome: 'found', section: { section: 'client' } });
     isDown = false;
     expect((await rowsFor(['outline'])).map(([outcome]) => outcome)).toEqual(['section_not_found']);
   });
