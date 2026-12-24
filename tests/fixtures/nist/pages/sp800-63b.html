@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>NIST Special Publication 800-63B</title>
+</head>
+
+
+<body>
+
+<nav class="navbar navbar-default navbar-fixed-left" role="navigation">
+	<ul class="nav navbar-nav">
+      <li id="search-box">
+        <input type="text" id="search-input" placeholder="Search..." onFocus="loadSearch()">
+        <ul id="results-container"></ul>
+      </li>
+      
+        
+        
+        
+        <li class="">
+          
+              <a href="/800-63-4/">Home</a>
+        </li>
+            </ul>
+          
+          
+          
+        </li>
+      
+        
+        
+        
+        <li class="">
+          
+              <a href="/800-63-4/sp800-63c.html">SP 800-63C</a>
+          
+          
+          
+          
+          
+        </li>
+      
+      
+      
+  </ul>
+
+</nav>
+
+
+<div class="page-switch">
+
+View this document as: <b>a single page</b> | <a href="/800-63-4/sp800-63b/introduction/">multiple pages</a>.
+
+</div>
+
+<div class="container">
+  <div class="row">
+
+
+
+
+
+<p>Tue, 26 Aug 2025 08:51:12 -0500</p>
+
+<h1 id="abstract">
+  
+  
+    ABSTRACT <a href="#abstract" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+
+<p>This guideline focuses on the authentication of subjects who interact with government information systems over networks to establish that a given claimant is a subscriber who has been previously authenticated. The result of the authentication process may be used locally by the system performing the authentication or asserted elsewhere in a federated identity system. This document defines technical requirements for each of the three authentication assurance levels. The guidelines are not intended to constrain the development or use of standards outside of this purpose. This publication supersedes NIST Special Publication (SP) 800-63B.</p>
+<h1 id="keywords">
+  
+  
+    Keywords <a href="#keywords" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+<p>authentication; authentication assurance; credential service provider; digital authentication; passwords.</p>
+<h1 id="introduction" data-section="1">
+  
+  
+    Introduction <a href="#introduction" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+<p><em>This section is informative.</em></p>
+<p>When a <em>session</em> has been authenticated at a given AAL and a higher AAL is required, an authentication process may also provide step-up authentication to raise the session’s AAL.</p>
+<h2 id="notations" data-section="1">
+  
+  
+    Notations <a href="#notations" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+
+<p>This guideline uses the following typographical conventions in text:</p>
+
+<ul>
+  <li>Specific terms in <strong>CAPITALS</strong> represent normative requirements. When these same terms are not in <strong>CAPITALS</strong>, the term does not represent a normative requirement.
+    <ul>
+      <li>The terms “<strong>SHALL</strong>” and “<strong>SHALL NOT</strong>” indicate requirements to be followed strictly in order to conform to the publication and from which no deviation is permitted.</li>
+      <li>The terms “<strong>SHOULD</strong>” and “<strong>SHOULD NOT</strong>” indicate that among several possibilities, one is recommended as particularly suitable without mentioning or excluding others, that a certain course of action is preferred but not necessarily required, or that (in the negative form) a certain possibility or course of action is discouraged but not prohibited.</li>
+      <li>The terms “<strong>MAY</strong>” and “<strong>NEED NOT</strong>” indicate a course of action permissible within the limits of the publication.</li>
+      <li>The terms “<strong>CAN</strong>” and “<strong>CANNOT</strong>” indicate a possibility and capability — whether material, physical, or causal — or, in the negative, the absence of that possibility or capability.</li>
+    </ul>
+  </li>
+</ul>
+<h2 id="document-structure" data-section="1">
+  
+  
+    Document Structure <a href="#document-structure" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+
+<p>This document is organized as follows. Each section is labeled as either normative (i.e., mandatory for compliance) or informative (i.e., not mandatory).</p>
+
+<ul>
+  <li>Section 1 introduces the document. This section is <em>informative</em>.</li>
+  <li>Section 2 describes requirements for AALs. This section is <em>normative</em>.</li>
+  <li>Section 3 describes authenticator and verifier requirements. This section is <em>normative</em>.</li>
+  <li>Section 4 describes requirements for authenticator event management. This section is <em>normative</em>.</li>
+  <li>Section 5 describes requirements for session management. This section is <em>normative</em>.</li>
+  <li>Section 6 provides security considerations. This section is <em>informative</em>.</li>
+  <li>Section 7 provides privacy considerations. This section is <em>informative</em>.</li>
+  <li>Section 8 provides customer experience considerations. This section is <em>informative</em>.</li>
+  <li>The References section lists publications that are cited in this document. This section is <em>informative</em>.</li>
+  <li>Appendix A discusses the strength of passwords. This appendix is <em>informative</em>.</li>
+  <li>Appendix B discusses syncable authenticators. This appendix is <em>normative</em>.</li>
+  <li>Appendix C contains a selected list of abbreviations used in this document. This appendix is <em>informative</em>.</li>
+  <li>Appendix D contains a glossary of selected terms used in this document. This appendix is <em>informative</em>.</li>
+  <li>Appendix E contains a summarized list of changes in this document’s history. This appendix is <em>informative</em>.</li>
+</ul>
+
+<h1 id="AAL_SEC4" data-section="2">
+  
+  
+    Authentication Assurance Levels <a href="#AAL_SEC4" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+
+<p><em>This section is normative.</em></p>
+
+<p>Personal information collected during and after identity proofing (see <a href="/800-63-4/sp800-63a/introduction/#introduction" latex-href="#ref-SP800-63A">[SP800-63A]</a>) <strong>MAY</strong> be made available to the subscriber by the digital identity service through the subscriber account. The release or online availability of any personal information by federal agencies requires multi-factor authentication in accordance with <a href="/800-63-4/sp800-63b/references/#ref-EO13681">[EO13681]</a>. Therefore, federal agencies <strong>SHALL</strong> select a minimum of AAL2 when personal information is made available online.</p>
+<h2 id="authentication-assurance-level-1" data-section="2">
+  
+  
+    Authentication Assurance Level 1 <a href="#authentication-assurance-level-1" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h3 id="permitted-authenticator-types" data-section="2">
+  
+  
+    Permitted Authenticator Types <a href="#permitted-authenticator-types" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="aal1req" data-section="2">
+  
+  
+    Authenticator and Verifier Requirements <a href="#aal1req" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h2 id="authentication-assurance-level-2" data-section="2">
+  
+  
+    Authentication Assurance Level 2 <a href="#authentication-assurance-level-2" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="aal3" data-section="2">
+  
+  
+    Authentication Assurance Level 3 <a href="#aal3" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="general-requirements" data-section="2">
+  
+  
+    General Requirements <a href="#general-requirements" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h3 id="security-controls" data-section="2">
+  
+  
+    Security Controls <a href="#security-controls" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="records-retention-policy" data-section="2">
+  
+  
+    Records Retention Policy <a href="#records-retention-policy" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="aal_privacy" data-section="2">
+  
+  
+    Privacy Requirements <a href="#aal_privacy" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="redress-requirements" data-section="2">
+  
+  
+    Redress Requirements <a href="#redress-requirements" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+
+<p>The verifier and associated CSP or IdP <strong>SHALL</strong> provide mechanisms for the redress of subscriber complaints and problems that arise from subscriber authentication processes, as described in Sec. 5.6 of <a href="../_sp800-63/sec5_DIRM.md#redress" latex-href="#ref-SP800-63">[SP800-63]</a>. These mechanisms <strong>SHALL</strong> be easy for subscribers to find and use. The CSP or IdP <strong>SHALL</strong> assess the mechanisms for efficacy in resolving complaints or problems.</p>
+
+<div latex-literal="true" class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code>\clearpage
+</code></pre></div></div>
+<h2 id="summary-of-requirements" data-section="2">
+  
+  
+    Summary of Requirements <a href="#summary-of-requirements" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+
+<p><a href="/800-63-4/sp800-63b/aal/#table-1">Table 1</a> provides a non-normative summary of the requirements for each of the AALs.</p>
+
+<p latex-ignore="true"><a href="/800-63-4/sp800-63b/aal/#table-1" name="table-1">Table 1. Summary of requirements by AAL</a></p>
+
+<p></p>
+
+<table latex-table="1" latex-caption="Summary of requirements by AAL" latex-columns="p@0.21\textwidth,p@0.22\textwidth,p@0.24\textwidth,p@0.22\textwidth">
+  <thead>
+    <tr>
+      <th style="text-align: left"><strong>Requirement</strong></th>
+      <th style="text-align: left"><strong>AAL1</strong></th>
+      <th style="text-align: left"><strong>AAL2</strong></th>
+      <th style="text-align: left"><strong>AAL3</strong></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left"><strong>Permitted Authenticator Types</strong></td>
+      <td style="text-align: left">* <em>Any AAL2 or AAL3 authenticator type</em> <br />* Password <br />* Look-up secret <br />* Out-of-band <br />* SF OTP <br />* SF cryptographic</td>
+      <td style="text-align: left">* MF cryptographic <br />* MF out-of-band <br />* MF OTP <br />* Password or biometric comparison plus: <br />  –SF cryptographic <br />  –Look-up secret <br />  –Out-of-band <br />  –SF OTP <br /></td>
+      <td style="text-align: left">* MF cryptographic <br />* SF cryptographic plus:<br />  –Password <br />  –Biometric comparison</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>FIPS 140 Validation</strong><br />(Government Verifiers and Authenticators)</td>
+      <td style="text-align: left"><strong>Verifiers</strong> <br />–Level 1</td>
+      <td style="text-align: left"><strong>Verifiers</strong> <br />–Level 1<br /><strong>Authenticators</strong> <br />–Level 1 overall</td>
+      <td style="text-align: left"><strong>Verifiers</strong> <br />–Level 1<br /><strong>Authenticators</strong> <br />–Level 1 overall</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>Reauthentication</strong><br />(recommended)</td>
+      <td style="text-align: left">30 days overall</td>
+      <td style="text-align: left">24 hours overall<br />1 hour inactivity<br />Single factor required</td>
+      <td style="text-align: left">12 hours overall<br />15 minutes inactivity</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>Phishing Resistance</strong></td>
+      <td style="text-align: left">Not required</td>
+      <td style="text-align: left">Recommended;<br />Must be available</td>
+      <td style="text-align: left">Required</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>Replay Resistance</strong></td>
+      <td style="text-align: left">Not required</td>
+      <td style="text-align: left">Required</td>
+      <td style="text-align: left">Required</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>Authentication Intent</strong></td>
+      <td style="text-align: left">Not required</td>
+      <td style="text-align: left">Recommended</td>
+      <td style="text-align: left">Required</td>
+    </tr>
+    <tr>
+      <td style="text-align: left"><strong>Key Exportability</strong></td>
+      <td style="text-align: left">Permitted</td>
+      <td style="text-align: left">Permitted</td>
+      <td style="text-align: left">Prohibited</td>
+    </tr>
+  </tbody>
+</table>
+
+<p></p>
+
+<h1 id="AAL_SEC5" data-section="3">
+  
+  
+    Authenticator and Verifier Requirements <a href="#AAL_SEC5" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+
+<p><em>This section is normative.</em></p>
+
+<p>In many circumstances, subscribers need to share devices that are used in authentication processes, such as a family phone that receives OTPs. In public-facing applications, CSPs <strong>SHOULD NOT</strong> prevent a device from being registered as an authenticator by multiple subscribers. However, they <strong>MAY</strong> establish restrictions to prevent large-scale fraud or misuse (e.g., limiting the total number of subscriber accounts a single device can be registered with).</p>
+<h2 id="reqauthtype" data-section="3">
+  
+  
+    Requirements by Authenticator Type <a href="#reqauthtype" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h3 id="password" data-section="3">
+  
+  
+    Passwords <a href="#password" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h4 id="password-authenticators" data-section="3">
+  
+  
+    Password Authenticators <a href="#password-authenticators" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h4>
+<h4 id="passwordver" data-section="3">
+  
+  
+    Password Verifiers <a href="#passwordver" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h4>
+<h2 id="general-authenticator-requirements" data-section="3">
+  
+  
+    General Authenticator Requirements <a href="#general-authenticator-requirements" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h3 id="physical-authenticators" data-section="3">
+  
+  
+    Physical Authenticators <a href="#physical-authenticators" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<p>CSPs <strong>SHALL</strong> provide subscriber instructions for appropriately protecting the authenticator against theft or loss. The CSP <strong>SHALL</strong> provide a mechanism to invalidate<sup id="fnref:inval" role="doc-noteref"><a href="#fn:inval" class="footnote">1</a></sup> the authenticator immediately upon notification from a subscriber that the authenticator’s loss, theft, or compromise is suspected.</p>
+<h3 id="throttle" data-section="3">
+  
+  
+    Rate Limiting (Throttling) <a href="#throttle" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="biometric_use" data-section="3">
+  
+  
+    Use of Biometrics <a href="#biometric_use" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="attestation" data-section="3">
+  
+  
+    Attestation <a href="#attestation" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<p>Verifiers in federal enterprise systems<sup id="fnref:ent" role="doc-noteref"><a href="#fn:ent" class="footnote">2</a></sup> <strong>SHOULD</strong> use attestation features to verify the capabilities and sources of authenticators. In other applications, attestation information <strong>MAY</strong> be used as part of a verifier’s risk-based authentication decisions.</p>
+<h3 id="verifimpers" data-section="3">
+  
+  
+    Phishing Resistance <a href="#verifimpers" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="csp-verifier" data-section="3">
+  
+  
+    Verifier-CSP or IdP Communications <a href="#csp-verifier" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="replay" data-section="3">
+  
+  
+    Replay Resistance <a href="#replay" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="intent" data-section="3">
+  
+  
+    Authentication Intent <a href="#intent" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="restricted" data-section="3">
+  
+  
+    Restricted Authenticators <a href="#restricted" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="s-5-2-10" data-section="3">
+  
+  
+    Activation Secrets <a href="#s-5-2-10" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h3 id="s-5-2-11" data-section="3">
+  
+  
+    Connected Authenticators <a href="#s-5-2-11" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<h4 id="wired-connections" data-section="3">
+  
+  
+    Wired Connections <a href="#wired-connections" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h4>
+<h4 id="wireless-connections" data-section="3">
+  
+  
+    Wireless Connections <a href="#wireless-connections" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h4>
+
+<p>Wireless authenticator connections are potentially vulnerable to threats, including eavesdropping, injection, and relay attacks. Wireless connections include technologies that function in the absence of a physical connection, such as radio frequency (e.g., Bluetooth and NFC), optical, and acoustic technologies.</p>
+
+<p>The potential for such attacks on wireless connections depends on the technology’s effective range. To minimize the attack surface for threats to the authenticator-endpoint connection, the authentication process <strong>SHALL</strong> require physical proximity between the authenticator and endpoint by establishing a wireless connection with a range of no more than 240 meters.<sup id="fnref:range" role="doc-noteref"><a href="#fn:range" class="footnote">3</a></sup></p>
+
+<p>Wireless connections <strong>SHALL</strong> establish a key for encrypted communication between the authenticator and endpoint in one of the following ways:</p>
+
+<ol>
+  <li>
+    <p>Through a temporary wired connection between the devices.</p>
+  </li>
+  <li>
+    <p>Through an association process that is similar to a pairing process but does not require a persistent relationship between devices to establish a key for encrypted communication between the authenticator and endpoint. The association process <strong>SHALL</strong> employ a pairing code<sup id="fnref:pcode" role="doc-noteref"><a href="#fn:pcode" class="footnote">4</a></sup> or other shared secret between the devices. Either the authenticator or endpoint <strong>SHALL</strong> have a pairing code that <strong>MAY</strong> be printed on the device. The pairing code <strong>SHALL</strong> be at least six decimal digits (or equivalent) in length. It <strong>SHALL</strong> be conveyed between the devices by manual entry or using a QR code or similar representation that is optically communicated.</p>
+  </li>
+</ol>
+
+<p>When using a wireless technology with an effective range of less than 1 meter (e.g., NFC), any activation secret transmitted from the endpoint to the authenticator <strong>SHALL</strong> be encrypted using a key that is established between the devices. An authenticated connection <strong>SHOULD</strong> be used. A pairing code <strong>SHALL</strong> be used if the authenticator is configured to require authenticated pairing.</p>
+
+<blockquote>
+  <p>Encrypting only the activation secret and not the entire authentication transaction may expose sensitive information (e.g., the identity of the RP), although this would require the attacker to be very close to the subscriber. Special care should be taken with authenticators that contain personal information but do not require authenticated pairing. Encryption <strong>SHOULD</strong> be used to protect that information against eavesdropping attacks.</p>
+</blockquote>
+
+<h3 id="randomness" data-section="3">
+  
+  
+    Random Values <a href="#randomness" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<p>Random values are extensively used in authentication processes in a variety of roles (e.g., nonces, authentication secrets). Unless otherwise specified, random values that reference this section <strong>SHALL</strong> be generated by an approved random bit generator <a href="/800-63-4/sp800-63b/references/#ref-rbg">[RBG]</a><sup id="fnref:random" role="doc-noteref"><a href="#fn:random" class="footnote">5</a></sup> that provides at least the minimum security strength specified in the latest revision of <a href="/800-63-4/sp800-63b/references/#ref-SP800-131A">[SP800-131A]</a> (i.e., 112 bits as of the date of this publication).</p>
+<h3 id="export" data-section="3">
+  
+  
+    Exportability <a href="#export" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+<p>To be considered non-exportable, an authenticator <strong>SHALL</strong> either be a separate piece of hardware or an embedded processor or execution environment (e.g., secure element, TEE, TPM). These hardware authenticators and embedded processors are separate from a host processor, such as the CPU on a laptop or mobile device. A non-exportable authenticator <strong>SHALL</strong> be designed to prohibit the export of the authentication secret to the host processor and <strong>SHALL NOT</strong> be capable of being reprogrammed by the host processor to allow the secret to be extracted. The authenticator is subject to applicable <a href="/800-63-4/sp800-63b/references/#ref-FIPS140">[FIPS140]</a> requirements. Organizations <strong>SHOULD</strong> employ authenticators that have undergone independent security testing, such as authenticators validated to <a href="/800-63-4/sp800-63b/references/#ref-FIPS140">[FIPS140]</a> security level 2 overall with level 3 physical security<sup id="fnref:FIPS" role="doc-noteref"><a href="#fn:FIPS" class="footnote">6</a></sup> or evaluated against relevant Common Criteria Protection Profiles.</p>
+
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:inval" role="doc-endnote">
+      <p>Invalidation can take several forms, including the revocation of a <em>public-key infrastructure (PKI)</em>-based authenticator and removal from the subscriber account. <a href="#fnref:inval" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:ent" role="doc-endnote">
+      <p>Federal enterprise systems include those considered in scope for PIV guidance, such as government contractors, government employees, and mission partners. It does not include government-to-consumer or public-facing use cases. <a href="#fnref:ent" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:range" role="doc-endnote">
+      <p>The limit of 240 meters was chosen based on the maximum expected range of a Bluetooth connection. <a href="#fnref:range" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:pcode" role="doc-endnote">
+      <p>As used in this section, the term <em>pairing code</em> does not imply that a persistent pairing process (e.g., Bluetooth) is necessarily used. <a href="#fnref:pcode" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:random" role="doc-endnote">
+      <p>Detailed information on generating random values may be found in <a href="../references/#ref-SP800-90A">[SP800-90A]</a>, <a href="../references/#ref-SP800-90B">[SP800-90B]</a>, and <a href="../references/#ref-SP800-90C">[SP800-90C]</a>. <a href="#fnref:random" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:FIPS" role="doc-endnote">
+      <p>In this case, the FIPS 140 evaluation would satisfy the minimum <a href="references.md#ref-FIPS140">[FIPS140]</a> security level 1 validation requirement for authenticators procured by federal agencies. <a href="#fnref:FIPS" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>
+
+<h1 id="sec6" data-section="4">
+  
+  
+    Authenticator Event Management <a href="#sec6" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+<h2 id="binding" data-section="4">
+  
+  
+    Authenticator Binding <a href="#binding" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="recovery" data-section="4">
+  
+  
+    Account Recovery <a href="#recovery" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="loss-theft-damage-and-compromise" data-section="4">
+  
+  
+    Loss, Theft, Damage, and Compromise <a href="#loss-theft-damage-and-compromise" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="expiration" data-section="4">
+  
+  
+    Expiration <a href="#expiration" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+
+<p>CSPs <strong>MAY</strong> bind authenticators that expire to subscriber accounts. When an authenticator expires, it <strong>SHALL NOT</strong> be usable for authentication. When an authentication is attempted using an expired authenticator, the CSP <strong>SHOULD</strong> indicate to the subscriber that the authentication failure is due to expiration rather than some other cause.</p>
+
+<p>The CSP <strong>SHOULD</strong> retrieve any authenticator that contains personal information or provide for its erasure or destruction promptly following expiration.</p>
+
+<p>The replacement of expired authenticators <strong>SHALL</strong> conform to the binding process for an additional authenticator, as described in <a href="/800-63-4/sp800-63b/events/#post-enroll-bind">Sec. 4.1.2</a>.</p>
+<h1 id="sec8" data-section="6">
+  
+  
+    Threats and Security Considerations <a href="#sec8" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+<p><em>This section is informative.</em></p>
+<h2 id="authenticator-threats" data-section="6">
+  
+  
+    Authenticator Threats <a href="#authenticator-threats" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<p>An attacker who can gain control of an authenticator will often be able to masquerade as the authenticator’s owner. Threats to authenticators can be categorized based on attacks on the types of authentication factors that comprise the authenticator:</p>
+<h1 id="references">
+  
+  
+    References <a href="#references" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+
+<p><em>This section is informative.</em></p>
+
+<p><a href="/800-63-4/sp800-63b/references/#ref-blocklists" name="ref-blocklists">[Blocklists]</a> Habib H, Colnago J, Melicher W, Ur B, Segreti S, Bauer L, Christin N, Cranor L (2017) Password Creation in the Presence of Blacklists. <em>Proceedings 2017 Workshop on Usable Security</em> (Internet Society, San Diego, CA). <a href="https://doi.org/10.14722/usec.2017.23043">https://doi.org/10.14722/usec.2017.23043</a></p>
+
+<p><a href="/800-63-4/sp800-63b/references/#ref-CMVP" name="ref-CMVP">[CMVP]</a> National Institute of Standards and Technology (2025), <em>Cryptographic Module Validation Program</em>. Available at <a href="https://csrc.nist.gov/Projects/Cryptographic-Module-Validation-Program">https://csrc.nist.gov/Projects/Cryptographic-Module-Validation-Program</a></p>
+
+<h1 id="appA" data-section="A">
+  
+  
+    Strength of Passwords <a href="#appA" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+<p><em>This appendix is informative.</em></p>
+<h2 id="introduction" data-section="A">
+  
+  
+    Introduction <a href="#introduction" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+
+<p>Passwords are a widely used form of authentication despite concerns about their use from both a usability and security standpoint <a href="/800-63-4/sp800-63b/references/#ref-persistence">[Persistence]</a>. Humans have a limited ability to memorize complex, arbitrary secrets, so they often choose passwords that can be easily guessed. To address the resultant security concerns, online services have introduced rules that increase the effective strength of these passwords. The most notable form is composition rules, which require users to choose passwords that are constructed using a mix of character types (e.g., at least one digit, uppercase letter, and symbol). However, analyses of breached password databases reveal that the benefit of such rules is less significant than initially thought <a href="/800-63-4/sp800-63b/references/#ref-policies">[Policies]</a>, and the impacts on usability and memorability are severe.</p>
+<h1 id="appB" data-section="B">
+  
+  
+    Syncable Authenticators <a href="#appB" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+
+<p><em>This appendix is normative.</em></p>
+<h2 id="introduction" data-section="B">
+  
+  
+    Introduction <a href="#introduction" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+
+<p>The ability to “sync” authenticators — specifically to copy (i.e., clone) their authentication secrets to the cloud and thence to additional authenticators — is a relatively new development in authentication. This appendix provides additional guidelines on the use of syncable authenticators.</p>
+<h2 id="cloning" data-section="B">
+  
+  
+    Cloning Authentication Keys <a href="#cloning" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+
+<p>In some cases, authentication keys may be stored in a sync fabric (e.g., cloud storage). This allows the keys to be backed up and transferred to other devices. The following requirements apply to keys that are managed in this manner:</p>
+
+<ul>
+  <li>All keys <strong>SHALL</strong> be generated using approved cryptography.</li>
+</ul>
+<p>The following additional requirements apply to federal enterprise<sup id="fnref:fed" role="doc-noteref"><a href="#fn:fed" class="footnote">1</a></sup> use of syncable authenticators:</p>
+
+<ul>
+  <li>Federal enterprise authentication keys <strong>SHALL</strong> be stored in sync fabrics that have achieved Federal Information Security Modernization Act (FISMA) <a href="/800-63-4/sp800-63b/references/#ref-FISMA">[FISMA]</a> moderate protections or equivalent.</li>
+</ul>
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:fed" role="doc-endnote">
+      <p>Federal enterprise systems include those considered in scope for PIV guidance, such as government contractors, government employees, and mission partners. It does not include government-to-consumer or public-facing use cases. <a href="#fnref:fed" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>
+
+<h1 id="abbr" data-section="C">
+  
+  
+    List of Symbols, Abbreviations, and Acronyms <a href="#abbr" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+
+<dl>
+  <dt>AAL</dt>
+  <dd>Authentication Assurance Level</dd>
+  <dt>ASCII</dt>
+  <dd>American Standard Code for Information Interchange</dd>
+</dl>
+<h1 id="def-and-acr" data-section="D">
+  
+  
+    Glossary <a href="#def-and-acr" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+
+<p><em>This section is informative.</em></p>
+
+<p>A wide variety of terms are used in the realm of digital identity. While many definitions are consistent with earlier versions of SP 800-63, some have changed in this revision. Many of these terms lack a single, consistent definition, warranting careful attention to how the terms are defined here.</p>
+
+<dl>
+  <dt>account recovery</dt>
+  <dd>The ability to regain ownership of a <em>subscriber account</em> and its associated information and privileges.</dd>
+  <dt>activation</dt>
+  <dd>The process of inputting an <em>activation factor</em> into a <em>multi-factor authenticator</em> to enable its use for <em>authentication</em>.</dd>
+  <dt>activation factor</dt>
+  <dd>An additional <em>authentication factor</em> that is used to enable successful <em>authentication</em> with a <em>multi-factor authenticator</em>.</dd>
+  <dt>activation secret</dt>
+  <dd>A <em>password</em> that is used locally as an <em>activation factor</em> for a <em>multi-factor authenticator</em>.</dd>
+</dl>
+<h1 id="s-d" data-section="E">
+  
+  
+    Change Log <a href="#s-d" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+
+<p><em>This appendix is informative.</em></p>
+
+<p>This appendix provides an overview of the changes made to SP 800-63B since its initial release.</p>
+
+<ul>
+  <li>Removes Purpose, Definitions, and Abbreviations numbered sections and renumbers sections accordingly. The section numbers referenced below are the new section numbers.</li>
+  <li>Changes the name of <em>memorized secrets</em> to <em>passwords</em></li>
+</ul>
+  </div>
+</div>
+<footer role="contentInfo" class="site-footer">
+  <div class="section-container">
+    <div class="section-content">
+    </div>
+  </div>
+</footer>
+
+</html>

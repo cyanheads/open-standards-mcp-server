@@ -151,7 +151,7 @@ From `https://pages.nist.gov/800-63-4/` and `https://csrc.nist.gov/csrc/media/gl
 | `pages/sp800-63.html` | Parts of §§ 1.2, 1.5, and 3.4, and Appendix C | A title with the number of the revision; headings with a number in their words |
 | `pages/sp800-63a.html` | Parts of §§ 1.4, 2.1.1, and 3.13, and Appendices A to D | Two appendices B; an informative section in a normative chapter; footnotes in a list inside another; a table cell with several lines |
 | `pages/sp800-63b.html` | Parts of §§ 1 to 4 and 6, the references, and Appendices A to E | Numbers that aren't printed; seven footnotes; a normative appendix; three headings with one id; a command for typesetting |
-| `glossary-export.json` | 30 of 9,149 terms, each on a line of its own; "authenticate", "memorized secret", "accreditation", and "Capability, Security" with some of their definitions | Terms under another heading; two styles of source names; every kind of note; markup, formulas, and a list; definitions without a source; a term without a definition |
+| `glossary-export.json` | 32 of 9,149 terms, each on a line of its own; "authenticate", "memorized secret", "accreditation", and "Capability, Security" with some of their definitions | Terms under another heading; two styles of source names; every kind of note; markup, formulas, and a list; definitions without a source; a term without a definition |
 
 ## `commonmark/`: the CommonMark specification
 
@@ -166,3 +166,80 @@ From `https://spec.commonmark.org/`. By John MacFarlane. Licence: [CC BY-SA 4.0]
 | `0.5.html` | `/0.5/` | Parts of §§ 1 and 2, and the appendix, with 2 examples | A version without a test file; terms that aren't marked |
 | `changelog.txt` | `/changelog.txt` | Entries of 8 versions | Versions without a page: 0.31.1 and 0.21.1 |
 | `404.html` | `/0.12/spec.json` | The title and the message | The page for a file that isn't there |
+
+## `markdown/`: files of three publishers, for the reader they share
+
+Whole lines, from the files at the commits and tags in `docs/sources/markdown.md`. MCP and its extensions: <https://github.com/modelcontextprotocol>, Apache-2.0, or MIT for older contributions. CloudEvents: <https://github.com/cloudevents/spec>, Apache-2.0. OCI: <https://github.com/opencontainers>, Apache-2.0. The files of types end in `.txt`, so that no tool takes them for code of this project.
+
+| File | From | What it shows |
+|:--|:--|:--|
+| `mcp-basic.mdx` | 2026-07-28 `basic/index` | Counted numbers; an `h5`; headings with a colon and with code |
+| `mcp-subscriptions.mdx` | 2026-07-28 `basic/patterns/subscriptions`, whole | "Acknowledgment"; a table; a link defined on the last line |
+| `mcp-tools.mdx` | 2026-07-28 `server/tools` | A note, a warning with a list, a section that is information only |
+| `mcp-versioning.mdx` | 2026-07-28 `basic/versioning` | Terms in a list |
+| `mcp-transports-2025-11-25.mdx` | `basic/transports` | An `h4` below an `h2`; a code span over two lines with a tag in it |
+| `mcp-index-2025-11-25.mdx` | `index` | Cards |
+| `mcp-authorization-2025-03-26.mdx` | `basic/authorization` | Repeated headings; a level left out; no counted numbers |
+| `mcp-changelog-2025-03-26.mdx` | `changelog`, whole | A list whose items are all written `1.` |
+| `sep-1577.mdx`, `sep-2322.mdx`, `sep-2567.mdx`, `sep-2663.mdx` | The proposals | Struck text and code in lists; `<details>`; footnotes; badges and a list in a cell |
+| `mcp-tasks.md` | MCP Tasks 2026-07-28 | `:::`; a title that is a heading too |
+| `mcp-apps-2026-01-26.mdx`, `mcp-apps-draft.mdx` | MCP Apps | A comment before the title; `[!WARNING]` and `[!NOTE]` |
+| `mcp-schema-2024-11-05.txt`, `mcp-schema-2025-11-25.txt`, `mcp-schema-2026-07-28.txt`, `tasks-schema.txt` | `schema.ts` of three versions and of MCP Tasks | Types without categories; lines above a type; members at several depths; the comment of a file |
+| `http-protocol-binding.md`, `cloudevents-protobuf-format.md` | CloudEvents 1.0.2 | Printed numbers; numbers that don't run 1, 2, 3 |
+| `cloudevents-primer.md`, `cloudevents-spec.md` | CloudEvents 1.0.2 | A document that is information only; a section for each term |
+| `runtime-config.md`, `runtime-glossary.md` | OCI Runtime 1.3.0 | Second names of headings; footnotes on neighbouring lines; a glossary |
+| `distribution-spec.md`, `distribution-content-negotiation.md` | OCI Distribution 1.1.1 | Raised links; a page without a title; `<br />` in cells |
+| `image-spec.md`, `image-manifest.md` | OCI Image 1.1.1 | Pictures; `json,title=…` after a fence |
+
+## `mcp/`: the repositories of the Model Context Protocol
+
+From <https://github.com/modelcontextprotocol>. The main repository is read at `fb2bcf7`, and an extension at the commit in its list of files. Licence: Apache-2.0, or MIT for older contributions; `ext-auth`: MIT. Whole lines, or whole elements of the JSON files in their layout. `tests/helpers/mcp-repository.ts` puts them at their addresses.
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `lists/docs.json` | `docs/docs.json` | The tab `Specification`, whole; the first pages of the tabs before and after it; 22 of 125 redirects | Six versions; a second tab with the same version names; pages that moved, within their version and out of it |
+| `lists/seps-index.mdx` | `docs/seps/index.mdx` | Whole | 46 proposals of two statuses; the marks of all eight |
+| `lists/extensions-overview.mdx` | `docs/extensions/overview.mdx` | To "Ground Rules" | Six repositories, their tables of stages, and others that are only linked |
+| `lists/ext-*-tree.json` | GitHub's list of the files of each repository | The specifications, the types, and a few other files. `ext-auth` and `ext-events` are whole | Folders among the files; `skills.md` beside `skills.mdx`; types elsewhere; a repository without a specification |
+| `specification/{version}/` | `docs/specification/{version}/` | Whole, but for `2026-07-28/basic/index.mdx` | The keyword convention; an `h5`; five changelogs |
+| `schema/{version}.txt` | `schema/{version}/schema.ts` | A few types | Internal types; types without categories |
+| `seps/` | `docs/seps/` | SEP-990 to "Additional Context", SEP-3398 to "Motivation" | A Final proposal and an accepted one |
+| `extensions/` | The files of MCP Tasks, OAuth Client Credentials, DPoP, and Workload Identity Federation | Their first sections | A title in the front matter, in a heading, and in both |
+
+## `github/`: answers of GitHub's API, and two main files
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `commits.json` | `https://api.github.com/repos/opencontainers/image-spec/commits?path=spec.md` | 3 of 26 commits, with every e-mail address emptied | A commit made the day after it was written; an author without an account |
+| `releases.json` | `https://api.github.com/repos/opencontainers/distribution-spec/releases` | 4 of 15 releases, with one file of each | A marked candidate and one that isn't marked; notes with CR LF |
+| `image-spec/` | OCI Image 1.1.1, Apache-2.0 | `spec.md` whole; the first paragraphs of the 11 files it links | Contents that leave out one of the files |
+| `runtime-spec/spec.md` | OCI Runtime 1.3.0, Apache-2.0 | Whole | Contents that name the file itself; links above the contents |
+
+## `openapi/`: the OpenAPI Initiative's lists and releases
+
+From `https://spec.openapis.org/`. Copyright © the Linux Foundation. Licence: [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0.html). Whole elements are cut out, and the scripts, style sheets, and menus are left out. A release keeps the contents entries of the sections that are in the excerpt.
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `oas.html`, `arazzo.html`, `overlay.html` | `/oas/`, `/arazzo/`, `/overlay/` | Every release, and the first schemas | 11, 3, and 3 releases; links to `latest.html` and to schemas |
+| `oas-3.0.3.html` | `/oas/v3.0.3.html` | The title page and parts of §§ 1 to 4, A, and B | Terms as headings; "Fixed Fields" twice; a table with empty cells; a tab in code; "Reference Object" |
+| `oas-2.0.html` | `/oas/v2.0.html` | The title page and parts of §§ 1 to 6 and A | A lowercase "should"; a list inside an item and inside a cell |
+| `oas-3.2.1.html` | `/oas/v3.2.1.html` | The title page and parts of §§ 1, 2, 4, and H | A release without definitions; code in a heading; line breaks in a cell |
+| `arazzo-1.0.0.html` | `/arazzo/v1.0.0.html` | The title page and §§ 1 to 3 and A | "The" before the title; keywords inside `code`; a page whose `body` is marked informative |
+| `overlay-1.2.0.html` | `/overlay/v1.2.0.html` | The title page and §§ 1 to 3 and C | One term |
+
+## `cloudevents/`: the CloudEvents repository
+
+From <https://github.com/cloudevents/spec>, at `71ff3fe` for `main` and at the tag of each release. Licence: Apache-2.0. Whole lines are cut out.
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `releases.json` | `https://api.github.com/repos/cloudevents/spec/releases` | All 8 releases, without their authors, files, and reactions | Two families of tags; names from before 1.0 that aren't marked as candidates |
+| `README.main.md`, `README.{version}.md` | `README.md` on `main` and at `ce@v1.0.2`, `ce@v1.0.1`, `ce@v1.0` | The tables, whole | Rows for groups; `-`; "Not versioned"; a row that links only a tag; files at the root |
+| `spec.1.0.2.md` | `cloudevents/spec.md` at `ce@v1.0.2` | Parts of all but two of its sections | `h1` headings after the title; terms as headings; lists two deep |
+| `websockets-protocol-binding.main.md`, `websockets-protocol-binding.1.0.2.md` | `cloudevents/bindings/` on `main` and at `ce@v1.0.2` | §§ 1 to 4 without the handshake; the title and contents | A version in the title that was never released |
+| `cesql.1.0.0.md` | `cesql/spec.md` at `cesql@v1.0.0` | Parts of §§ 1 to 6 | A release of its own; a section that calls itself non-normative; `^` in a table |
+| `extensions/` | `cloudevents/extensions/` on `main` | The README with 3 of its 14 links, and most of those three pages | One convention on every page; a second `h1`; a paragraph and a list inside an item |
+| `adapters/` | `cloudevents/adapters/` on `main` | The README with 2 of its 5 links, and parts of those two pages | Links that begin with `./` |
+| `proprietary-specs.md` | `cloudevents/proprietary-specs.md` on `main` | Whole | A document without versions |
+| `RELEASE_NOTES.md`, `RELEASE_NOTES.cesql.md` | `cloudevents/` and `cesql/` on `main` | Some lines of each release | "v1.0.0" for the release tagged `ce@v1.0` |

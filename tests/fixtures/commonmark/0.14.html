@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>CommonMark Spec</title>
+</head>
+<body>
+<h1 class="title">CommonMark Spec</h1>
+<div class="version">Version 0.14 (2014-12-10)</div>
+<div class="authors">
+<span class="author">John MacFarlane</span>
+</div>
+<div class="license">
+<a rel="license"
+   href="http://creativecommons.org/licenses/by-sa/4.0/"><img alt="Creative
+   Commons BY-SA" style="border-width:0"
+   src="https://i.creativecommons.org/l/by-sa/4.0/80x15.png"
+   /></a><br/><span style="display:none"><span xmlns:dct="http://purl.org/dc/terms/"
+   href="http://purl.org/dc/dcmitype/Text" property="dct:title"
+   rel="dct:type">CommonMark Spec</span> by
+   <a xmlns:cc="http://creativecommons.org/ns#"
+   href="http://spec.commonmark.org" property="cc:attributionName"
+   rel="cc:attributionURL">John MacFarlane</a> is licensed under a
+   <a rel="license"
+   href="http://creativecommons.org/licenses/by-sa/4.0/">Creative
+   Commons Attribution-ShareAlike 4.0 International License</a>.</span>
+</div>
+<div id="watermark" style="background-color:black">This is an older version of the spec. For the most recent version, see <a href="http://spec.commonmark.org">http://spec.commonmark.org</a>.</div>
+<h1 id="introduction"><span class="header-section-number">1</span> Introduction</h1>
+<h2 id="about-this-document"><span class="header-section-number">1.3</span> About this document</h2>
+<p>This document attempts to specify Markdown syntax unambiguously. It contains many examples with side-by-side Markdown and HTML. These are intended to double as conformance tests. An accompanying script <code>spec_tests.py</code> can be used to run the tests against any Markdown program:</p>
+<pre><code>python test/spec_tests.py --spec spec.txt --program PROGRAM</code></pre>
+<p>In the examples, the <code>→</code> character is used to represent tabs.</p>
+<h1 id="preliminaries"><span class="header-section-number">2</span> Preliminaries</h1>
+<h2 id="characters-and-lines"><span class="header-section-number">2.1</span> Characters and lines</h2>
+<p>The input is a sequence of zero or more <a href="#line">lines</a>.</p>
+<p>A <a id="line" href="#line" class="definition">line</a> is a sequence of zero or more <a href="#character">characters</a> followed by a <a href="#line-ending">line ending</a> or by the end of file.</p>
+<p>A <a id="character" href="#character" class="definition">character</a> is a unicode code point. This spec does not specify an encoding; it thinks of lines as composed of characters rather than bytes. A conforming parser may be limited to a certain encoding.</p>
+<p>A <a id="line-ending" href="#line-ending" class="definition">line ending</a> is, depending on the platform, a newline (<code>U+000A</code>), carriage return (<code>U+000D</code>), or carriage return + newline.</p>
+<p>For security reasons, a conforming parser must strip or replace the Unicode character <code>U+0000</code>.</p>
+<div id="example-1" class="example" data-section="Tab expansion">
+<div class="examplenum">
+<a href="#example-1">Example 1</a>  <a class="dingus" title="open in interactive dingus">(interact)</a>
+</div>
+<pre class="markdown"><code>→foo→baz→→bim</code></pre>
+<pre class="html"><code>&lt;pre&gt;&lt;code&gt;foo<span class="space"> </span>baz<span class="space"> </span><span class="space"> </span><span class="space"> </span><span class="space"> </span><span class="space"> </span>bim
+&lt;/code&gt;&lt;/pre&gt;</code></pre>
+</div>
+<div id="example-2" class="example" data-section="Tab expansion">
+<div class="examplenum">
+<a href="#example-2">Example 2</a>  <a class="dingus" title="open in interactive dingus">(interact)</a>
+</div>
+<pre class="markdown"><code><span class="space"> </span><span class="space"> </span><span class="space"> </span><span class="space"> </span>a→a
+<span class="space"> </span><span class="space"> </span><span class="space"> </span><span class="space"> </span>ὐ→a</code></pre>
+<pre class="html"><code>&lt;pre&gt;&lt;code&gt;a<span class="space"> </span><span class="space"> </span><span class="space"> </span>a
+ὐ<span class="space"> </span><span class="space"> </span><span class="space"> </span>a
+&lt;/code&gt;&lt;/pre&gt;</code></pre>
+</div>
+</body>
+</html>

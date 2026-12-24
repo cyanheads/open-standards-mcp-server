@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CommonMark Spec</title>
+</head>
+<body>
+<h1 class="title">CommonMark Spec</h1>
+<div class="version">Version 0.31.2 (2024-01-28)</div>
+<div class="authors">
+    <span class="author">John MacFarlane</span>
+</div>
+<div class="license">
+<a rel="license"
+   href="https://creativecommons.org/licenses/by-sa/4.0/"><img alt="Creative
+   Commons BY-SA" style="border-width: 0;"
+   src="https://i.creativecommons.org/l/by-sa/4.0/80x15.png"
+   /></a><br/><span style="display: none;"><span xmlns:dct="https://purl.org/dc/terms/"
+   href="https://purl.org/dc/dcmitype/Text" property="dct:title"
+   rel="dct:type">CommonMark Spec</span> by
+   <a xmlns:cc="https://creativecommons.org/ns#"
+   href="https://spec.commonmark.org" property="cc:attributionName"
+   rel="cc:attributionURL">John MacFarlane</a> is licensed under a
+   <a rel="license"
+   href="https://creativecommons.org/licenses/by-sa/4.0/">Creative
+   Commons Attribution-ShareAlike 4.0 International License</a>.</span>
+</div>
+<div id="watermark"></div>
+
+<div id="TOC">
+<ul>
+<li><a href="#introduction"><span class="number">1</span>Introduction</a>
+<ul>
+<li><a href="#what-is-markdown-"><span class="number">1.1</span>What is Markdown?</a></li>
+<li><a href="#why-is-a-spec-needed-"><span class="number">1.2</span>Why is a spec needed?</a></li>
+<li><a href="#about-this-document"><span class="number">1.3</span>About this document</a></li>
+</ul>
+</li>
+<li><a href="#inlines"><span class="number">6</span>Inlines</a>
+<ul>
+<li><a href="#code-spans"><span class="number">6.1</span>Code spans</a></li>
+<li><a href="#emphasis-and-strong-emphasis"><span class="number">6.2</span>Emphasis and strong emphasis</a></li>
+<li><a href="#links"><span class="number">6.3</span>Links</a></li>
+<li><a href="#images"><span class="number">6.4</span>Images</a></li>
+<li><a href="#autolinks"><span class="number">6.5</span>Autolinks</a></li>
+<li><a href="#raw-html"><span class="number">6.6</span>Raw HTML</a></li>
+<li><a href="#hard-line-breaks"><span class="number">6.7</span>Hard line breaks</a></li>
+<li><a href="#soft-line-breaks"><span class="number">6.8</span>Soft line breaks</a></li>
+<li><a href="#textual-content"><span class="number">6.9</span>Textual content</a></li>
+</ul>
+</li>
+<li><a href="#appendix-a-parsing-strategy">Appendix: A parsing strategy</a>
+<ul>
+<li><a href="#overview">Overview</a></li>
+<li><a href="#phase-1-block-structure">Phase 1: block structure</a></li>
+<li><a href="#phase-2-inline-structure">Phase 2: inline structure</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+
+<h1 id="introduction" class="definition">
+<span class="number">1</span>Introduction
+</h1>
+<h2 id="what-is-markdown-" class="definition">
+<span class="number">1.1</span>What is Markdown?
+</h2>
+<p>Markdown is a plain text format for writing structured documents,
+based on conventions for indicating formatting in email
+and usenet posts.  It was developed by John Gruber (with
+help from Aaron Swartz) and released in 2004 in the form of a
+<a href="https://daringfireball.net/projects/markdown/syntax">syntax description</a>
+and a Perl script (<code>Markdown.pl</code>) for converting Markdown to
+HTML.  In the next decade, dozens of implementations were
+developed in many languages.  Some extended the original
+Markdown syntax with conventions for footnotes, tables, and
+other document elements.  Some allowed Markdown documents to be
+rendered in formats other than HTML.  Websites like Reddit,
+StackOverflow, and GitHub had millions of people using Markdown.
+And Markdown started to be used beyond the web, to author books,
+articles, slide shows, letters, and lecture notes.</p>
+<p>What distinguishes Markdown from many other lightweight markup
+syntaxes, which are often easier to write, is its readability.
+As Gruber writes:</p>
+<blockquote>
+<p>The overriding design goal for Markdown’s formatting syntax is
+to make it as readable as possible. The idea is that a
+Markdown-formatted document should be publishable as-is, as
+plain text, without looking like it’s been marked up with tags
+or formatting instructions.
+(<a href="https://daringfireball.net/projects/markdown/">https://daringfireball.net/projects/markdown/</a>)</p>
+</blockquote>
+<p>The point can be illustrated by comparing a sample of
+<a href="https://asciidoc.org/">AsciiDoc</a> with
+an equivalent sample of Markdown.  Here is a sample of
+AsciiDoc from the AsciiDoc manual:</p>
+<pre><code>1. List item one.
++
+List item one continued with a second paragraph followed by an
+Indented block.
++
+.................
+$ ls *.sh
+$ mv *.sh ~/tmp
+.................
++
+List item continued with a third paragraph.
+
+2. List item two continued with an open block.
++
+--
+This paragraph is part of the preceding list item.
+
+a. This list is nested and does not require explicit item
+continuation.
++
+This paragraph is part of the preceding list item.
+
+b. List item b.
+
+This paragraph belongs to item two of the outer list.
+--
+</code></pre>
+<p>And here is the equivalent in Markdown:</p>
+<pre><code>1.  List item one.
+
+    List item one continued with a second paragraph followed by an
+    Indented block.
+
+        $ ls *.sh
+        $ mv *.sh ~/tmp
+
+    List item continued with a third paragraph.
+
+2.  List item two continued with an open block.
+
+    This paragraph is part of the preceding list item.
+
+    1. This list is nested and does not require explicit item continuation.
+
+       This paragraph is part of the preceding list item.
+
+    2. List item b.
+
+    This paragraph belongs to item two of the outer list.
+</code></pre>
+<p>The AsciiDoc version is, arguably, easier to write. You don’t need
+to worry about indentation.  But the Markdown version is much easier
+to read.  The nesting of list items is apparent to the eye in the
+source, not just in the processed document.</p>
+<h2 id="about-this-document" class="definition">
+<span class="number">1.3</span>About this document
+</h2>
+<p>This document attempts to specify Markdown syntax unambiguously.
+It contains many examples with side-by-side Markdown and
+HTML.  These are intended to double as conformance tests.  An
+accompanying script <code>spec_tests.py</code> can be used to run the tests
+against any Markdown program:</p>
+<pre><code>python test/spec_tests.py --spec spec.txt --program PROGRAM
+</code></pre>
+<p>In the examples, the <code>→</code> character is used to represent tabs.</p>
+<h1 id="preliminaries" class="definition">
+<span class="number">2</span>Preliminaries
+</h1>
+<h2 id="characters-and-lines" class="definition">
+<span class="number">2.1</span>Characters and lines
+</h2>
+<p>Any sequence of <a href="#character">characters</a> is a valid CommonMark
+document.</p>
+<p>A <a id="character" href="#character" class="definition">character</a> is a Unicode code point.  Although some
+code points (for example, combining accents) do not correspond to
+characters in an intuitive sense, all code points count as characters
+for purposes of this spec.</p>
+<p>A line containing no characters, or a line containing only spaces
+(<code>U+0020</code>) or tabs (<code>U+0009</code>), is called a <a id="blank-line" href="#blank-line" class="definition">blank line</a>.</p>
+<p>An <a id="ascii-punctuation-character" href="#ascii-punctuation-character" class="definition">ASCII punctuation character</a>
+is <code>!</code>, <code>&quot;</code>, <code>#</code>, <code>$</code>, <code>%</code>, <code>&amp;</code>, <code>'</code>, <code>(</code>, <code>)</code>,
+<code>*</code>, <code>+</code>, <code>,</code>, <code>-</code>, <code>.</code>, <code>/</code> (U+0021–2F),
+<code>:</code>, <code>;</code>, <code>&lt;</code>, <code>=</code>, <code>&gt;</code>, <code>?</code>, <code>@</code> (U+003A–0040),
+<code>[</code>, <code>\</code>, <code>]</code>, <code>^</code>, <code>_</code>, <code>`</code> (U+005B–0060),
+<code>{</code>, <code>|</code>, <code>}</code>, or <code>~</code> (U+007B–007E).</p>
+<p>A <a id="unicode-punctuation-character" href="#unicode-punctuation-character" class="definition">Unicode punctuation character</a> is a character in the Unicode <code>P</code>
+(puncuation) or <code>S</code> (symbol) general categories.</p>
+<h2 id="tabs" class="definition">
+<span class="number">2.2</span>Tabs
+</h2>
+<p>Tabs in lines are not expanded to <a href="#space">spaces</a>.  However,
+in contexts where spaces help to define block structure,
+tabs behave as if they were replaced by spaces with a tab stop
+of 4 characters.</p>
+<p>Thus, for example, a tab can be used instead of four spaces
+in an indented code block.  (Note, however, that internal
+tabs are passed through as literal tabs, not expanded to
+spaces.)</p>
+<div class="example" id="example-1">
+<div class="examplenum">
+<a href="#example-1">Example 1</a><a class="dingus" title="open in interactive dingus">Try It</a>
+</div>
+<div class="column">
+<pre><code class="language-markdown">→foo→baz→→bim
+</code></pre>
+</div>
+<div class="column">
+<pre><code class="language-html">&lt;pre&gt;&lt;code&gt;foo→baz→→bim
+&lt;/code&gt;&lt;/pre&gt;
+</code></pre>
+</div>
+</div>
+<div class="example" id="example-2">
+<div class="examplenum">
+<a href="#example-2">Example 2</a><a class="dingus" title="open in interactive dingus">Try It</a>
+</div>
+<div class="column">
+<pre><code class="language-markdown"><span class="space"> </span><span class="space"> </span>→foo→baz→→bim
+</code></pre>
+</div>
+<div class="column">
+<pre><code class="language-html">&lt;pre&gt;&lt;code&gt;foo→baz→→bim
+&lt;/code&gt;&lt;/pre&gt;
+</code></pre>
+</div>
+</div>
+<div class="example" id="example-3">
+<div class="examplenum">
+<a href="#example-3">Example 3</a><a class="dingus" title="open in interactive dingus">Try It</a>
+</div>
+<div class="column">
+<pre><code class="language-markdown"><span class="space"> </span><span class="space"> </span><span class="space"> </span><span class="space"> </span>a→a
+<span class="space"> </span><span class="space"> </span><span class="space"> </span><span class="space"> </span>ὐ→a
+</code></pre>
+</div>
+<div class="column">
+<pre><code class="language-html">&lt;pre&gt;&lt;code&gt;a→a
+ὐ→a
+&lt;/code&gt;&lt;/pre&gt;
+</code></pre>
+</div>
+</div>
+<p>In the following example, a continuation paragraph of a list
+item is indented with a tab; this has exactly the same effect
+as indentation with four spaces would:</p>
+<h1 id="leaf-blocks" class="definition">
+<span class="number">4</span>Leaf blocks
+</h1>
+<p>This section describes the different kinds of leaf block that make up a
+Markdown document.</p>
+<h2 id="thematic-breaks" class="definition">
+<span class="number">4.1</span>Thematic breaks
+</h2>
+<p>A line consisting of optionally up to three spaces of indentation, followed by a
+sequence of three or more matching <code>-</code>, <code>_</code>, or <code>*</code> characters, each followed
+optionally by any number of spaces or tabs, forms a
+<a id="thematic-break" href="#thematic-break" class="definition">thematic break</a>.</p>
+<p>Spaces and tabs are allowed at the end:</p>
+<div class="example" id="example-54">
+<div class="examplenum">
+<a href="#example-54">Example 54</a><a class="dingus" title="open in interactive dingus">Try It</a>
+</div>
+<div class="column">
+<pre><code class="language-markdown">-<span class="space"> </span>-<span class="space"> </span>-<span class="space"> </span>-<span class="space"> </span><span class="space"> </span><span class="space"> </span><span class="space"> </span>
+</code></pre>
+</div>
+<div class="column">
+<pre><code class="language-html">&lt;hr<span class="space"> </span>/&gt;
+</code></pre>
+</div>
+</div>
+<h2 id="indented-code-blocks" class="definition">
+<span class="number">4.4</span>Indented code blocks
+</h2>
+<p>An <a id="indented-code-block" href="#indented-code-block" class="definition">indented code block</a> is composed of one or more
+<a href="#indented-chunk">indented chunks</a> separated by blank lines.
+An <a id="indented-chunk" href="#indented-chunk" class="definition">indented chunk</a> is a sequence of non-blank lines,
+each preceded by four or more spaces of indentation. The contents of the code
+block are the literal contents of the lines, including trailing
+<a href="#line-ending">line endings</a>, minus four spaces of indentation.
+An indented code block has no <a href="#info-string">info string</a>.</p>
+<p>An indented code block cannot interrupt a paragraph, so there must be
+a blank line between a paragraph and a following indented code block.
+(A blank line is not needed, however, between a code block and a following
+paragraph.)</p>
+<p>An indented code block cannot interrupt a paragraph.  (This
+allows hanging indents and the like.)</p>
+<div class="example" id="example-113">
+<div class="examplenum">
+<a href="#example-113">Example 113</a><a class="dingus" title="open in interactive dingus">Try It</a>
+</div>
+<div class="column">
+<pre><code class="language-markdown">Foo
+<span class="space"> </span><span class="space"> </span><span class="space"> </span><span class="space"> </span>bar
+</code></pre>
+</div>
+<div class="column">
+<pre><code class="language-html">&lt;p&gt;Foo
+bar&lt;/p&gt;
+</code></pre>
+</div>
+</div>
+<p>Blank lines preceding or following an indented code block
+are not included in it:</p>
+<div class="example" id="example-117">
+<div class="examplenum">
+<a href="#example-117">Example 117</a><a class="dingus" title="open in interactive dingus">Try It</a>
+</div>
+<div class="column">
+<pre><code class="language-markdown">
+<span class="space"> </span><span class="space"> </span><span class="space"> </span><span class="space"> </span>
+<span class="space"> </span><span class="space"> </span><span class="space"> </span><span class="space"> </span>foo
+<span class="space"> </span><span class="space"> </span><span class="space"> </span><span class="space"> </span>
+</code></pre>
+</div>
+<div class="column">
+<pre><code class="language-html">&lt;pre&gt;&lt;code&gt;foo
+&lt;/code&gt;&lt;/pre&gt;
+</code></pre>
+</div>
+</div>
+<div class="example" id="example-207">
+<div class="examplenum">
+<a href="#example-207">Example 207</a><a class="dingus" title="open in interactive dingus">Try It</a>
+</div>
+<div class="column">
+<pre><code class="language-markdown">[foo]:<span class="space"> </span>/url
+</code></pre>
+</div>
+<div class="column">
+<pre><code class="language-html"></code></pre>
+</div>
+</div>
+<h1 id="appendix-a-parsing-strategy" class="definition">
+Appendix: A parsing strategy
+</h1>
+</div>
+<p>In this appendix we describe some features of the parsing strategy
+used in the CommonMark reference implementations.</p>
+<h2 id="overview" class="definition">
+Overview
+</h2>
+<p>Parsing has two phases:</p>
+<ol>
+<li>
+<p>In the first phase, lines of input are consumed and the block
+structure of the document—its division into paragraphs, block quotes,
+list items, and so on—is constructed.  Text is assigned to these
+blocks but not parsed. Link reference definitions are parsed and a
+map of links is constructed.</p>
+</li>
+<li>
+<p>In the second phase, the raw text contents of paragraphs and headings
+are parsed into sequences of Markdown inline elements (strings,
+code spans, links, emphasis, and so on), using the map of link
+references constructed in phase 1.</p>
+</li>
+</ol>
+<p>At each point in processing, the document is represented as a tree of
+<strong>blocks</strong>.  The root of the tree is a <code>document</code> block.  The <code>document</code>
+may have any number of other blocks as <strong>children</strong>.  These children
+may, in turn, have other blocks as children.  The last child of a block
+is normally considered <strong>open</strong>, meaning that subsequent lines of input
+can alter its contents.  (Blocks that are not open are <strong>closed</strong>.)
+Here, for example, is a possible document tree, with the open blocks
+marked by arrows:</p>
+<pre><code class="language-tree">-&gt; document
+  -&gt; block_quote
+       paragraph
+         &quot;Lorem ipsum dolor\nsit amet.&quot;
+    -&gt; list (type=bullet tight=true bullet_char=-)
+         list_item
+           paragraph
+             &quot;Qui *quodsi iracundia*&quot;
+      -&gt; list_item
+        -&gt; paragraph
+             &quot;aliquando id&quot;
+</code></pre>
+<h2 id="phase-2-inline-structure" class="definition">
+Phase 2: inline structure
+</h2>
+<p>Once all of the input has been parsed, all open blocks are closed.</p>
+<p>We then “walk the tree,” visiting every node, and parse raw
+string contents of paragraphs and headings as inlines.  At this
+point we have seen all the link reference definitions, so we can
+resolve reference links as we go.</p>
+<pre><code class="language-tree">document
+  block_quote
+    paragraph
+      str &quot;Lorem ipsum dolor&quot;
+      softbreak
+      str &quot;sit amet.&quot;
+    list (type=bullet tight=true bullet_char=-)
+      list_item
+        paragraph
+          str &quot;Qui &quot;
+          emph
+            str &quot;quodsi iracundia&quot;
+      list_item
+        paragraph
+          str &quot;aliquando id&quot;
+</code></pre>
+<p>Notice how the <a href="#line-ending">line ending</a> in the first paragraph has
+been parsed as a <code>softbreak</code>, and the asterisks in the first list item
+have become an <code>emph</code>.</p>
+<h3 id="an-algorithm-for-parsing-nested-emphasis-and-links" class="definition">
+An algorithm for parsing nested emphasis and links
+</h3>
+<p>By far the trickiest part of inline parsing is handling emphasis,
+strong emphasis, links, and images.  This is done using the following
+algorithm.</p>
+<p>When we’re parsing inlines and we hit either</p>
+<ul>
+<li>a run of <code>*</code> or <code>_</code> characters, or</li>
+<li>a <code>[</code> or <code>![</code></li>
+</ul>
+<p>we insert a text node with these symbols as its literal content, and we
+add a pointer to this text node to the <a id="delimiter-stack" href="#delimiter-stack" class="definition">delimiter stack</a>.</p>
+<p>The <a href="#delimiter-stack">delimiter stack</a> is a doubly linked list.  Each
+element contains a pointer to a text node, plus information about</p>
+<ul>
+<li>the type of delimiter (<code>[</code>, <code>![</code>, <code>*</code>, <code>_</code>)</li>
+<li>the number of delimiters,</li>
+<li>whether the delimiter is “active” (all are active to start), and</li>
+<li>whether the delimiter is a potential opener, a potential closer,
+or both (which depends on what sort of characters precede
+and follow the delimiters).</li>
+</ul>
+<p>When we hit a <code>]</code> character, we call the <em>look for link or image</em>
+procedure (see below).</p>
+<p>When we hit the end of the input, we call the <em>process emphasis</em>
+procedure (see below), with <code>stack_bottom</code> = NULL.</p>
+<h4 id="look-for-link-or-image" class="definition">
+<em>look for link or image</em>
+</h4>
+<p>Starting at the top of the delimiter stack, we look backwards
+through the stack for an opening <code>[</code> or <code>![</code> delimiter.</p>
+<ul>
+<li>
+<p>If we don’t find one, we return a literal text node <code>]</code>.</p>
+</li>
+<li>
+<p>If we do find one, but it’s not <em>active</em>, we remove the inactive
+delimiter from the stack, and return a literal text node <code>]</code>.</p>
+</li>
+<li>
+<p>If we find one and it’s active, then we parse ahead to see if
+we have an inline link/image, reference link/image, collapsed reference
+link/image, or shortcut reference link/image.</p>
+<ul>
+<li>
+<p>If we don’t, then we remove the opening delimiter from the
+delimiter stack and return a literal text node <code>]</code>.</p>
+</li>
+<li>
+<p>If we do, then</p>
+<ul>
+<li>
+<p>We return a link or image node whose children are the inlines
+after the text node pointed to by the opening delimiter.</p>
+</li>
+<li>
+<p>We run <em>process emphasis</em> on these inlines, with the <code>[</code> opener
+as <code>stack_bottom</code>.</p>
+</li>
+<li>
+<p>We remove the opening delimiter.</p>
+</li>
+<li>
+<p>If we have a link (and not an image), we also set all
+<code>[</code> delimiters before the opening delimiter to <em>inactive</em>.  (This
+will prevent us from getting links within links.)</p>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</body>
+</html>

@@ -291,7 +291,7 @@ Baselines: Rev. 5 low 149, moderate 287, high 370, privacy 96; Rev. 4 low 124, m
 One request per volume. `Last-Modified` only.
 
 - **Numbers are not in the page.** Each heading has `data-section="3"`, the chapter; the printed number comes from counting. An `h1` is the chapter, and each `h2` to `h4` counts within its parent. 146 of the 147 cross-references whose link text gives a number agree with the count. The other is `#export`, printed as "Sec. 3.2.12" and counted as 3.2.13. In the other volumes 38 of 39, 148 of 155, and 236 of 247 agree, and the rest are old numbers in NIST's own text, such as "Sec. 13.15.1".
-- `id` is the number, `anchor` the heading's own id. `Abstract`, `Keywords`, `Preface`, and `References` have no `data-section` and take slugs.
+- `id` is the number, `anchor` the heading's own id. Two headings of SP 800-63B-4 and four of SP 800-63C-4 have the id of an earlier one, so they have no `anchor` and link to the chapter around them. `Abstract`, `Keywords`, `Preface`, and `References` have no `data-section` and take slugs.
 - `blockquote` and `div.footnotes` are `note`, `informative: true`.
 - "Document Structure" (§ 1.2) says which chapters are normative: "Section 1 introduces the document. This section is informative." Set `informative` from those sentences.
 - **Keywords** count in capitals only (§ 1.1 Notations). NEED NOT is one of them. CAN and CANNOT, which it defines too, state what is possible and not what is asked for, so they aren't counted.
@@ -312,7 +312,7 @@ One request per volume. `Last-Modified` only.
 | `definedFor` | the term the source prints, in the row under the heading |
 | document | `sources[].text`, one definition row per source |
 
-- **The export files terms that mean the same under one heading.** What publications define as "Authentication" is under "authenticate", "Password" is under "memorized secret", and neither is a heading. So a definition stands under the term its source prints, and a second time under the heading when that is another term: 12,583 rows, 3,294 of them under a heading of another name. By the heading alone, 2,083 definitions could not be found by their own name.
+- **The export files terms that mean the same under one heading.** What publications define as "Authentication" is under "authenticate", "Password" is under "memorized secret", and neither is a heading. So a definition stands under the term its source prints, and a second time under the heading when that is another term: 12,577 rows, 3,294 of them under a heading of another name. By the heading alone, 2,083 definitions could not be found by their own name.
 - Two definitions have no source. Theirs is `NIST CSRC Glossary`.
 
 - Source names come in two styles: `NIST SP 800-160 Vol. 1 Rev. 1` and `NIST SP 800-160v1r1`, plus `Rev.1` with no space. Resolve both to the catalog id. The adapter can't know which ids the catalog has, so it gives the id and the printed name, and the store keeps whichever leads somewhere.
@@ -456,7 +456,7 @@ Paragraphs that begin "Note:" are `note`, `informative: true`: § 1 of each part
 ### Parse
 
 - `h1` to `h4` are sections, with the number in the text and the anchor on the heading. The page title is not a section.
-- `div.example#example-42` holds one numbered example: a `paragraph` "Example 42" with that anchor, then two `code` blocks, Markdown and HTML.
+- `div.example#example-42` holds one numbered example: a `paragraph` "Example 42" with that anchor, then two `code` blocks, Markdown and HTML. Example 207 has no HTML.
 - **`→` stands for a tab** in the page's examples. `spec.json` has the real characters; 13 of its 652 examples use one. An example's code comes from `spec.json`, with `→` for each tab as on the page: spaces at the end of a line mean something in Markdown, and the page drops a blank line at the end of examples 113 and 117. No example has a `→` of its own, so a tab in its place gives the exact input.
 - `a.definition` marks a defined term: 88.
 - Left out: the "Try It" link on each example, and the contents, which have no heading and are links to the sections.

@@ -1,0 +1,47 @@
+[0.31.2]
+
+  * Fix packaging bug (date not updated in spec.txt).
+
+[0.31.1]
+
+  * Fix packaging bug (spec version not updated in spec.txt).
+
+[0.31]
+
+  * Relicense npm package under CC-BY-SA (Yukai Chou).
+  * Fix typo (#683, nadashin).
+
+[0.30]
+
+  * Add note clarifying that not every feature of HTML examples is normative
+    (#672).
+  * Various typo fixes (#632, Scott Abbey; #623, Anthony Fok; #601, #617, #659,
+    Titus Wormer).
+
+[0.29]
+
+  * Clarify that entities can't be used to indicate structure (#474).
+    For example, you can't use `&#42;` instead of `*` for a bullet
+    list, or `&#10;` to create a new paragraph.
+  * Add spec.json generator to Makefile (M Pacer).
+
+[0.21.1]
+
+  * Added date.
+
+[0.21]
+
+  * Changed handling of tabs.  Instead of having a preprocessing step
+    where tabs are converted to spaces, we now handle tabs directly in
+    the parser. This allows tabs to be retained in code blocks and code
+  * Added an explicit CC-BY-SA license to the spec (#55).
+
+[0.13]
+
+  * Updated path of test program.
+  * Use terminology "plain textual content" instead of "string."
+  * Added condition that conforming parsers strip or replace NULL characters.
+  * Changed Example 196 to reflect the spec's rules.  It should not be a loose
+    list as it has no blank lines.
+  * Adjusted semantically insignificant formatting of HTML output.
+  * Added example to spec of shortcut link with following space (#214).

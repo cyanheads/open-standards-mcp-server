@@ -534,6 +534,8 @@ class Reader implements HtmlVisitor {
   #isBeforeHeadings = true;
   #isFirstPage = true;
   #url = '';
+  /** The ids of this page's headings so far. A page can repeat one, and a link opens its first place. */
+  #headingIds = new Set<string>();
   #title: string | undefined;
   #pageTitle: string | undefined;
   /** Where text goes inside the page's `<title>`. */
@@ -546,6 +548,7 @@ class Reader implements HtmlVisitor {
   /** @returns Whether the page's `</html>` was read. */
   read({ html, url }: HtmlPage): boolean {
     this.#url = url;
+    this.#headingIds = new Set();
     this.#isBeforeHeadings = true;
     const isComplete = walkHtml(html, this);
     this.#flush();
@@ -1035,7 +1038,11 @@ class Reader implements HtmlVisitor {
   }
 
   #openSection(printed: PrintedHeading, meaning: Extract<HeadingMeaning, { as: 'section' }>): void {
-    const { heading = printed.heading, number = printed.number, anchor } = meaning;
+    const { heading = printed.heading, number = printed.number } = meaning;
+    const isFirst = (id: string) => !this.#headingIds.has(id);
+    const ids = [...new Set(printed.ids)].filter(isFirst);
+    const anchor = meaning.anchor && [meaning.anchor, ...ids].find(isFirst);
+    for (const id of ids) this.#headingIds.add(id);
     const headingLevel = meaning.level ?? printed.level;
     const waiting = printed.container ? this.#sectionElements.at(-1) : undefined;
     this.#storeOpenings(waiting);
@@ -1057,12 +1064,12 @@ class Reader implements HtmlVisitor {
         markedInformative(printed.text) ??
         (inheritsMark && (parent?.informative ?? false)),
       role,
-      url: this.#link(anchor),
+      url: this.#link(anchor, parent),
       blocks: waiting?.opening ?? [],
       ...(number !== undefined && { number }),
       ...(anchor && { anchor }),
       ...(parent && { parent: parent.id }),
-      ...(printed.ids.length > 0 && { ids: [...new Set(printed.ids)] }),
+      ...(ids.length > 0 && { ids }),
     };
     this.#sections.push(section);
     const opened: OpenSection = { headingLevel, section, up };
@@ -1072,8 +1079,10 @@ class Reader implements HtmlVisitor {
     this.#introducesSteps = false;
   }
 
-  #link(anchor: string | undefined): string {
-    return anchor ? `${this.#url}#${encodeURI(anchor)}` : this.#url;
+  /** A section without a fragment of its own opens at the one around it. */
+  #link(anchor: string | undefined, around: ParsedSection | undefined): string {
+    if (anchor) return `${this.#url}#${encodeURI(anchor)}`;
+    return around?.url.startsWith(`${this.#url}#`) ? around.url : this.#url;
   }
 
   #uniqueId(id: string): string {

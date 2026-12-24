@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>CommonMark Spec</title>
+</head>
+<body>
+<h1 class="title">CommonMark Spec</h1>
+<div class="version">Version 0.21 (2015-07-14)</div>
+<div class="authors">
+    <span class="author">John MacFarlane</span>
+</div>
+<div id="watermark" style="background-color:black">This is an older version of the spec. For the most recent version, see <a href="http://spec.commonmark.org">http://spec.commonmark.org</a>.</div>
+<div id="TOC">
+<ul>
+<li><a href="#introduction">1 Introduction</a>
+<ul>
+<li><a href="#what-is-markdown-">1.1 What is Markdown?</a></li>
+<li><a href="#why-is-a-spec-needed-">1.2 Why is a spec needed?</a></li>
+<li><a href="#about-this-document">1.3 About this document</a></li>
+</ul>
+</li>
+<li><a href="#appendix-a-parsing-strategy"> Appendix: A parsing strategy</a>
+<ul>
+<li><a href="#overview"> Overview</a></li>
+<li><a href="#phase-1-block-structure"> Phase 1: block structure</a></li>
+<li><a href="#phase-2-inline-structure"> Phase 2: inline structure</a>
+<ul>
+<li><a href="#an-algorithm-for-parsing-nested-emphasis-and-links"> An algorithm for parsing nested emphasis and links</a>
+<ul>
+<li><a href="#-look-for-link-or-image-"> <em>look for link or image</em></a></li>
+<li><a href="#-process-emphasis-"> <em>process emphasis</em></a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</div>
+<h1 id="introduction">1 Introduction</h1>
+<h2 id="what-is-markdown-">1.1 What is Markdown?</h2>
+<p>Markdown is a plain text format for writing structured documents,
+based on conventions used for indicating formatting in email and
+usenet posts.  It was developed in 2004 by John Gruber, who wrote
+the first Markdown-to-HTML converter in perl, and it soon became
+widely used in websites.  By 2014 there were dozens of
+implementations in many languages.  Some of them extended basic
+Markdown syntax with conventions for footnotes, definition lists,
+tables, and other constructs, and some allowed output not just in
+HTML but in LaTeX and many other formats.</p>
+<h2 id="about-this-document">1.3 About this document</h2>
+<p>This document attempts to specify Markdown syntax unambiguously.
+It contains many examples with side-by-side Markdown and
+HTML.  These are intended to double as conformance tests.  An
+accompanying script <code>spec_tests.py</code> can be used to run the tests
+against any Markdown program:</p>
+<pre><code>python test/spec_tests.py --spec spec.txt --program PROGRAM
+</code></pre>
+<p>In the examples, the <code>→</code> character is used to represent tabs.</p>
+<h1 id="preliminaries">2 Preliminaries</h1>
+<h2 id="characters-and-lines">2.1 Characters and lines</h2>
+<p>Any sequence of <a href="#character">characters</a> is a valid CommonMark
+document.</p>
+<p>A <a id="character" href="#character" class="definition">character</a> is a unicode code point.
+This spec does not specify an encoding; it thinks of lines as composed
+of characters rather than bytes.  A conforming parser may be limited
+to a certain encoding.</p>
+<div class="example" id="example-1" data-section="Tabs">
+<div class="examplenum"><a href="#example-1">Example 1</a>&nbsp;&nbsp;<a class="dingus" title="open in interactive dingus">(interact)</a></div>
+<pre><code class="language-markdown">→foo→baz→→bim
+</code></pre>
+<pre><code class="language-html">&lt;pre&gt;&lt;code&gt;foo→baz→→bim
+&lt;/code&gt;&lt;/pre&gt;
+</code></pre>
+</div>
+<div class="example" id="example-2" data-section="Tabs">
+<div class="examplenum"><a href="#example-2">Example 2</a>&nbsp;&nbsp;<a class="dingus" title="open in interactive dingus">(interact)</a></div>
+<pre><code class="language-markdown"><span class="space"> </span><span class="space"> </span>→foo→baz→→bim
+</code></pre>
+<pre><code class="language-html">&lt;pre&gt;&lt;code&gt;foo→baz→→bim
+&lt;/code&gt;&lt;/pre&gt;
+</code></pre>
+</div>
+<h1 id="appendix-a-parsing-strategy">Appendix: A parsing strategy</h1>
+<p>In this appendix we describe some features of the parsing strategy
+used in the CommonMark reference implementations.</p>
+</body>
+</html>

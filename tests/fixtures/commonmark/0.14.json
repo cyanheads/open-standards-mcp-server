@@ -1,0 +1,18 @@
+[
+  {
+    "end_line": 263,
+    "section": "Tab expansion",
+    "markdown": "\tfoo\tbaz\t\tbim\n",
+    "example": 1,
+    "html": "<pre><code>foo baz     bim\n</code></pre>\n",
+    "start_line": 258
+  },
+  {
+    "end_line": 272,
+    "section": "Tab expansion",
+    "markdown": "    a\ta\n    ὐ\ta\n",
+    "example": 2,
+    "html": "<pre><code>a   a\nὐ   a\n</code></pre>\n",
+    "start_line": 265
+  }
+]

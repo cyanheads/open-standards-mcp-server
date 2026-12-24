@@ -73,6 +73,7 @@ A profile per markup family names each element as it opens: `skip`, `section`, `
 3. Text before the first heading goes to a section with id `front`, role `front`, and the document title as its heading. There is one per document. Text after the last section element has closed goes there too: a stray line of the page's template.
 4. **Number**: the text of the number element, with `Success Criterion`, `Guideline`, `Appendix`, `Annex`, `§`, and a trailing `.` or `:` removed. In a family that has no number element, the heading is matched against `N(.N)*` and `Appendix X`. In one that has it, a heading without the element has no number: "404 Not Found" is not section 404. `heading` never contains the number.
 5. **Every `id` in the text is kept**: on its block, or on its section when it sits on a heading. A cited URL fragment is often a term's id, not a heading's (`#cors-preflight-request`), and resolves through this map. Ids starting `ref-for-`, `_ref_`, `iref-`, `issue-container-`, or `h-note` are skipped.
+6. **Link**: the anchor that the profile chooses. When a page has one id on several headings, a link opens the first, so only that one keeps it: SP 800-63B-4 has `introduction` three times, and ECMA-402's 3rd edition repeats three. A heading without an anchor of its own has none, and its `url` is that of the section around it, or the page's.
 
 ### How shared fields are filled
 

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>NIST Special Publication 800-63A</title>
+</head>
+
+
+<body>
+
+<nav class="navbar navbar-default navbar-fixed-left" role="navigation">
+	<ul class="nav navbar-nav">
+      <li id="search-box">
+        <input type="text" id="search-input" placeholder="Search..." onFocus="loadSearch()">
+        <ul id="results-container"></ul>
+      </li>
+      
+        
+        
+        
+        <li class="">
+          
+              <a href="/800-63-4/">Home</a>
+            </ul>
+          
+          
+          
+        </li>
+      
+        
+        
+        
+        <li class="">
+          
+              <a href="/800-63-4/sp800-63b.html">SP 800-63B</a>
+          
+          
+          
+          
+          
+        </li>
+      
+        
+        
+        
+        <li class="">
+          
+              <a href="/800-63-4/sp800-63c.html">SP 800-63C</a>
+          
+          
+          
+          
+          
+        </li>
+      
+      
+      
+  </ul>
+
+</nav>
+
+
+<div class="page-switch">
+
+View this document as: <b>a single page</b> | <a href="/800-63-4/sp800-63a/introduction/">multiple pages</a>.
+
+</div>
+
+<div class="container">
+  <div class="row">
+
+
+
+
+
+<p>Tue, 26 Aug 2025 08:51:12 -0500</p>
+
+<h1 id="introduction" data-section="1">
+  
+  
+    Introduction <a href="#introduction" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+<p><em>This section is informative.</em></p>
+<h2 id="expected-outcomes-of-identity-proofing" data-section="1">
+  
+  
+    Expected Outcomes of Identity Proofing <a href="#expected-outcomes-of-identity-proofing" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="identity-assurance-levels" data-section="1">
+  
+  
+    Identity Assurance Levels <a href="#identity-assurance-levels" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="notations" data-section="1">
+  
+  
+    Notations <a href="#notations" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="document-structure" data-section="1">
+  
+  
+    Document Structure <a href="#document-structure" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+
+<p>This document is organized as follows. Each section is labeled as either normative (i.e., mandatory for compliance) or informative (i.e., not mandatory).</p>
+
+<ul>
+  <li>Section 1 introduces the document. This section is <em>informative</em>.</li>
+  <li>Section 2 describes requirements for identity proofing. This section is <em>normative</em>.</li>
+  <li>Section 3 describes general requirements for IALs. This section is <em>normative</em>.</li>
+  <li>Section 4 describes requirements for specific IALs. This section is <em>normative</em>.</li>
+  <li>Section 5 describes subscriber accounts. This section is <em>normative</em>.</li>
+  <li>Section 6 provides security considerations. This section is <em>informative</em>.</li>
+  <li>Section 7 provides privacy considerations. This section is <em>informative</em>.</li>
+  <li>Section 8 provides customer experience considerations. This section is <em>informative</em>.</li>
+  <li>The References section contains a list of publications that are cited in this document. This section is <em>informative</em>.</li>
+  <li>Appendix A provides a non-exhaustive list of types of identity evidence grouped by strength. This appendix is <em>informative</em>.</li>
+  <li>Appendix B contains a selected list of abbreviations used in this document. This appendix is <em>informative</em>.</li>
+  <li>Appendix C contains a glossary of selected terms used in this document. This appendix is <em>informative</em>.</li>
+  <li>Appendix D contains a summarized list of changes in this document’s history. This appendix is <em>informative</em>.</li>
+</ul>
+
+<h1 id="ipv-section" data-section="2">
+  
+  
+    Identity Proofing Overview <a href="#ipv-section" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+<p><em>This section is normative.</em></p>
+<h2 id="identity-proofing-and-enrollment" data-section="2">
+  
+  
+    Identity Proofing and Enrollment <a href="#identity-proofing-and-enrollment" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h3 id="process-flow" data-section="2">
+  
+  
+    Process Flow <a href="#process-flow" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h3>
+
+<p><em>This subsection is informative.</em></p>
+
+<p><a href="/800-63-4/sp800-63a/proofing/#fig-1">Figure 1</a> provides an illustrative example of the three-step identity proofing process.</p>
+
+<p latex-ignore="true"><a href="/800-63-4/sp800-63a/proofing/#fig-1" name="fig-1">Fig. 1. Identity proofing process</a></p>
+
+<p><img src="/800-63-4/sp800-63a/images/ProofingProcess.png" alt="Illustration of steps in identity proofing and enrollment" title="Identity Proofing Process" latex-src="ProofingProcess.pdf" latex-fig="1" latex-place="h" /></p>
+
+<p>The following steps present a common workflow example of remote unattended identity proofing and are not intended to represent a normative processing workflow model.</p>
+
+<ol>
+  <li>
+    <p><strong>Resolution</strong></p>
+
+    <ul>
+      <li>The CSP collects one or two pieces of identity evidence of appropriate strength.</li>
+      <li>The CSP collects any additional core attributes, as needed, from the applicant to supplement those contained in the presented identity evidence.</li>
+    </ul>
+  </li>
+  <li>
+  </li>
+</ol>
+<h1 id="ial-general" data-section="3">
+  
+  
+    Identity Proofing Requirements <a href="#ial-general" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+<p><em>This section is normative.</em></p>
+<h2 id="DocRecReqs" data-section="3">
+  
+  
+    Identity Service Documentation and Records <a href="#DocRecReqs" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="FraudMgmt" data-section="3">
+  
+  
+    Fraud Management <a href="#FraudMgmt" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="PrivacyReqs" data-section="3">
+  
+  
+    General Privacy Requirements <a href="#PrivacyReqs" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="EquityReqs" data-section="3">
+  
+  
+    General Customer Experience Requirements <a href="#EquityReqs" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="SecurityReqs" data-section="3">
+  
+  
+    General Security Requirements <a href="#SecurityReqs" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="redress" data-section="3">
+  
+  
+    Redress Requirements <a href="#redress" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="Feds" data-section="3">
+  
+  
+    Additional Requirements for Federal Agencies <a href="#Feds" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="ConfirmCodes" data-section="3">
+  
+  
+    Requirements for Confirmation Codes <a href="#ConfirmCodes" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="ContinueCodes" data-section="3">
+  
+  
+    Requirements for Continuation Codes <a href="#ContinueCodes" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="ProofingNotifs" data-section="3">
+  
+  
+    Requirements for Notifications of Identity Proofing <a href="#ProofingNotifs" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="ProofBios" data-section="3">
+  
+  
+    Requirements for the Use of Biometrics <a href="#ProofBios" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="facial-image-comparison" data-section="3">
+  
+  
+    Requirements for Visual Facial Image Comparison <a href="#facial-image-comparison" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<h2 id="authenticity-checks" data-section="3">
+  
+  
+    Requirements for the Validation of Physical Evidence <a href="#authenticity-checks" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+
+<p>The validation of physical evidence can be conducted by optical capture and inspection (often called document authentication or “doc auth”) or via visual inspection by a trained proofing agent or trusted referee. CSPs can employ either or both processes to evaluate the authenticity of identity evidence.</p>
+
+<p>The following requirements apply to CSPs that employ optical capture and inspection for the purposes of determining document authenticity:</p>
+
+<ol>
+  <li>Automated evidence validation technology <strong>SHALL</strong> meet the following performance measures:
+    <ul>
+      <li>Document false acceptance rate (DFAR) of 0.1 or less<sup id="fnref:Note_DFAR" role="doc-noteref"><a href="#fn:Note_DFAR" class="footnote">6</a></sup></li>
+      <li>Document false rejection rate (DFRR) of 0.1 or less<sup id="fnref:Note_DFRR" role="doc-noteref"><a href="#fn:Note_DFRR" class="footnote">7</a></sup></li>
+    </ul>
+  </li>
+  <li>If a Machine Readable Zone (MRZ) or barcode is present on the evidence, the optical capture and inspection <strong>SHALL</strong> compare the MRZ data to the printed data on the evidence for consistency.</li>
+</ol>
+<div class="footnotes" role="doc-endnotes">
+  <ol>
+    <li id="fn:Note_DFAR" role="doc-endnote">
+      <p>For the purposes of this document, the DFAR is the proportion of processed, fraudulent documents that the document validation system determined to be valid divided by the number of processed fraudulent documents. <a href="#fnref:Note_DFAR" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+    <li id="fn:Note_DFRR" role="doc-endnote">
+      <p>For the purposes of this document, DFRR is the proportion of processed, genuine documents that the document validation system determined to be invalid divided by the number of processed genuine documents. <a href="#fnref:Note_DFRR" class="reversefootnote" role="doc-backlink">&#8617;</a></p>
+    </li>
+  </ol>
+</div>
+
+<h1 id="EvidenceExamples" data-section="A">
+  
+  
+    Identity Evidence Examples by Strength <a href="#EvidenceExamples" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+<p><em>This appendix is informative.</em></p>
+<h2 id="fair-evidence-examples" data-section="A">
+  
+  
+    Fair Evidence Examples <a href="#fair-evidence-examples" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h2>
+<p latex-ignore="true"><a href="/800-63-4/sp800-63a/evidence/#table-A1" name="table-A1">Table 4. Fair evidence examples</a></p>
+
+<table latex-table="4" latex-caption="Fair Evidence Examples" latex-longtable="true" latex-columns="p@0.20\textwidth,p@0.20\textwidth,p@0.20\textwidth,p@0.30\textwidth">
+  <thead>
+    <tr>
+      <th>Evidence</th>
+      <th>Proofing</th>
+      <th>Validation</th>
+      <th>Verification</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Financial Account</td>
+      <td>KYC/CIP requirements</td>
+      <td>• Confirm signature on assertion is from intended origin</td>
+      <td>• Demonstrated possession via an AAL2 authentication event and an FAL2 federated assertion<br /> • User input of a microtransaction event of sufficient entropy</td>
+    </tr>
+  </tbody>
+</table>
+<h1 id="TrainingReqs" data-section="B">
+  
+  
+    Training Requirements <a href="#TrainingReqs" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+
+<p><em>This section is informative.</em></p>
+
+<p>This appendix provides a guide to sections in this document that include training requirements.</p>
+
+<p></p>
+
+<p latex-ignore="true"><a href="/800-63-4/sp800-63a/training/#table-7" name="table-7">Table 7. Summary of Training Requirements</a></p>
+
+<table latex-table="7" latex-caption="Summary of Training Requirements" latex-columns="p@0.35\textwidth,p@0.35\textwidth,p@0.18\textwidth">
+  <thead>
+    <tr>
+      <th>Training Topic</th>
+      <th>Personnel to Be Trained</th>
+      <th>Section</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Visual Facial Image Comparison</td>
+      <td>Proofing Agents &amp; Trusted Referees</td>
+      <td><a href="/800-63-4/sp800-63a/ial-general/#facial-image-comparison">3.12</a></td>
+    </tr>
+    <tr>
+    </tr>
+  </tbody>
+</table>
+<h1 id="abbr" data-section="B">
+  
+  
+    List of Symbols, Abbreviations, and Acronyms <a href="#abbr" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+
+<dl>
+  <dt>1:1 Comparison</dt>
+  <dd>One-to-One Comparison</dd>
+  <dt>AAL</dt>
+  <dd>Authentication Assurance Level</dd>
+</dl>
+<h1 id="def-and-acr" data-section="C">
+  
+  
+    Glossary <a href="#def-and-acr" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+<p><em>This section is informative.</em></p>
+<dl>
+  <dt>applicant</dt>
+  <dd>A <em>subject</em> undergoing the processes of <em>identity proofing</em> and <em>enrollment</em>.</dd>
+</dl>
+<h1 id="changelog" data-section="D">
+  
+  
+    Change Log <a href="#changelog" class="header-link"><i class="fa fa-link"></i></a>
+  
+  
+</h1>
+<p><em>This appendix is informative.</em></p>
+  </div>
+</div>
+<footer role="contentInfo" class="site-footer">
+  <div class="section-container">
+    <div class="section-content">
+    </div>
+  </div>
+</footer>
+
+</html>

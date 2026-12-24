@@ -1,0 +1,18 @@
+[
+  {
+    "html": "<pre><code>foo\tbaz\t\tbim\n</code></pre>\n",
+    "example": 1,
+    "markdown": "\tfoo\tbaz\t\tbim\n",
+    "section": "Tabs",
+    "start_line": 259,
+    "end_line": 264
+  },
+  {
+    "html": "<pre><code>foo\tbaz\t\tbim\n</code></pre>\n",
+    "example": 2,
+    "markdown": "  \tfoo\tbaz\t\tbim\n",
+    "section": "Tabs",
+    "start_line": 266,
+    "end_line": 271
+  }
+]

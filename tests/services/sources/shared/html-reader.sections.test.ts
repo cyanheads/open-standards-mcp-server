@@ -75,6 +75,30 @@ describe('a section', () => {
     expect(section).not.toHaveProperty('number');
   });
 
+  it('links to the section around it when it has no fragment', () => {
+    const html = '<h2 id="a">1. A</h2><h3>1.1. B</h3><h4>1.1.1. C</h4><h2>2. D</h2>';
+    expect(sectionsOf(html).map(({ id, url }) => [id, url])).toEqual([
+      ['1', `${URL}#a`],
+      ['1.1', `${URL}#a`],
+      ['1.1.1', `${URL}#a`],
+      ['2', URL],
+    ]);
+  });
+
+  it('leaves an id that the page repeats to its first heading, since a link opens that one', () => {
+    const html =
+      '<h2 id="a">1. A</h2><h3 id="intro">1.1. Introduction</h3><h2 id="b">2. B</h2><h3 id="intro">2.1. Introduction</h3><h3 id="intro"><a id="own"></a>2.2. Introduction</h3><h3 id="c"><a id="also"></a>2.3. C</h3><h3 id="also">2.4. D</h3>';
+    expect(sectionsOf(html).map(({ anchor, id, ids, url }) => [id, anchor, ids, url])).toEqual([
+      ['1', 'a', ['a'], `${URL}#a`],
+      ['1.1', 'intro', ['intro'], `${URL}#intro`],
+      ['2', 'b', ['b'], `${URL}#b`],
+      ['2.1', undefined, undefined, `${URL}#b`],
+      ['2.2', 'own', ['own'], `${URL}#own`],
+      ['2.3', 'c', ['c', 'also'], `${URL}#c`],
+      ['2.4', undefined, undefined, `${URL}#b`],
+    ]);
+  });
+
   it('has a link that a browser follows, whatever is in the fragment', () => {
     const [section] = sectionsOf('<h2 id="dom-größe (x)&quot;%">Size</h2>');
     expect(section?.anchor).toBe('dom-größe (x)"%');
@@ -663,9 +687,21 @@ describe('a document of several pages', () => {
       ['front', 1, `${URL}/1.html`],
       ['1', 1, `${URL}/1.html#a`],
       ['2', 1, `${URL}/2.html#a`],
-      ['2.1', 2, `${URL}/2.html`],
+      ['2.1', 2, `${URL}/2.html#a`],
     ]);
     expect(sections[0]?.blocks.map(({ text }) => text)).toEqual(['Site', 'x', 'x', 'only here']);
+  });
+
+  it('has no link from one page to a section that begins on another', () => {
+    const { sections } = readHtml(
+      pages('<html><h2 id=a>1 A</h2></html>', '<html><h3>1.1 B</h3><h2 id=a>2 C</h2></html>'),
+      plain,
+    );
+    expect(sections.map(({ id, parent, url }) => [id, parent, url])).toEqual([
+      ['1', undefined, `${URL}/1.html#a`],
+      ['1.1', '1', `${URL}/2.html`],
+      ['2', undefined, `${URL}/2.html#a`],
+    ]);
   });
 
   it('is complete when every page is', () => {

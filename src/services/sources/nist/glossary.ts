@@ -189,12 +189,12 @@ function definitionsOf({ definitions, link, term }: z.infer<typeof Term>): Defin
   });
 }
 
-/** Without what is there a second time: the glossary has many definitions under several headings, such as "Attribute Authority" and "AA". */
+/** Without what is there a second time: the glossary has many definitions under several headings, such as "Attribute Authority" and "AA". A source without a link has a different page of the glossary under each, so the link doesn't tell two apart. */
 function distinct(definitions: readonly Definition[]): Definition[] {
   const seen = new Map<string, Definition>();
   for (const definition of definitions) {
-    const { definedFor, source, term, text, url } = definition;
-    const key = JSON.stringify([termKey(term), definedFor, source, text, url]);
+    const { definedFor, source, term, text } = definition;
+    const key = JSON.stringify([termKey(term), definedFor, source, text]);
     if (!seen.has(key)) seen.set(key, definition);
   }
   return [...seen.values()];
