@@ -343,6 +343,9 @@ export function documentHash(document: ParsedDocument): string {
   return encodeDocument(document).hash;
 }
 
+/** A commit id as people shorten it. A stored one has all 40 digits. */
+const SHORT_COMMIT = /^[\da-f]{7,39}$/i;
+
 /** SQL of the `documents`, `sections`, `section_document`, and `sections_fts` tables. */
 export class DocumentStore {
   /** How much of each publisher is indexed. It is counted again after each write to the file, by any process, and costs little enough to ask for on every search. */
@@ -354,13 +357,19 @@ export class DocumentStore {
     this.coverage = database.remember(() => this.#countCoverage());
   }
 
-  /** One version of an entry, or its latest text when `version` is left out. */
+  /** One version of an entry, or its latest text when `version` is left out. A short commit id finds the only text whose commit starts with it. */
   find(entry: number, version?: string): StoredDocument | undefined {
     const row = this.#database.read(() => {
       const select = `SELECT ${DOCUMENT_COLUMNS} FROM documents d WHERE d.entry = ?`;
-      return version === undefined
-        ? this.#database.prepare(`${select} AND d.latest = 1`).get(entry)
-        : this.#database.prepare(`${select} AND d.version = ?`).get(entry, version);
+      if (version === undefined) {
+        return this.#database.prepare(`${select} AND d.latest = 1`).get(entry);
+      }
+      const named = this.#database.prepare(`${select} AND d.version = ?`).get(entry, version);
+      if (named != null || !SHORT_COMMIT.test(version)) return named;
+      const commits = this.#database
+        .prepare(`${select} AND length(d.version) = 40 AND d.version LIKE ? LIMIT 2`)
+        .all(entry, `${version}%`);
+      return commits.length === 1 ? commits[0] : undefined;
     });
     return row == null ? undefined : decodeDocument(row);
   }

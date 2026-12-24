@@ -949,7 +949,9 @@ If the directory can't be written, the same code opens `:memory:`, nothing persi
 
 `indexable` is true for all RFCs, W3C documents at Working Draft or above, WHATWG, Ecma, OpenID, OpenAPI, JSON Schema, GraphQL, NIST FIPS, SP 800, and OSCAL controls, OASIS Standards, dated MCP versions, MCP extensions that aren't drafts of a dated one, and the latest releases of CloudEvents, OCI, and CommonMark. Sections with role `body` or `changes` are searched. The others are stored and readable. Some pages of a document don't replace a whole copy of the same version.
 
-A stored document answers without a request when its version can't change (an RFC, a dated W3C version, an edition, a release). It answers for "the latest" only while the list still names that version. Once the list has moved on, a call reads the new version. One that can change in place (`textChanges` in `src/domain/bodies.ts`) is revalidated with its stamp once it is 24 hours old, or 7 days for NIST and OASIS. If that fails, the stored text is served with `text_read_on`.
+A stored document answers without a request when its version can't change (an RFC, a dated W3C version, an edition, a release). It answers for "the latest" only while the list still names that version. Once the list has moved on, a call reads the new version. One that can change in place (`textChanges` in `src/domain/bodies.ts`) is revalidated with its stamp once it is 24 hours old, or 7 days for NIST and OASIS. If that fails, the stored text is served with `text_read_on`. If the list has moved on and the new text can't be read, the call fails, since the older text would pass for the latest one. The older one is still served when its version is named.
+
+When a stored text only has to be checked, or parsed again by a later release, a call waits 5 seconds for that and then answers from what is stored, while the check goes on. That a document has no text to read is remembered for its list's interval, so that a large PDF isn't downloaded on every call. A broken link is asked for again each time.
 
 ### Filling the index
 
@@ -1188,7 +1190,7 @@ CPU times were measured on an Apple laptop with Node 26 and Bun 1.4. They set th
 | `Database` | Opens the file, creates the schema, runs write transactions, holds the lease | the stores |
 | `CatalogStore`, `DocumentStore`, `SearchStore`, `DefinitionStore` | All SQL, one file per group of tables | the services below |
 | `CatalogService` | Loads and refreshes lists; `resolve(reference)`, `detail(entry)`, `versions(entry)`, and the version in force on a date | every tool |
-| `LibraryService` | `open(entry, version, addresses?)`: from the store, or read, parsed, and stored with its definitions in one transaction. The only caller of an adapter's `read`, for calls and the fill alike; `openMany` under one deadline | every tool that reads text |
+| `LibraryService` | `open({ entry, version?, textVersion?, addresses? }, scope)`: from the store, or read, parsed, and stored with its definitions in one transaction. `stored()` tells without a request whether it would answer at once. The only caller of an adapter's `read`, for calls and the fill alike; `openMany` under one deadline | every tool that reads text |
 | `FillService` | The background fill and refresh | lifecycle |
 | `SearchService`, `DefinitionService` | Search, passages, coverage | the search tools |
 
@@ -1364,8 +1366,10 @@ src/
       json-schema.ts  graphql.ts  mcp.ts  cloudevents.ts  oci.ts  commonmark.ts
       nist.ts                       with nist/ list.ts  oscal.ts  pdf.ts  pages.ts  glossary.ts
       oasis.ts                      with oasis/ html.ts  saml.ts
-    catalog/catalog-service.ts
-    library/library-service.ts
+    catalog/                        catalog-service.ts  catalog-reader.ts  list-plan.ts  list-loader.ts
+                                    shared-loads.ts  entry-facts.ts
+    library/                        library-service.ts  document-reader.ts  held-text.ts  merge-pages.ts
+                                    text-standing.ts
     index/fill-service.ts
     search/search-service.ts  search/passages.ts  search/definition-service.ts
     services.ts                     createServices(), getServices()
