@@ -572,7 +572,7 @@ Output: `document`, `version`, `documents`, `convention`, `statements`, `counts`
 - **`convention`:** `declared`, `quote?`, `url?`, `lowercase_counts`.
 - **`statements[]`:** `text`, `context` (the sentences that introduce the list it is in, outermost first), `keywords` as written, `strength` (`must`, `must_not`, `should`, `should_not`, `may`), `basis`, `requirement_id?`, `level?`, `section`, `heading`, `anchor?`, `page?`, `url`.
 - **`counts`:** by `strength`, over every match rather than the page.
-- **`not_listed[]`:** `reason`, `count`, `note`, and `sections?`, the addresses, on the first page. It covers the same `sections` as the call, whatever `contains`, `keywords`, and `profile` say.
+- **`not_listed[]`:** `reason`, `count`, `note`, and `sections?`, the addresses, on the first page. `count` is sentences, except steps for `algorithm_steps`, blocks for `code_blocks`, words for `lowercase_keywords`, and sections and struck sentences for `withdrawn`. It covers the same `sections` as the call, whatever `contains`, `keywords`, and `profile` say.
 - **`not_found[]`:** as in `standards_get_sections`, for each entry of `sections`.
 
 | `basis` | Where | Why it is trustworthy |
@@ -586,13 +586,14 @@ Output: `document`, `version`, `documents`, `convention`, `statements`, `counts`
 
 | `not_listed.reason` | Note |
 |:--------------------|:-----|
-| `algorithm_steps` | `These sections state requirements as algorithm steps, which carry no keyword. Read them with standards_get_sections.` |
+| `algorithm_steps` | `Steps of an algorithm, which state requirements without a keyword. Read them with standards_get_sections.` |
 | `informative_text` | `Keyword sentences in sections, notes, and examples the document marks informative.` |
 | `code_blocks` | `Keywords inside code, grammar, or tables drawn in text, such as a comment that says a field MUST be present. Read these sections to check them.` |
 | `lowercase_keywords` | `This document gives lowercase keywords no special meaning.` |
 | `conformance_rules` | `What a claim of conformance has to meet, stated outside the success criteria.` |
-| `withdrawn` | `The publisher withdrew these and kept their numbers.` |
+| `withdrawn` | `The publisher withdrew these and left them in place.` |
 | `repeated_in_appendix` | `The same statements appear again in this appendix.` |
+| `surrounding_text` | `Keyword sentences in the paragraph that defines the keywords, and in contents, references, acknowledgements, and legal notices.` |
 | `unread_pages` | `Not read in time. Pages read so far are kept, so calling again continues.` |
 
 Errors: `invalid_input` (including a `profile` the document doesn't have; the message lists those it has), `invalid_cursor`, `document_not_found`, `ambiguous_document`, `source_unavailable`.
@@ -1047,13 +1048,18 @@ A document whose hash no longer matches is `invalid_cursor`: "The document chang
 | WCAG | One per success criterion: its whole text. The keyword convention is not used, and WCAG 2.0 declares none. The five conformance requirements of § 5.2 are counted in `not_listed` as `conformance_rules` |
 | Everything else | One per sentence that holds a requirement keyword |
 
-**Keywords:** MUST, MUST NOT, SHALL, SHALL NOT, SHOULD, SHOULD NOT, REQUIRED, RECOMMENDED, NOT RECOMMENDED, MAY, OPTIONAL. A `NOT` form is matched before its short form.
+**Keywords:** MUST, MUST NOT, SHALL, SHALL NOT, SHOULD, SHOULD NOT, REQUIRED, RECOMMENDED, NOT RECOMMENDED, MAY, OPTIONAL. A `NOT` form is matched before its short form, and `MUST not` counts as MUST NOT: all ten uses in the captured documents are prohibitions. `NOT REQUIRED` and `NEED NOT` (the second in capitals only) ask for `may`, and `NOT OPTIONAL` for `must`, since the short form alone would say the opposite. `MAY NOT` is kept as written, with strength `may`.
 
-- Where a block has `keywords` from markup, those are used and `basis` is `marked`.
+**A sentence with several keywords** is one statement with all of them. Its `strength` is the strictest.
+
+- Where a block has `keywords` from markup, those are used and `basis` is `marked`. The paragraph that defines the keywords is not a requirement: it is counted as `surrounding_text`.
 - Otherwise the text is matched in the case the convention allows. Matching capitals in RFC 9110, 9846, 9700, and 9000 found exactly the keywords their authors tagged: 445, 511, 124, and 556.
 - With no convention, both cases match and `basis` is `undeclared`.
 - `code` blocks give no statement. Those that hold a counted keyword are counted in `not_listed` as `code_blocks`: 18% of the keywords in RFC 5280 are there, most of them ASN.1's `OPTIONAL`, but some in comments that say what MUST hold.
-- Sections and blocks marked informative are counted as `informative_text`. A withdrawn control or criterion gives no statement and is counted as `withdrawn`.
+- Sections and blocks marked informative are counted as `informative_text`. A withdrawn control or criterion gives no statement and is counted as `withdrawn`, and so is a sentence the publisher struck out.
+- Sections with role `front` or `changes` are listed. A role comes from a heading, and rules do stand under headings such as RFC 2616 § 14.9.3.
+- A control's lead-in, such as "The organization:", is `context` for its items and not a statement of its own.
+- Every counted keyword is in a statement or in one of the `not_listed` counts. Over 99 documents, none of 31,838 was in neither.
 
 ### Sentences
 
@@ -1070,14 +1076,15 @@ A dot with no whitespace after it is inside a number, a host name, or a path. A 
 
 ### Lists
 
-- **The keyword is in the sentence that introduces the list** ("Clients MUST:"). Each item one level down is a statement. Its `text` is the item, its `context` holds the introduction, and its keywords are the introduction's. The introduction isn't listed by itself.
+- **The keyword is in the sentence that introduces the list** ("Clients MUST:"). Each item one level down is a statement. Its `text` is the item, its `context` holds the introduction, and its keyword is the introduction's last one. The introduction isn't listed by itself, unless it has other keywords, no item takes its keyword, its list is an algorithm's steps, or its keyword only describes a noun ("given an optional default:").
 - **The keyword is in the item.** The sentence is the statement, and `context` holds the introduction, since "if any of the following is true" changes its meaning.
 - An introduction is the last sentence of the nearest earlier block with a smaller `depth`, when it ends in a colon or runs straight into the list. Nested lists give `context` one sentence per level.
+- A definition's description has its term as `context`, and a paragraph that belongs to a list item has the item: OCI writes "mediaType string" and then "This REQUIRED property contains…".
 - 142 introductions in 14 sampled documents carry the keyword themselves, up to 27 in one document.
 
 ### Tables
 
-Each body row whose text holds a keyword is one statement: the sentence in its cell. `context` holds the row's first cell, looking up past empty covered cells, and the column's header. Tables hold 421 of the 750 keywords in STIX 2.1 and all 142 that OpenAPI's running text doesn't.
+Each keyword sentence in a cell is one statement. `context` holds the row's first cell, looking up past empty covered cells, and the column's header. Under a header that is only a keyword, a mark makes the row's first cell the statement, as in RFC 9293 appendix B. Tables hold 421 of the 750 keywords in STIX 2.1 and all 142 that OpenAPI's running text doesn't.
 
 **Numbered requirements.** A block with `requirements` gives one statement for each, with its `id`, its own `text`, and `basis: numbered`, in place of splitting the block. Any other keyword sentence in that block is listed as `keyword`. MQTT's Appendix B repeats them all, and its copies are counted as `repeated_in_appendix`.
 
@@ -1087,7 +1094,7 @@ Each body row whose text holds a keyword is one statement: the sentence in its c
 - **`profile`** keeps statements whose section lists it. An `A` criterion's `profiles` are `A`, `AA`, and `AAA`, so `AA` returns both levels an AA claim needs.
 - **`sections`** takes each address and everything under it.
 
-`keywords` selects by `strength`, so `MUST` also returns SHALL and REQUIRED.
+`keywords` selects a statement when any of its keywords asks for one of the strengths given, so `MUST` also returns SHALL and REQUIRED, and a sentence with MUST and MAY is found under both. A statement without a keyword counts by its `strength`.
 
 A document that isn't fully read is completed first, within 40 seconds. What is still missing is in `not_listed` as `unread_pages`.
 
@@ -1100,7 +1107,7 @@ A document that isn't fully read is completed first, within 40 seconds. What is 
 | `marked` | webref: W3C, WHATWG, and the ECMA-262 and ECMA-402 drafts. A row names the version webref read, so an ECMAScript one belongs to `ECMA262-draft`, never to an edition | With its list, a part per spec |
 | `marked` | `defines` in any section of a document. For a spec webref covers, these rows replace webref's, matched by id, and keep its `definedFor` | When the document is stored |
 | `glossary` | The NIST glossary: 3,898 terms with 7,779 definitions | With its list |
-| `terminology_section` | `terms` of definition blocks under a heading that contains terminology, definitions, glossary, or terms (`documentDefinitions()` in `domain/statements.ts` gives these and the `defines` rows) | When the document is stored, in the same transaction |
+| `terminology_section` | `terms` of definition blocks under a heading that contains terminology, glossary, or terms, or that is Definitions by itself or with a plain word before it. Header Field Definitions and RR Definitions stand over fields and parameters, so they don't count (`documentDefinitions()` in `domain/statements.ts` gives these and the `defines` rows) | When the document is stored, in the same transaction |
 
 - **`key`** is the term folded as names are, but keeping `standard`, `specification`, `spec`, and `module`, since a `module map` is not a `map`. Its last word loses its plural ending, and words such as `CORS`, `HTTPS`, and `TTLS` keep their S. `CORS-preflight request` and `cors preflight requests` share a key. The query is folded the same way.
 - **webref gives the place and not the words.** The text is the block whose `ids` hold the anchor, with the list it introduces (`blockRun()`), unless that list is an algorithm's: then `steps_follow` is true. If the document isn't stored, up to 5 are read within 10 seconds. A definition whose text still can't be had is returned with `text_missing` and its link.
@@ -1121,8 +1128,8 @@ A document that isn't fully read is completed first, within 40 seconds. What is 
 
 0. `publisher`: `replacedBy`, where the publisher says where a section went.
 1. `identifier`: a control id or a WCAG criterion number.
-2. `anchor`: the same `anchor`, within one entry or series, for bodies whose anchors are names (W3C, WHATWG, Ecma, GraphQL, MCP, CommonMark). RFC, OASIS, and OpenID anchors hold section numbers or export ids and are never used.
-3. `heading`: the same heading key, without its number, found once on each side.
+2. `anchor`: the same `anchor`, within one entry or series, for bodies whose anchors are names (W3C, WHATWG, Ecma, GraphQL, MCP, CommonMark). RFC, OASIS, and OpenID anchors hold section numbers or export ids and are never used. Where `examples` and `examples-2` both exist, the number counts the sections before it, so neither is used.
+3. `heading`: the same heading key, without its number, found once in the whole of each side.
 4. `heading_path`: the same heading under parents that already paired.
 5. What is left with a heading that also exists on the other side is `unpaired`. The rest is `added` or `removed`.
 
@@ -1137,9 +1144,9 @@ A document that isn't fully read is completed first, within 40 seconds. What is 
 
 These counts come from rules 2 and 3 alone. Repeated headings are why rules 4 and 5 exist.
 
-**Changed** means the paired sections' text differs once whitespace is collapsed.
+**Changed** means the paired sections' text differs once whitespace is collapsed, or their heading or conformance level does, or the publisher withdrew one.
 
-**`detail: statements`** splits both sides with the extractor above and lists the sentences found on one side only. Before comparing, cross-references are masked (`Section 5.3`, `[RFC7231]`), so renumbering alone is not a change. The sentences returned are verbatim.
+**`detail: statements`** splits both sides with the extractor above and lists the sentences found on one side only. Before comparing, section numbers and numbered citations are masked (`Section 5.3`, `Section 5.3 of [RFC7230]`, `[12]`), so renumbering alone is not a change. A citation by name stays, since a rule that cites RFC 8446 in place of RFC 5246 has changed. An item that takes its keyword from an introduction is compared together with it. The sentences returned are verbatim.
 
 **`stated_changes`** come from the source: sections with role `changes`, the MCP changelog page, CommonMark's change list, WHATWG commit titles between the two dates. The source documents say which body offers what.
 

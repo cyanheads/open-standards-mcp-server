@@ -282,7 +282,7 @@ The page is one `pre` per printed page, plain text inside, with headings in `spa
 
 - **Convention**: the first block outside references that names RFC 2119, RFC 8174, or BCP 14 together with "key words" or "interpreted as". `caseRule` is `upper` when it cites RFC 8174 or says "in all capitals", and `upper` for RFC 2119 alone, whose authors wrote them in capitals. RFC 791, 1035, and 3986 declare none.
 - **Tagged keywords**: `span.bcp14`, in RFC 8650 and later. 445 in RFC 9110, 511 in RFC 9846. Earlier RFCs match in text, outside `code`.
-- **Definitions**: `definition` blocks in sections whose heading contains `Terminology`, `Definitions`, `Terms`, `Glossary`, or `Conventions`. RFC 2616 § 1.3 yields its terms this way; RFC 5280 yields none.
+- **Definitions**: `definition` blocks in sections whose heading names terminology, by the rule in [`design.md`](../design.md#definitions). RFC 2616 § 1.3 yields its terms this way; RFC 5280 yields none.
 
 ### Traps
 

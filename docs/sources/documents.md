@@ -250,7 +250,7 @@ Read them as in [PDF text](#pdf-text). Further rules:
 - **Links in prose.** `[AC-16a](#ac-16_smt.a)` is written `AC-16a`. 171 blocks of Rev. 5 have one.
 - **Withdrawn controls.** `status` is `withdrawn` in some catalogs and `Withdrawn` in Rev. 4. The replacement is a link whose `rel` is `incorporated-into` or `moved-to` in 800-53, and `incorporated_into`, `moved_to`, or `addressed_by` elsewhere. The target can be a control, a statement item (`#ac-2_smt.k` is AC-2 k), or a bare id (`03.13.08`). It goes in `replacedBy`. Some name none: CP-10(3) and SC-19 in Rev. 5.
 - **Baselines.** `…_LOW-`, `_MODERATE-`, `_HIGH-`, and `_PRIVACY-baseline_profile.json` list control ids under `imports[].include-controls[].with-ids`. Put them in `profiles`. Read the version from `metadata.version`: the title of the HIGH profile says 5.1.1 and its version is 5.2.0.
-- **Requirements:** each `statement` part and each of its items with text of its own is one, basis `control`, with the part id as its `requirementId`.
+- **Requirements:** each `statement` part and each of its items with text of its own is one. Its block has `requirements: [{ id, text }]` with the part id and the block's whole text. An id that is in both `requirements` and `ids` is what gives a statement the basis `control`: part ids differ by catalog (`ac-1_smt.a`, `SR-03.01.01.a`, `GV.OC-01_statement`), so their form can't.
 - Chapters and appendices outside the catalog come from the PDF, read only when a caller names one or the index reaches the document.
 
 | Catalog | Sections | Controls | Withdrawn (with a target) | Blocks | Informative blocks |
@@ -273,7 +273,7 @@ One request per volume. `Last-Modified` only. Checked on 63B.
 - `id` is the number, `anchor` the heading's own id. `Abstract`, `Keywords`, `Preface`, and `References` have no `data-section` and take slugs.
 - `blockquote` and `div.footnotes` are `note`, `informative: true`.
 - "Document Structure" (§ 1.2) says which chapters are normative: "Section 1 introduces the document. This section is informative." Set `informative` from those sentences.
-- **Keywords** count in capitals only (§ 1.1 Notations), with NEED NOT, CAN, and CANNOT added.
+- **Keywords** count in capitals only (§ 1.1 Notations). NEED NOT is one of them. CAN and CANNOT, which it defines too, state what is possible and not what is asked for, so they aren't counted.
 - Left out: site menu, single-page switch, heading link icons, footnote return links.
 
 ### Glossary
