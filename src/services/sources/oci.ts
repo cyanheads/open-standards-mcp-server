@@ -115,10 +115,7 @@ function toEntries({ commit, releases, specification }: Repository): ListedEntry
     body: 'oci' as const,
     series,
     title: `OCI ${title} ${version}`,
-    aliases: [
-      `OCI ${name}-spec ${version}`,
-      `Open Container Initiative ${title} ${version}`,
-    ],
+    aliases: [`OCI ${name}-spec ${version}`, `Open Container Initiative ${title} ${version}`],
     url: blobUrl({ repo, ref: shownAt, path: MAIN_FILE }),
     textUrl: rawUrl({ repo, ref, path: MAIN_FILE }),
   });
