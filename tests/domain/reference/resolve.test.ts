@@ -190,6 +190,53 @@ describe('a name', () => {
       found: ['CSAF-2.0'],
       alsoNamed: ['CSAF-2.0-ERRATA01'],
     });
+    const url = 'https://a.example/';
+    const title = 'WS-Reliability v1.1';
+    const lookup = smallCatalog([
+      {
+        id: 'WSRM-WS_RELIABILITY-1.1-ERRATA-CD1.0',
+        body: 'oasis',
+        title,
+        status: 'Committee Draft 1.0',
+        url,
+      },
+      { id: 'WSRM-WS_RELIABILITY-1.1-SPEC', body: 'oasis', title, status: 'OASIS Standard', url },
+    ]);
+    expect(resolve('WS-Reliability 1.1', lookup)).toEqual({
+      found: ['WSRM-WS_RELIABILITY-1.1-SPEC'],
+      alsoNamed: ['WSRM-WS_RELIABILITY-1.1-ERRATA-CD1.0'],
+    });
+    expect(resolve('WSRM-WS_RELIABILITY-1.1-ERRATA-CD1.0', lookup)).toEqual(
+      found('WSRM-WS_RELIABILITY-1.1-ERRATA-CD1.0'),
+    );
+  });
+
+  it('means a series before an approval whose text can’t be read', () => {
+    const docBook = (id: string, more: object) => ({
+      id,
+      body: 'oasis' as const,
+      title: `DocBook v${id.slice(-3)}`,
+      status: 'OASIS Standard',
+      url: `https://a.example/${id}`,
+      version: id.slice(-3),
+      ...more,
+    });
+    const textUrl = 'https://a.example/text';
+    const series = { series: 'DOCBOOK', seriesDefault: true, textUrl };
+    const linkOnly = docBook('DOCBOOK-4.1', {});
+    const lookup = smallCatalog([linkOnly, docBook('DOCBOOK-5.2', series)]);
+    expect(resolve('DocBook', lookup)).toEqual({
+      found: ['DOCBOOK-5.2'],
+      alsoNamed: ['DOCBOOK-4.1'],
+    });
+    expect(resolve('DocBook 4.1', lookup)).toEqual(found('DOCBOOK-4.1'));
+    expect(resolve('DocBook', smallCatalog([linkOnly]))).toEqual(found('DOCBOOK-4.1'));
+    // One with a text is as good as the series.
+    const other = smallCatalog([
+      docBook('DOCBOOK-4.1', { textUrl }),
+      docBook('DOCBOOK-5.2', series),
+    ]);
+    expect(resolve('DocBook', other)).toEqual({ ambiguous: ['DOCBOOK-4.1', 'DOCBOOK-5.2'] });
   });
 
   it('stays ambiguous between a current document and one whose standing is unknown', () => {
@@ -412,6 +459,40 @@ describe('a version', () => {
     expect(resolve('SP 800-57')).toEqual(found('SP800-57pt1r5', 'SP800-57pt2r1'));
     expect(resolve('SP 800-57 Rev. 1')).toEqual(found('SP800-57pt2r1'));
     expect(resolve('SP 800-57 Part 1')).toEqual(found('SP800-57pt1r5'));
+  });
+
+  it('left out means the usual member of a series, and only a NIST number has one without a mark', () => {
+    // A draft that is made up, newer than the revision in force and first in the list.
+    const draft = {
+      id: 'SP800-53r6-ipd',
+      body: 'nist' as const,
+      series: 'SP800-53',
+      version: '6',
+      title: 'Security and Privacy Controls for Information Systems and Organizations',
+      status: 'Initial Public Draft',
+      published: '2026-11',
+      url: 'https://csrc.nist.gov/pubs/sp/800/53/r6/ipd',
+    };
+    const drafted = smallCatalog([draft, ...LISTINGS]);
+    expect(resolve('SP 800-53', drafted)).toEqual(found('SP800-53r5'));
+    expect(resolve('SP 800-53 Rev. 6', drafted)).toEqual(found('SP800-53r6-ipd'));
+
+    // W3C marks the usual member itself, so one that isn't marked is a guess.
+    const guidelines = (version: string, published: string) => ({
+      id: `WCAG${version.replace('.', '')}`,
+      body: 'w3c' as const,
+      series: 'WCAG',
+      version,
+      title: `Web Content Accessibility Guidelines (WCAG) ${version}`,
+      status: 'Recommendation',
+      published,
+      url: `https://www.w3.org/TR/WCAG${version.replace('.', '')}/`,
+    });
+    const unmarked = [guidelines('2.1', '2025-05-06'), guidelines('2.2', '2024-12-12')];
+    const [first, ...rest] = unmarked;
+    expect(resolve('WCAG', smallCatalog(unmarked))).toEqual({ outcome: 'not_found' });
+    const marked = smallCatalog([{ ...first, seriesDefault: true }, ...rest] as typeof unmarked);
+    expect(resolve('WCAG', marked)).toEqual(found('WCAG21'));
   });
 });
 

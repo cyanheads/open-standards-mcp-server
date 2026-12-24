@@ -1,0 +1,172 @@
+<html>
+
+<head>
+<meta name=Generator content="Microsoft Word 15 (filtered)">
+<title>TOSCA Simple Profile in YAML Version 1.3</title>
+<style>
+<!--
+span.CodeSnippet
+	{mso-style-name:"Code Snippet";
+	font-family:Consolas;}
+p.TableText-Heading, li.TableText-Heading, div.TableText-Heading
+	{mso-style-name:"Table Text - Heading";
+	margin:0in;
+	margin-bottom:.0001pt;
+	page-break-after:avoid;
+	font-size:9.0pt;
+	font-family:"Arial",sans-serif;
+	color:black;
+	font-weight:bold;}
+-->
+</style>
+
+</head>
+
+<body lang=EN-US link="#0000EE" vlink=purple>
+
+<div class=WordSection1>
+<p class=MsoTitle>TOSCA Simple Profile in YAML Version 1.3</p>
+<h1><a name="_Toc26969410">1<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span>Introduction</a></h1>
+
+</div>
+
+<h2><a name="_Toc26969419"></a><a name="_Toc16506573"></a><a
+name="_Toc454458477"></a><a name="_Toc454457678"></a><a name="_Toc322703141"></a><a
+name="_Toc313780897"></a><a name="_Toc310749063"></a><a name="_Toc302251669">1.9
+Glossary</a></h2>
+
+<p class=NormalaroundTable>The following terms are used throughout this
+specification and have the following definitions when used in context of this
+document.</p>
+
+<table class=MsoTableGrid border=0 cellspacing=0 cellpadding=0
+ style='border-collapse:collapse;border:none'>
+ <tr>
+  <td width=137 valign=top style='width:102.85pt;border:none;border-bottom:
+  solid windowtext 1.0pt;background:#D9D9D9;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableText-Heading>Term</p>
+  </td>
+  <td width=487 valign=top style='width:365.15pt;border:none;border-bottom:
+  solid windowtext 1.0pt;background:#D9D9D9;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableText-Heading>Definition</p>
+  </td>
+ </tr>
+ <tr>
+  <td width=137 valign=top style='width:102.85pt;border:none;border-bottom:
+  solid windowtext 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal><span class=Refterm>Instance Model</span></p>
+  </td>
+  <td width=487 valign=top style='width:365.15pt;border:none;border-bottom:
+  solid windowtext 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal>A deployed service is a running instance of a Service
+  Template. More precisely, the instance is derived by instantiating the
+  Topology Template of its Service Template, most often by running a declarative
+  workflow that is automatically generated based on the node templates and
+  relationship templates defined in the Topology Template.</p>
+  </td>
+ </tr>
+ <tr>
+  <td width=137 valign=top style='width:102.85pt;border:none;border-bottom:
+  solid windowtext 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal><a name="TERM_SERVICE_TEMPLATE"><span class=Refterm>Service
+  Template</span></a></p>
+  </td>
+  <td width=487 valign=top style='width:365.15pt;border:none;border-bottom:
+  solid windowtext 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=Ref style='margin-left:0in'>A <i>Service Template</i> is typically
+  used to specify the “topology” (or structure) and “orchestration” (or
+  invocation of management behavior) of IT services so that they can be
+  provisioned and managed in accordance with constraints and policies.</p>
+  <p class=Ref style='margin-left:-.25pt'>&nbsp;</p>
+  <p class=Ref style='margin-left:0in'>Specifically, TOSCA Service Templates
+  optionally allow definitions of a TOSCA <a href="#TERM_TOPOLOGY_TEMPLATE">Topology
+  Template</a>, TOSCA types (e.g., Node, Relationship, Capability, Artifact,
+  etc.), groupings, policies and constraints along with any input or output
+  declarations.</p>
+  <p class=Ref style='margin-left:-.25pt'>&nbsp;</p>
+  </td>
+ </tr>
+ <tr>
+  <td width=137 valign=top style='width:102.85pt;border:none;border-bottom:
+  solid windowtext 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal><a name="TERM_TOPOLOGY_MODEL"><span class=Refterm>Topology
+  Model</span></a></p>
+  </td>
+  <td width=487 valign=top style='width:365.15pt;border:none;border-bottom:
+  solid windowtext 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=Ref style='margin-left:0in'>The term Topology Model is often used
+  synonymously with the term <a href="#TERM_TOPOLOGY_TEMPLATE">Topology
+  Template</a> with the use of “model” being prevalent when considering a
+  Service Template’s topology definition as an <b><i>abstract</i></b><i> <b>representation</b></i>
+  of an application or service to facilitate understanding of its functional
+  components and by eliminating unnecessary <span style='font-family:"Calibri",sans-serif'>details</span>.</p>
+  </td>
+ </tr>
+</table>
+<h1><a name="_Toc397688777"></a><a name="_Toc379455003"></a><a
+name="_Ref377651701"></a><a name="_Toc26969420"></a><a name="_Toc16506574"></a><a
+name="_Toc454458478"></a><a name="_Toc454457679"></a><a name="_Toc322703142"></a><a
+name="_Toc313780898"></a><a name="_Toc310749064"></a><a name="_Toc302251670"></a><a
+name="_A_“hello_world”"></a>2<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span>TOSCA by example</h1>
+
+<p class=MsoCaption style='page-break-after:avoid'><a name="_Toc26969520"></a><a
+name="_Toc313780866"></a><a name="_Toc310749147"></a><a name="_Toc302293207"></a><a
+name="_Toc397688838"></a><a name="_Ref377651792">Example </a>1
+<a name="_Ref377651807">- TOSCA Simple &quot;Hello World&quot;</a></p>
+
+<table class=MsoNormalTable border=0 cellspacing=0 cellpadding=0
+ style='margin-left:.1in;background:#D9D9D9;border-collapse:collapse'>
+ <tr>
+  <td width=638 valign=top style='width:6.65in;padding:2.9pt 5.75pt 4.3pt 5.75pt'>
+  <p class=MsoNormal><span class=CodeSnippet>tosca_definitions_version: <span
+  style='color:black'>tosca_simple_yaml_1_3tosca_simple_yaml_1_3</span></span></p>
+  <p class=MsoNormal><span class=CodeSnippet>&nbsp;</span></p>
+  <p class=MsoNormal><span class=CodeSnippet><span style='color:black'>description:
+  Template for deploying a single server with predefined properties.</span></span></p>
+  <p class=MsoNormal><span class=CodeSnippet>&nbsp;</span></p>
+  <p class=MsoNormal><span class=CodeSnippet><span style='color:black'>topology_template:</span></span></p>
+  <p class=MsoNormal><span class=CodeSnippet><span style='color:black'> 
+  node_templates:</span></span></p>
+  <p class=MsoNormal><span class=CodeSnippet><span style='color:black'>    db_server:</span></span></p>
+  <p class=MsoNormal><span class=CodeSnippet><span style='color:black'>     
+  type: tosca.nodes.Compute</span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>      capabilities:</span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>        # Host container properties</span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>        host:</span></span></p>
+  <p class=MsoNormal><span class=CodeSnippet><span style='color:black'>        
+  properties:</span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>           num_cpus: 1 </span></span></p>
+  <p class=MsoNormal><span class=CodeSnippet><span style='color:black'>          
+  disk_size: 10 GB</span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>           mem_size: 4096 MB</span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>        # Guest Operating System properties</span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>        os:</span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>          properties:</span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>            # host Operating System image properties</span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>            architecture: x86_64 </span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>            type: linux  </span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>            distribution: rhel  </span></span></p>
+  <p class=MsoNormal style='text-autospace:none'><span class=CodeSnippet><span
+  style='color:black'>            version: 6.5</span></span><span
+  style='color:black'>  </span></p>
+  </td>
+ </tr>
+</table>
+
+</body>
+
+</html>

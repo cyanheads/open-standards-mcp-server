@@ -156,13 +156,16 @@ function declares(passage: readonly string[]): boolean {
 const SAME_WEIGHT =
   /\bretain their\b|\b(?:have|has|mean|carry) (?:the |an )?(?:equivalent|same)\b|\bdo not appear in all upper/i;
 const NO_WEIGHT = /\bnot (?:have|retain|mean|carry)\b/i;
+/** DocBook 4.5: "Note that for reasons of style, these words are not capitalized in this document." */
+const NEVER_CAPITALS = /\bthese (?:key ?)?words are not capitali[sz]ed in this document\b/i;
 
 function caseRuleOf(passage: readonly string[]): KeywordConvention['caseRule'] {
   const sentences = passage.flatMap((text) =>
     splitSentences(text).map(([start, end]) => text.slice(start, end)),
   );
   const giveSameWeight = (sentence: string) =>
-    CASE.test(sentence) && SAME_WEIGHT.test(sentence) && !NO_WEIGHT.test(sentence);
+    NEVER_CAPITALS.test(sentence) ||
+    (CASE.test(sentence) && SAME_WEIGHT.test(sentence) && !NO_WEIGHT.test(sentence));
   if (sentences.some(giveSameWeight)) return 'any';
   const isAboutCase = passage.some((text) => CASE.test(text));
   const isInCapitals = passage.some((text) => mentions(text).some(({ upper }) => upper));

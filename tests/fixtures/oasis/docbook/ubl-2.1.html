@@ -1,0 +1,137 @@
+<html><head>
+      <meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">
+   <base href="https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.html">
+   <title>Universal Business Language Version 2.1</title><link rel="stylesheet" href="db/spec-0.6/css/oasis-spec.css" type="text/css"><meta name="generator" content="DocBook XSL Stylesheets V1.69.1"><meta name="description" content="This specification defines the Universal Business Language,&#xA;        version 2.1."></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="article" lang="en"><div class="titlepage"><div><p class="logo"><a href="http://www.oasis-open.org/"><img src="db/spec-0.6/OASISLogo.jpg" alt="OASIS" border="0"></a></p><div><hr style="margin-bottom:0pt"><h1 class="title"><a name="d0e3"></a>Universal Business Language Version 2.1</h1></div><div><h2>OASIS Standard</h2><h2>04 November 2013</h2></div><div></div><div><dl><dt><span class="uri-heading">
+          Specification URIs
+        </span></dt></dl><dl><dt><span class="loc-heading">This version:</span></dt><dd><a href="https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.html">http://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.html</a><br><a href="https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.pdf">http://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.pdf</a><br><a href="https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.xml">http://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.xml</a>
+                  (Authoritative)
+                <br></dd></dl></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div><dl><dt><a name="d0e308"></a><span class="abstract-heading">Abstract:</span></dt><dd><p>This specification defines the Universal Business Language,
+        version 2.1.</p></dd></dl></div><div><dl><dt><a name="CITATION"></a><span class="status-heading">Citation format:</span></dt><dd><p>When referencing this specification the following citation
+        format should be used:</p><div class="bibliomixed"><a name="UBL"></a><p class="bibliomixed">[<b><span class="abbrev">UBL-2.1</span></b>] 
+          <span class="citetitle"><em class="citetitle">Universal Business Language Version 2.1.</em></span>
+          <span class="date">04 November 2013. </span>
+          <span class="releaseinfo">OASIS Standard. </span> 
+          <span class="bibliomisc">
+          <a href="https://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.html" target="_top">http://docs.oasis-open.org/ubl/os-UBL-2.1/UBL-2.1.html</a>.
+          </span>
+          </p></div></dd></dl></div><div><hr><h2 class="notices-heading">Notices</h2><p>Copyright &copy; OASIS Open 2001-2013. All Rights
+      Reserved. </p><p>All capitalized terms in the following text have the
+        meanings assigned to them in the OASIS Intellectual Property
+        Rights Policy (the &#8220;OASIS IPR Policy&#8221;). The full
+        <a href="http://www.oasis-open.org/policies-guidelines/ipr" target="_top">Policy</a> may be found at the OASIS website.</p></div></div><hr></div><div class="toc"><h2>Table of Contents</h2><dl><dt><span class="section"><a href="#S-INTRODUCTION">1 Introduction</a></span></dt><dd><dl><dt><span class="section"><a href="#S-TERMINOLOGY">1.1 Terminology</a></span></dt><dd><dl><dt><span class="section"><a href="#S-TERMS-AND-DEFINITIONS">1.1.1 Terms and Definitions</a></span></dt><dt><span class="section"><a href="#S-SYMBOLS-AND-ABBREVIATIONS">1.1.2 Symbols and Abbreviations</a></span></dt></dl></dd><dt><span class="section"><a href="#S-NORMATIVE-REFERENCES">1.2 Normative References</a></span></dt></dl></dd><dt><span class="section"><a href="#S-UBL-2.1-BUSINESS-OBJECTS">2 UBL 2.1 Business Objects</a></span></dt><dd><dl><dt><span class="section"><a href="#S-GENERAL-BUSINESS-REQUIREMENTS">2.1 General Business Rules</a></span></dt><dd><dl><dt><span class="section"><a href="#S-ITEMS">2.1.1 Items</a></span></dt></dl></dd></dl></dd><dt><span class="section"><a href="#S-ADDITIONAL-DOCUMENT-CONSTRAINTS">4 Additional Document Constraints</a></span></dt><dd><dl><dt><span class="section"><a href="#S-VALIDATION">4.1 Validation</a></span></dt><dt><span class="section"><a href="#S-CHARACTER-ENCODING">4.2 Character Encoding</a></span></dt><dt><span class="section"><a href="#S-NATURAL-LANGUAGE-TEXT-ELEMENTS">4.4 Natural language text elements</a></span></dt></dl></dd></dl><h3>Appendixes</h3><dl><dt><span class="appendix"><a href="#A-RELEASE-NOTES">A Release Notes (Non-Normative)</a></span></dt><dd><dl><dt><span class="section"><a href="#S-STATUS-OF-THIS-RELEASE">A.2 Status of this Release</a></span></dt></dl></dd></dl></div><hr><div class="section" lang="en"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="S-INTRODUCTION"></a>1 Introduction</h2></div></div></div><p>Since its approval as a W3C recommendation in 1998, XML has
+      been adopted in a number of industries as a framework for the
+      definition of the messages exchanged in electronic commerce. The
+      widespread use of XML has led to the development of multiple
+      industry-specific XML versions of such basic documents as purchase
+      orders, shipping notices, and invoices.</p><div class="section" lang="en"><div class="titlepage"><div><div><h3 class="title"><a name="S-TERMINOLOGY"></a>1.1 Terminology</h3></div></div></div><div class="section" lang="en"><div class="titlepage"><div><div><h4 class="title"><a name="S-TERMS-AND-DEFINITIONS"></a>1.1.1 Terms and Definitions</h4></div></div></div><div class="variablelist"><dl><dt><span class="term"><span class="bold"><strong>ASiC-S</strong></span></span></dt><dd><p>Associated Signature Container (simple form). A
+                standard container that associates a single data object
+                with one or more detached signature(s) that apply to it.
+                See [<a href="#b_asic"><b><span class="abbrev">ASiC</span></b></a>].</p></dd><dt><span class="term"><span class="bold"><strong>Digital Signature</strong></span></span></dt><dd><p>A value generated from the application of a private
+                key to a message via a cryptographic algorithm such that
+                it has the properties of integrity and message
+                authentication and/or signer authentication. A signature
+                may be (non-exclusively) described as detached,
+                enveloping, or enveloped ([<a href="#b_xmldsig"><b><span class="abbrev">xmldsig</span></b></a>],
+                with modifications).</p></dd><dt><span class="term"><span class="bold"><strong>Document</strong></span></span></dt><dd><p>A set of information components that are exchanged as part
+                of a business transaction; for example, in placing an
+                order.</p></dd><dt><span class="term"><span class="bold"><strong>Transform</strong></span></span></dt><dd><p>The processing of data from its source to its
+                derived form. Typical transforms include XML
+                Canonicalization [<a href="#b_c14n"><b><span class="abbrev">XML
+          C14N</span></b></a>] and XSLT [<a href="#b_xslt20"><b><span class="abbrev">XSLT 2.0</span></b></a>].</p></dd><dt><span class="term"><span class="bold"><strong>XSD schema</strong></span></span></dt><dd><p>An XML document definition conforming to the W3C XML
+                Schema language [<a href="#xsd1"><b><span class="abbrev">XSD1</span></b></a>][<a href="#xsd2"><b><span class="abbrev">XSD2</span></b></a>].</p></dd></dl></div><p>The terms <span class="emphasis"><em>Core Component (CC), Basic Core
+          Component (BCC), Aggregate Core Component (ACC), Association
+          Core Component (ASCC), Business Information Entity (BIE),
+          Basic Business Information Entity (BBIE),</em></span> and
+          <span class="emphasis"><em>Aggregate Business Information Entity
+          (ABIE)</em></span> are used in this specification with the
+          meanings given in [<a href="#ccts"><b><span class="abbrev">CCTS</span></b></a>].</p><p>The terms <span class="emphasis"><em>Object Class, Property Term,
+          Representation Term,</em></span> and
+          <span class="emphasis"><em>Qualifier</em></span> are used in this specification
+          with the meanings given in [<a href="#iso11179"><b><span class="abbrev">ISO11179</span></b></a>].</p><p>The keywords MUST, MUST NOT, REQUIRED, SHALL, SHALL NOT,
+          SHOULD, SHOULD NOT, RECOMMENDED, MAY and OPTIONAL, when they
+          appear in this document, are to be interpreted as described in
+          [<a href="#rfc2119"><b><span class="abbrev">RFC2119</span></b></a>].</p></div><div class="section" lang="en"><div class="titlepage"><div><div><h4 class="title"><a name="S-SYMBOLS-AND-ABBREVIATIONS"></a>1.1.2 Symbols and Abbreviations</h4></div></div></div><div class="variablelist"><dl><dt><span class="term"><span class="bold"><strong>ABIE</strong></span></span></dt><dd><p>Aggregate Business Information Entity</p></dd><dt><span class="term"><span class="bold"><strong>CPFR</strong></span></span></dt><dd><p>Collaborative Planning, Forecasting, and
+                Replenishment [<a href="#cpfr"><b><span class="abbrev">CPFR</span></b></a>]</p></dd><dt><span class="term"><span class="bold"><strong>XSLT</strong></span></span></dt><dd><p>Extensible Stylesheet Language Transformations (a
+                transformation language) [<a href="#b_xslt20"><b><span class="abbrev">XSLT 2.0</span></b></a>]</p></dd></dl></div></div></div><div class="section" lang="en"><div class="titlepage"><div><div><h3 class="title"><a name="S-NORMATIVE-REFERENCES"></a>1.2 Normative References</h3></div></div></div><div class="bibliomixed"><a name="ccts"></a><p class="bibliomixed">[<b><span class="abbrev">CCTS</span></b>] <span class="citetitle"><em class="citetitle"><a href="http://www.oasis-open.org/committees/download.php/6232/CEFACT-CCTS-Version-2pt01.zip" target="_top">ISO/TS 15000-5:2005 Electronic Business Extensible Markup
+          Language (ebXML)&#8212; Part 5: ebXML Core Components
+          Technical Specification, Version 2.01</a> (identical to
+          Part 8 of the ebXML Framework) </em></span></p></div><div class="bibliomixed"><a name="rfc2119"></a><p class="bibliomixed">[<b><span class="abbrev">RFC2119</span></b>] <span class="citetitle"><em class="citetitle">
+          <a href="http://www.faqs.org/rfcs/rfc2119.html" target="_top">Key words
+          for use in RFCs to Indicate Requirement Levels</a>
+          </em></span></p></div></div></div><div class="section" lang="en"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="S-UBL-2.1-BUSINESS-OBJECTS"></a>2 UBL 2.1 Business Objects</h2></div></div></div><p>The processes described in this section, and the business
+      rules associated with them, define a context for the use of UBL
+      2.1 business documents. They are normative insofar as they provide
+      semantics for the UBL document schemas, but they should not be
+      construed as limiting the application of those schemas.</p><p>UBL 2.1 extends the generalized supply chain processes of UBL 2.0
+      (including the commercial collaborations of international trade) to
+      include support for collaborative planning, forecasting, and
+      replenishment; vendor managed inventory; utility billing; tendering; and
+      intermodal freight management. The following diagram illustrates the
+      business context use case covered by UBL 2.1.</p><div class="figure"><a name="F-UBL-2.1-USE-CASE"></a><p class="title"><i>Figure 1. UBL 2.1 Use Case</i></p><div class="mediaobject"><img src="art/UBL-2.1-UseCase.png" width="750" alt="[Use Case Diagram]"></div></div><p>The document types included in UBL 2.1 are listed in <a href="#S-UBL-2.1-SCHEMAS" title="3 UBL 2.1 Schemas">Section 3, &#8220;UBL 2.1 Schemas&#8221;</a>. It is important to note that, as
+      with previous UBL releases, the UBL 2.1 library is designed to
+      support the construction of a wide variety of document types
+      beyond those provided in the 2.1 package. It is expected that
+      implementers will develop their own customized document types and
+      components and that more UBL document types will be added as the
+      library evolves. For guidance in customizing UBL document types,
+      see the UBL Guidelines for Customization [<a href="#custguide"><b><span class="abbrev">Customization</span></b></a>].</p><div class="section" lang="en"><div class="titlepage"><div><div><h3 class="title"><a name="S-GENERAL-BUSINESS-REQUIREMENTS"></a>2.1 General Business Rules</h3></div></div></div><p>This section describes some of the requirements and general
+        business rules that are assumed for collaborations and document
+        exchanges using UBL 2.1.</p><div class="section" lang="en"><div class="titlepage"><div><div><h4 class="title"><a name="S-ITEMS"></a>2.1.1 Items</h4></div></div></div><div class="itemizedlist"><ul type="disc"><li><p>An item may be a product (goods) or a service</p></li><li><p>Items may have multiple classifications</p></li><li><p>A contract may influence prices of items</p></li><li><p>An item may be part of another item</p></li><li><p>An item may have a price per unit and an order
+              unit</p></li><li><p>An item may reference pictures and documents</p></li><li><p>An item may have a validity period</p></li><li><p>An item may refer to other relevant or necessary
+              items</p></li></ul></div><div class="note" style="margin-left: 0.5in; margin-right: 0.5in;"><h3 class="title">Note</h3><p>For a discussion of the difference between <span class="italic">item</span> and <span class="italic">line
+          item</span> see <a href="#S-ITEM-LINEITEM" title="2.1.9 Item vs. Line Item">Section 2.1.9, &#8220;Item vs. Line Item&#8221;</a>.</p></div></div></div></div><div class="section" lang="en"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="S-ADDITIONAL-DOCUMENT-CONSTRAINTS"></a>4 Additional Document Constraints</h2></div></div></div><p>In addition to the UBL 2.1 document constraints formally
+      expressed by the schemas in <a href="#S-UBL-2.1-SCHEMAS" title="3 UBL 2.1 Schemas">Section 3, &#8220;UBL 2.1 Schemas&#8221;</a>,
+      UBL mandates several other rules governing conformant UBL 2.1
+      instances that cannot be expressed using W3C Schema. These
+      additional UBL document rules, addressing instance validation,
+      character encoding, and empty elements, are specified
+      below.</p><div class="note" style="margin-left: 0.5in; margin-right: 0.5in;"><h3 class="title">Note</h3><p>These rules first appeared in the OASIS UBL 1.0 and UBL 1.0 NDR
+        Standards. They are listed here because logically they belong with the
+        great majority of UBL instance constraints specified in the schemas. To
+        aid in coordinating references between these various publications, the
+        rules below retain their original &#8220;IND&#8221; labels. The former
+        IND4 was removed in the revision process leading to UBL 2.0.</p></div><div class="section" lang="en"><div class="titlepage"><div><div><h3 class="title"><a name="S-VALIDATION"></a>4.1 Validation</h3></div></div></div><p>The UBL library and document schemas are targeted at supporting
+        business information exchanges. Business information exchanges require
+        a high degree of precision to ensure that application processing and
+        corresponding business actions are reflective of the purpose, intent,
+        and information content agreed to by both trading partners. Schemas
+        provide the base mechanism for ensuring that instance documents do in
+        fact support these requirements.</p><div class="blockquote"><blockquote class="blockquote"><p><span class="bold"><strong>[IND1]</strong></span> All UBL instance
+          documents MUST validate to a corresponding schema.</p></blockquote></div><p>UBL recommends a two-phase approach for validation of rules related
+        to specific data content (such as to check of code list values). See
+          <a href="#A-UBL-2.1-CODE-LISTS-AND-TWO-PHASE-VALIDATION" title="Appendix E UBL 2.1 Code Lists and Two-phase Validation (Non-Normative)">Appendix E, <i>UBL 2.1 Code Lists and Two-phase Validation (Non-Normative)</i></a> for a
+        description of this approach.</p></div><div class="section" lang="en"><div class="titlepage"><div><div><h3 class="title"><a name="S-CHARACTER-ENCODING"></a>4.2 Character Encoding</h3></div></div></div><p>XML supports a wide variety of character encodings. Processors must
+        understand which character encoding is employed in each XML document.
+        XML 1.0 supports a default value of UTF-8 for character encoding, but
+        best practice is always to identify the character encoding being
+        employed.</p><div class="blockquote"><blockquote class="blockquote"><p><span class="bold"><strong>[IND2]</strong></span> All UBL instance
+          documents MUST identify their character encoding within the
+          XML declaration.</p></blockquote></div><p>Example:</p><div class="blockquote"><blockquote class="blockquote"><p><code class="literal">&lt;?xml version="1.0"
+          encoding="UTF-8"?&gt;</code></p></blockquote></div><p>UBL, as an OASIS TC, is obligated to conform to agreements
+        OASIS has entered into. OASIS is a liaison member of the ISO IEC
+        ITU UN/CEFACT eBusiness Memorandum of Understanding Management
+        Group (MOUMG). Resolution 01/08 (MOU/MG01n83) requires the use
+        of UTF-8.</p><div class="blockquote"><blockquote class="blockquote"><p><span class="bold"><strong>[IND3]</strong></span> In conformance
+          with ISO IEC ITU UN/CEFACT eBusiness Memorandum of
+          Understanding Management Group (MOUMG) Resolution 01/08
+          (MOU/MG01n83) as agreed to by OASIS, all UBL XML SHOULD be
+          expressed using UTF-8. </p></blockquote></div><p>Example:</p><div class="blockquote"><blockquote class="blockquote"><p><code class="literal">&lt;?xml version="1.0"
+          encoding="UTF-8"?&gt;</code></p></blockquote></div></div><div class="section" lang="en"><div class="titlepage"><div><div><h3 class="title"><a name="S-NATURAL-LANGUAGE-TEXT-ELEMENTS"></a>4.4 Natural language text elements</h3></div></div></div><p>Natural language text elements such as Note and Description appear
+        throughout the UBL document model. They are of the same unstructured
+        Text type as character data fields that are not intended for natural
+        language prose, such as AddressLine.</p><p>All natural language text elements in UBL are repeatable within
+        some container; for example, all Note elements are repeatable as
+        adjacent siblings under a common parent. Despite appearances, these
+        multiple text elements are not intended for the representation of
+        separate paragraphs or divisions within a single parent text; rather,
+        each Note element (for example) contains the entire text of the note in
+        one of the languages in which the note is provided. In other words, UBL
+        allows 0..n Note or Description elements in order to present the same
+        note or description in 0..n languages, not to reflect structures such
+        as paragraphs internal to a text in a single language. Since UBL text
+        elements are intended for unstructured sequences of character data,
+        more complex texts should be located in external documents and
+        associated with the UBL message using document references.</p><p>UBL enforces this restriction with the following two rules:</p><div class="blockquote"><blockquote class="blockquote"><p><span class="bold"><strong>[IND7]</strong></span> Where two or more sibling &#8220;Text. Type&#8221; elements of the same name exist in
+         a document, no two can have the same &#8220;languageID&#8221; attribute value.</p><p><span class="bold"><strong>[IND8]</strong></span> Where two or more sibling
+          &#8220;Text. Type&#8221; elements of the same name exist in a document, no two
+          can omit the &#8220;languageID&#8221; attribute.</p></blockquote></div></div></div><div class="appendix" lang="en"><h2 class="title" style="clear: both"><a name="A-RELEASE-NOTES"></a>Appendix A Release Notes (Non-Normative)</h2><div class="section" lang="en"><div class="titlepage"><div><div><h3 class="title"><a name="S-STATUS-OF-THIS-RELEASE"></a>A.2 Status of this Release</h3></div></div></div><p>This is the final release of UBL 2.1.</p></div></div></div><table style="font-size:80%" width="100%"><tr><td>UBL-2.1<br>Standards Track Work Product</td><td style="text-align:center"><br>Copyright &copy; OASIS Open 2013. All rights reserved.</td><td style="text-align:right">04 November 2013</td></tr></table></body></html>

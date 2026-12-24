@@ -1,0 +1,386 @@
+<html>
+
+<head>
+<meta http-equiv=Content-Type content="text/html; charset=windows-1252">
+<meta name=Generator content="Microsoft Word 14 (filtered)">
+<title>MQTT Version 3.1.1</title>
+<style>
+<!--
+span.Refterm
+	{mso-style-name:"Ref term";
+	font-weight:bold;}
+	{margin-bottom:0in;}
+-->
+</style>
+
+</head>
+
+<body lang=EN-US link="#0000EE" vlink=purple>
+
+<p class=MsoTitle>MQTT Version 3.1.1</p>
+
+<h1 style='text-align:justify'><a name="_Toc398718008"></a><a
+name="_Toc385349745"></a><a name="_Toc385349191"></a><a name="_Toc384800382"></a><a
+name="_Ref374094089"></a><a name="_Ref374094088"></a><a name="_Ref374094080"></a><a
+name="_Ref363568628"></a><a name="_Toc353481293"></a><a name="_Toc353481147"></a><a
+name="_Toc353481048"></a><a name="_Toc304802775">1<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span>Introduction</a></h1>
+
+<h2><a name="_Toc353481298"></a><a name="_Toc353481152"></a><a
+name="_Toc353481053"></a><a name="_Toc398718010"></a><a name="_Toc385349747"></a><a
+name="_Toc385349193"></a><a name="_Toc384800384"></a><a name=doc-idp4064>1.2 Terminology</a></h2>
+
+<p class=MsoNormal><span class=Refterm>Network Connection:</span></p>
+
+<p class=MsoNormal><span class=Refterm><span style='font-weight:normal'>A
+construct provided by the underlying transport protocol that is being used by
+MQTT. </span></span></p>
+
+<p style='margin-top:0in;margin-right:0in;margin-bottom:5.0pt;margin-left:35.7pt;
+text-indent:-17.85pt'><span style='font-family:Symbol;color:black'>·<span
+style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='font-family:"Arial","sans-serif";color:black'>It connects
+the Client to the Server.</span></p>
+
+<p style='margin-left:.5in;text-indent:-.25in'><span style='font-family:Symbol;
+color:black'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='font-family:"Arial","sans-serif";color:black'>It provides
+the means to send an ordered, lossless, stream of bytes in both directions.</span></p>
+
+<p class=MsoNormal>For examples see Section 4.2.</p>
+
+<p><span class=Refterm>Application Message:</span><br>
+The data carried by the MQTT protocol across the network for the application.
+When Application Messages are transported by MQTT they have an associated
+Quality of Service and a Topic Name.</p>
+
+<p class=MsoNormal><b>Client:</b></p>
+
+<p class=MsoNormal>A program or device that uses MQTT. A Client always
+establishes the Network Connection to the Server. It can</p>
+<p><span class=Refterm>Subscription:</span><span style='font-family:"Arial","sans-serif";
+color:black'><br>
+A Subscription comprises a Topic Filter and a maximum QoS. A Subscription is
+associated with a single Session. A Session can contain more than one
+Subscription. Each Subscription within a session has a different Topic Filter.</span></p>
+
+<p><span class=Refterm>Topic Name:<br>
+</span><span style='font-family:"Arial","sans-serif";color:black'>The label
+attached to an Application Message which is matched against the Subscriptions
+known to the Server. The Server sends a copy of the Application Message to each
+Client that has a matching Subscription.</span></p>
+
+<p><span class=Refterm>Topic Filter:</span><span style='font-family:"Arial","sans-serif";
+color:black'><br>
+An expression contained in a Subscription, to indicate an interest in one or
+more topics. A Topic Filter can include wildcard characters.</span></p>
+
+<p><span class=Refterm>Session:<br>
+</span><span style='font-family:"Arial","sans-serif";color:black'>A stateful
+interaction between a Client and a Server<b>.</b></span><span class=Refterm> </span><span
+style='font-family:"Arial","sans-serif";color:black'>Some Sessions last only as
+long as the Network Connection, others can span multiple consecutive Network
+Connections between a Client and a Server.</span></p>
+
+<h1 style='text-align:justify'><a name="_Toc398718018"></a><a
+name="_Toc385349754"></a><a name="_Toc385349203"></a><a name="_Toc384800391"></a><a
+name="_Toc353481304"></a><a name="_Toc353481158"></a><a name="_Toc353481059"></a><a
+name="_Figure_1.2_UTF-8"></a><a name="_Toc374395200"></a><a name="_Toc374395201"></a><a
+name="_Toc374395202"></a><a name="_Toc374395203"></a><a name="_Toc374395204"></a><a
+name="_Toc374395205"></a><a name="_MQTT_Control_Packet"></a>2<span
+style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span>MQTT
+Control Packet format</h1>
+
+<h2><a name="_Toc398718019"></a><a name="_Toc385349755"></a><a
+name="_Toc385349204"></a><a name="_Toc384800392">2.1 Structure of an MQTT
+Control Packet</a></h2>
+
+<h5 style='margin-left:0in;text-indent:0in'><a name="_Toc385349205"></a><a
+name="_Figure_2.1_-"></a><a name="_Figure_2.1_–"></a><span style='font-size:
+10.0pt'>Figure 2.1 – Structure of an MQTT Control Packet</span></h5>
+
+<h2><a name="_Toc398718024"></a><a name="_Toc385349760"></a><a
+name="_Toc385349214"></a><a name="_Toc384800397"></a><a name="_Toc353481309"></a><a
+name="_Toc353481163"></a><a name="_Toc353481064">2.3 Variable header</a></h2>
+
+<h3><a name="_Toc398718025"></a><a name="_Toc385349761"></a><a
+name="_Toc385349215"></a><a name="_Toc384800398"></a><a name="_Ref363726497"></a><a
+name="_Ref363644896"></a><a name="_Ref363568656"></a><a name="_Ref363568594"></a><a
+name="_Ref363041167"></a><a name="_Toc358219870"></a><a name="_Toc358220094"></a><a
+name="_Toc358278254"></a><a name="_Toc359155438"></a><a name="_Toc359155550"></a><a
+name="_Toc359155662"></a><a name="_Toc358219871"></a><a name="_Toc358220095"></a><a
+name="_Toc358278255"></a><a name="_Toc359155439"></a><a name="_Toc359155551"></a><a
+name="_Toc359155663"></a><a name="_Toc358219872"></a><a name="_Toc358220096"></a><a
+name="_Toc358278256"></a><a name="_Toc359155440"></a><a name="_Toc359155552"></a><a
+name="_Toc359155664"></a><a name="_Packet_Identifier"></a>2.3.1 Packet
+Identifier</h3>
+
+<p class=MsoNormal><span style='background:yellow'>SUBSCRIBE, UNSUBSCRIBE, and
+PUBLISH (in cases where QoS &gt; 0) Control Packets MUST contain a non-zero
+16-bit Packet Identifier</span> <span style='color:red'>[MQTT-2.3.1-1]</span>. <span
+style='background:yellow'>Each time a Client sends a new packet of one of these
+types it MUST assign it a currently unused Packet Identifier</span> <span
+style='color:red'>[MQTT-2.3.1-2]</span>. <span style='background:yellow'>If a Client
+re-sends a particular Control Packet, then it MUST use the same Packet Identifier
+in subsequent re-sends of that packet. The Packet Identifier becomes available
+for reuse after the Client has processed the corresponding acknowledgement
+packet. In the case of a QoS 1 PUBLISH this is the corresponding PUBACK; in the
+case of QoS 2 it is PUBCOMP. For SUBSCRIBE or UNSUBSCRIBE it is the
+corresponding SUBACK or UNSUBACK</span> <span style='color:red'>[MQTT-2.3.1-3]</span>.
+<span style='background:yellow'>The same conditions apply to a Server when it
+sends a PUBLISH with QoS &gt; 0</span> <span style='color:red'>[MQTT-2.3.1-4]</span>.</p>
+
+<h1><a name="_Toc398718027"></a><a name="_Toc385349763"></a><a
+name="_Toc385349220"></a><a name="_Toc384800400"></a><a name="_Ref363142907"></a><a
+name="_MQTT_Control_Packets"></a>3<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span>MQTT Control Packets</h1>
+
+<h2><a name="_Toc398718028"></a><a name="_Toc385349764"></a><a
+name="_Toc385349221"></a><a name="_Toc384800401"></a><a name="_Ref363033523">3.1
+CONNECT – Client requests a connection to a </a>Server </h2>
+
+<h3><a name="_Toc398718030"></a><a name="_Toc385349766"></a><a
+name="_Toc385349224"></a><a name="_Toc384800403">3.1.2 Variable header</a></h3>
+
+<h4 style='margin-left:70.2pt'><a name="_Toc385349231"></a><a
+name="_Ref362965194">3.1.2.4 Clean Session</a></h4>
+
+<p class=MsoNormal style='text-align:justify'><span style='background:yellow'>Retained
+messages do not form part of the Session state in the Server, they MUST NOT be
+deleted when the Session ends</span> <span style='color:red'>[MQTT-3.1.2.7]</span>.</p>
+
+<h2><a name="_Toc398718037"></a><a name="_Toc385349773"></a><a
+name="_Toc385349259"></a><a name="_Toc384800410">3.3 PUBLISH – Publish message</a></h2>
+
+<h3><a name="_Toc398718038"></a><a name="_Toc385349774"></a><a
+name="_Toc385349260"></a><a name="_Toc384800411"></a><a name="_Ref384201650"></a><a
+name="_Toc359155456"></a><a name="_Toc359155568"></a><a name="_Toc359155680"></a><a
+name="_Toc359155457"></a><a name="_Toc359155569"></a><a name="_Toc359155681"></a>3.3.1
+Fixed header</h3>
+
+<h4 style='margin-left:70.2pt'><a name="_Toc385349262">3.3.1.1 DUP</a></h4>
+
+<p class=MsoNormal><b>Position:</b> byte 1, bit 3.</p>
+
+<p class=MsoNormal style='text-align:justify'><span style='background:yellow'>The
+DUP flag MUST be set to 1 by the Client or Server when it attempts to
+re-deliver a PUBLISH Packet</span><span style='color:red'> [MQTT-3.3.1.-1]</span>.
+<span style='background:yellow'>The DUP flag MUST be set to 0 for all QoS 0
+messages</span> <span style='color:red'>[MQTT-3.3.1-2]</span>.<span
+style='background:yellow'> </span></p>
+
+<h2><a name="_Toc398718063"></a><a name="_Toc385349799"></a><a
+name="_Toc385349304"></a><a name="_Toc384800436">3.8 SUBSCRIBE - Subscribe to
+topics</a></h2>
+
+<h3><a name="_Toc398718066"></a><a name="_Toc385349802"></a><a
+name="_Toc385349310"></a><a name="_Toc384800439">3.8.3 Payload</a></h3>
+
+<p class=MsoNormal>The upper 6 bits of the Requested QoS byte are not used in
+the current version of the protocol. They are reserved for future use. <span
+style='background:yellow'>The Server MUST treat a SUBSCRIBE packet as malformed
+and close the Network Connection if any of Reserved bits in the payload are
+non-zero, or QoS is not 0,1 or 2</span><span style='color:red'> [MQTT-3-8.3-4]</span><span
+style='color:black'>.</span></p>
+
+<h1><a name="_Toc398718095"></a><a name="_Toc385349831"></a><a
+name="_Toc385349359"></a><a name="_Toc384800468"></a><a
+name="_Operational_behavior"></a>4<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span>Operational behavior</h1>
+
+<h2><a name="_Toc398718099"></a><a name="_Toc385349835"></a><a
+name="_Toc385349363"></a><a name="_Toc384800472"></a><a name="_Ref363045966">4.3
+Quality of Service levels and protocol flows</a></h2>
+
+<h3><a name="_Toc398718101"></a><a name="_Toc385349837"></a><a
+name="_Toc385349366"></a><a name="_Toc384800474"></a><a name="_Ref384138490"><em><span
+style='font-family:"Arial","sans-serif";font-style:normal'>4.3.2 </span></em><em><span
+style='font-family:"Arial","sans-serif";font-style:normal'>QoS 1: At least once
+delivery</span></em></a></h3>
+
+<p class=MsoNormal><span style='background:yellow'>In the QoS 1 delivery
+protocol, the Sender</span></p>
+
+<p class=MsoNormal style='margin-left:39.0pt;text-indent:-.25in'><span
+style='font-family:Symbol;background:yellow'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='background:yellow'>MUST assign an unused Packet Identifier
+each time it has a new Application Message to publish. </span></p>
+
+<p class=MsoNormal style='margin-left:39.0pt;text-indent:-.25in'><span
+style='font-family:Symbol;background:yellow'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='background:yellow'>MUST send a PUBLISH Packet
+containing this Packet Identifier with QoS=1, DUP=0.</span></p>
+
+<p class=MsoNormal style='margin-left:39.0pt;text-indent:-.25in'><span
+style='font-family:Symbol;background:yellow'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='background:yellow'>MUST treat the PUBLISH Packet as “unacknowledged”
+until it has received the corresponding PUBACK packet from the receiver. See
+Section </span><span style='background:yellow'>4.4</span><span
+style='background:yellow'> for a discussion of unacknowledged messages.</span></p>
+
+<p class=MsoNormal style='margin-left:3.0pt'><span style='color:red'>[MQTT-4.3.2-1]</span>.</p>
+
+<p class=MsoNormal style='margin-left:3.0pt'>The Packet Identifier becomes
+available for reuse once the Sender has received the PUBACK Packet. </p>
+
+<p class=MsoNormal style='margin-left:3.0pt'><span style='background:yellow'>&nbsp;</span></p>
+
+<p class=MsoNormal style='text-align:justify'>Note that a Sender is permitted
+to send further PUBLISH Packets with different Packet Identifiers while it is
+waiting to receive acknowledgements.</p>
+
+<p class=MsoNormal><span style='background:yellow'>&nbsp;</span></p>
+
+<p class=MsoNormal><span style='background:yellow'>In the QoS 1 delivery
+protocol, the Receiver</span></p>
+
+<ul style='margin-top:0in' type=disc>
+ <li class=MsoNormal><span style='background:yellow'>MUST respond with a PUBACK
+     Packet containing the Packet Identifier from the incoming PUBLISH Packet,
+     having accepted ownership of the Application Message </span></li>
+ <li class=MsoNormal><span style='background:yellow'>After it has sent a PUBACK
+     Packet the Receiver MUST treat any incoming PUBLISH packet that contains
+     the same Packet Identifier as being a new publication, irrespective of the
+     setting of its DUP flag.</span></li>
+</ul>
+
+<p class=MsoNormal style='margin-left:3.0pt'><span style='color:red'>[MQTT-4.3.2-2]</span>.</p>
+
+<p class=MsoNormal style='text-align:justify'>&nbsp;</p>
+
+<h5 style='margin-left:.5in;text-indent:0in'><a name="_Toc385349367"></a><a
+name="_Figure_4.2_–"></a><span style='font-size:10.0pt'>Figure 4.2 – QoS 1
+protocol flow diagram, non normative example</span></h5>
+<h1><a name="_Toc398718129"></a><a name="_Toc385349865"></a><a
+name="_Toc385349404"></a><a name="_Toc384800502"></a><a name="_Toc353481315"></a><a
+name="_Toc353481169"></a><a name="_Toc353481070"></a><a name="_Toc304802783"></a><a
+name="_Toc287332011"></a><a name="_Conformance"></a>7<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span>Conformance</h1>
+
+<h2><a name="_Toc398718130"></a><a name="_Toc385349866"></a><a
+name="_Toc385349405"></a><a name="_Toc384800503">7.1 Conformance Targets</a></h2>
+
+<h3><a name="_Toc398718131"></a><a name="_Toc385349867"></a><a
+name="_Toc385349406"></a><a name="_Toc384800504">7.1.1 MQTT Server</a></h3>
+
+<p class=MsoNormal><span style='background:yellow'>A conformant Server MUST
+support the use of one or more underlying transport protocols that provide an
+ordered, lossless, stream of bytes from the Client to Server and Server to
+Client</span> <span style='color:red'>[MQTT-7.1.1-1]</span>. However
+conformance does not depend on it supporting any specific transport protocols.
+A Server MAY support any of the transport protocols listed in Section 4.2, or any other transport protocol that meets the requirements of [MQTT-7.1.1-1].</p>
+
+<p class=AppendixHeading1><a name="_Toc398718134"></a><a name="_Toc385349870"></a><a
+name="_Toc385349409"></a><a name="_Toc384800507">Appendix B.<span
+style='font:7.0pt "Times New Roman"'> </span>Mandatory normative statements
+(non normative)</a></p>
+
+
+<p class=MsoNormal>This Appendix is non-normative and is provided as a
+convenient summary of the numbered conformance statements found in the main
+body of this document. See Chapter 7 for a definitive list of conformance
+requirements.&nbsp;</p>
+
+<table class=MsoNormalTable border=1 cellspacing=0 cellpadding=0
+ style='border-collapse:collapse;border:none;border-collapse:collapse !msorm;
+ border:none !msorm'>
+ <tr>
+  <td width=145 valign=top style='width:108.9pt;border:solid windowtext 1.0pt;
+  padding:0in 5.4pt 0in 5.4pt;border:solid windowtext 1.0pt !msorm;padding:
+  0in 5.4pt 0in 5.4pt !msorm'>
+  <p class=MsoNormal align=center style='text-align:center'><b>Normative
+  Statement Number</b></p>
+  </td>
+  <td width=493 valign=top style='width:369.9pt;border:solid windowtext 1.0pt;
+  border-left:none;padding:0in 5.4pt 0in 5.4pt;border:solid windowtext 1.0pt !msorm;
+  border-left:none !msorm;padding:0in 5.4pt 0in 5.4pt !msorm'>
+  <p class=MsoNormal align=center style='text-align:center'><b>Normative
+  Statement</b></p>
+  </td>
+ </tr>
+ <tr>
+  <td width=145 valign=top style='width:108.9pt;border:solid windowtext 1.0pt;
+  border-top:none;padding:0in 5.4pt 0in 5.4pt;border:solid windowtext 1.0pt !msorm;
+  border-top:none !msorm;padding:0in 5.4pt 0in 5.4pt !msorm'>
+  <p class=MsoNormal><span style='color:black'>[MQTT-2.3.1-1]</span></p>
+  </td>
+  <td width=493 valign=top style='width:369.9pt;border-top:none;border-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1.0pt;
+  padding:0in 5.4pt 0in 5.4pt;border-top:none !msorm;border-left:none !msorm;
+  border-bottom:solid windowtext 1.0pt !msorm;border-right:solid windowtext 1.0pt !msorm;
+  padding:0in 5.4pt 0in 5.4pt !msorm'>
+  <p class=MsoNormal><span style='color:black'>SUBSCRIBE, UNSUBSCRIBE, and
+  PUBLISH (in cases where QoS &gt; 0) Control Packets MUST contain a non-zero
+  16-bit Packet Identifier.</span></p>
+  </td>
+ </tr>
+ <tr>
+  <td width=145 valign=top style='width:108.9pt;border:solid windowtext 1.0pt;
+  border-top:none;padding:0in 5.4pt 0in 5.4pt;border:solid windowtext 1.0pt !msorm;
+  border-top:none !msorm;padding:0in 5.4pt 0in 5.4pt !msorm'>
+  <p class=MsoNormal><span style='color:black'>[MQTT-3.1.2.7]</span></p>
+  </td>
+  <td width=493 valign=top style='width:369.9pt;border-top:none;border-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1.0pt;
+  padding:0in 5.4pt 0in 5.4pt;border-top:none !msorm;border-left:none !msorm;
+  border-bottom:solid windowtext 1.0pt !msorm;border-right:solid windowtext 1.0pt !msorm;
+  padding:0in 5.4pt 0in 5.4pt !msorm'>
+  <p class=MsoNormal><span style='color:black'>Retained messages do not form
+  part of the Session state in the Server, they MUST NOT be deleted when the
+  Session ends.</span></p>
+  </td>
+ </tr>
+ <tr>
+  <td width=145 valign=top style='width:108.9pt;border:solid windowtext 1.0pt;
+  border-top:none;padding:0in 5.4pt 0in 5.4pt;border:solid windowtext 1.0pt !msorm;
+  border-top:none !msorm;padding:0in 5.4pt 0in 5.4pt !msorm'>
+  <p class=MsoNormal><span style='color:black'>[MQTT-3-8.3-4]</span><span
+  class=apple-converted-space><span style='font-size:7.0pt;color:black;
+  background:white'>&nbsp;</span></span></p>
+  </td>
+  <td width=493 valign=top style='width:369.9pt;border-top:none;border-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1.0pt;
+  padding:0in 5.4pt 0in 5.4pt;border-top:none !msorm;border-left:none !msorm;
+  border-bottom:solid windowtext 1.0pt !msorm;border-right:solid windowtext 1.0pt !msorm;
+  padding:0in 5.4pt 0in 5.4pt !msorm'>
+  <p class=MsoNormal><span style='color:black'>The Server MUST treat a
+  SUBSCRIBE packet as malformed and close the Network Connection if any of
+  Reserved bits in the payload are non-zero, or QoS is not 0,1 or 2.</span></p>
+  </td>
+ </tr>
+ <tr>
+  <td width=145 valign=top style='width:108.9pt;border:solid windowtext 1.0pt;
+  border-top:none;padding:0in 5.4pt 0in 5.4pt;border:solid windowtext 1.0pt !msorm;
+  border-top:none !msorm;padding:0in 5.4pt 0in 5.4pt !msorm'>
+  <p class=MsoNormal><span style='color:black'>[MQTT-4.3.2-1]</span></p>
+  <p class=MsoNormal><span style='color:black'>&nbsp;</span></p>
+  </td>
+  <td width=493 valign=top style='width:369.9pt;border-top:none;border-left:
+  none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1.0pt;
+  padding:0in 5.4pt 0in 5.4pt;border-top:none !msorm;border-left:none !msorm;
+  border-bottom:solid windowtext 1.0pt !msorm;border-right:solid windowtext 1.0pt !msorm;
+  padding:0in 5.4pt 0in 5.4pt !msorm'>
+  <p class=MsoNormal><span style='color:black'>In the QoS 1 delivery protocol,
+  the Sender</span></p>
+  <p class=MsoNormal style='margin-left:39.0pt;text-indent:-.25in'><span
+  style='font-family:Symbol;color:black'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  </span></span><span style='color:black'>MUST assign an unused Packet
+  Identifier each time it has a new Application Message to publish.</span></p>
+  <p class=MsoNormal style='margin-left:39.0pt;text-indent:-.25in'><span
+  style='font-family:Symbol;color:black'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  </span></span><span style='color:black'>MUST send a PUBLISH Packet containing
+  this Packet Identifier with QoS=1, DUP=0.</span></p>
+  <p class=MsoNormal style='margin-left:39.0pt;text-indent:-.25in'><span
+  style='font-family:Symbol;color:black'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+  </span></span><span style='color:black'>MUST treat the PUBLISH Packet as
+  &quot;unacknowledged&quot; until it has received the corresponding PUBACK
+  packet from the receiver. See Section </span><span
+  style='color:black'>4.4</span><span style='color:black'> for a discussion of
+  unacknowledged messages.</span></p>
+  </td>
+ </tr>
+</table>
+
+</body>
+
+</html>

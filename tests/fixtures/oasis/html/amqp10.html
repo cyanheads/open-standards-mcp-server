@@ -1,0 +1,57 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><base href="https://docs.oasis-open.org/amqp/core/v1.0/os/amqp-core-transport-v1.0-os.html"><title>OASIS Advanced Message Queuing Protocol (AMQP) Version 1.0, Part 2: Transport</title><style type="text/css">
+</style></head><body><img width="203" height="54" src="oasis.jpg"><hr><p class="OasisTitle">OASIS Advanced Message Queuing Protocol (AMQP) Version 1.0<br>
+        Part 2: Transport</p><p class="OasisSubtitle">OASIS Standard</p><p class="OasisSubtitle">29 October 2012</p><p class="OasisTitlePageInfo"><span style="font-size:12.0pt">Specification URIs</span></p><p class="OasisTitlePageInfo">This version:</p><p class="OasisTitlePageInfoDescription" style="margin-bottom:0in;margin-bottom:.0001pt"><a href="https://docs.oasis-open.org/amqp/core/v1.0/os/amqp-core-transport-v1.0-os.xml">http://docs.oasis-open.org/amqp/core/v1.0/os/amqp-core-transport-v1.0-os.xml</a> (Authoritative)</p><p class="OasisTitlePageInfoDescription" style="margin-bottom:0in;margin-bottom:.0001pt"><a href="https://docs.oasis-open.org/amqp/core/v1.0/os/amqp-core-transport-v1.0-os.html">http://docs.oasis-open.org/amqp/core/v1.0/os/amqp-core-transport-v1.0-os.html</a></p><p class="OasisTitlePageInfoDescription" style="margin-bottom:0in;margin-bottom:.0001pt"><a href="https://docs.oasis-open.org/amqp/core/v1.0/os/amqp-core-complete-v1.0-os.pdf">http://docs.oasis-open.org/amqp/core/v1.0/os/amqp-core-complete-v1.0-os.pdf</a></p><p class="OasisTitlePageInfo">Previous version:</p><p class="OasisTitlePageInfoDescription" style="margin-bottom:0in;margin-bottom:.0001pt"><a href="https://docs.oasis-open.org/amqp/core/v1.0/csprd01/amqp-core-transport-v1.0-csprd01.xml">http://docs.oasis-open.org/amqp/core/v1.0/csprd01/amqp-core-transport-v1.0-csprd01.xml</a> (Authoritative)</p><p class="OasisTitlePageInfoDescription" style="margin-bottom:0in;margin-bottom:.0001pt"><a href="https://docs.oasis-open.org/amqp/core/v1.0/csprd01/amqp-core-transport-v1.0-csprd01.html">http://docs.oasis-open.org/amqp/core/v1.0/csprd01/amqp-core-transport-v1.0-csprd01.html</a></p><p class="OasisTitlePageInfoDescription" style="margin-bottom:0in;margin-bottom:.0001pt"><a href="https://docs.oasis-open.org/amqp/core/v1.0/csprd01/amqp-core-complete-v1.0-csprd01.pdf">http://docs.oasis-open.org/amqp/core/v1.0/csprd01/amqp-core-complete-v1.0-csprd01.pdf</a></p><p class="OasisTitlePageInfo">Latest version:</p><p class="OasisTitlePageInfoDescription" style="margin-bottom:0in;margin-bottom:.0001pt"><a href="https://docs.oasis-open.org/amqp/core/v1.0/amqp-core-transport-v1.0.xml">http://docs.oasis-open.org/amqp/core/v1.0/amqp-core-transport-v1.0.xml</a> (Authoritative)</p><p class="OasisTitlePageInfoDescription" style="margin-bottom:0in;margin-bottom:.0001pt"><a href="https://docs.oasis-open.org/amqp/core/v1.0/amqp-core-transport-v1.0.html">http://docs.oasis-open.org/amqp/core/v1.0/amqp-core-transport-v1.0.html</a></p><p class="OasisTitlePageInfoDescription" style="margin-bottom:0in;margin-bottom:.0001pt"><a href="https://docs.oasis-open.org/amqp/core/v1.0/amqp-core-complete-v1.0.pdf">http://docs.oasis-open.org/amqp/core/v1.0/amqp-core-complete-v1.0.pdf</a></p><p class="OasisTitlePageInfo">Technical Committee:</p><p class="OasisTitlePageInfoDescription" style="margin-bottom:0in;margin-bottom:.0001pt"><a href="http://www.oasis-open.org/committees/amqp/">OASIS Advanced Message Queuing Protocol (AMQP) TC</a></p><p class="OasisTitlePageInfo">Chairs:</p>
+  <h2><a class="toc" href="#toc">←</a>2.1 <a name="section-transport">Transport</a></h2><div class="section"><h3><a class="toc" href="#toc">←</a>2.1.1 <a name="doc-idp2176">Conceptual Model</a></h3><div class="doc"><p>
+        An AMQP network consists of <i>nodes</i> connected via <i>links</i>. Nodes are
+        named entities responsible for the safe storage and/or delivery of <i>messages</i>.
+        Messages can originate from, terminate at, or be relayed by nodes.
+      </p><p>
+        A link is a unidirectional route between two nodes. A link attaches to a node at
+        a <i>terminus</i>. There are two kinds of terminus: <i>sources</i>
+        and <i>targets</i>. A terminus is responsible for tracking the state of a particular
+        stream of incoming or outgoing messages. Sources track outgoing messages and targets track
+        incoming messages. Messages only travel along a link if they meet the entry criteria at
+        the source.
+      </p><p>
+        As a message travels through an AMQP network, the responsibility for safe storage and
+        delivery of the message is transferred between the nodes it encounters. The
+        <i>link protocol</i> (defined in <a href="#section-links" title="links">section 2.6</a>) manages the transfer of
+        responsibility between the source and target.
+      </p><table class="pre" summary="Message Transfer between Nodes"><caption style="caption-side:bottom">Figure 2.1: Message Transfer between Nodes</caption><tr><td>
+        
+  +------------+                             +------------+
+ /    Node A    \                           /    Node B    \
++----------------+    +--filter            +----------------+
+|                |   /                     |                |
+|  MSG_3 &lt;MSG_1&gt; | _/                    _ |         MSG_1  |
+|                |(_)------------------&gt;(_)|                |
+| &lt;MSG_2&gt; MSG_4  | |                     | |  MSG_2         |
+|                | |    Link(Src,Tgt)    | |                |
++----------------+ |                     | +----------------+
+                   |                     |
+                  Src                   Tgt
+
+
+            Key: &lt;MSG_n&gt; = old location of MSG_n 
+      </td></tr></table><p>
+  <h2><a class="toc" href="#toc">←</a>2.7 <a name="section-performatives">Performatives</a></h2><div class="section"><h3><a class="toc" href="#toc">←</a>2.7.1 <a name="type-open">Open</a></h3><p>Negotiate connection parameters.</p><table class="signature" summary="@(label)"><tr><td>&lt;type name="open" class="composite" source="list" provides="frame"&gt;
+    &lt;descriptor name="amqp:open:list" code="0x00000000:0x00000010"/&gt;
+    &lt;field name="container-id" type="string" mandatory="true"/&gt;
+    &lt;field name="hostname" type="string"/&gt;
+    &lt;field name="max-frame-size" type="uint" default="4294967295"/&gt;
+    &lt;field name="channel-max" type="ushort" default="65535"/&gt;
+    &lt;field name="idle-time-out" type="milliseconds"/&gt;
+    &lt;field name="outgoing-locales" type="ietf-language-tag" multiple="true"/&gt;
+    &lt;field name="incoming-locales" type="ietf-language-tag" multiple="true"/&gt;
+    &lt;field name="offered-capabilities" type="symbol" multiple="true"/&gt;
+    &lt;field name="desired-capabilities" type="symbol" multiple="true"/&gt;
+    &lt;field name="properties" type="fields"/&gt;
+&lt;/type&gt;</td></tr></table><div class="doc"><p>
+          The first frame sent on a connection in either direction MUST contain an open
+          performative. Note that the connection header which is sent first on the connection is
+          <b>not</b> a frame.
+        </p><p>
+          The fields indicate the capabilities and limitations of the sending peer.
+        </p></div><table class="composite" summary="open fields"><tr><td><b>container-id</b></td><td><i>the id of the source container</i></td><td>mandatory <a href="https://docs.oasis-open.org/amqp/core/v1.0/os/amqp-core-types-v1.0-os.html#type-string">string</a></td></tr><tr><td class="field" colspan="2"></td></tr><tr><td><b>hostname</b></td><td><i>the name of the target host</i></td><td>optional <a href="https://docs.oasis-open.org/amqp/core/v1.0/os/amqp-core-types-v1.0-os.html#type-string">string</a></td></tr><tr><td class="field" colspan="2"><div class="doc"><p>
+        </a></td></tr></table></body></html>

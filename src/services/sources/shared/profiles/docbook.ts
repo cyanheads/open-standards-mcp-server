@@ -7,19 +7,19 @@ import type { Meaning, Profile } from '../html-reader.js';
 import type { HtmlElement } from '../html-walk.js';
 import { DATE, numberedSection } from './word-export.js';
 
-const BLOCK: Meaning = { as: 'block' };
-const BOX = { as: 'block', region: 'box' } as const;
-const NOTE: Meaning = { ...BOX, note: true, informative: true };
-/** A box that can hold rules: "Unless specified otherwise, any Merger is deemed to have the same feature-set as the respective Extractor." */
-const WARNING: Meaning = { ...BOX, note: true, informative: false, label: 'warning' };
-const EXAMPLE: Meaning = { ...BOX, informative: true, label: 'example' };
+const NOTE: Meaning = { as: 'block', note: true, informative: true };
+/** XLIFF, the one that has them, says that its warnings are information only. */
+const WARNING: Meaning = { ...NOTE, label: 'warning' };
+const CAUTION: Meaning = { ...WARNING, informative: false };
+const EXAMPLE: Meaning = { as: 'block', informative: true, label: 'example' };
 const CONTENTS: Meaning = { as: 'block', region: 'contents' };
 const CONTENTS_LIST: Meaning = { as: 'ul' };
 const CONTENTS_LINE: Meaning = { as: 'li' };
 
 function boxOf(element: HtmlElement): Meaning | undefined {
   if (element.has('note') || element.has('tip')) return NOTE;
-  if (element.has('warning') || element.has('caution') || element.has('important')) return WARNING;
+  if (element.has('warning')) return WARNING;
+  if (element.has('caution') || element.has('important')) return CAUTION;
   if (element.has('example')) return EXAMPLE;
   return element.has('toc') ? CONTENTS : undefined;
 }
@@ -29,17 +29,11 @@ const isInContents = (element: HtmlElement) =>
 
 function meaningOf(element: HtmlElement): Meaning | undefined {
   switch (element.tag) {
-    // An indented paragraph, which can be a rule: UBL's "[IND1] All UBL instance documents MUST validate to a corresponding schema."
-    case 'blockquote':
-      return BLOCK;
     case 'div':
       return boxOf(element);
     case 'dl':
       return isInContents(element) ? CONTENTS_LIST : undefined;
     case 'dt':
-      return isInContents(element) ? CONTENTS_LINE : undefined;
-    // Holds the lines below the one before it.
-    case 'dd':
       return isInContents(element) ? CONTENTS_LINE : undefined;
     default:
       return;
@@ -50,11 +44,13 @@ export const docbook: Profile = {
   element: meaningOf,
   heading(printed) {
     const { documentTitle, level, number, region, text } = printed;
-    if (region === 'box' || DATE.test(text)) return { as: 'paragraph' };
-    if (number === undefined && level === 1 && documentTitle === undefined) return { as: 'title' };
+    if (DATE.test(text)) return { as: 'paragraph' };
+    if (level === 1 && documentTitle === undefined) return { as: 'title' };
     const section = numberedSection(printed);
-    return section.as === 'section' && region === 'contents'
-      ? { ...section, level: 1, role: 'toc' }
-      : section;
+    if (section.as !== 'section') return section;
+    if (region === 'contents') return { ...section, level: 1, role: 'toc' };
+    // The title is the `h1`. The sections of an appendix can be numbered from 1, and the references have no number.
+    const own = number?.split('.').length ?? 1;
+    return { ...section, level: Math.max(own, level - 1) };
   },
 };

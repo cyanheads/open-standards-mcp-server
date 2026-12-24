@@ -470,6 +470,27 @@ From `https://docs.oasis-open.org/`, at the addresses that `tests/services/sourc
 | `not-found.html` | Whole, without its pictures | The server's page for an address that isn't there |
 | `rows.html` | 4 rows of the list | DocBook 4.5 and 5.0, SOA-RM, and WS-Security 1.0 |
 
+## `oasis/saml/`: SAML 2.0 and its approved errata
+
+From `https://docs.oasis-open.org/security/saml/v2.0/`. Copyright © OASIS Open. All Rights Reserved. The PDFs are cut with `cut-pdf.py`, and begin with page 1, since the numbers of their lines go on through the whole document. On page 2 of each the paragraph with an e-mail address is taken out, and the numbers beside it are left.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `core.pdf` | Pages 1 to 8 of `saml-core-2.0-os.pdf` | Numbered lines, and others in the foot of the page; 160 lines of contents; a program, a note, a table over two pages without numbers |
+| `glossary.pdf` | Pages 1 to 6 of `saml-glossary-2.0-os.pdf` | Terms in two columns, two of them with two names; senses a) and b) without numbers |
+| `sec-consider.pdf` | Pages 1 to 5 of `saml-sec-consider-2.0-os.pdf` | "This non-normative specification" |
+| `errata.html` | Of `sstc-saml-approved-errata-2.0.html`: 4 lines of the contents, the examples of § 1, 19 of the 85 items, and the start of § 3. E65, E90, E93, and E94 lack some of their paragraphs | Windows-1252; items for one document, for two, and for seven; wordings with a class, one of them the wrong one; text struck through; a bullet in Wingdings; a heading with three anchors |
+
+## `oasis/pdf/`: standards that OASIS has only as PDF
+
+From `https://docs.oasis-open.org/`. Copyright © OASIS Open. All Rights Reserved. Cut with `cut-pdf.py`.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `edxl-de-1.0.pdf` | Pages 4, 7, 11, and 14 of `EDXL-DE_Spec_v1.0.pdf` | A contents page without line numbers; numbers that begin again on every page; tables between them |
+| `amqp-1.0.pdf` | Pages 32 to 34 and 125 of `amqp-core-complete-v1.0-os.pdf` | Drawings in typewriter letters; a DTD whose lines alone are numbered |
+| `wss-saml-token-1.0.pdf` | Page 5 of `oasis-wss-saml-token-profile-1.0.pdf` | Fonts that don't say which letters they show |
+
 ## `oasis/dita/`: DITA's sets of pages
 
 From `https://docs.oasis-open.org/dita/`: a page with the title and the contents, and some of the topics behind it, each at its path below that page. Copyright © OASIS Open. All Rights Reserved. The analytics script that the server adds to each page is left out.
@@ -485,3 +506,31 @@ From `https://docs.oasis-open.org/dita/`: a page with the title and the contents
 | `1.3-part1/contents.html` | The title page without the committee and the status, and 36 of 480 lines | Two topics with the id `terminology`; more topics than a caller can wait for |
 | `1.3-part1/` topics | Whole, with fewer links in two lists | Parts addressed `dlentry__example`; a note; a file whose name isn't the id of its topic |
 | `rows.html` | 3 rows of `https://www.oasis-open.org/standards/` | DITA 1.1, 1.2, and 1.3 |
+
+## `oasis/docbook/`: OASIS's specifications made from DocBook
+
+From `https://docs.oasis-open.org/`, at the addresses below. Copyright © OASIS Open. All Rights Reserved. Whole elements are cut out: other sections and their lines in the contents, the people with an e-mail address, other addresses of the document, and most of the notices.
+
+| File | Origin | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `ubl-2.1.html` | `ubl/os-UBL-2.1/UBL-2.1.html` | The title page, the contents, and §§ 1 to 1.2, 2 to 2.1.1, 4 to 4.2, 4.4, A, and A.2 | Rules in a `blockquote`, one of them two paragraphs; the date as a heading; notes; a figure; "Appendix A" |
+| `xliff-core-2.1.html` | `xliff/xliff-core/v2.1/os/xliff-core-v2.1-os.html` | The title page, the contents, and parts of §§ 1, 2, 4.7, 5.9, and B | A page that never closes one of its sections; warnings and an example; boxes in definitions; two terms for one description; a heading without words; a list in a list |
+| `docbook-4.5.html` | `docbook/specs/docbook-4.5-spec.html` | Whole, with 2 of 13 members of the committee | A page that went through HTML Tidy; "1." with a no-break space; "References" after the last appendix |
+
+## `pdf/untagged/`: pages of PDFs that are read by their layout
+
+Cut with `cut-pdf.py`. The `.txt` beside each file has the words of its pages as `pdftotext -layout` prints them, or `pdftotext -raw` for DITA, whose list is in two columns. OASIS's files are from `https://docs.oasis-open.org/`, Copyright © OASIS Open, All Rights Reserved, and WebCGM is also Copyright © W3C. NIST's are from `https://nvlpubs.nist.gov/`, and are works of the US government in the public domain.
+
+| File | From | Pages | What it shows |
+|:--|:--|:--|:--|
+| `webcgm-2.0.pdf` | WebCGM 2.0 | 5, 30, 73, 74 | Bullets that are letters of a font of ornaments; a line of text that runs into the footer |
+| `wss-soap-1.0.pdf` | WS-Security 1.0, SOAP Message Security | 56 | A copyright line right below a paragraph |
+| `edxl-de-1.0.pdf` | EDXL-DE 1.0 | 4, 5, 8, 9 | A contents page without line numbers; numbers that begin again on every page; lists in a list |
+| `xacml-2.0-hier.pdf` | XACML 2.0, hierarchical profile | 2, 6, 14, 15 | Lines that repeat a heading; names in typewriter letters |
+| `xacml-2.0-rbac.pdf` | XACML 2.0, RBAC profile | 7, 8 | A program in a box, without line numbers, with its caption |
+| `ws-reliability-1.1.pdf` | WS-Reliability 1.1 | 11 | A drawing with its caption below it |
+| `amqp-1.0.pdf` | AMQP 1.0, complete edition | 28, 32, 117, 118, 122 | Exponents; drawings in typewriter letters; a DTD whose lines alone are numbered |
+| `dita-1.0-langspec.pdf` | DITA 1.0, language specification | 4 | A contents list in two columns |
+| `saml-glossary-2.0.pdf` | SAML 2.0, glossary | 4, 5, 6 | Terms beside their descriptions; a term with two senses |
+| `sp800-92.pdf` | NIST SP 800-92 | 15, 21, 22 | Footnotes below the text; items of several lines |
+| `ai-rmf-1.0.pdf` | NIST AI 100-1 | 4, 5 | A contents list without leader dots; titles of several lines |

@@ -122,6 +122,9 @@ function statementBefore(
   return lastSentence(text.slice(from, at));
 }
 
+/** Before an id that is cited: "any other transport protocol that meets the requirements of [MQTT-7.1.1-1]". */
+const CITES = /\b(?:by|in|of|see|with) ?$/i;
+
 /** Gives each block of a section the numbered requirements it states. */
 function numbered(blocks: readonly Block[]): Block[] {
   const requirements = blocks.map((): Requirement[] => []);
@@ -129,6 +132,7 @@ function numbered(blocks: readonly Block[]): Block[] {
     const highlights = highlightsOf(block);
     let from = 0;
     for (const { end, id, start } of printedIds(block.text)) {
+      if (CITES.test(block.text.slice(from, start))) continue;
       const text = statementBefore(block.text, from, start, highlights);
       const isFirst = from === 0;
       from = end;
@@ -336,6 +340,9 @@ const LIGATURE = /[\ufb00-\ufb06]/g;
 /** The bold text that opens a paragraph or a list item of a generated page, such as CSAF's. */
 const LEADING_BOLD = /(<(?:p|li)>\s*)<strong>/g;
 
+/** What stands between two terms of XLIFF's that share a definition: "Enrich, Enriching". */
+const NEXT_TERM = /, ?<\/span><span class="term">/g;
+
 /** The family of markup a page is in, by the tool that made it. */
 function profileOf(html: string): Profile {
   // DocBook 4.5 went through HTML Tidy, which names itself instead.
@@ -355,7 +362,8 @@ export function readOasisHtml({ html, url }: HtmlPage): HtmlDocument {
     ? rewriteWordHtml(html, { opensAside })
     : html
         .replace(LIGATURE, (character) => character.normalize('NFKC'))
-        .replace(LEADING_BOLD, `$1<strong id="${LEAD_ID}">`);
+        .replace(LEADING_BOLD, `$1<strong id="${LEAD_ID}">`)
+        .replace(NEXT_TERM, '</span></dt><dt><span class="term">');
   const isMqtt = html.includes('[MQTT-');
   const document = readHtml([{ html: plain, url }], isMqtt ? mqtt : profileOf(html));
   const sections = placed(document.sections);

@@ -89,19 +89,16 @@ async function findStage(
 ): Promise<DocumentVersion | undefined> {
   const expected = addressOf(stage);
   const folder = expected.slice(0, expected.lastIndexOf('/') + 1);
-  // Where the listed stage has no page, neither have the others.
-  const pages = (await listFolder(folder, io)).filter((name) =>
-    isPdf(expected) ? isPdf(name) : /\.html?$/i.test(name),
-  );
-  const isStage = (name: string) => {
-    const file = readOasisFile(pathOf(folder + name));
-    return (
-      !file.isErrata && [id, `${id}-SPEC`].includes(file.id) && stageAt(folder + name) === stage
-    );
-  };
-  const found = pages.find((name) => folder + name === expected) ?? pages.find(isStage);
-  if (found === undefined) return undefined;
-  const url = folder + found;
+  const texts = (await listFolder(folder, io)).flatMap((name) => {
+    const text = folder + name;
+    // Where the listed stage has no page, neither have the others.
+    if (isPdf(expected) ? !isPdf(name) : !/\.html?$/i.test(name)) return [];
+    // `errata01/kmip-spec-v1.4-errata01.html` has another id: it is the list of the corrections, and not a text that has them.
+    const isOwn = [id, `${id}-SPEC`].includes(readOasisFile(pathOf(text)).id);
+    return isOwn && stageAt(text) === stage ? [text] : [];
+  });
+  const url = texts.find((text) => text === expected) ?? texts[0];
+  if (url === undefined) return undefined;
   const status = stageStatus(stage);
   return { version: stage, isLatest: false, url, textUrl: url, ...(status && { status }) };
 }
@@ -178,13 +175,14 @@ function checkPage(
   throw broken(url, `The text for ${entry.id} is not that document.`);
 }
 
-/** `OASIS Standard, 07 March 2019`, as the title page has it. */
+/** `OASIS Standard, 07 March 2019`, as the title page has it, on one line or on two. */
 function statusLine(sections: readonly ParsedSection[], status: string): string {
   const lines = sections
     .filter(({ role }) => role === 'front')
-    .flatMap(({ blocks, heading }) => [heading, ...blocks.map(({ text }) => text)])
-    .slice(0, 12);
-  const date = lines.find((line) => /^\d{1,2} \p{L}+ \d{4}$/u.test(line));
+    .flatMap(({ blocks, heading }) => [heading, ...blocks.map(({ text }) => text)]);
+  const whole = lines.find((line) => line.startsWith(`${status}, `) && /\d{4}$/.test(line));
+  if (whole !== undefined) return whole;
+  const date = lines.slice(0, 12).find((line) => /^\d{1,2} \p{L}+ \d{4}$/u.test(line));
   return [status, date].filter(Boolean).join(', ');
 }
 
@@ -240,10 +238,6 @@ async function readFile(
   checkPage(file, entry, { stage, url });
   checkOutline(sections, entry, url);
   const status = isLatest ? entry.currency.status : (stageStatus(stage) ?? stage);
-  const printed = sections
-    .filter(({ role }) => role === 'front')
-    .flatMap(({ blocks }) => blocks)
-    .find(({ text }) => text.startsWith(`${status}, `) && /\d{4}$/.test(text));
   return {
     state: 'read',
     document: {
@@ -253,7 +247,7 @@ async function readFile(
       partial: false,
       sections,
       stamp,
-      statusText: printed?.text ?? statusLine(sections, status),
+      statusText: statusLine(sections, status),
       ...documentNotices(sections),
     },
   };

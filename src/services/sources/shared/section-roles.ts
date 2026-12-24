@@ -11,11 +11,11 @@ import type { SectionRole } from '../../../domain/model.js';
 const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
   [
     'toc',
-    /^(?:(?:short|full|detailed|brief|quick|expanded|abbreviated) )?(?:table of )?contents$|^list of (?:figures|tables)$|^appendices$/i,
+    /^(?:(?:short|full|detailed|brief|quick|expanded|abbreviated) )?(?:table of )?contents$|^(?:list|table) of (?:figures|tables)$|^appendices$/i,
   ],
   [
     'references',
-    /^(?:(?:(?:non-?)?normative|informative|informational|other|additional|external|general|cited|selected)(?: and (?:informative|non-?normative))? )?(?:references?|bibliography)(?: cited)?$|^citations$|^literature$/i,
+    /^(?:(?:(?:non[- ]?)?normative|informative|informational|other|additional|external|general|cited|selected)(?: and (?:informative|non[- ]?normative))? )?(?:references?|bibliography)(?: cited)?$|^citations$|^literature$/i,
   ],
   [
     'acknowledgements',
@@ -36,9 +36,13 @@ const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
   ],
 ];
 
+/** "Non-normative information", "Non normative example". */
+const NON_NORMATIVE =
+  /^(?:(?:appendix|annex) )?(?:[A-Z\d.]+ )?non[- ]?normative\b(?! (?:and|or|portions)\b)/i;
+
 /** What stands before the name of an appendix, with its mark: "Appendix A: Revision History", "Appendix A. (Informative) Acknowledgments" in SARIF, and "Appendix: Copyright and Licensing" in GraphQL. */
 const PREFIX =
-  /^(?:(?:appendix|annex)(?: [a-z](?: ?[.:–—-] ?| |$)|: ))?(?:\((non-?normative|informative|normative)\) ?)?/i;
+  /^(?:(?:appendix|annex)(?: [a-z](?: ?[.:–—-] ?| |$)|: ))?(?:\((non[- ]?normative|informative|normative)\) ?)?/i;
 
 /** The longest heading that is one of these is far shorter. */
 const MAX_LENGTH = 120;
@@ -54,15 +58,15 @@ export function sectionRole(heading: string): SectionRole | undefined {
     .replace(/\s+/g, ' ')
     .replace(/[‘’]/g, "'")
     .replace(PREFIX, '')
-    .replace(/ ?\((?:non-?normative|informative|normative)\)$/i, '')
+    .replace(/ ?\((?:non[- ]?normative|informative|normative)\)$/i, '')
     .replace(/[.:]+$/, '')
     .trim();
   return ROLES.find(([, pattern]) => pattern.test(plain))?.[0];
 }
 
-const SUFFIX = /\((non-?normative|informative|normative)\)[.:]?$/i;
+const SUFFIX = /\((non[- ]?normative|informative|normative)\)[.:]?$/i;
 const INFORMATIVE =
-  /^(?:this|the following) (?:(?:sub-?)?section|appendix|annex|guideline|clause|chapter)(?: and (?:all )?(?:of )?its (?:sub-?sections|appendices))?,? (?:is|are) (?:informative|non-?normative|not (?:a )?normative)\b|^this section [^.]{1,200}\. it(?:['’]s| is) (?:informative|non-?normative)\b|^the [^.]{1,100} in this section are (?:informative|non-?normative)\b|^non-normative[.:]?$/i;
+  /^(?:this|the following) (?:(?:sub-?)?section|appendix|annex|guideline|clause|chapter)(?: and (?:all )?(?:of )?its (?:sub-?sections|appendices))?,? (?:is|are) (?:informative|non[- ]?normative|not (?:a )?normative)\b|^this section [^.]{1,200}\. it(?:['’]s| is) (?:informative|non[- ]?normative)\b|^the [^.]{1,100} in this section are (?:informative|non[- ]?normative)\b|^non-normative[.:]?$|^\((?:non[- ]?normative|informative)\) \S/i;
 const NORMATIVE = /^this (?:section|appendix|annex|clause) is normative\b/i;
 
 /** Whether a section says what conforming means. It isn't information only because the section around it is: DID Core has it under an introduction that is. */
@@ -70,6 +74,7 @@ export const isConformance = (heading: string) => /^conformance$/i.test(heading)
 
 /** Whether a mark at the end or the beginning of a heading makes its section information only. Undefined when it has none. */
 export function markedInformative(heading: string): boolean | undefined {
+  if (NON_NORMATIVE.test(heading)) return true;
   const mark = (SUFFIX.exec(heading) ?? PREFIX.exec(heading))?.[1];
   return mark === undefined ? undefined : mark.toLowerCase() !== 'normative';
 }

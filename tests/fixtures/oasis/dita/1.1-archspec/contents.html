@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" /><meta content="Copyright © OASIS Open 2007" name="copyright" />
+<meta content=" Copyright © OASIS 2007" name="DC.rights.owner" />
+<link href="https://docs.oasis-open.org/templates/css/OASIS_Specification_Template_v1-0.css" rel="stylesheet" type="text/css" />
+<title>DITA Version 1.1 Architectural Specification</title>
+<base href="https://docs.oasis-open.org/dita/v1.1/OS/archspec/archspec.html" />
+</head>
+<body>
+<p><img src="https://docs.oasis-open.org/templates/OASISLogo.jpg" alt="OASIS logo" width="203" height="54" />
+</p>
+
+<p class="title">DITA Version 1.1</p>
+<p class="subtitle">Architectural Specification</p>
+<p class="subtitle">OASIS Standard</p>
+<p class="subtitle">1 August 2007</p>
+<p class="titlepageinfo">This Version:</p>
+<p class="titlepageinfodescription"><a href="https://docs.oasis-open.org/dita/v1.1/OS/archspec/archspec.html">http://docs.oasis-open.org/dita/v1.1/OS/archspec/archspec.html</a></p>
+<p class="titlepageinfodescription"><a href="https://docs.oasis-open.org/dita/v1.1/OS/archspec/archspec.pdf">http://docs.oasis-open.org/dita/v1.1/OS/archspec/archspec.pdf</a></p>
+<p class="titlepageinfodescription"><a href="https://docs.oasis-open.org/dita/v1.1/OS/archspec/archspec.zip">http://docs.oasis-open.org/dita/v1.1/OS/archspec/archspec.zip</a> (DITA source; see archspec.ditamap)</p>
+<p class="titlepageinfo">Previous Version:</p>
+<p class="titlepageinfodescription"><a href="https://docs.oasis-open.org/dita/v1.1/CS01/archspec/archspec.html">http://docs.oasis-open.org/dita/v1.1/CS01/archspec/archspec.html</a></p>
+<p class="titlepageinfodescription"><a href="https://docs.oasis-open.org/dita/v1.1/CS01/archspec/archspec.pdf">http://docs.oasis-open.org/dita/v1.1/CS01/archspec/archspec.pdf</a></p>
+<p class="titlepageinfodescription"><a href="https://docs.oasis-open.org/dita/v1.1/CS01/archspec/archspec.zip">http://docs.oasis-open.org/dita/v1.1/CS01/archspec/archspec.zip</a> (DITA source; see archspec.ditamap)</p>
+<p class="titlepageinfo">Latest Version:</p>
+<p class="titlepageinfodescription"><a href="https://docs.oasis-open.org/dita/v1.1/archspec/archspec.html">http://docs.oasis-open.org/dita/v1.1/archspec/archspec.html</a></p>
+<p class="titlepageinfodescription"><a href="https://docs.oasis-open.org/dita/v1.1/archspec/archspec.pdf">http://docs.oasis-open.org/dita/v1.1/archspec/archspec.pdf</a></p>
+<p class="titlepageinfodescription"><a href="https://docs.oasis-open.org/dita/v1.1/archspec/archspec.zip">http://docs.oasis-open.org/dita/v1.1/archspec/archspec.zip</a> (DITA source; see archspec.ditamap)</p>
+<p class="titlepageinfo">Technical Committee:</p>
+<p class="titlepageinfodescription"><a href="http://www.oasis-open.org/committees/tc_home.php?wg_abbrev=dita">OASIS Darwin Information Typing Architecture (DITA) TC</a></p>
+<p class="titlepageinfo"> Chair(s):</p>
+<p class="titlepageinfodescription">Don Day</p>
+<p class="titlepageinfo"> Editor(s):</p>
+<p class="titlepageinfodescription">Michael Priestley and JoAnn Hackos</p>
+<p class="titlepageinfo"> Related Work:</p>
+<p class="titlepageinfodescription">This specification replaces or supercedes:</p>
+<p class="relatedwork">OASIS DITA Version 1.0 Architectural Specification</p>
+<p class="listcontinue">This specification is related to:</p>
+<p class="relatedwork">OASIS DITA Version 1.1 Language Specification
+(<a href="https://docs.oasis-open.org/dita/v1.1/OS/langspec/ditaref-type.html">http://docs.oasis-open.org/dita/v1.1/OS/langspec/ditaref-type.html</a>)</p>
+<p class="relatedwork">OASIS DITA Version 1.1 DTDs (<a href="https://docs.oasis-open.org/dita/v1.1/OS/dtd/ditadtd.zip">http://docs.oasis-open.org/dita/v1.1/OS/dtd/ditadtd.zip</a>)</p>
+<p class="relatedwork">OASIS DITA Version 1.1 Schemas (<a href="https://docs.oasis-open.org/dita/v1.1/OS/schema/ditaschema.zip">http://docs.oasis-open.org/dita/v1.1/OS/schema/ditaschema.zip</a>)</p>
+<p class="titlepageinfo">Declared XML Namespace(s):</p>[none]
+<p class="titlepageinfo"> Abstract:</p>
+<p class="abstract">The Darwin Information Typing Architecture (DITA) 1.1 specification
+defines both a) a set of document types for authoring and organizing topic-oriented
+information; and b) a set of mechanisms for combining and extending document
+types using a process called specialization.</p>
+<p class="titlepageinfo">Status:</p>
+<p class="abstract">This document was last revised or approved by the OASIS Darwin Information Typing Architecture (DITA) TC on the above date. The level of approval is also listed above. Check the "Latest Version" or "Latest Approved Version" location noted above for possible later revisions of this document.</p>
+<p class="abstract">Technical Committee members should send comments on this specification to the Technical Committee’s email list. Others should send comments to the Technical Committee by using the “Send A Comment” button on the Technical Committee’s web page at <a href="http://www.oasis-open.org/committees/tc_home.php?wg_abbrev=dita">http://www.oasis-open.org/committees/tc_home.php?wg_abbrev=dita</a>. </p>
+<p class="abstract">For information on whether any patents have been disclosed that may be essential to implementing this specification, and any offers of patent licensing terms, please refer to the Intellectual Property Rights section of the Technical Committee web page (<a href="http://www.oasis-open.org/committees/dita/ipr.php">http://www.oasis-open.org/committees/dita/ipr.php</a>.</p>
+<p class="abstract">The non-normative errata page for this specification is located at <a href="http://www.oasis-open.org/committees/tc_home.php?wg_abbrev=dita">http://www.oasis-open.org/committees/tc_home.php?wg_abbrev=dita</a>.</p>
+<div>
+<p class="notices">Notices</p>
+<p class="normal">Copyright © OASIS® 1993-2007. All Rights Reserved. </p>
+<p class="normal"> All capitalized terms in the following text have the meanings assigned to them in the OASIS Intellectual Property Rights Policy (the "OASIS IPR Policy"). The full Policy may be found at the OASIS website.</p>
+<p class="normal">This document and translations of it may be copied and furnished to others, and derivative works that comment on or otherwise explain it or assist in its implementation may be prepared, copied, published, and distributed, in whole or in part, without restriction of any kind, provided that the above copyright notice and this section are included on all such copies and derivative works. However, this document itself may not be modified in any way, including by removing the copyright notice or references to OASIS, except as needed for the purpose of developing any document or deliverable produced by an OASIS Technical Committee (in which case the rules applicable to copyrights, as set forth in the OASIS IPR Policy, must be followed) or as required to translate it into languages other than English. </p>
+<p class="normal">The limited permissions granted above are perpetual and will not be revoked by OASIS or its successors or assigns. </p>
+<p class="normal">This document and the information contained herein is provided on an "AS IS" basis and OASIS DISCLAIMS ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTY THAT THE USE OF THE INFORMATION HEREIN WILL NOT INFRINGE ANY OWNERSHIP RIGHTS OR ANY IMPLIED WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. </p>
+<p class="normal">OASIS requests that any OASIS Party or any other party that believes it has patent claims that would necessarily be infringed by implementations of this OASIS Committee Specification or OASIS Standard, to notify OASIS TC Administrator and provide an indication of its willingness to grant patent licenses to such patent claims in a manner consistent with the IPR Mode of the OASIS Technical Committee that produced this specification.</p>
+<p class="normal">OASIS invites any party to contact the OASIS TC Administrator if it is aware of a claim of ownership of any patent claims that would necessarily be infringed by implementations of this specification by a patent holder that is not willing to provide a license to such patent claims in a manner consistent with the IPR Mode of the OASIS Technical Committee that produced this specification. OASIS may include such claims on its website, but disclaims any obligation to do so.</p>
+<p class="normal">OASIS takes no position regarding the validity or scope of any intellectual property or other rights that might be claimed to pertain to the implementation or use of the technology described in this document or the extent to which any license under such rights might or might not be available; neither does it represent that it has made any effort to identify any such rights. Information on OASIS' procedures with respect to rights in any document or deliverable produced by an OASIS Technical Committee can be found on the OASIS website. Copies of claims of rights made available for publication and any assurances of licenses to be made available, or the result of an attempt made to obtain a general license or permission for the use of such proprietary rights by implementers or users of this OASIS Committee Specification or OASIS Standard, can be obtained from the OASIS TC Administrator. OASIS makes no representation that any information or list of intellectual property rights will at any time be complete, or that any claims in such list are, in fact, Essential Claims.</p>
+<p class="normal">The name "OASIS" is a trademark of <a href="http://www.oasis-open.org">OASIS</a>, the owner and developer of this specification, and should be used only
+to refer to the organization and its official outputs. OASIS welcomes reference to, and implementation and use of, specifications, while reserving the right to enforce its marks against
+misleading uses. Please see <a href="http://www.oasis-open.org/who/trademark.php">http://www.oasis-open.org/who/trademark.php</a> for above guidance.</p>
+</div>
+<p class="heading1">Table of Contents</p>
+
+<p id="copy" name="copy" class="titlepageinfodescription">1.0 <a href="ditaspec.html">About the DITA 1.1 Specification</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">2.0 <a href="ditaintro.html">An introduction to DITA</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    2.1 <a href="definitions.html">Definitions and background concepts</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        2.1.1 <a href="conover.html">Basic concepts</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        2.1.2 <a href="terminology.html">Terminology</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    2.2 <a href="fileext.html">Naming conventions and file extensions</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    2.3 <a href="dtdorganization.html">DTD organization</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    2.4 <a href="schemaorganization.html">XML Schema organization</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">3.0 <a href="ditamarkup.html">DITA markup</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    3.1 <a href="topicover.html">DITA topics</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.1.1 <a href="topics.html">What are topics?</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.1.2 <a href="dita_spec_22_topics_why.html">Why topics?</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.1.3 <a href="infotypes.html">Information typing</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.1.4 <a href="transitionaltext.html">Transitional text</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.1.5 <a href="generictopics.html">Generic topics</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.1.5.1 <a href="dita_spec_22_topics_structure.html">Topic structure</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.1.5.2 <a href="topiccontent.html">Topic content</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.1.5.3 <a href="topicmodules.html">Topic modules</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.1.6 <a href="dita_spec_22_info_concepts.html">Concepts</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.1.7 <a href="dita_spec_22_info_tasks.html">Tasks</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.1.8 <a href="dita_spec_22_info_refs.html">Reference</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.1.9 <a href="glossaryArch.html">Glossary</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.1.10 <a href="dita_spec_22_domains.html">Topic domains</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    3.2 <a href="dita_spec_23_maps.html">DITA maps</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.2.1 <a href="maps.html">What are maps?</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.2.2 <a href="dita_spec_23_whymaps.html">Why DITA maps?</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.2.3 <a href="dita_spec_23_common.html">Common DITA map attributes and metadata</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.2.4 <a href="dita_spec_23_mapstruct.html">DITA map structure</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.2.5 <a href="dita_spec_23_mapmod.html">DITA map modules</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.2.6 <a href="dita_spec_23_mapinher.html">Inheritance of attributes and metadata in maps</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.2.7 <a href="HowToUse.html">Bookmap</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.2.8 <a href="mapdomains.html">Map domains</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.2.8.1 <a href="xNALDomain.html">The xNAL domain</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    3.3 <a href="commonmeta.html">Metadata elements and common attributes</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.3.1 <a href="commonelements.html">Common metadata elements</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.3.1.1 <a href="pubMetaElem.html">Publication metadata elements</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.3.1.2 <a href="mgmtMetaElem.html">Management metadata elements</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.3.1.3 <a href="metaQualElem.html">Metadata qualification elements</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.3.2 <a href="commonatt.html">Common attributes</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.3.2.1 <a href="idconref.html">Identifier and content referencing attributes</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.3.2.2 <a href="metadataAttr.html">Metadata attributes</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.3.2.3 <a href="miscAttr.html">Miscellaneous Attributes</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.3.2.4 <a href="archAttr.html">Architectural attributes</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        3.3.3 <a href="topicMapMeta.html">Topic properties in topics and maps</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            3.3.3.1 <a href="topicmetainheritance.html">Metadata inheritance between maps and topics</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">4.0 <a href="behaviors.html">DITA processing</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    4.1 <a href="id.html">IDs and references</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    4.2 <a href="ditanav.html">Navigation behaviors</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    4.3 <a href="conref.html">Content inclusion (conref)</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    4.4 <a href="condproc.html">Conditional processing (profiling)</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    4.5 <a href="chunking.html">Chunking</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    4.6 <a href="translation.html">Translation</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        4.6.1 <a href="xmllang.html">The xml:lang attribute</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        4.6.2 <a href="diratt.html">The dir attribute</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        4.6.3 <a href="elementsMerged.html">All elements with translation properties</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">5.0 <a href="ditaspecialization.html">DITA specialization</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    5.1 <a href="specialize.html">What is specialization?</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    5.2 <a href="whyspec.html">Why specialization?</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    5.3 <a href="infodom.html">Structural versus domain specialization</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    5.4 <a href="foreigncontentspec.html">Specializing foreign or unknown content</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    5.5 <a href="dataextend.html">Data extensibility</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    5.6 <a href="speclimits.html">Limits of specialization</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    5.7 <a href="speccont.html">Specialization in content</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.7.1 <a href="whyspeccont.html">Why specialization in content?</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.7.2 <a href="attspecialization.html">Specialization of attributes</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.7.3 <a href="classatt.html">The class attribute</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.7.4 <a href="classattdef.html">Class attribute syntax</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.7.5 <a href="domainsatt.html">The domains attribute</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.7.6 <a href="specvalid.html">Specialization validity</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.7.7 <a href="generalize.html">Generalization</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            5.7.7.1 <a href="attributegeneralize.html">Attribute generalization</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">            5.7.7.2 <a href="foreigngeneralization.html">Foreign generalization</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    5.8 <a href="specdesign.html">Specialization in design</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.8.1 <a href="whyspecdes.html">Why specialization in design?</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.8.2 <a href="modint.html">Modularization and integration of design</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.8.3 <a href="integrate.html">Integration</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.8.4 <a href="dtdmod.html">Modularization in DTDs</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.8.5 <a href="schemamod.html">Modularization in schemas</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">    5.9 <a href="specproc.html">Specialization in processing</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.9.1 <a href="usingclass.html">Using the class attribute</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.9.2 <a href="procspecatt.html">Processing specialized attributes</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.9.3 <a href="foreigncontentproc.html">Processing foreign content</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.9.4 <a href="modintproc.html">Modularization and integration of processing</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.9.5 <a href="customize.html">Customization</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.9.6 <a href="modularization-css.html">Modularization in CSS</a></p>
+<p id="copy" name="copy" class="titlepageinfodescription">        5.9.7 <a href="modularization-xslt.html">Modularization in XSLT</a></p><br /></body>
+</html>

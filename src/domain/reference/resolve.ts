@@ -258,10 +258,14 @@ function nistIds(series: string, members: readonly CatalogEntry[], version?: str
   return isDashed ? ids.reverse() : ids;
 }
 
-/** OASIS lists the corrections to a standard under the standard's own title. */
-const isCorrections = ({ currency }: CatalogEntry) => /^approved errata\b/i.test(currency.status);
+/** OASIS lists the corrections to a standard under the standard's own title: `CSAF-2.0-ERRATA01`. */
+const isCorrections = ({ id }: CatalogEntry) => /-ERRATA(?=-|\d|$)/.test(id);
 
-/** Drops what is not in force where something else of the same name is, and a list of corrections beside its standard, and keeps one entry of each series. */
+/** An approval of OASIS's whose text can't be read is in no series: DocBook 4.1, beside 4.5 to 5.2. */
+const isLinkOnly = ({ body, series, textUrl }: CatalogEntry) =>
+  body === 'oasis' && series === undefined && textUrl === undefined;
+
+/** Drops what is not in force where something else of the same name is, a list of corrections beside its standard, and an approval without a text beside a series, and keeps one entry of each series. */
 function settle(
   named: readonly CatalogEntry[],
   catalog: CatalogLookup,
@@ -281,13 +285,15 @@ function settle(
   );
   const isAnyCurrent = [...all.values()].some(({ currency }) => currency.isCurrent);
   const hasStandard = [...all.values()].some((entry) => !isCorrections(entry));
+  const hasSeries = [...all.values()].some(({ series }) => series !== undefined);
   const kept: CatalogEntry[] = [];
   const alsoNamed: string[] = [];
   for (const entry of all.values()) {
     const isAside =
       replaced.has(entry.id) ||
       (isAnyCurrent && entry.currency.isCurrent === false) ||
-      (hasStandard && isCorrections(entry));
+      (hasStandard && isCorrections(entry)) ||
+      (hasSeries && isLinkOnly(entry));
     if (isAside) alsoNamed.push(entry.id);
     else kept.push(entry);
   }

@@ -1,0 +1,74 @@
+<html>
+
+<head>
+<meta http-equiv=Content-Type content="text/html; charset=windows-1252">
+<meta name=Generator content="Microsoft Word 14 (filtered)">
+<title>eXtensible Access Control Markup Language (XACML) Version 3.0</title>
+<style>
+<!--
+-->
+</style>
+
+</head>
+
+<body lang=EN-US link="#0000EE" vlink=purple>
+
+<p class=MsoTitle>eXtensible Access Control Markup Language (XACML) Version 3.0</p>
+<h1><a name="_Toc325047066"></a><a name="_Toc319940261"></a><a
+name="_Toc297001039">1<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span>Introduction</a></h1>
+
+<h2><a name="_Toc325047067"></a><a name="_Toc319940262"></a><a
+name="_Toc297001040">1.1 Glossary (non-normative)</a></h2>
+
+<h3><a name="_Toc325047068"></a><a name="_Toc319940263"></a><a
+name="_Toc297001041">1.1.1 Preferred terms</a></h3>
+
+<p class=Definitionterm>Access</p>
+
+<p class=Definition>Performing an <span class=Glossaryterm>action</span></p>
+
+<p class=Definitionterm>Access control</p>
+
+<p class=Definition>Controlling <span class=Glossaryterm>access</span> in
+accordance with a <span class=Glossaryterm>policy </span>or <span
+class=Glossaryterm>policy set</span></p>
+
+<p class=Definitionterm>Action </p>
+
+<p class=Definition>An operation on a <span class=Glossaryterm>resource</span></p>
+<h3><a name="_Toc325047069"></a><a name="_Toc319940264"></a><a
+name="_Toc297001042">1.1.2 Related terms</a></h3>
+<p class=MsoNormal>In the field of <span class=Glossaryterm>access control</span>
+and authorization there are several closely related terms in common use.  For
+purposes of precision and clarity, certain of these terms are not used in this
+specification.</p>
+<h1><a name="_Toc325047088"></a><a name="_Toc319940283"></a><a
+name="_Toc297001061">3<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span>Models (non-normative)</a></h1>
+
+<p class=MsoNormal>The data-flow model and language model of XACML are
+described in the following sub-sections.</p>
+<h2><a name="_Toc325047091"></a><a name="_Toc319940286"></a><a
+name="_Toc297001064">3.3 Policy language model</a></h2>
+
+<p class=MsoNormal>The <span class=Glossaryterm>policy</span> language model is
+shown in Figure 3.  The main components of the model are:</p>
+<h3><a name="_Toc325047092"></a><a name="_Toc319940287"></a><a
+name="_Toc297001065">3.3.1 Rule</a></h3>
+<h4>3.3.1.1 Rule target</h4>
+
+<p class=MsoNormal>The <span class=Glossaryterm>target</span> defines the set
+of requests to which the <span class=Glossaryterm>rule</span> is intended to
+apply in the form of a logical expression on <span class=Glossaryterm>attributes</span>
+in the request.  The <span class=Element>&lt;Condition&gt;</span> element may
+further refine the applicability established by the <span class=Glossaryterm>target</span>. 
+If the <span class=Glossaryterm>rule</span> is intended to apply to all
+entities of a particular data-type, then the corresponding entity is omitted
+from the <span class=Glossaryterm>target</span>.  An XACML <span
+class=Glossaryterm>PDP</span> verifies that the matches defined by the <span
+class=Glossaryterm>target</span> are satisfied by the <span class=Glossaryterm>attributes</span>
+in the request <span class=Glossaryterm>context</span>. </p>
+</body>
+
+</html>

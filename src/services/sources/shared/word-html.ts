@@ -334,7 +334,7 @@ interface Paragraph {
   isBold: boolean;
   /** White space in it counts: it is a `pre`. */
   isExact: boolean;
-  /** All of its text, spaces included, is in a typewriter font. */
+  /** All of its text is in a typewriter font. The font of spaces counts when there is nothing else. */
   isMono: boolean;
   line: Line;
   /** It links to a place on this page. */
@@ -473,8 +473,10 @@ class Rewriter implements HtmlVisitor {
     if (paragraph === undefined) return;
     const text = paragraph.isExact ? raw : raw.replace(/[ \t\n\r\f]+/g, ' ');
     if (!isBlank) paragraph.isBold &&= isBold;
+    const isEmpty = !/\S/.test(paragraph.text);
+    if (!isBlank) paragraph.isMono = (isEmpty || paragraph.isMono) && isMono;
     // The line breaks of the source between two elements are in no font.
-    if (!isBlank || /[^ \n]/.test(text)) paragraph.isMono &&= isMono;
+    else if (isEmpty && /[^ \n]/.test(text)) paragraph.isMono &&= isMono;
     paragraph.text += text;
     paragraph.line.text(text, isMarked, isBold);
   }

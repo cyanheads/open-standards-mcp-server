@@ -1,0 +1,234 @@
+<html><head>
+<base href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/xliff-core-v2.1-os.html">
+      <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+   <title>XLIFF Version 2.1</title><link rel="stylesheet" href="https://docs.oasis-open.org/templates/DocBook/spec-0.6/css/oasis-spec.css" type="text/css"><meta name="generator" content="DocBook XSL Stylesheets V1.69.1"><meta name="description" content="This document defines version 2.1 of the XML Localization Interchange File Format&#xA;        (XLIFF). The purpose of this vocabulary is to store localizable data and carry it from one&#xA;        step of the localization process to the other, while allowing interoperability between and&#xA;        among tools."><meta name="cvsinfo" content="Id: spectools-docbook-template-wd03.xml,v 1.4&#xA;    2010/07/08 12:28:15 admin Exp"></head><body bgcolor="white" text="black" link="#0000FF" vlink="#840084" alink="#0000FF"><div class="article" lang="en-US"><div class="titlepage"><div><p class="logo"><a href="http://www.oasis-open.org/"><img src="https://docs.oasis-open.org/templates/DocBook/spec-0.6/OASISLogo.jpg" alt="OASIS" border="0"></a></p><div><hr style="margin-bottom:0pt"><h1 class="title"><a name="d0e1"></a>XLIFF Version 2.1</h1></div><div><h2>OASIS Standard</h2><h2>13 February 2018</h2></div><div></div><div><!-- $Id: spectools-docbook-template-wd03.xml,v 1.4
+    2010/07/08 12:28:15 admin Exp$ --></div><div><dl><dt><span class="uri-heading">
+          Specification URIs
+        </span></dt></dl><dl><dt><span class="loc-heading">This version:</span></dt><dd><a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/xliff-core-v2.1-os.html">http://docs.oasis-open.org/xliff/xliff-core/v2.1/os/xliff-core-v2.1-os.html</a>
+                  (Authoritative)
+                <br><a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/xliff-core-v2.1-os.pdf">http://docs.oasis-open.org/xliff/xliff-core/v2.1/os/xliff-core-v2.1-os.pdf</a><br><a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/xliff-core-v2.1-os.xml">http://docs.oasis-open.org/xliff/xliff-core/v2.1/os/xliff-core-v2.1-os.xml</a><br></dd></dl></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div><hr><h2 class="notices-heading">Notices</h2><p>Copyright © OASIS Open 2018. All Rights Reserved.</p><p>All capitalized terms in the following text have the meanings
+      assigned to them in the OASIS Intellectual Property Rights Policy (the
+      "OASIS IPR Policy"). The full <a href="https://www.oasis-open.org/policies-guidelines/ipr" target="_top">Policy</a> may be found at the OASIS
+      website.</p></div></div><hr></div><div class="toc"><h2>Table of Contents</h2><dl><dt><span class="section"><a href="#d0e287">1 Introduction</a></span></dt><dd><dl>
+	  <dt><span class="section"><a href="#iprpolicy">1.0 IPR Policy</a></span></dt>
+	  <dt><span class="section"><a href="#terminology">1.1 Terminology</a></span></dt><dd><dl><dt><span class="section"><a href="#d0e314">1.1.1 Key words</a></span></dt><dt><span class="section"><a href="#definitions">1.1.2 Definitions</a></span></dt></dl></dd><dt><span class="section"><a href="#d0e673">1.2 Normative References</a></span></dt></dl></dd><dt><span class="section"><a href="#Conformance">2 Conformance</a></span></dt><dt><span class="section"><a href="#core">4 The Core Specification</a></span></dt><dd><dl><dt><span class="section"><a href="#inline">4.7 Inline Content</a></span></dt></dl></dd><dt><span class="section"><a href="#modules">5 The Modules Specifications</a></span></dt><dd><dl><dt><span class="section"><a href="#ITS-module">5.9 ITS Module</a></span></dt></dl></dd></dl><h3>Appendixes</h3><dl><dt><span class="appendix"><a href="#coreValidation">B Machine Readable Validation Artifacts (Informative)</a></span></dt><dd><dl><dt><span class="section"><a href="#schema_tree">B.1 XML Schemas Tree</a></span></dt></dl></dd></dl></div><hr><div class="section" lang="en-US"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="d0e287"></a>1 Introduction</h2></div></div></div><p>XLIFF is the <span class="emphasis"><em>XML Localization Interchange File Format</em></span> designed by a
+      group of multilingual content publishers, software providers, localization service providers,
+      localization tools providers, and researchers. It is intended to give any multilingual content
+      owner a single interchange file format that can be understood by any localization provider,
+      using any conformant localization tool. While the primary focus is on being a lossless
+      interchange format, usage of XLIFF as a processing format is neither encouraged nor
+      discouraged or prohibited.</p><p><span class="emphasis"><em>All text is normative unless otherwise labeled.</em></span> The following common methods are used for
+      labeling portions of this specification as informative and hence non-normative:
+      </p><table class="simplelist" border="0" summary="Simple list"><tr><td> Appendices and sections marked as "(Informative)" or "Non-Normative" in
+          title,</td></tr><tr><td> Notes (sections with the "Note" title),</td></tr><tr><td> Warnings (sections with the "Warning" title),</td></tr><tr><td> Examples (mainly example code listings, tree diagrams, but also any inline examples
+          or illustrative exemplary lists in otherwise normative text),</td></tr><tr><td> Schema and other validation artifacts listings (the corresponding artifacts are
+          normative, not their listings).</td></tr></table><p>
+    </p>
+			<div class="section" lang="en-US"><div class="titlepage"><div><div><h3 class="title"><a name="iprpolicy"></a>1.0 IPR Policy</h3></div></div></div>
+	<p>This specification is provided under the <a href="https://www.oasis-open.org/policies-guidelines/ipr#RF-on-RAND-Mode">RF on RAND Terms</a> Mode of the <a href="https://www.oasis-open.org/policies-guidelines/ipr">OASIS IPR Policy</a>, the mode chosen when the Technical Committee was established. For information on whether any patents have been disclosed that
+      may be essential to implementing this specification, and any offers of
+      patent licensing terms, please refer to the Intellectual Property Rights
+      section of the Technical Committee web page (<a href="https://www.oasis-open.org/committees/xliff/ipr.php" target="_top">https://www.oasis-open.org/committees/xliff/ipr.php</a>).</p>
+<div class="section" lang="en-US"><div class="titlepage"><div><div><h3 class="title"><a name="terminology"></a>1.1 Terminology</h3></div></div></div><div class="section" lang="en-US"><div class="titlepage"><div><div><h4 class="title"><a name="d0e314"></a>1.1.1 Key words</h4></div></div></div><p>The key words MUST, MUST NOT,
+            REQUIRED, SHALL, SHALL
+            NOT, SHOULD, SHOULD NOT,
+            RECOMMENDED, MAY, and
+            OPTIONAL are to be interpreted as described in [<a href="#rfc2119" title="[RFC 2119]"><b><span class="abbrev">RFC 2119</span></b></a>].</p></div><div class="section" lang="en-US"><div class="titlepage"><div><div><h4 class="title"><a name="definitions"></a>1.1.2 Definitions</h4></div></div></div><div class="variablelist"><dl><dt><span class="term">Agent</span></dt><dd><p>any application or tool that generates (creates), reads, edits, writes, processes, stores, renders or otherwise handles <em class="firstterm">XLIFF Documents</em>.</p><p><em class="firstterm">Agent</em> is the most general application conformance target
+                that subsumes all other specialized user agents disregarding whether they are
+                defined in this specification or not.</p></dd><dt><span class="term">Enrich, </span><span class="term">Enriching</span></dt><dd><p> the process of associating module and extension based metadata and resources
+                with the <em class="firstterm">Extracted</em> XLIFF payload </p><div class="itemizedlist"><p class="title"><i>Processing Requirements</i></p><ul type="disc"><li><p>
+                <em class="firstterm">Enriching</em> MAY happen at the time of <em class="firstterm">Extraction</em>.
+              </p></li></ul></div><div class="note" style="margin-left: 0.5in; margin-right: 0.5in;"><h3 class="title">Note</h3><p><em class="firstterm">Extractor</em> knowledge of the native format is not assumed while <em class="firstterm">Enriching</em>.</p></div></dd><dt><span class="term">Enricher, </span><span class="term">Enricher Agent</span></dt><dd><p>any <em class="firstterm">Agent</em> that performs the <em class="firstterm">Enriching</em> process
+  </p></dd><dt><span class="term">Merger, </span><span class="term">Merger Agent</span></dt><dd><p>an <em class="firstterm">Agent</em> that performs the <em class="firstterm">Merge</em> process
+
+              </p><div class="warning" style="margin-left: 0.5in; margin-right: 0.5in;"><h3 class="title">Warning</h3><p>
+                Unless specified otherwise, any <em class="firstterm">Merger</em> is deemed to have the same knowledge of the native format
+                as the <em class="firstterm">Extractor</em> throughout the specification.
+                </p><p><em class="firstterm">Mergers</em> independent of  <em class="firstterm">Extractors</em> can succeed, but it is out of scope of this specification to specify interoperability
+                for <em class="firstterm">Merging</em> back without the full  <em class="firstterm">Extractor</em> knowledge of the native format.
+              </p></div></dd><dt><span class="term">Modify, </span><span class="term">Modification</span></dt><dd><p>
+                the process of changing core and module XLIFF structural and inline elements that were previously created by other <em class="firstterm">Writers</em>
+               </p><div class="itemizedlist"><p class="title"><i>Processing Requirements</i></p><ul type="disc"><li><p>
+                  XLIFF elements MAY be <em class="firstterm">Modified</em> 	and <em class="firstterm">Enriched</em> at the same time.
+                  </p></li></ul></div><div class="note" style="margin-left: 0.5in; margin-right: 0.5in;"><h3 class="title">Note</h3><p><em class="firstterm">Extractor</em> or <em class="firstterm">Enricher</em> knowledge of the native format is not assumed while <em class="firstterm">Modifying</em>.</p></div></dd><dt><span class="term">Writer, </span><span class="term">Writer Agent</span></dt><dd><p>an <em class="firstterm">Agent</em> that creates, generates, or otherwise writes an
+                  <em class="firstterm">XLIFF Document</em> for whatever purpose, including but not
+                limited to <em class="firstterm">Extractor</em>, <em class="firstterm">Modifier</em>, and
+                  <em class="firstterm">Enricher</em>
+                <em class="firstterm">Agents</em>. </p><div class="note" style="margin-left: 0.5in; margin-right: 0.5in;"><h3 class="title">Note</h3><p>
+               Since XLIFF is intended as an exchange format rather than a processing format, many applications will need
+               to generate <em class="firstterm">XLIFF Documents</em> from their internal processing formats, even in cases when they are processing <em class="firstterm">XLIFF Documents</em>
+                created by another <em class="firstterm">Extractor</em>.
+              </p></div></dd></dl></div></div></div><div class="section" lang="en-US"><div class="titlepage"><div><div><h3 class="title"><a name="d0e673"></a>1.2 Normative References</h3></div></div></div><div class="bibliography"><div class="titlepage"><div><div><h4 class="title"><a name="d0e678"></a></h4></div></div></div><div class="bibliomixed"><a name="bcp47"></a><p class="bibliomixed">[<b><span class="abbrev">BCP 47</span></b>] 
+        M. Davis, <i>Tags for Identifying Languages</i>, <span class="citetitle"><em class="citetitle"> <a href="http://tools.ietf.org/html/bcp47" target="_top">http://tools.ietf.org/html/bcp47</a>
+        </em></span> IETF (Internet Engineering Task Force).</p></div><div class="bibliomixed"><a name="rfc2119"></a><p class="bibliomixed">[<b><span class="abbrev">RFC 2119</span></b>] 
+          S. Bradner, <i>Key words for use in RFCs to Indicate Requirement Levels</i>, <span class="citetitle"><em class="citetitle"> <a href="https://www.ietf.org/rfc/rfc2119.txt" target="_top">https://www.ietf.org/rfc/rfc2119.txt</a>
+        </em></span> IETF (Internet Engineering Task Force) RFC 2119, March
+        1997.</p></div></div></div></div><div class="section" lang="en-US"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="Conformance"></a>2 Conformance</h2></div></div></div><div class="orderedlist"><ol type="1"><li><a name="DocumentConformance"></a><div class="orderedlist"><p class="title"><i>
+           Document Conformance</i></p><ol type="a"><li><p>XLIFF is an XML vocabulary, therefore conformant <em class="firstterm">XLIFF Documents</em>
+        MUST be well formed and valid <a href="#bib_XML">[XML]</a> documents.</p></li><li><p>Conformant <em class="firstterm">XLIFF Documents</em>
+                        MUST be valid instances of the official Core XML
+                        Schema (<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/xliff_core_2.0.xsd" target="_top">http://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/xliff_core_2.0.xsd</a>) that is a part of
+                        this multipart Work Product.</p></li><li><p> As not all aspects of the XLIFF specification can be expressed in terms of XML Schemas,
+                        conformant <em class="firstterm">XLIFF Documents</em>
+                        MUST also comply with all relevant elements and
+                        attributes definitions, normative usage descriptions, and Constraints
+                        specified in this specification document.</p></li><li><p><em class="firstterm">XLIFF Documents</em> MAY contain custom extensions, as defined in the
+                   <a href="#extensions" title="4.9 Extension Mechanisms">Extension
+                       Mechanisms</a> section.
+               </p></li></ol></div></li><li><div class="orderedlist"><p class="title"><i>
+                               Backwards Compatibility</i></p><ol type="a"><li><p>Conformant applications are REQUIRED to support
+                        XLIFF 2.0.</p></li><li><p>Conformant applications are NOT REQUIRED to support
+                        XLIFF 1.2 or previous Versions. </p></li></ol></div></li></ol></div><div class="note" style="margin-left: 0.5in; margin-right: 0.5in;"><h3 class="title">Note</h3><p><em class="firstterm">XLIFF Documents</em> conformant to this specification are not and cannot be
+            conformant to XLIFF 1.2 or earlier versions. If an application needs to support for
+            whatever business reason both XLIFF 2 and XLIFF 1.2 or earlier, these will need to be
+            supported as separate functionalities. </p></div></div><div class="section" lang="en-US"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="core"></a>4 The Core Specification</h2></div></div></div><p>XLIFF is a bilingual document format designed for containing text
+      that needs <em class="firstterm">Translation</em>, its corresponding translations and auxiliary data
+      that makes the <em class="firstterm">Translation</em> process possible.</p><p>At creation time, an <em class="firstterm">XLIFF Document</em> MAY contain only text in the source
+    language. Translations expressed in the target language MAY be added at a
+    later time.</p><p>The root element of an <em class="firstterm">XLIFF Document</em> is <a href="#xliff" title="4.2.2.1 xliff"><code class="code">&lt;xliff&gt;</code></a>. It contains a collection of <a href="#file" title="4.2.2.2 file"><code class="code">&lt;file&gt;</code></a>
+      elements. Typically, each <a href="#file" title="4.2.2.2 file"><code class="code">&lt;file&gt;</code></a> element contains a set of <a href="#unit" title="4.2.2.5 unit"><code class="code">&lt;unit&gt;</code></a>
+      elements that contain the text to be translated in the <a href="#source" title="4.2.2.12 source"><code class="code">&lt;source&gt;</code></a> child of one or more <a href="#segment" title="4.2.2.6 segment"><code class="code">&lt;segment&gt;</code></a> elements. Translations are stored in the <a href="#target" title="4.2.2.13 target"><code class="code">&lt;target&gt;</code></a> child of each <a href="#segment" title="4.2.2.6 segment"><code class="code">&lt;segment&gt;</code></a> element.</p><div class="section" lang="en-US"><div class="titlepage"><div><div><h3 class="title"><a name="inline"></a>4.7 Inline Content</h3></div></div></div><p>The XLIFF inline content defines how to encode the content <em class="firstterm">Extracted</em>
+  from the original source. The content includes the following types of
+  data:</p><div class="itemizedlist"><ul type="disc"><li><p><a href="#text" title="4.7.1 Text">Text</a> -- Textual content.</p></li><li><p><a href="#inlineCodes" title="4.7.2 Inline Codes">Inline codes</a> -- Sequences of
+      content that are not linguistic text, such as formatting codes, variable
+      placeholders, etc.</p><p>For example: the element <code class="code">&lt;b&gt;</code> in HTML, or the
+      placeholder <code class="code">{0}</code> in a Java string.</p></li><li><p><a href="#annotations" title="4.7.3 Annotations">Annotations</a> -- Markers that
+      delimit a span of the content and carry or point to information about
+      the specified content.</p><p>For example: a flag indicating that a given section of text is not intended for translation, or
+        an element indicating that a given expression in the text is a term associated with a
+        definition.</p></li></ul></div><p>There are two elements that contain inline markup in XLIFF: <a href="#source" title="4.2.2.12 source"><code class="code">&lt;source&gt;</code></a> and <a href="#target" title="4.2.2.13 target"><code class="code">&lt;target&gt;</code></a>.</p><p>In some cases, data directly associated with inline elements MAY also
+    be stored at the <a href="#unit" title="4.2.2.5 unit"><code class="code">&lt;unit&gt;</code></a> level in an <a href="#originaldata" title="4.2.2.10 originalData"><code class="code">&lt;originalData&gt;</code></a> element.</p><div class="section" lang="en-US"><div class="titlepage"><div><div><h4 class="title"><a name="inlineCodes"></a>4.7.2 Inline Codes</h4></div></div></div><p>The specification takes into account two types of codes:</p><div class="variablelist"><dl><dt><a name="originalCode"></a><span class="term">Original code</span></dt><dd><p>An <span class="emphasis"><em>original code</em></span> is a code that exists in
+          the original document being extracted into XLIFF.</p></dd><dt><a name="addedCode"></a><span class="term">Added code</span></dt><dd><p>An <span class="emphasis"><em>added code</em></span> is a code that does not
+          exist in the original document, but has been added to the content at
+          some point after extraction.</p></dd></dl></div><p>Any code (original or added) belongs to one of the two following
+    categories:</p><div class="variablelist"><dl><dt><a name="standalone"></a><span class="term">Standalone</span></dt><dd><p>A <span class="emphasis"><em>standalone</em></span> code is a code that
+          corresponds to a single position in the content. An example of such
+          code is the <code class="code">&lt;br/&gt;</code> element in HTML.</p></dd><dt><a name="spanLike"></a><span class="term">Spanning</span></dt><dd><p>A <span class="emphasis"><em>spanning</em></span> code is a code that encloses a
+          section of the content using a start and an end marker. There are
+          two kinds of spanning codes:</p><div class="itemizedlist"><ul type="disc"><li><p>Codes that can overlap, that is: they can enclose a
+              non-closing or a non-opening spanning code. Such codes do not
+              have an XML-like behavior. For example the RTF code
+              <code class="code">\b1...\b0</code> is a spanning code that is allowed to
+              overlap.</p></li><li><p>Codes that cannot overlap, that is: they cannot enclose a partial spanning code
+                and have an XML-like behavior at the same time. An example of such code is the
+                  <code class="code">&lt;emphasis&gt;...&lt;/emphasis&gt;</code> element in DocBook.</p></li></ul></div><p>When the opening or closing marker of a spanning code does not
+          have its corresponding closing or opening marker in the same unit,
+          it is an <span class="emphasis"><em>orphan code</em></span>.</p></dd></dl></div><div class="section" lang="en-US"><div class="titlepage"><div><div><h5 class="title"><a name="representingcodes"></a>4.7.2.1 Representation of the codes</h5></div></div></div><div class="table"><a name="d0e8469"></a><p class="title"><i>Table 1. Inline code use cases</i></p><table summary="Inline code use cases" border="1"><colgroup><col><col></colgroup><thead><tr><th>Use Case</th><th>Example of Representation</th></tr></thead><tbody><tr><td>Standalone code</td><td><a href="#ph" title="4.2.3.2 ph"><code class="code">&lt;ph id='1'/&gt;</code></a></td></tr><tr><td>Well-formed spanning code</td><td><a href="#pc" title="4.2.3.3 pc"><code class="code">&lt;pc
+              id='1'&gt;text&lt;/pc&gt;</code></a></td></tr><tr><td>Start marker of spanning code</td><td><a href="#sc" title="4.2.3.4 sc"><code class="code">&lt;sc id='1'/&gt;</code></a></td></tr><tr><td>End marker of spanning code</td><td><a href="#ec" title="4.2.3.5 ec"><code class="code">&lt;ec startRef='1'/&gt;</code></a></td></tr><tr><td>Orphan start marker of spanning code</td><td><a href="#sc" title="4.2.3.4 sc"><code class="code">&lt;sc id='1'
+              isolated='yes'/&gt;</code></a></td></tr><tr><td>Orphan end marker of spanning code</td><td><a href="#ec" title="4.2.3.5 ec"><code class="code">&lt;ec id='1'
+              isolated='yes'/&gt;</code></a></td></tr></tbody></table></div></div></div></div></div><div class="section" lang="en-US"><div class="titlepage"><div><div><h2 class="title" style="clear: both"><a name="modules"></a>5 The Modules Specifications</h2></div></div></div><p>This section specifies the OPTIONAL <em class="firstterm">Modules</em> that MAY be used along with <em class="firstterm">Core</em> for advanced functionality.</p><div class="section" lang="en-US"><div class="titlepage"><div><div><h3 class="title"><a name="ITS-module"></a>5.9 ITS Module</h3></div></div></div><div class="section" lang="en-US"><div class="titlepage"><div><div><h4 class="title"><a name="d0e17762"></a>5.9.1 Introduction</h4></div></div></div><p>This module defines <a href="#itsmAnnotations" title="5.9.10 ITS Mapping Annotations">Inline Annotations</a> (normative usage descriptions for attributes on inline
+      annotation markers), attributes and elements that are needed to map <a href="#ITS20">[ITS]</a> data categories using only
+        <em class="firstterm">XLIFF-defined</em> elements and attributes. The module also defines an
+      external rules file to be used by generic ITS processors working with <em class="firstterm">XLIFF
+        Documents</em>. This module only defines attributes and annotations that are not
+      available through <em class="firstterm">XLIFF Core</em> or other <em class="firstterm">Modules</em>.
+      This module specification also contains normative provisions for mapping of <a href="#ITS20">[ITS]</a> data categories and features that
+      are available via XLIFF <em class="firstterm">Core</em> and other modules (<a href="#ITSInCore" title="5.9.8 ITS data categories available through XLIFF Core and other Modules">ITS data categories available through XLIFF Core
+        and other Modules</a> and <a href="#ITSPartialOverlap" title="5.9.7 ITS data categories that have a partial overlap with XLIFF features">ITS data categories that have a partial overlap with XLIFF
+        features</a>) or other <em class="firstterm">Modules</em> outside of the ITS Module (<a href="#ITSPartialOverlap" title="5.9.7 ITS data categories that have a partial overlap with XLIFF features">ITS data categories that have a
+        partial overlap with XLIFF features</a>). Finally an overview of data categories is
+      provided where the information is or can be fully expressed by
+        <em class="firstterm">Extraction</em> behavior and therefore those categories or their parts
+      (sub-categories) cannot be represented as metadata within <em class="firstterm">XLIFF
+        Documents</em> (<a href="#ITSnonMetadata" title="5.9.9 ITS data categories not represented in XLIFF">ITS data categories that do not represent metadata after Extraction of content into
+      XLIFF</a>).</p><div class="note" style="margin-left: 0.5in; margin-right: 0.5in;"><h3 class="title">Note</h3><p>This module specification chiefly describes how the <a href="#ITS20">[ITS]</a> data categories need to be expressed within
+          <em class="firstterm">XLIFF Documents</em>. Some data categories are typically
+          <em class="firstterm">Extracted</em> from native source formats, others would be first
+        injected into <em class="firstterm">XLIFF Documents</em> by <em class="firstterm">Enriching
+          Agents</em> and might be useful or not in the target content after
+          <em class="firstterm">Merging</em> back to the native format in the target natural language.
+        For all ITS data categories that can be encoded within <em class="firstterm">XLIFF
+          Documents</em>, there is an important XLIFF specific distinction between structural
+        and inline elements in XLIFF. Some categories can only be expressed inline in
+          <em class="firstterm">XLIFF Documents</em>. Others can be also expressed on structural markup
+        levels; in such a case, inheritance (or not) from the XLIFF structural levels is important.
+        Nevertheless, even the inline only ITS data categories can be in scope of <a href="#itsToolsReferencing" title="5.9.5 ITS Tools Referencing">ITS Tools Referencing</a> that can be set on structural
+        levels and possible inheritance of relevant <a href="#itsm_annotatorsRef" title="5.9.12.2 annotatorsRef"><code class="code">its:annotatorsRef</code></a> values needs to be always checked by
+        implementers.</p></div><div class="warning" style="margin-left: 0.5in; margin-right: 0.5in;"><h3 class="title"><a name="pseudo-spanWarning"></a>Warning</h3><p>There is an important scope difference between attributes from the namespace
+          <code class="code">http://www.w3.org/2005/11/its</code> as implemented in <em class="firstterm">XLIFF
+          Documents</em> and as defined in the <a href="#ITS20">[ITS]</a> specification itself. This affects all ITS attributes that
+        can be used on inline spans. In XLIFF, spans delimited by the well-formed <code class="code"><a href="#mrk" title="4.2.3.6 mrk">&lt;mrk&gt;</a></code> are
+        always equivalent and interchangeable with pseudo-spans delimited by <code class="code"><a href="#sm" title="4.2.3.7 sm">&lt;sm/&gt;</a></code> /
+            <code class="code"><a href="#em" title="4.2.3.8 em">&lt;em/&gt;</a></code> pairs. In many cases delimiting the needed spans by <code class="code"><a href="#mrk" title="4.2.3.6 mrk">&lt;mrk&gt;</a></code> is
+        impossible due to overlap with other well-formed spans, while delimiting of inline spans
+        with <code class="code"><a href="#sm" title="4.2.3.7 sm">&lt;sm/&gt;</a></code> / <code class="code"><a href="#em" title="4.2.3.8 em">&lt;em/&gt;</a></code> pairs is always possible and often preferable as
+        it allows the spans to persist even through a change of segmentation.</p><p>However, <a href="#ITS20">[ITS]</a> doesn't
+        define a pseudo-span mechanism and thus generic ITS Processors cannot parse pseudo-spans.
+        ITS processors will generally identify ITS attributes or their mappings from XLIFF specific
+        namespaces on the <code class="code"><a href="#sm" title="4.2.3.7 sm">&lt;sm/&gt;</a></code> markers, but they will consider their scope to be the empty
+        marker itself, whereas the true scope of all attributes on such markers within
+          <em class="firstterm">XLIFF Documents</em> is between the start marker <code class="code">&lt;sm
+          id="1"/&gt;</code> and it's corresponding end marker <code class="code">&lt;em startRef="1"/&gt;</code>. </p><p>Implementers who wish to better access <a href="#ITS20">[ITS]</a> data categories information within <em class="firstterm">XLIFF
+          Documents</em> can implement an additional capability in their ITS Processors to
+        detect spans like this one <code class="code">&lt;sm id="1"/&gt;span of text&lt;em startRef="1"/&gt;</code>
+        without going into any more XLIFF specific features and becoming full fledged XLIFF
+          <em class="firstterm">Agents</em>.</p></div></div><div class="section" lang="en-US"><div class="titlepage"><div><div><h4 class="title"><a name="itsm_defined_categories"></a>5.9.6 ITS data categories defined in the ITS Module</h4></div></div></div><p>The following <a href="#ITS20">[ITS]</a> data categories are fully specified within this module:</p><div class="itemizedlist"><ul type="disc"><li><p><a href="#Allowed_Characters" title="5.9.6.1 Allowed Characters">Allowed Characters</a></p></li><li><p><a href="#Domain" title="5.9.6.2 Domain">Domain</a></p></li><li><p><a href="#Locale_Filter" title="5.9.6.3 Locale Filter">Locale Filter</a></p></li><li><p><a href="#Localization_Quality_Issue" title="5.9.6.4 Localization Quality Issue">Localization Quality Issue</a></p></li><li><p><a href="#Localization_Quality_Rating" title="5.9.6.5 Localization Quality Rating">Localization Quality Rating</a></p></li><li><p><a href="#Provenance" title="5.9.6.6 Provenance">Provenance</a>,</p></li><li><p><a href="#Text_Analysis" title="5.9.6.7 Text Analysis">Text Analysis</a></p></li></ul></div><div class="section" lang="en-US"><div class="titlepage"><div><div><h5 class="title"><a name="Allowed_Characters"></a>5.9.6.1 Allowed Characters</h5></div></div></div><p>Used to specify the characters that are permitted in a given piece of content. See <a href="#ITS20">[ITS]</a>
+    <a href="https://www.w3.org/TR/its20/#allowedchars" target="_top">Allowed Characters</a> for further
+    details.</p><div class="itemizedlist"><p class="title"><i>Processing Requirements</i></p><ul type="disc"><li><p><em class="firstterm">Writers</em>
+        MUST use the <a href="#allowedCharactersAnnotation" title="5.9.6.1.3 ITS Allowed Characters Annotation">ITS Allowed Characters Annotation</a> to express the
+          <a href="#ITS20">[ITS]</a>
+        <a href="http://www.w3.org/TR/its20/#allowedchars" target="_top">Allowed Characters</a> data category in
+          <em class="firstterm">XLIFF Documents</em>.</p><p>For both structural and inline elements, use <code class="code"><a href="#mrk" title="4.2.3.6 mrk">&lt;mrk&gt;</a></code> or an
+            <code class="code"><a href="#sm" title="4.2.3.7 sm">&lt;sm/&gt;</a></code> / <code class="code"><a href="#em" title="4.2.3.8 em">&lt;em/&gt;</a></code> pair with the following attribute: <a href="#itsm_allowedCharacters" title="5.9.12.1 Allowed Characters"><code class="code">its:allowedCharacters</code></a>.</p><p>See the <a href="#allowedCharactersAnnotation" title="5.9.6.1.3 ITS Allowed Characters Annotation">ITS Allowed Characters Annotation</a> for
+        the normative usage description of this attribute and the following sections for further
+        details on structural and inline elements.</p></li></ul></div><div class="section" lang="en-US"><div class="titlepage"><div><div><h6 class="title"><a name="Allowed_Characters_Structural"></a>5.9.6.1.1 Structural Elements</h6></div></div></div><p>If a structural element of the original document has a Allowed Characters annotation, it
+      is recommended to represent that annotation using a <code class="code">&lt;mrk&gt;</code> element that
+      encloses the whole content of the <code class="code">&lt;source&gt;</code> element. </p><div class="example"><a name="d0e18380"></a><p class="title"><i>Example 1. Extraction of Allowed Characters at structural levels</i></p><p>Original: </p><pre class="programlisting">
+...
+&lt;p its-allowed-characters="[a-ZA-Z]"&gt;Text&lt;/p&gt;
+...
+</pre><p>Extraction:</p><pre class="programlisting">
+...
+&lt;unit id="1"&gt;
+  &lt;segment&gt;
+    &lt;source&gt;&lt;mrk id="m1" type="its:generic"
+        its:allowedCharacters="[a-ZA-Z]"&gt;Text&lt;/mrk&gt;&lt;/source&gt;
+  &lt;/segment&gt;
+&lt;/unit&gt;
+...
+</pre></div></div></div></div></div></div><div class="appendix" lang="en-US"><h2 class="title" style="clear: both"><a name="coreValidation"></a>Appendix B Machine Readable Validation Artifacts (Informative)</h2><p>This appendix summarizes information on machine readable validation artifacts for XLIFF
+      Version 2.1</p><div class="section" lang="en-US"><div class="titlepage"><div><div><h3 class="title"><a name="schema_tree"></a>B.1 XML Schemas Tree</h3></div></div></div><pre class="programlisting">
+    
+<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/xliff_2_advanced_validation.nvdl" target="_top"><code class="code">Master NVDL Schema</code></a>
+   |      |
+   |    <a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/xliff_core_2.0.xsd" target="_top"><code class="code">Core XML Schema</code></a>|
+   |      |
+   |      +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/matches.xsd" target="_top"><code class="code">Candidates Module XML Schema</code></a>
+   |      |
+   |      +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/glossary.xsd" target="_top"><code class="code">Glossary Module XML Schema</code></a>
+   |      |
+   |      +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/fs.xsd" target="_top"><code class="code">Format Style Module XML Schema</code></a>
+   |      |
+   |      +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/metadata.xsd" target="_top"><code class="code">Metadata Module XML Schema</code></a>
+   |      |
+   |      +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/resource_data.xsd" target="_top"><code class="code">Resource Data Module XML Schema</code></a>
+   
+   |      |
+   |      +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/size_restriction.xsd" target="_top"><code class="code">Size and Length Restriction Module XML Schema</code></a>
+   |      |
+   |      +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/validation.xsd" target="_top"><code class="code">Validation Module XML Schema</code></a>
+   |      |
+   |      +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/its.xsd" target="_top"><code class="code">ITS Module XML Schema (W3C namespace subset)</code></a>
+   |      |
+   |      +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/itsm.xsd" target="_top"><code class="code">ITS Module XML Schema (additional attributes)</code></a>
+   |
+   +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/xliff_core_2.1.sch" target="_top"><code class="code">Core constraints</code></a>
+         |
+         +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/matches.sch" target="_top"><code class="code">Candidates Module Constraints</code></a>
+         |
+         +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/glossary.sch" target="_top"><code class="code">Glossary Module Constraints</code></a>
+         |
+         +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/fs.sch" target="_top"><code class="code">Format Style Module Constraints</code></a>
+         |
+         +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/resource_data.sch" target="_top"><code class="code">Resource Data Module Constraints</code></a>
+         |
+         +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/size_restriction.sch" target="_top"><code class="code">Size and Length Restriction Module Constraints</code></a>
+         
+         |
+         +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/metadata.sch" target="_top"><code class="code">Metadata Module Constraints</code></a>
+         |
+         +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/validation.sch" target="_top"><code class="code">Validation Module Constraints</code></a>
+         |
+         +---<a href="https://docs.oasis-open.org/xliff/xliff-core/v2.1/os/schemas/its.sch" target="_top"><code class="code">ITS Module Constraints</code></a>
+ 
+</pre></div></div></div><table style="font-size:80%" width="100%"><tr><td>xliff-core-v2.1-os<br>Standards Track Work Product</td><td style="text-align:center"><br>Copyright © OASIS Open 2018. All rights reserved.</td><td style="text-align:right">13 February 2018</td></tr></table></body></html>

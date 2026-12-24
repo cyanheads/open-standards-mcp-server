@@ -60,6 +60,23 @@ const LATEST = /\blatest\s+(?:version|stage)\W*$/i;
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
+/** Without its brackets, of which some are doubled or missing. */
+const labelOf = (citation: Citation | undefined) =>
+  oneLine(citation?.label ?? '').replace(/^[[\s]+|[\]\s]+$/g, '');
+
+/** "WS-ReliableMessaging v1.1:", "… Token Profile 1.0 [OASIS 200401]". */
+const plainTitle = (title: string) =>
+  oneLine(title)
+    .replace(/\s*\[OASIS \d+\]?$/i, '')
+    .replace(/[\s,:]+$/, '');
+
+/** The committee whose class a row has. */
+function committeeOf({ classes }: Approval): { group?: string } {
+  const prefix = 'project_committee-';
+  const name = classes.find((each) => each.startsWith(prefix));
+  return name === undefined ? {} : { group: name.slice(prefix.length) };
+}
+
 class ApprovalReader implements HtmlVisitor {
   readonly approvals: Approval[] = [];
   #row: Approval | undefined;
@@ -130,16 +147,14 @@ class ApprovalReader implements HtmlVisitor {
     if (tag === 'br' || tag === 'p') citation.text += ' ';
     if (href && !LATEST.test(citation.text)) citation.links.push(href);
     if (this.#field) return;
-    if (tag === 'strong' || tag === 'b') {
-      // Its label begins a citation.
-      if (citation.title !== '') {
-        citation = { label: '', links: [], text: '', title: '' };
-        row.citations.push(citation);
-      }
-      this.#field = { element, name: 'label' };
-    } else if ((tag === 'em' || tag === 'i') && citation.title === '') {
-      this.#field = { element, name: 'title' };
+    const isLabel = tag === 'strong' || tag === 'b';
+    if (!isLabel && tag !== 'em' && tag !== 'i') return;
+    // A label or a title after the address of a document begins the next citation. Some have no label, and some titles aren't marked.
+    if (citation.links.length > 0) {
+      citation = { label: '', links: [], text: '', title: '' };
+      row.citations.push(citation);
     }
+    this.#field = { element, name: isLabel ? 'label' : 'title' };
   }
 }
 
@@ -220,6 +235,9 @@ function stageOfFile(
   }
   if (isErrata) {
     const number = /-errata-?(\d\d)/i.exec(file.path)?.[1];
+    // WS-Reliability 1.1 has a list that was never approved.
+    const draft = /-errata-cd(\d\.\d)$/i.exec(file.path)?.[1];
+    if (draft !== undefined) return { version, status: `Committee Draft ${draft}` };
     return { version, status: ['Approved Errata', number].filter(Boolean).join(' ') };
   }
   // A number that only a folder has isn't printed.
@@ -286,14 +304,13 @@ function toEntry(id: string, stages: readonly Stage[]): ListedEntry {
     pages.find((page) => !isIndexPage(page)) ??
     files.find((file) => file.extension === 'pdf' && !isIndexPage(file));
   const url = (pages.find((page) => page === text) ?? pages[0] ?? text)?.url ?? LIST_URL;
-  const title = oneLine(citation?.title ?? '') || approval.title;
+  const title = plainTitle(citation?.title || approval.title);
   const [, before, printed, after] = VERSION_IN_ID.exec(id) ?? [];
   const version = printed ?? VERSION_IN_TITLE.exec(title)?.[1];
-  const committee = approval.classes.find((name) => name.startsWith('project_committee-'));
   const abstract = oneLine(approval.description);
   const names = stages.flatMap((stage) => [
     stage.approval.title,
-    oneLine(stage.citation?.label ?? '').replace(/^\[\s*|\s*\]$/g, ''),
+    labelOf(stage.citation),
     ...stage.files.map(({ path }) => path.slice(path.lastIndexOf('/') + 1)),
   ]);
   return {
@@ -306,17 +323,20 @@ function toEntry(id: string, stages: readonly Stage[]): ListedEntry {
     aliases: [...new Set(names)].filter((name) => name !== '' && name !== title),
     indexable: kind === 'standard' && text !== undefined && !REPEATS_PARTS.test(id),
     ...(version !== undefined && { version }),
-    ...(!isErrata && { series: printed === undefined ? id : `${before}${after}` }),
+    // 1.4 of WS-SecureConversation adds "-spec" to the name that 1.3 has.
+    ...(!isErrata && {
+      series: printed === undefined ? id : `${before}${after?.replace(/^-SPEC$/, '')}`,
+    }),
     ...(text && { textUrl: text.url }),
     ...(abstract !== '' && { abstract }),
-    ...(committee !== undefined && { group: committee.slice('project_committee-'.length) }),
+    ...committeeOf(approval),
   };
 }
 
 /** An approval whose files are elsewhere, or in no format that is read: it can be found, and nothing more. */
 function toLinkOnly(approval: Approval): ListedEntry {
   const { citations, description, links, title } = approval;
-  const plain = title.replace(/\s*\[OASIS \d+\]?$/i, '').replace(/[\s,:]+$/, '');
+  const plain = plainTitle(title);
   const id = plain
     .replace(/\bV(?:ersion )?(?=\d)/gi, '')
     .replace(/[^\p{L}\p{N}.]+/gu, '-')
@@ -333,7 +353,6 @@ function toLinkOnly(approval: Approval): ListedEntry {
   const url = links.find((href) => /^https?:/.test(href));
   if (id === '' || !status) throw broken(`OASIS's list names no stage for "${title}".`);
   const version = /\bv(?:ersion )?(\d+(?:\.\d+)*)/i.exec(plain)?.[1];
-  const label = oneLine(citation?.label ?? '').replace(/^\[\s*|\s*\]$/g, '');
   const abstract = oneLine(description);
   return {
     id,
@@ -342,10 +361,11 @@ function toLinkOnly(approval: Approval): ListedEntry {
     status,
     url: url ?? LIST_URL,
     published: approvedOn(approval),
-    aliases: [title, label].filter((name) => name !== '' && name !== plain),
+    aliases: [title, labelOf(citation)].filter((name) => name !== '' && name !== plain),
     indexable: false,
     ...(version !== undefined && { version }),
     ...(abstract !== '' && { abstract }),
+    ...committeeOf(approval),
   };
 }
 
@@ -382,7 +402,7 @@ const byVersion = (a: ListedEntry, b: ListedEntry) =>
   (a.published ?? '').localeCompare(b.published ?? '', 'en');
 
 /** The id of a list of corrections, after the id of what it corrects. */
-const ERRATA_ID = /^(.+)-ERRATA(?:-?\d\d)?$/;
+const ERRATA_ID = /^(.+)-ERRATA(?:-?\d\d|-CD\d\.\d)?$/;
 
 /** The standard of an approval whose only file in reach is the list of its corrections, as for CAP 1.1 and OpenDocument 1.0. It has a link and no text. */
 function correctedStandard(approval: Approval, stages: readonly Stage[]): ListedEntry | undefined {
@@ -400,7 +420,7 @@ function correctedStandard(approval: Approval, stages: readonly Stage[]): Listed
 function withErrata(entries: readonly ListedEntry[]): ListedEntry[] {
   const lists = entries.flatMap(({ id, status }) => {
     const [, base] = ERRATA_ID.exec(id) ?? [];
-    return base !== undefined && status.startsWith('Approved Errata') ? [{ base, id, status }] : [];
+    return base !== undefined ? [{ base, id, status }] : [];
   });
   return entries.map((entry) => {
     const { id, status } = entry;
@@ -409,8 +429,8 @@ function withErrata(entries: readonly ListedEntry[]): ListedEntry[] {
     );
     const open = lists.filter(
       ({ base, status: listed }) =>
-        (id === base || id.startsWith(`${base}-PART`)) &&
-        Number(/\d+$/.exec(listed)?.[0] ?? 1) > merged,
+        (id === base || id === `${base}-SPEC` || id.startsWith(`${base}-PART`)) &&
+        Number(/^Approved Errata (\d+)$/.exec(listed)?.[1] ?? 1) > merged,
     );
     return open.length > 0 ? { ...entry, updatedBy: open.map((list) => list.id) } : entry;
   });

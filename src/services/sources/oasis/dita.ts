@@ -121,14 +121,14 @@ function placed(sections: readonly ParsedSection[], lines: readonly TopicLine[])
     const { parent: _, ...own } = section;
     // The page with the contents has a title page and no topic.
     const subject = around?.role ?? (line ? 'body' : 'front');
+    // From the second chapter on a topic has the name of what it describes, such as the element "copyright" or "Table of contents".
+    const isAboutDita = line !== undefined && /^(?!1\b)\d/.test(line.number);
     const now: ParsedSection = {
       ...own,
       blocks: blocks.filter(({ text }) => !FOOT.test(text)),
-      // "B Non-normative information"
-      informative:
-        informative || around?.informative === true || /\bnon-normative inf/i.test(heading),
+      informative: informative || around?.informative === true,
       level: line ? plainNumber(line.number).split('.').length : (around?.level ?? 0) + 1,
-      role: role === 'body' ? subject : role,
+      role: role === 'body' || isAboutDita ? subject : role,
       ...(around && { parent: around.id }),
       ...(line && {
         heading: heading.startsWith(`${line.number} `)

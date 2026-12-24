@@ -1,0 +1,188 @@
+<html>
+
+<head>
+<meta http-equiv=Content-Type content="text/html; charset=windows-1252">
+<meta name=Generator content="Microsoft Word 15 (filtered)">
+<title>STIX Version 2.1</title>
+<style>
+<!--
+-->
+</style>
+
+</head>
+
+<body lang=EN-US link=blue vlink=purple style='word-wrap:break-word'>
+
+<div class=WordSection1>
+<p class=MsoTitle><a name="_wynksj8s07so"></a><span lang=EN>STIX Version 2.1</span></p>
+
+<p class=MsoSubtitle><a name="_vvzjnymox64u"></a><span lang=EN>OASIS Standard</span></p>
+
+<p class=MsoSubtitle><a name="_alhuw2ux8ur0"></a><span lang=EN>10 June 2021</span></p>
+
+<h1><span lang=EN>Notices</span></h1>
+
+<p class=MsoNormal style='border:none'><b><span lang=EN style='font-size:18.0pt;
+line-height:115%;color:#446CAA'>Table of Contents</span></b></p>
+
+<p class=MsoNormal style='border:none'><span lang=EN>&nbsp;</span></p>
+
+<p class=MsoNormal style='margin-top:4.0pt;line-height:normal'><span
+lang=EN><a href="#_ha77jftyxqcx"><b><span style='color:black;text-decoration:
+none'>1 Introduction</span></b></a><b><span style='color:black'>                                                                                                                                  </span></b></span><span lang=EN>14</span></p>
+
+<p class=MsoNormal style='margin-top:3.0pt;margin-right:0in;margin-bottom:0in;
+margin-left:.25in;margin-bottom:.0001pt;line-height:normal'><span lang=EN><a
+href="#_eeb5g5wkvryu"><span style='color:black;text-decoration:none'>1.1
+Document Conventions</span></a><span style='color:black'>                                                                                                          </span></span><span lang=EN>14</span></p>
+
+<p class=MsoNormal style='margin-top:3.0pt;margin-right:0in;margin-bottom:0in;
+margin-left:.25in;margin-bottom:.0001pt;line-height:normal'><span lang=EN><a
+href="#_klv9fmnhjhrc"><span style='color:black;text-decoration:none'>1.2
+Overview</span></a><span style='color:black'>                                                                                                                               </span></span><span lang=EN>14</span></p>
+<p class=MsoNormal style='margin-top:3.0pt;margin-right:0in;margin-bottom:0in;
+margin-left:.5in;margin-bottom:.0001pt;line-height:normal'><span lang=EN><a
+href="#_vfv4kjmsf2dn"><span style='color:black;text-decoration:none'>1.2.5 STIX
+Cyber Observable Observed Data Relationships (Deprecated)</span></a><span
+style='color:black'>                                </span></span><span lang=EN>17</span></p>
+
+<h1><a name="_ha77jftyxqcx"></a><span lang=EN>1 Introduction</span></h1>
+
+<h2><a name="_eeb5g5wkvryu"></a><span lang=EN>1.1 Document Conventions</span></h2>
+
+<p class=MsoNormal style='margin-bottom:12.0pt'><span lang=EN>The following
+color, font and font style conventions are used in this document:</span></p>
+
+<p class=MsoNormal style='margin-left:.5in;text-indent:-.25in'><span lang=EN>&#9679;<span
+style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span><span
+lang=EN>The </span><span lang=EN style='font-family:Consolas'>Consolas</span><span
+lang=EN> font is used for all type names, property names and literals.</span></p>
+<p class=MsoNormal style='margin-left:1.0in;text-indent:-.25in'><span lang=EN
+style='color:black'>&#9675;<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span lang=EN>type names are in red with a light red background –
+</span><span lang=EN style='font-family:Consolas;color:#C7254E;background:#F9F2F4'>threat-actor</span></p>
+
+<p class=MsoNormal style='margin-left:.5in;text-indent:-.25in'><span lang=EN>&#9679;<span
+style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span><span
+lang=EN>In an object's property table, if a common property is being redefined
+in some way, then the background is dark grey.</span></p>
+
+<h2><a name="_ct2yy95xayj4"></a><span lang=EN>1.4 Glossary</span></h2>
+
+<p class=MsoNormal><b><span lang=EN>AV</span></b><span lang=EN> - Anti-Virus /
+Anti-Malware solution</span></p>
+
+<p class=MsoNormal><b><span lang=EN>CAPEC</span></b><span lang=EN> - Common
+Attack Pattern Enumeration and Classification</span></p>
+
+<p class=MsoNormal><b><span lang=EN>Embedded Relationship</span></b><span
+lang=EN> - A link (an &quot;edge&quot; in a graph) between one STIX Object and
+another represented as a property on one object containing the ID of another
+object</span></p>
+<p class=MsoNormal><b><span lang=EN>SDO - </span></b><span lang=EN>STIX Domain
+Object (a &quot;node&quot; in a graph)</span></p>
+
+<h1><a name="_gv21fm9t1qgx"></a><span lang=EN>2 Common Data Types</span></h1>
+
+<h2><a name="_7s76li5u5yid"></a><span lang=EN>2.2 Boolean</span></h2>
+
+<p class=MsoNormal style='border:none'><b><span lang=EN>Type Name:</span></b><span
+lang=EN> </span><span lang=EN style='font-family:Consolas;color:#C7254E;
+background:#F9F2F4'>boolean</span></p>
+
+<p class=MsoNormal style='border:none'><span lang=EN style='font-family:Consolas;
+color:#C7254E;background:#F9F2F4'>&nbsp;</span></p>
+
+<p class=MsoNormal style='border:none'><span lang=EN>A </span><span lang=EN
+style='font-family:Consolas;color:#C7254E;background:#F9F2F4'>boolean</span><span
+lang=EN> is a value of either true or false. Properties with this type <b>MUST </b>have
+a value of </span><span lang=EN style='font-family:Consolas;color:#073763;
+background:#CFE2F3'>true</span><span lang=EN> or </span><span lang=EN
+style='font-family:Consolas;color:#073763;background:#CFE2F3'>false</span><span
+lang=EN>.</span></p>
+
+<p class=MsoNormal style='border:none'><span lang=EN>&nbsp;</span></p>
+
+<p class=MsoNormal style='border:none'><span lang=EN>The JSON MTI serialization
+uses the true and false (boolean) values from the JSON values [<a
+href="#kix.1vpz7s4usd1"><span style='color:#1155CC'>RFC8259</span></a>], which
+are a literal (unquoted) </span><span lang=EN style='font-family:Consolas;
+color:#073763;background:#CFE2F3'>true</span><span lang=EN> or </span><span
+lang=EN style='font-family:Consolas;color:#073763;background:#CFE2F3'>false</span><span
+lang=EN>.</span></p>
+
+<p class=MsoNormal style='border:none'><span lang=EN>&nbsp;</span></p>
+
+<p class=MsoNormal style='border:none'><b><span lang=EN>Examples</span></b></p>
+
+<p class=MsoNormal style='border:none'><span lang=EN style='font-size:9.0pt;
+line-height:115%;font-family:Consolas;color:black;background:#EFEFEF'>{</span></p>
+
+<p class=MsoNormal style='border:none'><span lang=EN style='font-size:9.0pt;
+line-height:115%;font-family:Consolas;color:black;background:#EFEFEF'>  ...</span></p>
+
+<p class=MsoNormal style='border:none'><span lang=EN style='font-size:9.0pt;
+line-height:115%;font-family:Consolas;color:black;background:#EFEFEF'> 
+&quot;summary&quot;: true,</span></p>
+
+<p class=MsoNormal style='border:none'><span lang=EN style='font-size:9.0pt;
+line-height:115%;font-family:Consolas;color:black;background:#EFEFEF'>  ...</span></p>
+
+<p class=MsoNormal style='border:none'><span lang=EN style='font-size:9.0pt;
+line-height:115%;font-family:Consolas;color:black;background:#EFEFEF'>}</span></p>
+
+<h2><a name="_f6e8afjdtrse"></a><span lang=EN>2.3 Dictionary</span></h2>
+
+<h1><a name="_e8slinrhxcc9"></a><span lang=EN>9 STIX Patterning</span></h1>
+
+<h2><a name="_r80k3nm8z2we"></a><span lang=EN>9.1 Definitions</span></h2>
+
+<p class=MsoNormal><span lang=EN>The terms defined below are used throughout
+this document.</span></p>
+
+<p class=MsoNormal><span lang=EN>&nbsp;</span></p>
+
+<table class=affffff6 border=1 cellspacing=0 cellpadding=0 width=619
+ style='border-collapse:collapse;border:none'>
+ <tr>
+  <td width=176 valign=top style='width:132.0pt;border:solid black 1.0pt;
+  background:#073763;padding:5.0pt 5.0pt 5.0pt 5.0pt'>
+  <p class=MsoNormal><b><span lang=EN style='color:white'>Terms</span></b></p>
+  </td>
+  <td width=271 valign=top style='width:203.25pt;border:solid black 1.0pt;
+  border-left:none;background:#073763;padding:5.0pt 5.0pt 5.0pt 5.0pt'>
+  <p class=MsoNormal><b><span lang=EN style='color:white'>Definitions</span></b></p>
+  </td>
+  <td width=172 valign=top style='width:129.0pt;border:solid black 1.0pt;
+  border-left:none;background:#073763;padding:5.0pt 5.0pt 5.0pt 5.0pt'>
+  <p class=MsoNormal><b><span lang=EN style='color:white'>Example</span></b></p>
+  </td>
+ </tr>
+ <tr>
+  <td width=176 valign=top style='width:132.0pt;border:solid black 1.0pt;
+  border-top:none;padding:5.0pt 5.0pt 5.0pt 5.0pt'>
+  <p class=MsoNormal><span lang=EN>whitespace</span></p>
+  </td>
+  <td width=271 valign=top style='width:203.25pt;border-top:none;border-left:
+  none;border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;
+  padding:5.0pt 5.0pt 5.0pt 5.0pt'>
+  <p class=MsoNormal><span lang=EN>Any Unicode code point that has WSpace set
+  as a property, for example, line feeds, carriage returns, tabs, and spaces.</span></p>
+  </td>
+  <td width=172 valign=top style='width:129.0pt;border-top:none;border-left:
+  none;border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;
+  padding:5.0pt 5.0pt 5.0pt 5.0pt'>
+  <p class=MsoNormal><span lang=EN>n/a</span></p>
+  </td>
+ </tr>
+</table>
+<h1><a name="_wwok3b866yjl"></a><span lang=EN>Appendix C. Additional Examples</span></h1>
+
+
+<p class=MsoNormal><span lang=EN>&nbsp;</span></p>
+
+</div>
+
+</body>
+
+</html>

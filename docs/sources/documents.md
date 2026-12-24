@@ -343,8 +343,10 @@ Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. O
 1. Take links to `.html`, `.htm`, and `.pdf` on `docs.oasis-open.org` and `docs.oasis-open-projects.org`. Read `http:` and `//` addresses as `https:`. Below the stage folder, skip folders named for schemas, examples, documentation, or models. Above it such a name is part of the title: `/tag/model/v1.0/os/` is the Test Assertions Model. Skip a copy with changes marked (`-diff`) and the page at a namespace's address (`-namespace`).
 2. Remove the stage from the file name: `mqtt-v5.0-os` gives `mqtt-v5.0`. Stages are `os`, `cosNN`, `csNN`, `csprdNN`, `csdNN`, `psNN`, `psdNN`; `cs1` and `cs-01` are `cs01`. A name can begin with its stage (`cs-UBL-2.0-idd01`). The folder names it when the file doesn't. Remove `-en` and `-index` from the end too: with them one document stood under two ids.
 3. A name with `-errata01-` that ends in `-complete` is the standard with its errata merged: remove both. `…-errata01-os` without `complete` is the errata list, a document of its own.
-4. `id` is the result in capitals without the `v`: `MQTT-5.0`, `ODATA-4.01-PART1-PROTOCOL`. A file whose name lacks its specification or its version takes them from the folders: `/oslc-op/core/v3.0/os/discovery` is `OSLC-CORE-3.0-DISCOVERY`, and `/dita/v1.1/OS/archspec/archspec` is `DITA-1.1-ARCHSPEC`. A leading `oasis-` is dropped, the three spellings of WS-Security's parts are one, and a table in `oasis-files.ts` joins about 30 files that were renamed between two stages. The version is the last dotted number in the id, or the one at the end of the title when the id has none, and `series` is the id without it: `XACML-3.0-RBAC-1.0` is version 1.0 of `XACML-3.0-RBAC`.
+4. `id` is the result in capitals without the `v`: `MQTT-5.0`, `ODATA-4.01-PART1-PROTOCOL`. A file whose name lacks its specification or its version takes them from the folders: `/oslc-op/core/v3.0/os/discovery` is `OSLC-CORE-3.0-DISCOVERY`, and `/dita/v1.1/OS/archspec/archspec` is `DITA-1.1-ARCHSPEC`. A leading `oasis-` is dropped, the three spellings of WS-Security's parts are one, and a table in `oasis-files.ts` joins about 30 files that were renamed between two stages. The version is the last dotted number in the id, or the one at the end of the title when the id has none, and `series` is the id without it and without a `-SPEC` right after it: `XACML-3.0-RBAC-1.0` is version 1.0 of `XACML-3.0-RBAC`, and `DOCBOOK-4.5-SPEC` is in one series with `DOCBOOK-5.2`.
 5. Files with the same id are versions of one entry. HTML is preferred to PDF.
+
+A row can cite several documents, each with a name in brackets, a title, and an address. Any of the three can be missing, and the mark-up of the first two too, so whatever follows an address begins the next citation. A title loses OASIS's own number and a comma or colon at its end: "Web Services Security v1.0 (WS-Security 2004) [OASIS 200401]".
 
 `readOasisFile()` in `domain/reference/oasis-files.ts` is the one place that reads a file name, for the list and for an address a caller pastes.
 
@@ -354,9 +356,9 @@ Of the 203 OASIS Standards, 176 have text. Most of the other 27 are ZIP files or
 
 `seriesDefault` is the highest version that is an OASIS Standard, or the highest of any type when none is.
 
-451 approvals give 501 documents, SAML's eight among them. `textUrl` is set on 500 of the entries: 454 with HTML and 46 with a PDF. `indexable` is true for 310, the OASIS Standard documents among them. AMQP 1.0's complete edition is not, since it repeats the parts, which are. 32 approvals link no file of a kind that is read. Each is an entry with a link only, whose id comes from its title (`RELAX-NG-SPECIFICATION`) and which has no `series`, so a bare "XACML" can't lead to one. Two approvals, of CAP 1.1 and OpenDocument 1.0, link the text of their corrections alone: the standard has an entry with a link beside that of the list. That makes 535 entries. A name that a standard shares with the list of its corrections means the standard.
+451 approvals give 501 documents, SAML's eight among them. `textUrl` is set on 500 of the entries: 454 with HTML and 46 with a PDF. `indexable` is true for 310, the OASIS Standard documents among them. AMQP 1.0's complete edition is not, since it repeats the parts, which are. 32 approvals link no file of a kind that is read. Each is an entry with a link only, whose id comes from its title (`RELAX-NG-SPECIFICATION`) and which has no `series`, so a bare "XACML" or "DocBook" can't lead to one while another document has the name. Two approvals, of CAP 1.1 and OpenDocument 1.0, link the text of their corrections alone: the standard has an entry with a link beside that of the list. That makes 535 entries. A name that a standard shares with the list of its corrections means the standard.
 
-`aliases` are the title, the name in brackets in "Cite as" (`mqtt-v5.0`, on 309 entries), and the file name.
+`aliases` are the title, the name in brackets in "Cite as" (`mqtt-v5.0`, on about 300 entries), and the file name.
 
 ### Currency
 
@@ -370,8 +372,9 @@ Of the 203 OASIS Standards, 176 have text. Most of the other 27 are ZIP files or
 - The current version of an entry is the highest errata with the text merged in, then the OASIS Standard, then the highest stage number.
 - `isDraft` is true only for a file at a draft stage: `csd`, `csprd`, `psd`, `cnd`, `wd`. A committee specification is finished work that is not an OASIS Standard, and `status` says so.
 - `isCurrent` is always true: OASIS publishes no supersession and no withdrawal. `meaning` in the `statuses` topic says so.
-- `newerInSeries` lists higher versions in the same series. 62 documents have one: MQTT 3.1.1 has MQTT 5.0.
-- An errata list goes in `updatedBy` when no merged text exists.
+- `newerInSeries` lists higher versions in the same series. 88 documents have one: MQTT 3.1.1 has MQTT 5.0.
+- An errata list goes in `updatedBy` when no merged text exists. That of WS-Reliability 1.1 was never approved: its status is "Committee Draft 1.0", and it is the one entry that is a draft.
+- `statusText` is the status with the date that the title page prints beside or below it: "OASIS Standard, 12 October 2006".
 - The words "OASIS Standard:" above the file links are on every entry, committee specifications included. Read the type from the class, and the stage from the file name, then "Cite as", then the folder. The citation for "Subject-based Profiles for SAML V1.1 Assertions" says 02, where its title page and file name say 01. Four citations name a committee specification without its number, eContracts 1.0 among them, whose title page has none either: `status` is then "Committee Specification", and eContracts takes its version name from the folder.
 - "Latest version" can point at another version: TAXII 2.1 gives the address of TAXII 2.0. Never take the version from it.
 
@@ -397,7 +400,7 @@ Four families, told apart by the page's markup. A word processor's export (Word,
 | `p.MsoToc1`…`5`, `p.MsoTableofFigures` | `contents` section, role `toc` |
 | a paragraph before section 1 that ends in a page number and otherwise equals a heading | the same. STIX has 311 |
 | `p.Code`, `Codesmall`, `SourceCode`, `WW-PlainText`, `Example`, `Examplesmall`, `pre` | `code`. Consecutive ones are one block, a line each |
-| a paragraph whose text is all in Consolas or Courier | `code`, the same way. STIX has no code class |
+| a paragraph whose letters are all in Consolas or Courier | `code`, the same way, whatever the font of the spaces around them. STIX has no code class |
 | `li`, `p.MsoListParagraph…`, `p.MsoListBullet`, `p.List1` | `list_item` |
 | a short marker followed by a `font:7.0pt "Times New Roman"` spacer | `list_item`. Bullet glyphs are removed, numbers and letters kept |
 | `p.Note`, and `blockquote` outside DocBook, where UBL has rules in it | `note`, `informative: true` |
@@ -409,16 +412,16 @@ Four families, told apart by the page's markup. A word processor's export (Word,
 
 Word marks lists, code, notes, and appendix headings only by class, font, and margin. `rewriteWordHtml()` first turns a Word export into the HTML its look stands for, and the shared reader reads that.
 
-- **Number and parent.** The number is in the heading text, AMQP included ("2.1.1 Conceptual Model"). The parent is the section with the number one level shorter, not the enclosing heading level.
+- **Number and parent.** The number is in the heading text, AMQP included ("2.1.1 Conceptual Model"). The parent is the section with the number one level shorter, not the enclosing heading level. In a DocBook page a heading without a number has the level of its element, so "References" after the last appendix isn't in it, and the sections of an appendix that count from 1 again are.
 - **`anchor`** is the first anchor in the heading. Anchors change between editions, so `id` is always the printed number. 17 XACML headings have none; their link is the parent's.
-- **`informative`:** "(non-normative)" or "(Informative)" in the heading, or a first sentence that says so. Subsections inherit it.
-- **`role`:** sections before number 1 are `front`; Notices are `boilerplate`; references, acknowledgements, and revision history by heading, with their subsections.
-- **Keywords:** `convention` is the paragraph starting "The key words". Capitals only.
+- **`informative`:** "(non-normative)" or "(Informative)" in the heading or at the start of the text, a heading that begins "Non-normative", or a first sentence that says so. Subsections inherit it. So are XLIFF's notes and warnings, by its own Section 1.
+- **`role`:** sections before number 1 are `front`; Notices are `boilerplate`; references, acknowledgements, and revision history by heading, with their subsections. In DITA only the first chapter and the appendices have such headings: "4.01 reference" and "9.07 copyright" are about elements.
+- **Keywords:** `convention` is the paragraph starting "The key words". Capitals only, except in DocBook 4.5, where "these words are not capitalized in this document".
 - **Left out:** bullet glyphs and AMQP's back links. Nothing else: the characters kept equal the characters visible on all nine pages.
 
 ### MQTT
 
-- A requirement is highlighted (`background:yellow`) and followed by its id in brackets: `[MQTT-3.1.0-2]`. The highlighted text is the statement when it contains a keyword. Otherwise the statement is the sentence holding the id: 10 of the 250 ids in MQTT 5.0 have no highlight, and MQTT-3.1.3-5 has a highlight broken into pieces.
+- A requirement is highlighted (`background:yellow`) and followed by its id in brackets: `[MQTT-3.1.0-2]`. The highlighted text is the statement when it contains a keyword. Otherwise the statement is the sentence holding the id. MQTT-3.1.3-5 has a highlight broken into pieces. An id after "the requirements of" is cited there, and numbers nothing (MQTT 3.1.1 § 7.1.1).
 - 30 paragraphs of MQTT 5.0 hold two or three ids, and one paragraph of MQTT 3.1.1 holds four.
 - **Appendix B repeats the requirements, and not always in the same words.** Of 240 highlighted statements in the body, 187 match their appendix sentence. For MQTT-3.1.2-9 the body requires the "Will Payload" field and the appendix the "Will Message" field. The appendix heading says "(non-normative)". It has role `back-index` and sets no `requirementId`. MQTT-3.2.2-8 exists only there; a lookup of it answers from the appendix and says so. The body prints MQTT-4.2.0-1 as `[MQTT-4.2-1]`, and each id leads to where it is printed.
 - MQTT 3.1.1 has 141 ids. Three are misprinted (`[MQTT-3.1.2.7]`, `[MQTT-3.3.1.-1]`, `[MQTT-3-8.3-4]`) and are stored in the usual form. Four stand alone after a list, and each numbers every item of it. MQTT-3.1.3-5 spans two paragraphs in both versions, and both carry it.

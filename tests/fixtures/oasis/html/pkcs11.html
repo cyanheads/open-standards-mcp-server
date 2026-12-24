@@ -1,0 +1,221 @@
+<html>
+
+<head>
+<meta http-equiv=Content-Type content="text/html; charset=windows-1252">
+<meta name=Generator content="Microsoft Word 15 (filtered)">
+<title>PKCS #11 Specification Version 3.1</title>
+<style>
+<!--
+-->
+</style>
+
+</head>
+
+<body lang=EN-US link="#0000EE" vlink=purple style='word-wrap:break-word'>
+
+<p class=MsoTitle>PKCS #11 Specification Version 3.1</p>
+<div style='border:none;border-top:solid gray 1.0pt;padding:6.0pt 0in 0in 0in'>
+
+<h1><a name="_Toc287332006"></a><a name="_Toc111203182">1<span
+style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span>Introduction</a></h1>
+
+</div>
+<h2><a name="_Toc370633961"></a><a name="_Toc391468755"></a><a
+name="_Toc395183751"></a><a name="_Toc7432263"></a><a name="_Toc29976533"></a><a
+name="_Toc90376198"></a><a name="_Toc111203183">1.1 Definitions</a></h2>
+
+<p class=MsoNormal>For the purposes of this standard, the following definitions
+apply:</p>
+
+<p class=definition0><b>                                         AES       </b>Advanced
+Encryption Standard, as defined in FIPS PUB 197.</p>
+
+<p class=definition0><b>                                           API</b>       Application
+programming interface.</p>
+
+<p class=definition0><b>                              Application</b>       Any
+computer program that calls the Cryptoki interface.</p>
+
+<p class=definition0><b>                                       ASN.1</b>       Abstract
+Syntax Notation One, as defined in X.680.</p>
+
+<p class=definition0><b>                                   Attribute       </b>A
+characteristic of an object.</p>
+<div style='border:none;border-top:solid gray 1.0pt;padding:6.0pt 0in 0in 0in'>
+
+<h1><a name="_Toc370634041"></a><a name="_Toc391468832"></a><a
+name="_Toc395183828"></a><a name="_Toc7432447"></a><a name="_Toc29976717"></a><a
+name="_Ref65662830"></a><a name="_Toc90376381"></a><a name="_Toc111203366">6<span
+style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span>Mechanisms</a></h1>
+
+</div>
+
+<h2><a name="_Toc228894629"></a><a name="_Toc228807151"></a><a
+name="_Toc72656197"></a><a name="_Toc405794798"></a><a name="_Toc370634366"></a><a
+name="_Toc391471083"></a><a name="_Toc395187721"></a><a name="_Toc416959967"></a><a
+name="_Toc8118064"></a><a name="_Toc30061129"></a><a name="_Toc90376382"></a><a
+name="_Toc111203367">6.1 RSA</a></h2>
+
+<p class=MsoNormal><a name="_Toc228807488"></a><a name="_Toc405795010"></a><a
+name="_Toc383864546"></a><a name="_Toc323204916"></a><a name="_Toc25853364"><i><span
+style='font-size:9.0pt'>Table </span></i></a><i><span
+style='font-size:9.0pt'>32</span></i><i><span style='font-size:9.0pt'>,
+Mechanisms vs. Functions</span></i></p>
+
+<table class=MsoNormalTable border=1 cellspacing=0 cellpadding=0
+ style='margin-left:5.4pt;border-collapse:collapse;border:none'>
+ <thead>
+  <tr>
+   <td width=216 valign=top style='width:2.25in;border-top:solid black 1.5pt;
+   border-left:solid black 1.5pt;border-bottom:none;border-right:solid black 1.0pt;
+   padding:0in 5.4pt 0in 5.4pt'><a name="_Toc405794799"></a><a
+   name="_Toc385057978"></a><a name="_Toc72656198"></a>
+   <p class=TableSmallFont align=left style='text-align:left'><span
+   style='font-size:9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></p>
+   </td>
+   <td width=366 colspan=7 valign=top style='width:274.5pt;border-top:solid black 1.5pt;
+   border-left:none;border-bottom:solid black 1.0pt;border-right:solid black 1.5pt;
+   padding:0in 5.4pt 0in 5.4pt'>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Functions</span></b></p>
+   </td>
+  </tr>
+  <tr>
+   <td width=216 valign=top style='width:2.25in;border-top:none;border-left:
+   solid black 1.5pt;border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;
+   padding:0in 5.4pt 0in 5.4pt'>
+   <p class=TableSmallFont align=left style='text-align:left'><b><span
+   style='font-size:9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></b></p>
+   <p class=TableSmallFont align=left style='text-align:left'><b><span
+   style='font-size:9.0pt;font-family:"Arial",sans-serif'>Mechanism</span></b></p>
+   </td>
+   <td width=66 valign=top style='width:49.5pt;border-top:none;border-left:
+   none;border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;
+   padding:0in 5.4pt 0in 5.4pt'>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Encrypt</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&amp;</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Decrypt</span></b></p>
+   </td>
+   <td width=53 valign=top style='width:39.8pt;border:solid black 1.0pt;
+   border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Sign</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&amp;</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Verify</span></b></p>
+   </td>
+   <td width=35 valign=top style='width:26.5pt;border:solid black 1.0pt;
+   border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>SR</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&amp;</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>VR</span></b><sup><span
+   style='font-size:9.0pt;font-family:"Arial",sans-serif'>1</span></sup></p>
+   </td>
+   <td width=56 valign=top style='width:41.7pt;border:solid black 1.0pt;
+   border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Digest</span></b></p>
+   </td>
+   <td width=42 valign=top style='width:31.5pt;border:solid black 1.0pt;
+   border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Gen.</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'> Key/</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Key</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Pair</span></b></p>
+   </td>
+   <td width=60 valign=top style='width:45.0pt;border:solid black 1.0pt;
+   border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Wrap</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&amp;</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Unwrap</span></b></p>
+   </td>
+   <td width=54 valign=top style='width:40.5pt;border-top:solid black 1.0pt;
+   border-left:none;border-bottom:solid black 1.0pt;border-right:solid black 1.5pt;
+   padding:0in 5.4pt 0in 5.4pt'>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></b></p>
+   <p class=TableSmallFont><b><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>Derive</span></b></p>
+   </td>
+  </tr>
+ </thead>
+ <tr>
+  <td width=216 valign=top style='width:2.25in;border-top:none;border-left:
+  solid black 1.5pt;border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;
+  padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont align=left style='text-align:left'><span
+  style='font-size:9.0pt;font-family:"Arial",sans-serif'>CKM_RSA_PKCS_KEY_PAIR_GEN</span></p>
+  </td>
+  <td width=66 valign=top style='width:49.5pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></p>
+  </td>
+  <td width=53 valign=top style='width:39.8pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></p>
+  </td>
+  <td width=35 valign=top style='width:26.5pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></p>
+  </td>
+  <td width=56 valign=top style='width:41.7pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></p>
+  </td>
+  <td width=42 valign=top style='width:31.5pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont><span style='font-size:9.0pt;font-family:Wingdings'>ü</span></p>
+  </td>
+  <td width=60 valign=top style='width:45.0pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></p>
+  </td>
+  <td width=54 valign=top style='width:40.5pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.5pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></p>
+  </td>
+ </tr>
+ <tr>
+  <td width=216 valign=top style='width:2.25in;border-top:none;border-left:
+  solid black 1.5pt;border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;
+  padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont align=left style='text-align:left;page-break-after:
+  auto'><span style='font-size:9.0pt;font-family:"Arial",sans-serif'>CKM_RSA_PKCS</span></p>
+  </td>
+  <td width=66 valign=top style='width:49.5pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont style='page-break-after:auto'><span style='font-size:
+  9.0pt;font-family:Wingdings'>ü</span><sup><span style='font-size:9.0pt;
+  font-family:"Arial",sans-serif'>2</span></sup></p>
+  </td>
+  <td width=53 valign=top style='width:39.8pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont style='page-break-after:auto'><span style='font-size:
+  9.0pt;font-family:Wingdings'>ü</span><sup><span style='font-size:9.0pt;
+  font-family:"Arial",sans-serif'>2</span></sup></p>
+  </td>
+  <td width=35 valign=top style='width:26.5pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont style='page-break-after:auto'><span style='font-size:
+  9.0pt;font-family:Wingdings'>ü</span></p>
+  </td>
+  <td width=56 valign=top style='width:41.7pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont style='page-break-after:auto'><span style='font-size:
+  9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></p>
+  </td>
+  <td width=42 valign=top style='width:31.5pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont style='page-break-after:auto'><span style='font-size:
+  9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></p>
+  </td>
+  <td width=60 valign=top style='width:45.0pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.0pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont style='page-break-after:auto'><span style='font-size:
+  9.0pt;font-family:Wingdings'>ü</span></p>
+  </td>
+  <td width=54 valign=top style='width:40.5pt;border-top:none;border-left:none;
+  border-bottom:solid black 1.0pt;border-right:solid black 1.5pt;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=TableSmallFont style='page-break-after:auto'><span style='font-size:
+  9.0pt;font-family:"Arial",sans-serif'>&nbsp;</span></p>
+  </td>
+ </tr>
+</table>
+</body>
+
+</html>

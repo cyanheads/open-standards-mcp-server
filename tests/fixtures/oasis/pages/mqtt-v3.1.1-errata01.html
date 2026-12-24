@@ -1,0 +1,680 @@
+<html>
+
+<head>
+<base href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/errata01/os/mqtt-v3.1.1-errata01-os-complete.html">
+<meta http-equiv=Content-Type content="text/html; charset=windows-1252">
+<meta name=Generator content="Microsoft Word 14 (filtered)">
+<title>MQTT Version 3.1.1</title>
+<style>
+<!--
+ /* Style Definitions */
+ /* Style Definitions */
+ p.MsoNormal, li.MsoNormal, div.MsoNormal
+	{margin-top:4.0pt;
+	margin-right:0in;
+	margin-bottom:4.0pt;
+	margin-left:0in;
+	font-size:10.0pt;
+	font-family:"Arial","sans-serif";}
+p.MsoToc1, li.MsoToc1, div.MsoToc1
+	{margin-top:3.0pt;
+	margin-right:0in;
+	margin-bottom:3.0pt;
+	margin-left:0in;
+	font-size:10.0pt;
+	font-family:"Arial","sans-serif";}
+p.MsoToc2, li.MsoToc2, div.MsoToc2
+	{margin-top:3.0pt;
+	margin-right:0in;
+	margin-bottom:3.0pt;
+	margin-left:12.0pt;
+	font-size:10.0pt;
+	font-family:"Arial","sans-serif";}
+p.MsoToc3, li.MsoToc3, div.MsoToc3
+	{margin-top:3.0pt;
+	margin-right:0in;
+	margin-bottom:3.0pt;
+	margin-left:24.0pt;
+	font-size:10.0pt;
+	font-family:"Arial","sans-serif";}
+p.MsoToc5, li.MsoToc5, div.MsoToc5
+	{margin-top:3.0pt;
+	margin-right:0in;
+	margin-bottom:3.0pt;
+	margin-left:48.0pt;
+	font-size:9.0pt;
+	font-family:"Arial","sans-serif";}
+p.MsoTitle, li.MsoTitle, div.MsoTitle
+	{margin-top:0in;
+	margin-right:0in;
+	margin-bottom:12.0pt;
+	margin-left:0in;
+	border:none;
+	padding:0in;
+	font-size:24.0pt;
+	font-family:"Arial","sans-serif";
+	color:#3B006F;
+	font-weight:bold;}
+p.MsoSubtitle, li.MsoSubtitle, div.MsoSubtitle
+	{margin-top:0in;
+	margin-right:0in;
+	margin-bottom:12.0pt;
+	margin-left:0in;
+	border:none;
+	padding:0in;
+	font-size:18.0pt;
+	font-family:"Arial","sans-serif";
+	color:#3B006F;
+	font-weight:bold;}
+a:link, span.MsoHyperlink
+	{color:#0000EE;
+	text-decoration:none;}
+p.Titlepageinfo, li.Titlepageinfo, div.Titlepageinfo
+	{mso-style-name:"Title page info";
+	margin:0in;
+	margin-bottom:.0001pt;
+	page-break-after:avoid;
+	font-size:10.0pt;
+	font-family:"Arial","sans-serif";
+	color:#3B006F;
+	font-weight:bold;}
+p.Titlepageinfodescription, li.Titlepageinfodescription, div.Titlepageinfodescription
+	{mso-style-name:"Title page info description";
+	margin-top:0in;
+	margin-right:0in;
+	margin-bottom:4.0pt;
+	margin-left:.5in;
+	font-size:10.0pt;
+	font-family:"Arial","sans-serif";}
+span.Refterm
+	{mso-style-name:"Ref term";
+	font-weight:bold;}
+p.Abstract, li.Abstract, div.Abstract
+	{mso-style-name:Abstract;
+	margin-top:0in;
+	margin-right:0in;
+	margin-bottom:4.0pt;
+	margin-left:.5in;
+	font-size:10.0pt;
+	font-family:"Arial","sans-serif";}
+p.Notices, li.Notices, div.Notices
+	{mso-style-name:Notices;
+	margin-top:0in;
+	margin-right:0in;
+	margin-bottom:12.0pt;
+	margin-left:0in;
+	page-break-before:always;
+	border:none;
+	padding:0in;
+	font-size:18.0pt;
+	font-family:"Arial","sans-serif";
+	color:#3B006F;
+	font-weight:bold;}
+-->
+</style>
+
+</head>
+
+<body lang=EN-US link="#0000EE" vlink=purple>
+
+<div class=WordSection1>
+
+<p class=MsoHeader><img width=203 height=54
+src="mqtt-v3.1.1-errata01-os-complete_files/image001.jpg"></p>
+
+<div style='border:none;border-top:solid gray 1.0pt;padding:1.0pt 0in 0in 0in'>
+
+<p class=MsoTitle>MQTT Version 3.1.1 Plus Errata 01</p>
+
+<p class=MsoSubtitle>OASIS Standard Incorporating Approved Errata 01</p>
+
+<p class=MsoSubtitle>10 December 2015</p>
+
+</div>
+
+<p class=Titlepageinfo><span style='font-size:12.0pt'>Specification URIs</span></p>
+
+<p class=Titlepageinfo>This version:</p>
+
+<p class=TitlepageinfodescriptionCxSpFirst><a href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/errata01/os/mqtt-v3.1.1-errata01-os-complete.doc">http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/errata01/os/mqtt-v3.1.1-errata01-os-complete.doc</a>
+<span class=MsoHyperlink><span style='color:windowtext'>(Authoritative)</span></span></p>
+
+<p class=TitlepageinfodescriptionCxSpMiddle><span class=MsoHyperlink><span
+style='color:windowtext'><a href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/errata01/os/mqtt-v3.1.1-errata01-os-complete.html">http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/errata01/os/mqtt-v3.1.1-errata01-os-complete.html</a></span></span></p>
+
+<p class=TitlepageinfodescriptionCxSpLast><span class=MsoHyperlink><span
+style='color:windowtext'><a href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/errata01/os/mqtt-v3.1.1-errata01-os-complete.pdf">http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/errata01/os/mqtt-v3.1.1-errata01-os-complete.pdf</a>
+</span></span></p>
+
+<p class=Titlepageinfo>Previous version:</p>
+
+<p class=TitlepageinfodescriptionCxSpFirst><a href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.doc">http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.doc</a>
+<span class=MsoHyperlink><span style='color:windowtext'>(Authoritative)</span></span></p>
+
+<p class=TitlepageinfodescriptionCxSpMiddle><span class=MsoHyperlink><span
+style='color:windowtext'><a href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html">http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html</a></span></span></p>
+
+<p class=TitlepageinfodescriptionCxSpLast><span class=MsoHyperlink><span
+style='color:blue'><a href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.pdf"><span
+style='color:blue'>http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.pdf</span></a></span></span></p>
+
+<p class=Titlepageinfo>Latest version:</p>
+
+<p class=TitlepageinfodescriptionCxSpFirst><span style='color:#0000EE'><a href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.doc">http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.doc</a>
+</span>(Authoritative)</p>
+
+<p class=TitlepageinfodescriptionCxSpMiddle><span style='color:#0000EE'><a href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html">http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.html</a></span></p>
+
+<p class=TitlepageinfodescriptionCxSpLast><span style='color:#0000EE'><a href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.pdf">http://docs.oasis-open.org/mqtt/mqtt/v3.1.1/mqtt-v3.1.1.pdf</a></span></p>
+
+<p class=Titlepageinfo>Abstract:</p>
+
+<p class=Abstract>MQTT is a Client Server publish/subscribe messaging transport
+protocol. It is light weight, open, simple, and designed so as to be easy to
+implement. These characteristics make it ideal for use in many situations,
+including constrained environments such as for communication in Machine to
+Machine (M2M) and Internet of Things (IoT) contexts where a small code
+footprint is required and/or network bandwidth is at a premium.</p>
+
+<p class=Abstract>The protocol runs over TCP/IP, or over other network
+protocols that provide ordered, lossless, bi-directional connections. Its
+features include:</p>
+
+<p class=Abstract style='margin-left:1.0in;text-indent:-.25in'><span
+style='font-family:Symbol'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span>Three qualities of service for message delivery:</p>
+
+<p class=Abstract style='margin-left:1.25in;text-indent:-.25in'><span
+style='font-family:Symbol'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span>&quot;At most once&quot;, where messages are delivered according
+to the best efforts of the operating environment. Message loss can occur. This
+level could be used, for example, with ambient sensor data where it does not
+matter if an individual reading is lost as the next one will be published soon
+after.</p>
+
+<p class=Abstract style='margin-left:1.25in;text-indent:-.25in'><span
+style='font-family:Symbol'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span>&quot;At least once&quot;, where messages are assured to arrive
+but duplicates can occur.</p>
+
+<p class=Abstract style='margin-left:1.25in;text-indent:-.25in'><span
+style='font-family:Symbol'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span>&quot;Exactly once&quot;, where message are assured to arrive
+exactly once. This level could be used, for example, with billing systems where
+duplicate or lost messages could lead to incorrect charges being applied.</p>
+
+<div style='border:none;border-top:solid gray 1.0pt;padding:1.0pt 0in 0in 0in'>
+
+<p class=Notices>Notices</p>
+
+</div>
+
+<p class=MsoNormal>Copyright © OASIS Open 2015. All Rights Reserved.</p>
+
+<p class=MsoNormal>All capitalized terms in the following text have the
+meanings assigned to them in the OASIS Intellectual Property Rights Policy (the
+&quot;OASIS IPR Policy&quot;). The full <a
+href="https://www.oasis-open.org/policies-guidelines/ipr">Policy</a> may be
+found at the OASIS website.</p>
+
+<p class=MsoNormal>This document and translations of it may be copied and
+furnished to others, and derivative works that comment on or otherwise explain
+it or assist in its implementation may be prepared, copied, published, and
+distributed, in whole or in part, without restriction of any kind, provided
+that the above copyright notice and this section are included on all such
+copies and derivative works. However, this document itself may not be modified
+in any way, including by removing the copyright notice or references to OASIS,
+except as needed for the purpose of developing any document or deliverable
+produced by an OASIS Technical Committee (in which case the rules applicable to
+copyrights, as set forth in the OASIS IPR Policy, must be followed) or as
+required to translate it into languages other than English.</p>
+
+<div style='border:none;border-top:solid gray 1.0pt;padding:1.0pt 0in 0in 0in'>
+
+<p class=Notices>Table of Contents</p>
+
+</div>
+
+<p class=MsoToc1><span class=MsoHyperlink><a href="#_Toc442180821">1<span
+style='font-size:11.0pt;font-family:"Calibri","sans-serif";color:windowtext'>        </span>Introduction<span
+style='color:windowtext;display:none'>. </span><span
+style='color:windowtext;display:none'>9</span></a></span></p>
+
+<p class=MsoToc2><span class=MsoHyperlink><a href="#_Toc442180822">1.1
+Organization of MQTT<span style='color:windowtext;display:none'>. </span><span style='color:windowtext;display:none'>9</span></a></span></p>
+
+<p class=MsoToc2><span class=MsoHyperlink><a href="#_Toc442180823">1.2
+Terminology<span style='color:windowtext;display:none'>. </span><span style='color:windowtext;display:none'>9</span></a></span></p>
+
+<p class=MsoToc2><span class=MsoHyperlink><a href="#_Toc442180826">1.5 Data
+representations<span style='color:windowtext;display:none'>. </span><span style='color:windowtext;display:none'>13</span></a></span></p>
+
+<p class=MsoToc3><span class=MsoHyperlink><a href="#_Toc442180827">1.5.1 Bits<span
+style='color:windowtext;display:none'>. </span><span
+style='color:windowtext;display:none'>13</span></a></span></p>
+
+<p class=MsoToc3><span class=MsoHyperlink><a href="#_Toc442180828">1.5.2
+Integer data values<span style='color:windowtext;display:none'>. </span><span style='color:windowtext;display:none'>13</span></a></span></p>
+
+<p class=MsoToc3><span class=MsoHyperlink><a href="#_Toc442180829">1.5.3 UTF-8
+encoded strings<span style='color:windowtext;display:none'>. </span><span style='color:windowtext;display:none'>13</span></a></span></p>
+
+<p class=MsoToc2><span class=MsoHyperlink><a href="#_Toc442180830">1.6 Editing
+conventions<span style='color:windowtext;display:none'>. </span><span style='color:windowtext;display:none'>15</span></a></span></p>
+
+<div style='border:none;border-top:solid gray 1.0pt;padding:1.0pt 0in 0in 0in'>
+
+<p class=Notices>Table of Figures and Tables</p>
+
+</div>
+
+<p class=MsoToc1><span class=MsoHyperlink><span style='font-size:9.0pt'><a
+href="#_Toc385349200">Figure 1.1 Structure of UTF-8 encoded strings<span
+style='color:windowtext;display:none'>. </span><span
+style='color:windowtext;display:none'>13</span></a></span></span></p>
+
+<p class=MsoNormal><span style='font-size:9.0pt'><a href="#_Figure_1.2_UTF-8_1">Figure
+1.2 UTF-8 encoded string non normative example………………………………………………………………..…14</a></span></p>
+
+<p class=TextBody>&nbsp;</p>
+
+</div>
+
+<span style='font-size:10.0pt;font-family:"Arial","sans-serif"'><br clear=all
+style='page-break-before:always'>
+</span>
+
+<div class=WordSection2>
+
+<div style='border:none;border-top:solid gray 1.0pt;padding:6.0pt 0in 0in 0in'>
+
+<h1 style='text-align:justify'><a name="_Toc442180821"></a><a
+name="_Toc385349745"></a><a name="_Toc385349191"></a><a name="_Toc384800382"></a><a
+name="_Ref374094089"></a><a name="_Ref374094088"></a><a name="_Ref374094080"></a><a
+name="_Ref363568628"></a><a name="_Toc353481293"></a><a name="_Toc353481147"></a><a
+name="_Toc353481048"></a><a name="_Toc304802775">1<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span>Introduction</a></h1>
+
+</div>
+
+<h2><a name="_Toc304802776"></a><a name="_Toc287332007"></a><a
+name="_Toc85472893"></a><a name="_Toc358278237"></a><a name="_Toc358220077"></a><a
+name="_Toc358219853"></a><a name="_Toc354228413"></a><a name="_Toc354177524"></a><a
+name="_Toc353484663"></a><a name="_Toc353481294"></a><a name="_Toc353481148"></a><a
+name="_Toc353481049">1.1  </a><a name="_Toc370160697"></a><a
+name="_Toc370160556"></a><a name="_Toc366615110"></a><a name="_Toc361871087"></a><a
+name="_Toc360556049"></a><a name="_Toc359155646"></a><a name="_Toc359155534"></a><a
+name="_Toc442180822"></a><a name="_Toc385349746"></a><a name="_Toc385349192"></a><a
+name="_Toc384800383">Organization of MQTT</a> </h2>
+
+<p class=MsoNormal>This specification is split into seven chapters:</p>
+
+<p class=MsoNormal style='margin-top:0in;margin-right:0in;margin-bottom:4.0pt;
+margin-left:45.0pt;text-indent:-.25in;line-height:115%'><a name="_Toc361871088"></a><a
+name="_Toc360556050"></a><a name="_Toc359155647"></a><a name="_Toc359155535"></a><a
+name="_Toc358278238"></a><a name="_Toc358220078"></a><a name="_Toc358219854"></a><a
+name="_Toc354228414"></a><a name="_Toc354177525"></a><a name="_Toc353484664"></a><a
+name="_Toc353481295"></a><a name="_Toc353481149"></a><a name="_Toc353481050"></a><a
+name="_Toc370160698"></a><a name="_Toc370160557"></a><a name="_Toc366615111"><span
+style='font-family:Symbol'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;
+</span></span></a><a href="#_Introduction">Chapter 1 - Introduction</a></p>
+
+<p class=MsoNormal style='margin-top:0in;margin-right:0in;margin-bottom:4.0pt;
+margin-left:45.0pt;text-indent:-.25in;line-height:115%'><a name="_Toc370160699"></a><a
+name="_Toc370160558"></a><a name="_Toc366615112"><span style='font-family:Symbol'>·<span
+style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp; </span></span></a><a
+href="#_MQTT_Control_Packet">Chapter 2 - MQTT Control Packet format</a></p>
+
+<p class=MsoNormal style='margin-top:0in;margin-right:0in;margin-bottom:4.0pt;
+margin-left:45.0pt;text-indent:-.25in;line-height:115%'><a name="_Toc370160700"></a><a
+name="_Toc370160559"></a><a name="_Toc366615113"></a><a name="_Toc361871089"></a><a
+name="_Toc360556051"></a><a name="_Toc359155648"></a><a name="_Toc359155536"></a><a
+name="_Toc358278239"></a><a name="_Toc358220079"></a><a name="_Toc358219855"></a><a
+name="_Toc354228415"></a><a name="_Toc354177526"></a><a name="_Toc353484665"></a><a
+name="_Toc353481296"></a><a name="_Toc353481150"></a><a name="_Toc353481051"><span
+style='font-family:Symbol'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;
+</span></span></a><a href="#_MQTT_Control_Packets">Chapter 3 - MQTT Control
+Packets</a></p>
+
+<p class=MsoNormal style='margin-top:0in;margin-right:0in;margin-bottom:4.0pt;
+margin-left:45.0pt;text-indent:-.25in;line-height:115%'><a name="_Toc370160701"></a><a
+name="_Toc370160560"></a><a name="_Toc366615114"></a><a name="_Toc361871090"></a><a
+name="_Toc360556052"></a><a name="_Toc359155649"></a><a name="_Toc359155537"></a><a
+name="_Toc358278240"></a><a name="_Toc358220080"></a><a name="_Toc358219856"></a><a
+name="_Toc354228416"></a><a name="_Toc354177527"></a><a name="_Toc353484666"></a><a
+name="_Toc353481297"></a><a name="_Toc353481151"></a><a name="_Toc353481052"><span
+style='font-family:Symbol'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;
+</span></span></a><a href="#_Operational_behavior">Chapter 4 - Operational
+behavior</a></p>
+
+<p class=MsoNormal style='margin-top:0in;margin-right:0in;margin-bottom:4.0pt;
+margin-left:45.0pt;text-indent:-.25in;line-height:115%'><span style='font-family:
+Symbol'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp; </span></span><a
+href="#_Security">Chapter 5 - Security</a></p>
+
+<p class=MsoNormal style='margin-top:0in;margin-right:0in;margin-bottom:4.0pt;
+margin-left:45.0pt;text-indent:-.25in;line-height:115%'><span style='font-family:
+Symbol'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp; </span></span><a
+href="#_Using_WebSocket_as">Chapter 6 - Using WebSocket as a network transpor</a>t</p>
+
+<p class=MsoNormal style='margin-top:0in;margin-right:0in;margin-bottom:4.0pt;
+margin-left:45.0pt;text-indent:-.25in;line-height:115%'><span style='font-family:
+Symbol'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp; </span></span><a
+href="#_Conformance">Chapter 7 - Conformance Targets</a></p>
+
+<h2><a name="_Toc353481298"></a><a name="_Toc353481152"></a><a
+name="_Toc353481053"></a><a name="_Toc442180823"></a><a name="_Toc385349747"></a><a
+name="_Toc385349193"></a><a name="_Toc384800384"></a><a name=doc-idp4064>1.2 Terminology</a></h2>
+
+<p><span style='font-family:"Arial","sans-serif";color:black'>The key words
+&quot;MUST&quot;, &quot;MUST NOT&quot;, &quot;REQUIRED&quot;,
+&quot;SHALL&quot;, &quot;SHALL NOT&quot;, &quot;SHOULD&quot;, &quot;SHOULD
+NOT&quot;, &quot;RECOMMENDED&quot;, &quot;MAY&quot;, and &quot;OPTIONAL&quot;
+in this specification are to be interpreted as described in IETF RFC 2119 </span><a
+href="#anchor-RFC2119"><span style='font-family:"Arial","sans-serif"'>[RFC2119]</span></a><span
+style='font-family:"Arial","sans-serif";color:black'>.</span></p>
+
+<p class=MsoNormal><span class=Refterm>Network Connection:</span></p>
+
+<p class=MsoNormal><span class=Refterm><span style='font-weight:normal'>A
+construct provided by the underlying transport protocol that is being used by
+MQTT. </span></span></p>
+
+<p style='margin-top:0in;margin-right:0in;margin-bottom:5.0pt;margin-left:35.7pt;
+text-indent:-17.85pt'><span style='font-family:Symbol;color:black'>·<span
+style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='font-family:"Arial","sans-serif";color:black'>It connects
+the Client to the Server.</span></p>
+
+<p style='margin-left:.5in;text-indent:-.25in'><span style='font-family:Symbol;
+color:black'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='font-family:"Arial","sans-serif";color:black'>It provides
+the means to send an ordered, lossless, stream of bytes in both directions.</span></p>
+
+<p class=MsoNormal>For examples see Section 4.2.</p>
+
+<p><span class=Refterm>Application Message:</span><br>
+The data carried by the MQTT protocol across the network for the application.
+When Application Messages are transported by MQTT they have an associated
+Quality of Service and a Topic Name.</p>
+
+<p class=MsoNormal><b>Client:</b></p>
+
+<p class=MsoNormal>A program or device that uses MQTT. A Client always
+establishes the Network Connection to the Server. It can</p>
+
+<p style='margin-top:0in;margin-right:0in;margin-bottom:5.0pt;margin-left:35.7pt;
+text-indent:-17.85pt'><span style='font-family:Symbol;color:black'>·<span
+style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='font-family:"Arial","sans-serif";color:black'>Publish
+Application Messages that other Clients might be interested in.</span></p>
+
+<p style='margin-left:.5in;text-indent:-.25in'><span style='font-family:Symbol;
+color:black'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='font-family:"Arial","sans-serif";color:black'>Subscribe
+to request Application Messages that it is interested in receiving.</span></p>
+
+<p style='margin-left:.5in;text-indent:-.25in'><span style='font-family:Symbol;
+color:black'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='font-family:"Arial","sans-serif";color:black'>Unsubscribe
+to remove a request for Application Messages.</span></p>
+
+<p style='margin-left:.5in;text-indent:-.25in'><span style='font-family:Symbol;
+color:black'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='font-family:"Arial","sans-serif";color:black'>Disconnect
+from the Server.</span></p>
+
+<p><span class=Refterm>Server:</span><span style='font-family:"Arial","sans-serif";
+color:black'><br>
+A program or device that acts as an intermediary between Clients which publish Application
+Messages and Clients which have made Subscriptions. A Server</span></p>
+
+<p style='margin-top:0in;margin-right:0in;margin-bottom:5.0pt;margin-left:35.7pt;
+text-indent:-17.85pt'><span style='font-family:Symbol;color:black'>·<span
+style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='font-family:"Arial","sans-serif";color:black'>Accepts
+Network Connections from Clients.</span></p>
+
+<p style='margin-left:.5in;text-indent:-.25in'><span style='font-family:Symbol;
+color:black'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='font-family:"Arial","sans-serif";color:black'>Accepts
+Application Messages published by Clients.</span></p>
+
+<p style='margin-left:.5in;text-indent:-.25in'><span style='font-family:Symbol;
+color:black'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='font-family:"Arial","sans-serif";color:black'>Processes
+Subscribe and Unsubscribe requests from Clients.</span></p>
+
+<p style='margin-left:.5in;text-indent:-.25in'><span class=Refterm><span
+style='font-family:Symbol;font-weight:normal'>·<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span></span><span style='font-family:"Arial","sans-serif";color:black'>Forwards
+Application Messages that match Client Subscriptions.</span></p>
+
+<p><span class=Refterm>Subscription:</span><span style='font-family:"Arial","sans-serif";
+color:black'><br>
+A Subscription comprises a Topic Filter and a maximum QoS. A Subscription is
+associated with a single Session. A Session can contain more than one
+Subscription. Each Subscription within a session has a different Topic Filter.</span></p>
+
+<p><span class=Refterm>Topic Name:<br>
+</span><span style='font-family:"Arial","sans-serif";color:black'>The label
+attached to an Application Message which is matched against the Subscriptions
+known to the Server. The Server sends a copy of the Application Message to each
+Client that has a matching Subscription.</span></p>
+
+<p><span class=Refterm>Topic Filter:</span><span style='font-family:"Arial","sans-serif";
+color:black'><br>
+An expression contained in a Subscription, to indicate an interest in one or
+more topics. A Topic Filter can include wildcard characters.</span></p>
+
+<p><span class=Refterm>Session:<br>
+</span><span style='font-family:"Arial","sans-serif";color:black'>A stateful
+interaction between a Client and a Server<b>.</b></span><span class=Refterm> </span><span
+style='font-family:"Arial","sans-serif";color:black'>Some Sessions last only as
+long as the Network Connection, others can span multiple consecutive Network
+Connections between a Client and a Server.</span></p>
+
+<p><span class=Refterm>MQTT Control Packet:</span><span style='font-family:
+"Arial","sans-serif";color:black'><br>
+A packet of information that is sent across the Network Connection. The MQTT
+specification defines fourteen different types of Control Packet, one of which
+(the PUBLISH packet) is used to convey Application Messages.</span></p>
+
+<h2><a name="_Toc442180826"></a><a name="_Toc385349750"></a><a
+name="_Toc385349196"></a><a name="_Toc384800387">1.5 Data representations</a></h2>
+
+<h3><a name="_Toc442180827"></a><a name="_Toc385349751"></a><a
+name="_Toc385349197"></a><a name="_Toc384800388">1.5.1 Bits</a></h3>
+
+<p class=MsoNormal>Bits in a byte are labeled 7 through 0. Bit number 7 is the
+most significant bit, the least significant bit is assigned bit number 0.</p>
+
+<h3><a name="_Toc442180828"></a><a name="_Toc385349752"></a><a
+name="_Toc385349198"></a><a name="_Toc384800389">1.5.2 Integer data values</a></h3>
+
+<p class=MsoNormal>Integer data values are 16 bits in big-endian order: the high
+order byte precedes the lower order byte. This means that a 16-bit word is
+presented on the network as Most Significant Byte (MSB), followed by Least
+Significant Byte (LSB).<span style='color:black'> </span></p>
+
+<h3><a name="_Toc442180829"></a><a name="_Toc385349753"></a><a
+name="_Toc385349199"></a><a name="_Toc384800390"></a><a name="_Ref374438163"></a><a
+name="_UTF-8_encoded_strings_"></a>1.5.3 UTF-8 encoded strings</h3>
+
+<p class=MsoNormal>Text fields in the Control Packets described later are
+encoded as UTF-8 strings. UTF-8 <span style='color:blue'>[</span><a
+href="#RFC3629"><span style='color:blue'>RFC3629</span></a><span
+style='color:blue'>]</span><span style='color:#6666FF'>&nbsp;</span>is an
+efficient encoding of Unicode <span class=Refterm><span style='font-family:
+"Arial Unicode MS","sans-serif";color:blue;font-weight:normal'>[</span></span><a
+href="#Unicode"><span class=Refterm><span style='font-family:"Arial Unicode MS","sans-serif";
+color:blue;font-weight:normal'>Unicode</span></span></a><span class=Refterm><span
+style='font-family:"Arial Unicode MS","sans-serif";color:blue;font-weight:normal'>]</span></span><i><span
+style='color:black'> </span></i>characters that optimizes the encoding of ASCII
+characters in support of text-based communications.</p>
+
+<p class=MsoNormal>&nbsp;</p>
+
+<p class=MsoCommentText>Each of these strings is prefixed with a two byte
+length field that gives the number of bytes in a UTF-8 encoded string itself,
+as illustrated in <a href="#_Figure_1.1_Structure">Figure 1.1 Structure of UTF-8
+encoded strings</a> below. Consequently there is a limit on the size of a
+string that can be passed in one of these UTF-8 encoded string components; you
+cannot use a string that would encode to more than 65535 bytes.</p>
+
+<p class=MsoCommentText>&nbsp;</p>
+
+<p class=MsoCommentText>Unless stated otherwise all UTF-8 encoded strings can
+have any length in the range 0 to 65535 bytes.</p>
+
+<h5 style='margin-left:0in;text-indent:0in'><a name="_Toc385349200"></a><a
+name="_Figure_1.1_Structure"></a><span style='font-size:10.0pt'>Figure 1.1
+Structure of UTF-8 encoded strings</span></h5>
+
+<table class=MsoNormalTable border=1 cellspacing=0 cellpadding=0
+ style='border-collapse:collapse;border:none'>
+ <tr>
+  <td width=213 valign=top style='width:159.6pt;border:solid windowtext 1.0pt;
+  padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'><b>Bit</b></p>
+  </td>
+  <td width=53 valign=top style='width:39.9pt;border:solid windowtext 1.0pt;
+  border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'><b>7</b></p>
+  </td>
+  <td width=53 valign=top style='width:39.9pt;border:solid windowtext 1.0pt;
+  border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'><b>6</b></p>
+  </td>
+  <td width=53 valign=top style='width:39.9pt;border:solid windowtext 1.0pt;
+  border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'><b>5</b></p>
+  </td>
+  <td width=53 valign=top style='width:39.9pt;border:solid windowtext 1.0pt;
+  border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'><b>4</b></p>
+  </td>
+  <td width=53 valign=top style='width:39.9pt;border:solid windowtext 1.0pt;
+  border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'><b>3</b></p>
+  </td>
+  <td width=53 valign=top style='width:39.9pt;border:solid windowtext 1.0pt;
+  border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'><b>2</b></p>
+  </td>
+  <td width=53 valign=top style='width:39.9pt;border:solid windowtext 1.0pt;
+  border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'><b>1</b></p>
+  </td>
+  <td width=53 valign=top style='width:39.9pt;border:solid windowtext 1.0pt;
+  border-left:none;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'><b>0</b></p>
+  </td>
+ </tr>
+ <tr>
+  <td width=213 valign=top style='width:159.6pt;border:solid windowtext 1.0pt;
+  border-top:none;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal>byte 1</p>
+  </td>
+  <td width=426 colspan=8 valign=top style='width:319.2pt;border-top:none;
+  border-left:none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1.0pt;
+  padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'>String length MSB</p>
+  </td>
+ </tr>
+ <tr>
+  <td width=213 valign=top style='width:159.6pt;border:solid windowtext 1.0pt;
+  border-top:none;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal>byte 2</p>
+  </td>
+  <td width=426 colspan=8 valign=top style='width:319.2pt;border-top:none;
+  border-left:none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1.0pt;
+  padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'>String length LSB</p>
+  </td>
+ </tr>
+ <tr>
+  <td width=213 valign=top style='width:159.6pt;border:solid windowtext 1.0pt;
+  border-top:none;padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal>byte 3 ….</p>
+  </td>
+  <td width=426 colspan=8 valign=top style='width:319.2pt;border-top:none;
+  border-left:none;border-bottom:solid windowtext 1.0pt;border-right:solid windowtext 1.0pt;
+  padding:0in 5.4pt 0in 5.4pt'>
+  <p class=MsoNormal align=center style='text-align:center'>UTF-8 Encoded
+  Character Data, if length &gt; 0.</p>
+  </td>
+ </tr>
+</table>
+
+<p class=MsoNormal>&nbsp;</p>
+
+<p class=MsoNormal><span style='color:black;background:yellow'>The character
+data in a UTF-8 encoded string MUST be well-formed UTF-8 as defined by the
+Unicode specification </span><span style='color:blue;background:yellow'>[</span><a
+href="#Unicode"><span style='color:blue;background:yellow'>Unicode</span></a><span
+style='color:blue;background:yellow'>] </span><span style='color:black;
+background:yellow'>and restated in RFC 3629 </span><span style='color:blue;
+background:yellow'>[</span><a href="#RFC3629"><span style='color:blue;
+background:yellow'>RFC3629</span></a><span style='color:blue;background:yellow'>]</span><span
+style='color:black;background:yellow'>. In particular this data MUST NOT
+include encodings of code points between U+D800 and U+DFFF. If a Server or Client
+receives a Control Packet containing ill-formed UTF-8 it MUST close the Network
+Connection</span>&nbsp;<span style='color:red'>[MQTT-1.5.3-1]</span>.<br>
+<br>
+<span style='color:black;background:yellow'>A UTF-8 encoded string MUST NOT
+include an encoding of the null character U+0000. If a receiver (Server or Client)
+receives a Control Packet containing U+0000 it MUST close the Network Connection</span>&nbsp;<span
+style='color:red'>[MQTT-1.5.3-2]</span><span style='color:black'>.</span><br>
+<br>
+</p>
+
+<p class=MsoNormal>The data SHOULD NOT include encodings of the Unicode <span
+class=Refterm><span style='font-family:"Arial Unicode MS","sans-serif";
+color:blue;font-weight:normal'>[</span></span><a href="#Unicode"><span
+style='font-family:"Arial Unicode MS","sans-serif";color:blue'>Unicode</span></a><span
+class=Refterm><span style='font-family:"Arial Unicode MS","sans-serif";
+color:blue;font-weight:normal'>] </span></span>code points listed below. If a
+receiver (Server or Client) receives a Control Packet containing any of them it
+MAY close the Network Connection:<br>
+<br>
+U+0001..U+001F control characters&nbsp;<br>
+U+007F..U+009F control characters&nbsp;<br>
+Code points defined in the Unicode specification <span class=Refterm><span
+style='font-family:"Arial Unicode MS","sans-serif";color:blue;font-weight:normal'>[</span></span><a
+href="#Unicode"><span style='font-family:"Arial Unicode MS","sans-serif";
+color:blue'>Unicode</span></a><span class=Refterm><span style='font-family:
+"Arial Unicode MS","sans-serif";color:blue;font-weight:normal'>]</span></span>
+to be non-characters (for example U+0FFFF)&nbsp;<br>
+<br>
+<span style='color:black;background:yellow'>A UTF-8 encoded sequence 0xEF 0xBB
+0xBF is always to be interpreted to mean U+FEFF (&quot;ZERO WIDTH NO-BREAK
+SPACE&quot;) wherever it appears in a string and MUST NOT be skipped over or
+stripped off by a packet receiver</span>&nbsp;<span style='color:red'>[MQTT-1.5.3-3]</span><span
+style='color:black'>.</span></p>
+
+<p class=MsoNormal>&nbsp;</p>
+
+<h4 style='margin-left:70.2pt'><a name="_Toc385349201">1.5.3.1 Non normative
+example</a></h4>
+
+<p class=MsoNormal style='margin-left:27.0pt;text-align:justify'>For example,
+the string A<span style='font-family:"MingLiU-ExtB","serif";color:black'>&#173780;</span>
+which is <span style='font-family:"Verdana","sans-serif";color:black'>LATIN
+CAPITAL Letter A followed by the code point U+2A6D4 (which represents a CJK
+IDEOGRAPH EXTENSION B character)</span> is encoded as follows: </p>
+
+<p class=MsoNormal>&nbsp;</p>
+
+<h2><a name="_Toc442180830">1.6 Editing conventions</a></h2>
+
+<p class=MsoNormal>Text highlighted in <span style='background:yellow'>Yellow</span>
+within this specification identifies conformance statements. Each conformance
+statement has been assigned a reference in the format <span style='color:red'>[MQTT-x.x.x-y]</span><span
+style='color:black'>.</span></p>
+
+</div>
+
+</body>
+
+</html>
