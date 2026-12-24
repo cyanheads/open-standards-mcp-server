@@ -982,7 +982,7 @@ CREATE INDEX errata_entry ON errata (entry);
 - **The file name carries the schema version** (`standards-v1.db`). A new schema starts a new file, and the process that takes its lease deletes the older file once that file's own lease has expired and no process has it open. A damaged file is never deleted: the server says so in its log and works in memory.
 - **Both runtimes give the same results.** Accents in either Unicode form, curly and straight apostrophes, en dashes and hyphens, and `§15.6.4` and `§ 15.6.4` find the same rows under Node 26 and Bun 1.4.
 
-If the directory can't be written, the same code opens `:memory:`, nothing persists, and the background fill stays off.
+If the directory can't be written, or the file in it can only be read, the same code opens `:memory:`, nothing persists, and the background fill stays off.
 
 ### What is stored
 

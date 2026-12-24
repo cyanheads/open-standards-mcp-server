@@ -69,8 +69,8 @@ A profile per markup family names each element as it opens: `skip`, `section`, `
 ### Sections
 
 1. A **section element** (`section`, `emu-clause`, `emu-annex`, `emu-intro`, a success-criterion `div`) becomes a section when its first heading arrives. Its parent is the nearest enclosing element that already is one. When it closes, later text belongs to the parent.
-2. A **heading with no waiting section element** opens a section by its level (`h2` to `h6`) inside the nearest one that has a heading.
-3. Text before the first heading goes to a section with id `front`, role `front`, and the document title as its heading. There is one per document.
+2. A **heading with no waiting section element** opens a section by its level (`h2` to `h6`) inside the nearest one that has a heading. In a note or an example it opens none: it is a line of that box, and what follows the box stays in the section around it. The examples of the Verifiable Credentials Data Model 2.0 have 36 such headings, "Claim: type" and "Claim: id".
+3. Text before the first heading goes to a section with id `front`, role `front`, and the document title as its heading. There is one per document. Text after the last section element has closed goes there too: a stray line of the page's template.
 4. **Number**: the text of the number element, with `Success Criterion`, `Guideline`, `Appendix`, `Annex`, `§`, and a trailing `.` or `:` removed. In a family that has no number element, the heading is matched against `N(.N)*` and `Appendix X`. In one that has it, a heading without the element has no number: "404 Not Found" is not section 404. `heading` never contains the number.
 5. **Every `id` in the text is kept**: on its block, or on its section when it sits on a heading. A cited URL fragment is often a term's id, not a heading's (`#cors-preflight-request`), and resolves through this map. Ids starting `ref-for-`, `_ref_`, `iref-`, `issue-container-`, or `h-note` are skipped.
 
@@ -107,9 +107,9 @@ The match is on the whole heading because a prefix match is wrong on real docume
 
 - the family marks the element (`section.informative` in ReSpec, a top-level `emu-annex` without `normative`);
 - the heading ends in `(Non-Normative)` or `(Informative)`;
-- one of the section's first three blocks begins "This section is non-normative", "not normative", or "informative" (also `appendix`, `annex`, `guideline`, and "and all its subsections").
+- one of the section's first three blocks begins "This section is non-normative", "not normative", or "informative" (also `appendix`, `annex`, `guideline`, and "and all its subsections", with "is" or "are").
 
-Subsections inherit it. `section.normative` and "This section is normative" end it.
+Subsections inherit it. `section.normative` and "This section is normative" end it, and so does the heading "Conformance" outside a list of changes: DID Core § 1.4 has the keyword convention, and § 1 around it is an introduction that isn't normative.
 
 ### Markup families
 
@@ -734,9 +734,9 @@ For each page: sections, numbered and informative ones, blocks by kind, tagged k
 | /TR/WCAG20 | 99 | 80 | 8 | 161 | 164 | 97 | 132 | 0 | 0 | 0 | 0 | 78,293 | 75,936 |
 | /TR/WCAG21 | 131 | 117 | 14 | 342 | 428 | 166 | 296 | 0 | 0 | 7 | 96 | 121,709 | 107,471 |
 | /TR/WCAG22 | 142 | 128 | 16 | 377 | 441 | 183 | 328 | 0 | 0 | 7 | 101 | 131,073 | 114,976 |
-| /TR/did-core | 120 | 104 | 40 | 387 | 239 | 165 | 47 | 48 | 10 | 226 | 70 | 194,209 | 178,101 |
+| /TR/did-core | 120 | 104 | 39 | 387 | 239 | 165 | 47 | 48 | 10 | 226 | 70 | 194,209 | 178,101 |
 | /TR/json-ld11 | 130 | 122 | 89 | 830 | 341 | 245 | 122 | 358 | 88 | 212 | 100 | 308,046 | 302,571 |
-| /TR/wai-aria-1.2 | 258 | 106 | 20 | 961 | 908 | 239 | 180 | 37 | 167 | 444 | 90 | 356,054 | 342,457 |
+| /TR/wai-aria-1.2 | 256 | 106 | 20 | 961 | 908 | 239 | 182 | 37 | 167 | 444 | 90 | 356,054 | 342,457 |
 | /TR/trace-context-1 | 59 | 55 | 11 | 153 | 122 | 18 | 0 | 16 | 0 | 95 | 1 | 39,374 | 39,223 |
 | /TR/activitypub | 71 | 67 | 15 | 197 | 102 | 45 | 30 | 17 | 0 | 134 | 0 | 59,052 | 59,040 |
 | /TR/css-grid-2 | 112 | 92 | 15 | 378 | 705 | 99 | 95 | 73 | 14 | 0 | 147 | 158,721 | 158,696 |
@@ -745,7 +745,7 @@ For each page: sections, numbered and informative ones, blocks by kind, tagged k
 | /TR/html401 | 7 | 0 | 0 | 11 | 413 | 8 | 0 | 0 | 0 | 0 | 0 | 12,449 | 12,344 |
 | Infra | 52 | 40 | 0 | 336 | 623 | 30 | 42 | 0 | 2 | 0 | 210 | 70,438 | 70,433 |
 | URL | 46 | 33 | 0 | 213 | 1,041 | 28 | 71 | 13 | 9 | 0 | 232 | 90,208 | 90,094 |
-| Fetch | 85 | 62 | 1 | 510 | 2,504 | 229 | 213 | 43 | 7 | 0 | 541 | 244,976 | 244,749 |
+| Fetch | 85 | 62 | 7 | 510 | 2,504 | 229 | 213 | 43 | 7 | 0 | 541 | 244,976 | 244,749 |
 | DOM | 94 | 82 | 0 | 704 | 2,979 | 249 | 134 | 58 | 2 | 0 | 1,067 | 277,866 | 276,636 |
 | HTML `forms.html` | 14 | 13 | 9 | 116 | 88 | 39 | 7 | 24 | 1 | 0 | 41 | 45,166 | 39,505 |
 | ECMA-262 17.0 | 2,267 | 2,260 | 27 | 3,241 | 15,410 | 0 | 1,599 | 1,714 | 103 | 0 | 388 | 1,801,997 | 1,691,487 |

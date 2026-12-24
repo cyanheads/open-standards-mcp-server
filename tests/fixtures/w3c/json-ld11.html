@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta http-equiv="content-type" content="text/html; charset=UTF-8"><meta name="generator" content="ReSpec 25.6.0"><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><title>JSON-LD 1.1</title>
+</head>
+<body class="h-entry" about="http://localhost:8000/?specStatus=REC&amp;publishDate=2020-07-16" data-cite="json-ld11 json-ld11-api json-ld11-framing"><div class="head"><h1 id="title" class="title">JSON-LD 1.1</h1>
+</div>
+<section class="informative" id="basic-concepts">
+  <h2 id="x3-basic-concepts"><bdi class="secno">3. </bdi>Basic Concepts<a class="self-link" aria-label="§" href="#basic-concepts"></a></h2>
+<p><em>This section is non-normative.</em></p>
+<aside class="example ds-selector-tabs" id="example-3-sample-json-ld-document-using-full-iris-instead-of-terms"><div class="marker">
+    <a class="self-link" href="#example-3-sample-json-ld-document-using-full-iris-instead-of-terms">Example<bdi> 3</bdi></a><span class="example-title">: Sample JSON-LD document using full IRIs instead of terms</span>
+  </div>
+    <div class="selectors">
+      <button class="selected" data-selects="expanded">Expanded (Input)</button>
+      <button data-selects="statements">Statements</button>
+      <button data-selects="turtle">Turtle (Result)</button>
+      <a class="playground" target="_blank" aria-label="playground link" href="https://json-ld.org/playground/#startTab=tab-expand">Open in playground</a>
+    </div>
+    <pre class="expanded input selected nohighlight">{
+  "<span class="hl-bold">http://schema.org/name</span>": "Manu Sporny",
+  "<span class="hl-bold">http://schema.org/url</span>": <span class="hl-bold">{
+    "@id": </span>"http://manu.sporny.org/"
+    <span class="comment">↑ The '@id' keyword means 'This value is an identifier that is an IRI'</span>
+  <span class="hl-bold">}</span>,
+  "<span class="hl-bold">http://schema.org/image</span>": <span class="hl-bold">{
+    "@id": </span>"http://manu.sporny.org/images/manu.png"
+  <span class="hl-bold">}</span>
+}</pre>
+    <table class="statements" data-result-for="Sample JSON-LD document using full IRIs instead of terms-expanded" data-to-rdf="">
+      <thead><tr><th>Subject</th><th>Property</th><th>Value</th></tr></thead>
+      <tbody>
+        <tr><td>_:b0</td><td>schema:image</td><td>http://manu.sporny.org/images/manu.png</td></tr>
+        <tr><td>_:b0</td><td>schema:name</td><td>Manu Sporny</td></tr>
+        <tr><td>_:b0</td><td>schema:url</td><td>http://manu.sporny.org/</td></tr>
+      </tbody>
+    </table>
+    <pre class="turtle" data-content-type="text/turtle" data-result-for="Sample JSON-LD document using full IRIs instead of terms-expanded" data-to-rdf="" aria-busy="false"><code class="hljs">@prefix schema: &lt;http://schema.org/&gt; .
+@prefix xsd: &lt;http://www.w3.org/2001/XMLSchema#&gt; .
+
+ [
+   schema:image &lt;http://manu.sporny.org/images/manu.png&gt;;
+   schema:name "Manu Sporny";
+   schema:url &lt;http://manu.sporny.org/&gt;
+ ] .</code></pre>
+  </aside>
+  <section class="informative" id="the-context">
+    <h3 id="x3-1-the-context"><bdi class="secno">3.1 </bdi>The Context<a class="self-link" aria-label="§" href="#the-context"></a></h3>
+<p><em>This section is non-normative.</em></p>
+<div class="warning" id="issue-container-generatedID-14"><div role="heading" class="warning-title marker" id="h-warning" aria-level="5"><span>Warning</span></div><p class="changed">If a <a href="#dfn-compact-iri" class="internalDFN" data-link-type="dfn">compact <abbr title="Internationalized Resource Identifier">IRI</abbr></a> is used as a <a href="#dfn-term" class="internalDFN" data-link-type="dfn">term</a>, it must expand to the
+  value that <a href="#dfn-compact-iri" class="internalDFN" data-link-type="dfn">compact <abbr title="Internationalized Resource Identifier">IRI</abbr></a> would have on its own when expanded.
+  This represents a change to the original 1.0 algorithm to prevent terms from
+  expanding to a different <a data-link-type="dfn" href="https://tools.ietf.org/html/rfc3987#section-2"><abbr title="Internationalized Resource Identifier">IRI</abbr></a>, which could lead to undesired results.</p></div>
+</section>
+</section>
+</body></html>

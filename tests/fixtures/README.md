@@ -1,0 +1,105 @@
+# Fixtures
+
+Excerpts of publishers' pages, cut in whole lines and kept byte for byte, with their charsets and line endings. The addresses of authors are left out. `tests/helpers/fixtures.ts` reads them.
+
+## `ietf/`: pages of the RFC Editor for RFC 1 to 8649, and a text file
+
+From `https://www.rfc-editor.org/rfc/rfc{n}.html`, and `https://www.ietf.org/archive/id/draft-ietf-tls-rfc4346-bis-00.txt`. Licence: [IETF Trust Legal Provisions](https://trustee.ietf.org/license-info).
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `rfc197.html` | Pages 1 and 2 | A line of text that the RFC Editor printed in grey |
+| `rfc619.html` | Page 6 | Rows of a table marked as headings |
+| `rfc640.html` | The first 29 lines | An empty first page; "NWG/RFC# 640" and no other number of its own |
+| `rfc733.html` | The contents, and lines of 13 more pages | Numbers that start again in each part; running names marked as headings |
+| `rfc739.html` | Lines of every page but the last | Centred headings, and the running name of the open section |
+| `rfc768.html` | The whole document | "28 Aug 1980" marked as a heading; underlined headings |
+| `rfc791.html` | The contents, and lines of ten more pages | Headers on either side of the page |
+| `rfc821.html` | Lines of pages 42 to 46 | The title of an appendix below its letter |
+| `rfc854.html` | Lines of pages 1, 4, 5, and 15 | Titles at the margin of a document without numbers |
+| `rfc878.html` | The contents, and lines of six more pages | Figures listed with the numbers of sections; double-spaced text |
+| `rfc905.html` | Lines of the contents and of pages 24, 25, and 90 | Entries of three lines; two pages that begin alike; an even right edge |
+| `rfc987.html` | Lines of pages 1, 2, 3, and 9 | "Chapter 1 -- Overview" |
+| `rfc1035.html` | § 3.4.2, from page 21 | "25 (SMTP)." marked as a heading |
+| `rfc1058.html` | Pages 1 and 2 | A heading that the contents leave out; a list item over a page break |
+| `rfc1122.html` | Headings and lines around them, to § 4.2.2.10 | Headings that go on in an unmarked line |
+| `rfc1149.html` | Without the author's address | A whole short document |
+| `rfc1305.html` | Lines of the contents and the headings they name | Page numbers after one space; headings without their numbers |
+| `rfc1812.html` | § 1.1.2 | Terms behind bullets |
+| `rfc2046.html` | Lines of the contents and of §§ 1, 8, and 9 | One number for two sections |
+| `rfc2119.html` | Without the author's address | Headings with their text on the same line |
+| `rfc2326.html` | Lines of the contents and of §§ 10 and C.1 | Contents with a bullet before each entry |
+| `rfc2328.html` | § A.3.2, from pages 193 and 194 | A figure over a page break |
+| `rfc2348.html` | The first 22 lines | "Request for Commments: 2348" |
+| `rfc5246.html` | § C, from page 83 | A table whose rows are wider than 65 columns |
+| `rfc6749.html` | §§ 10.15 and 10.16 | A heading in two marked lines |
+| `rfc7541.html` | Lines of §§ A and B | A table over a page break |
+| `rfc7994.html` | The contents and §§ 1, 4.2, and 4.3 | A section named "Table of Contents" |
+| `rfc8446.html` | § 4.4.2.1, from page 66 | A paragraph that begins with a citation |
+| `draft-2005.txt` | Lines of five pages of `draft-ietf-tls-rfc4346-bis-00` | A text file; numbers printed twice; the legal text of its time |
+
+## `ietf/`: pages made by xml2rfc
+
+From `https://www.rfc-editor.org/rfc/rfc{n}.html`, and `https://www.ietf.org/archive/id/draft-ietf-httpapi-idempotency-key-header-07.html`. Licence: [IETF Trust Legal Provisions](https://trustee.ietf.org/license-info). Whole elements are cut out, and the style sheets are left out.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `rfc8650.html` | The title page, § 10, and the acknowledgments | The first RFC of its kind; an id that only says where a section stands |
+| `rfc9110.html` | The title page and parts of §§ 1.4, 2.2, 5.6.2, 9.3.4, 15.5.5, 15.6.4, 19, and A to E | A table, tagged keywords, grammar, a list with letters, a note, references, an index |
+| `rfc9293.html` | The title page and parts of §§ 3.4 and 3.9.2.3 | A list with printed numbers; a quotation; raised numbers |
+| `rfc9846.html` | The title page and parts of §§ 5.2 and 5.5 | Raised numbers with a point and a sign |
+| `rfc10107.html` | Without the author's address | A number of five digits; a whole short document |
+| `draft-ietf-httpapi-idempotency-key-header-07.html` | The title page and parts of §§ 2.6, 2.7, and A to C | A note of the working group; code with its language; an empty section |
+
+## `ietf/`: lists, records of the Datatracker, and what the archive of drafts holds
+
+Whole records are cut out. E-mail addresses are emptied (`"email":""`, `Jane Doe <>`), and a test that needs one puts `somebody@example.org` there. Licence: [IETF Trust Legal Provisions](https://trustee.ietf.org/license-info).
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `rfc-index.json` | `https://www.rfc-editor.org/api/v1/rfc-index.json` | 17 of 9,886 RFCs, each on a line of its own | Every status; a scan without HTML; several successors; an RFC that updates twice; days that are not known; an empty keyword; BCP 14, STD 6, STD 97, and FYI 36 |
+| `rfc-index.xml` | `https://www.rfc-editor.org/rfc-index.xml` | The same RFCs, five sets, and five numbers that were never issued | The other form of the index; a set without an RFC; the title of an editor |
+| `errata.json` | `https://www.rfc-editor.org/api/v1/errata.json` | 8 of 8,305 reports, each on a line of its own | Every status; line ends of CR LF; empty fields; sections in free text |
+| `all_id2.txt` | `https://www.ietf.org/id/all_id2.txt` | The comments and 25 of 45,151 rows | Every state, and none; a successor that is no draft; a row without a date or authors; drafts that expire on 23, 24, and 25 December 2026 |
+| `draft-ietf-httpapi-idempotency-key-header.json` | `https://datatracker.ietf.org/doc/{name}/doc.json` | Whole | An active draft that began under another name |
+| `draft-idempotency-header.json` | the same | Whole | The draft it began as, which has the later one's revisions too |
+| `draft-ietf-httpbis-semantics.json` | the same | With 6 entries of its history | A draft that became an RFC |
+| `draft-allan-mpls-loadbal.json` | the same | Whole | A draft that was withdrawn |
+| `draft-ietf-appleip-MacIP-02.txt` | `https://www.ietf.org/archive/id/draft-ietf-appleip-MacIP-02.txt` | Page 1 and the start of page 2 | A draft that doesn't print its name |
+| `archive-404.html` | the same archive | The title and the message | The page for a file that isn't there |
+
+## `w3c/`: pages made by ReSpec
+
+From `https://www.w3.org/TR/did-core/`, `https://www.w3.org/TR/json-ld11/`, and `https://www.w3.org/TR/wai-aria-1.2/`. Copyright © W3C. Licence: [W3C Software and Document Licence](https://www.w3.org/copyright/software-license/). Whole elements are cut out, and the style sheets are left out.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `did-core.html` | The title page, the contents, and parts of §§ 1, 2, 3.2, and 5.1.1 | Sections marked as informative, examples, a note, terms, a panel that opens over a term |
+| `json-ld11.html` | Parts of §§ 3 and 3.1, with the address of the playground cut short, and a warning from § 4.1.5 | An example with tabs; a warning |
+| `wai-aria-1.2.html` | One paragraph of § 3 | Keywords marked twice |
+
+## `nist/`: pages cut from PDFs
+
+From `https://nvlpubs.nist.gov/nistpubs/`, in `FIPS/`, `SpecialPublications/`, and `Legacy/SP/`. Works of the US government, without copyright in the United States: [NIST's statement](https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications).
+
+`cut-pdf.py` makes them, with the pages of the file counted from 1:
+
+```sh
+uv run tests/fixtures/cut-pdf.py NIST.FIPS.198-1.pdf tests/fixtures/nist/fips198-1.pdf 10 11
+```
+
+The operators that draw a page stay as they are, with the tags and the entries of the outline that belong to it. The programs of the fonts, the pictures, the links, and the properties of the file are left out. PDF.js gives the same pieces of text for an excerpt as for the whole file.
+
+| File | Pages | What it shows |
+|:--|:--|:--|
+| `fips140-2.pdf` | 28, 47, 57 | "4.5 Physical Security", which the outline has without its number; "4. 11"; entries of the outline that stand only in tables; a bullet outside the tags |
+| `fips140-3.pdf` | 4 to 10 | An announcement numbered from 1 before a body numbered from 1; titles that begin a paragraph; the contents; three items in one tag |
+| `fips180-4.pdf` | 5, 10, 15 | No outline; characters of the font Symbol; formulas drawn out of order |
+| `fips186-5.pdf` | 53 to 55 | Steps set as paragraphs; a sentence over a page break before a capital; a footnote's mark in a table |
+| `fips198-1.pdf` | 10, 11 | The labels of a drawing; a table with a header row |
+| `fips200.pdf` | 6, 10, 12 | No outline, with a heading tagged as a paragraph; four footnotes of one paragraph |
+| `fips203.pdf` | 45 | A footnote inside a paragraph; soft hyphens; a list inside a step |
+| `sp800-16.pdf` | 20, 21 | A scan with invisible text over its pictures |
+| `sp800-207.pdf` | 18 to 20 | Text that is in no tag; a line of text up the margin |
+| `sp800-38d.pdf` | 8 to 10 | A list of figures; headings whose number is tagged as the label of a list |
+| `sp800-88r2.pdf` | 21, 46 | Footnotes of a table; a form that isn't tagged |

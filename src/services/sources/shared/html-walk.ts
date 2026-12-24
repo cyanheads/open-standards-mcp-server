@@ -320,7 +320,10 @@ export function walkHtml(html: string, visitor: HtmlVisitor): boolean {
       },
       ontext: (start, end) => elements.text(page.slice(start, end)),
       ontextentity: (codePoint) => elements.text(String.fromCodePoint(codePoint)),
-      oncdata: (start, end, offset) => elements.text(page.slice(start, end - offset)),
+      // Outside a drawing or a formula, a browser takes it for a comment.
+      oncdata(start, end, offset) {
+        if (elements.isForeign) elements.text(page.slice(start, end - offset));
+      },
       oncomment: ignore,
       ondeclaration: ignore,
       onprocessinginstruction: ignore,

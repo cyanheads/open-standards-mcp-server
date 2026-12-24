@@ -6,7 +6,12 @@
 import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { Block, BlockKind, ParsedSection, SectionRole } from '../../../domain/model.js';
 import { type HtmlElement, type HtmlVisitor, walkHtml } from './html-walk.js';
-import { markedInformative, sectionRole, statedInformative } from './section-roles.js';
+import {
+  isConformance,
+  markedInformative,
+  sectionRole,
+  statedInformative,
+} from './section-roles.js';
 import { superscript } from './superscript.js';
 
 /** How an ordered list counts, as in the `type` of an `ol`. */
@@ -862,10 +867,12 @@ class Reader implements HtmlVisitor {
     if (holds === 'numbered') {
       // The term is the item's number, so it isn't text.
       this.#block = this.#startBlock('paragraph', { flat: true });
-      const { run } = this.#block;
-      this.#keepId(element, this.#pendingIds);
+      const { ids, run } = this.#block;
+      this.#keepId(element, ids);
       return () => {
         this.#block = undefined;
+        // The list's own id came in with them.
+        this.#pendingIds.unshift(...ids);
         if (list) list.printed = oneLine(String(run));
       };
     }
@@ -953,8 +960,8 @@ class Reader implements HtmlVisitor {
     return () => {
       this.#flush();
       this.#sectionElements.pop();
-      if (!open.opened) for (const block of open.opening) this.#store(block);
       if (open.opened) this.#section = open.before;
+      else for (const block of open.opening) this.#store(block);
     };
   }
 
@@ -1010,15 +1017,19 @@ class Reader implements HtmlVisitor {
         if (this.#title === text) return;
         break;
       case 'section':
-        this.#openSection(printed, meaning);
-        return;
+        // "Note regarding the ARIA 1.1 none role" is the first line of its box, and what follows the box isn't about it.
+        if (printed.container || !(this.#surroundings.note || this.#surroundings.label)) {
+          this.#openSection(printed, meaning);
+          return;
+        }
+        break;
       case 'paragraph':
         break;
       default:
         meaning satisfies never;
     }
     this.#pendingIds = ids;
-    this.#block = this.#startBlock('paragraph', {});
+    this.#block = this.#startText();
     this.#block.run.add(text);
     this.#flush();
   }
@@ -1026,21 +1037,26 @@ class Reader implements HtmlVisitor {
   #openSection(printed: PrintedHeading, meaning: Extract<HeadingMeaning, { as: 'section' }>): void {
     const { heading = printed.heading, number = printed.number, anchor } = meaning;
     const headingLevel = meaning.level ?? printed.level;
+    const waiting = printed.container ? this.#sectionElements.at(-1) : undefined;
+    this.#storeOpenings(waiting);
     const around = this.#sectionElements.findLast(({ opened }) => opened)?.opened;
     let up = this.#section;
     while (up !== undefined && up !== around && up.headingLevel >= headingLevel) up = up.up;
     up ??= around;
     const parent = up?.section;
-    const waiting = printed.container ? this.#sectionElements.at(-1) : undefined;
     // "Appendices" is a list of them, and also a heading over them.
     const inherited = parent?.role === 'toc' ? 'body' : parent?.role;
+    const role = meaning.role ?? sectionRole(heading) ?? inherited ?? 'body';
+    const inheritsMark = !(role === 'body' && isConformance(heading));
     const section: ParsedSection = {
       id: this.#uniqueId(meaning.id || headingSlug(heading) || 'section'),
       heading,
       level: (parent?.level ?? 0) + 1,
       informative:
-        waiting?.informative ?? markedInformative(printed.text) ?? parent?.informative ?? false,
-      role: meaning.role ?? sectionRole(heading) ?? inherited ?? 'body',
+        waiting?.informative ??
+        markedInformative(printed.text) ??
+        (inheritsMark && (parent?.informative ?? false)),
+      role,
       url: this.#link(anchor),
       blocks: waiting?.opening ?? [],
       ...(number !== undefined && { number }),
@@ -1144,8 +1160,20 @@ class Reader implements HtmlVisitor {
       ...(open.language !== undefined && { language: open.language }),
       ...(table && { headerRows: table.headerRows }),
     };
-    if (open.opens && !open.opens.opened) open.opens.opening.push(block);
-    else this.#store(block);
+    if (open.opens && !open.opens.opened) {
+      open.opens.opening.push(block);
+      return;
+    }
+    this.#storeOpenings();
+    this.#store(block);
+  }
+
+  /** Text before the first heading of a section element belongs to the section around it, and so does what was printed above that text. */
+  #storeOpenings(waiting?: SectionElement): void {
+    for (const element of this.#sectionElements) {
+      if (element.opened || element === waiting) continue;
+      for (const block of element.opening.splice(0)) this.#store(block);
+    }
   }
 
   #store(block: Block): void {

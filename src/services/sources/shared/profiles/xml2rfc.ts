@@ -12,10 +12,13 @@ const KEYWORD: Meaning = { as: 'keyword' };
 const NOTE: Meaning = { as: 'block', note: true, informative: true };
 const NUMBERED_ITEMS: Meaning = { as: 'dl', holds: 'numbered' };
 
-/** `lang-json` on the box around a piece of source code. */
+/** `lang-json` on a piece of source code, as in RFC 9110, or on the box around it. */
 function languageOf(pre: HtmlElement): string | undefined {
-  const named = /(?:^|\s)lang-(\S+)/.exec(pre.parent?.attributes.get('class') ?? '')?.[1];
-  return named || undefined;
+  for (const element of [pre, pre.parent]) {
+    const named = /(?:^|\s)lang-(\S+)/.exec(element?.attributes.get('class') ?? '')?.[1];
+    if (named !== undefined) return named;
+  }
+  return undefined;
 }
 
 function meaningOf(element: HtmlElement): Meaning | undefined {
