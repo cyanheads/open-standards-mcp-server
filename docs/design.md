@@ -1348,7 +1348,8 @@ src/
     sources/
       source-adapter.ts             the contract
       registry.ts                   every adapter, once
-      shared/                       html-reader.ts  page-text.ts  pdf-reader.ts  markdown-reader.ts  typescript-types.ts
+      shared/                       html-walk.ts  html-reader.ts  page-text.ts  pdf-reader.ts  markdown-reader.ts
+                                    section-roles.ts  superscript.ts  document-notices.ts  typescript-types.ts
         profiles/                   one file per markup family
       ietf-rfc.ts  ietf-draft.ts  w3c.ts  webref.ts  whatwg.ts  ecma.ts  openid.ts  openapi.ts
       json-schema.ts  graphql.ts  mcp.ts  cloudevents.ts  oci.ts  commonmark.ts

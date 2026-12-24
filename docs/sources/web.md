@@ -58,7 +58,8 @@ A profile per markup family names each element as it opens: `skip`, `section`, `
 - Text opens a block when none is open. A block element, on opening and on closing, ends the block before it.
 - **`list_item`**: the first text in an `li`. A second paragraph in the same `li` is a `paragraph` with the item's `depth`. `depth` counts enclosing lists.
 - **`definition`**: a `dt` and the first text of its `dd`. `text` is complete on its own: the term, a newline, the description. `terms` holds every `dt`. Several `dt` in a row share one block, one per line; 28 blocks in the pages below have them (WebAuthn § 4: "Authentication", "Authentication Ceremony"). Later blocks of the `dd` stand alone. The kind describes shape only. Which ones are definitions of terms is decided by section (§ Definitions under each body).
-- **`dl` with class `switch`** (Bikeshed) holds the branches of an algorithm. Each `dt` and `dd` pair is one `list_item`.
+- **`dl` with class `switch`** (Bikeshed) holds the branches of an algorithm. Each `dt` and `dd` pair is one `list_item`, and the list counts in `depth`.
+- **`dl` with class `olPercent`** (xml2rfc) is an ordered list whose numbers have a form of their own. Each `dd` is a `list_item`, and its `dt`, such as `(a)` or `REQ1.`, is the `marker`.
 - **`code`**: a `pre`. Line breaks and indentation stay, tabs become 8 spaces, trailing spaces go. Everywhere else a run of whitespace is one space, and `<br>` is a newline.
 - **`table`**: rows by newline, cells by tab, whitespace in a cell collapsed. A cell covered by a `rowspan` or `colspan` is empty (82 row spans in ECMA-262). A nested table is flattened into its cell. The caption is a `paragraph` before the table. `headerRows` counts leading rows inside `thead`, or made only of `th`.
 - **`note`**: the paragraphs in a note. Lists, code, and tables in a note or an example keep their kind and take `informative: true`.
@@ -70,7 +71,7 @@ A profile per markup family names each element as it opens: `skip`, `section`, `
 1. A **section element** (`section`, `emu-clause`, `emu-annex`, `emu-intro`, a success-criterion `div`) becomes a section when its first heading arrives. Its parent is the nearest enclosing element that already is one. When it closes, later text belongs to the parent.
 2. A **heading with no waiting section element** opens a section by its level (`h2` to `h6`) inside the nearest one that has a heading.
 3. Text before the first heading goes to a section with id `front`, role `front`, and the document title as its heading. There is one per document.
-4. **Number**: the text of the number element, with `Success Criterion`, `Guideline`, `Appendix`, `Annex`, `§`, and a trailing `.` or `:` removed. With no number element, the heading is matched against `N(.N)*` and `Appendix X`. `heading` never contains the number.
+4. **Number**: the text of the number element, with `Success Criterion`, `Guideline`, `Appendix`, `Annex`, `§`, and a trailing `.` or `:` removed. In a family that has no number element, the heading is matched against `N(.N)*` and `Appendix X`. In one that has it, a heading without the element has no number: "404 Not Found" is not section 404. `heading` never contains the number.
 5. **Every `id` in the text is kept**: on its block, or on its section when it sits on a heading. A cited URL fragment is often a term's id, not a heading's (`#cors-preflight-request`), and resolves through this map. Ids starting `ref-for-`, `_ref_`, `iref-`, `issue-container-`, or `h-note` are skipped.
 
 ### How shared fields are filled
@@ -79,7 +80,9 @@ A profile per markup family names each element as it opens: `skip`, `section`, `
 |:--|:--|
 | `ids` | every id in that text, so a URL fragment finds its block. In a paged RFC, the first block on each page has `page-12` |
 | `marker` | the number or letter of a list item as the publisher shows it (`4.`, `b.`, `iii.`), never part of `text`. Bullets are dropped. "Step 4.b" is cited, and HTML prints the number outside the text |
-| `defines` | terms the author marked, with `dfn` or a like element, in any kind of block |
+| `defines` | terms the author marked, with `dfn` or a like element, in any kind of block. A term marked in a heading has no block and isn't kept |
+| `keywords` | the tagged keywords as written, in lowercase where the document writes them so |
+| `language` | of a `code` block, from a class that begins `lang-` or `language-`. A highlighter's own class is a guess: on DID Core it calls JSON CSS |
 | `terms` | every `dt` of a definition block |
 | `label` | what an informative block is. A counter-example shows invalid syntax |
 
@@ -114,7 +117,7 @@ One profile each. The family comes from the page's `<meta name="generator">`, th
 
 | Profile | Recognised by | Used by | Section opens at | Number in | Tagged keyword |
 |:--|:--|:--|:--|:--|:--|
-| `xml2rfc3` | generator `xml2rfc` + version number (`2.35.0`, `3.12.10`) | RFC 8650 and later, Internet-Drafts, JSON Schema 2020-12, newer OpenID | `section` | `a.section-number` | `span.bcp14` |
+| `xml2rfc` | generator `xml2rfc` + version number (`2.35.0`, `3.12.10`) | RFC 8650 and later, Internet-Drafts, JSON Schema 2020-12, newer OpenID | `section` | `a.section-number` | `span.bcp14` |
 | `pagetext` | `pre.newpage`, or a `.txt` file | RFC 1 to 8649, drafts with no HTML | heading span or line | the line | none |
 | `xml2rfc2` | generator `xml2rfc version 2` | JSON Schema draft-04 to 2019-09 | `h1` | heading text | none |
 | `xml2rfc1` | generator `xml2rfc v1` | most OpenID pages, JSON Schema draft-01 | `h3` | heading text | none |
@@ -131,13 +134,14 @@ Everything else on a page is kept. An independent reading of each page's visible
 | Left out | Where |
 |:--|:--|
 | `head`, `script`, `style`, `template`, `noscript`, `svg`, form controls, elements with `hidden` | all |
-| Pilcrow links, running header and footer (`table.ears`), back-to-top link, the `Email:` line of an author's address | `xml2rfc3` |
+| Pilcrow links, running header and footer (`table.ears`), back-to-top link, the `Email:` line of an author's address | `xml2rfc` |
 | Page headers and footers | `pagetext` |
 | `TOC` buttons; the tooltip inside `a.info`, which repeats a reference's title | `xml2rfc1`, `xml2rfc2` |
 | Self links, term panels (`.dfn-panel`), logo, links to Understanding and Quick Reference pages, screen-reader labels, example tabs and playground links | `respec`, `xmlspec` |
 | Self links, browser-support panels (`.mdn-anno`), page navigation | `bikeshed` |
 | Site menu, printed step numbers (`.list-marker`), hidden exponent signs | `ecmarkup` |
 | Site sidebar | `spec-md` |
+| The fallback text inside an `object`, which a browser doesn't show | all |
 
 An image contributes its caption only.
 
@@ -241,7 +245,7 @@ A subseries number is a set: 370 of them name 453 RFCs, 46 name more than one (B
 
 `GET https://www.rfc-editor.org/rfc/rfc{n}.html`, allowed for background reads. RFC text never changes, so a parsed RFC is refreshed only when the parser changes. A **404** has the body `404 - Not found` in three cases that look the same: never issued, beyond the highest number, and not available as HTML. The index tells them apart, so an RFC is requested only when the index lists it with HTML.
 
-### Parse: RFC 8650 and later (`xml2rfc3`)
+### Parse: RFC 8650 and later (`xml2rfc`)
 
 - **Section**: `section` with id `section-15.6.4` or `appendix-B.3`. `id` is `15.6.4`, `B.3`; `anchor` is the element's id. Unnumbered ones take the rest of the id, or the heading in lowercase with hyphens: `abstract`, `status-of-this-memo`, `acknowledgements`.
 - **Block anchor**: the innermost id starting `section-` or `appendix-` (`section-15.6.4-1`).
@@ -260,7 +264,10 @@ The page is one `pre` per printed page, plain text inside, with headings in `spa
    - a line underlined with dashes of about its own length (RFC 768);
    - `Appendix X`, `Appendix X.N`, or `Annex X`, standing alone;
    - a numbered line of at most 70 characters, standing alone, not ending in `.`, `,`, `:`, or `;`, not starting in lowercase, whose number follows. In `rfc9110.txt` the rules together find 293 of the 302 numbered sections with the HTML page's number and heading; the nine missed include § 4.2.1, "http URI Scheme". In RFC 1122 this one finds 108 of 113;
-   - an unnumbered line from a closed list (the role names above, `Abstract`, `Introduction`, `Discussion`, `Security Considerations`, `IANA Considerations`, `Preface`), standing alone at or left of the body's indentation or centred.
+   - an unnumbered line from a closed list (the role names above, `Abstract`, `Introduction`, `Discussion`, `Security Considerations`, `IANA Considerations`, `Preface`), standing alone at or left of the body's indentation or centred;
+   - in a document that numbers nothing, a line standing alone to the left of the text under it (RFC 854, 1149).
+
+   A numbered heading of two levels or more can go on to a second line that isn't marked, indented further (RFC 1122 § 4.2.2.8 to § 4.2.2.16). "APPENDIX A" alone on its line takes the next line as its title (RFC 821).
 
    *Follows*: a first child, or one more than an open number at any level (up to three more below the top level). Digits and letters count separately, because numbered sections can resume after the appendices (RFC 5322 § 7). Inside a table of contents, lines that end in a page number are skipped.
 4. **Run-in heading**: text after the span on the same line starts the section's first paragraph (RFC 2119 § 1, "MUST").
@@ -274,7 +281,8 @@ The page is one `pre` per printed page, plain text inside, with headings in `spa
    *Filled*: the next line's first word would not have fitted within 63 columns, on all lines or on three for every one that fails.
 7. **Paragraph across a page break**: joined when the last line is at least 35 characters long, the next page's first line has the same indentation and no list marker, and either the last line doesn't end a sentence or the next begins in lowercase.
 8. **Joining lines**: with a space, but with nothing after a hyphen that follows a letter or digit: "application-" + "level" is "application-level". The space stays when the next word is exactly `and`, `or`, `nor`, or `to` (RFC 7540 § 6.8, "security- or privacy-sensitive"); "up-" + "to-date" has none (RFC 5545).
-9. **Author addresses**: in a section of that name, drop a line that has a non-space character on both sides of an `@`.
+9. **Author addresses**: in a section of that name, the e-mail address is dropped from its line, and the line with it when only a label such as `EMail:` is left.
+10. **Role**: a document with no heading at all is one section with role `body`, and so is a `Status of …` or `Copyright …` section that holds the document's text because no heading follows it.
 
 `legal` is the `Copyright Notice` and `Full Copyright Statement` sections.
 
@@ -337,7 +345,7 @@ Drafts aren't indexed, so every read of one is a caller read. `https://www.ietf.
 
 ### Parse
 
-HTML is `xml2rfc3`. Text is `pagetext`. Section ids, keywords, and definitions are as for RFCs.
+HTML is `xml2rfc`. Text is `pagetext`. Section ids, keywords, and definitions are as for RFCs.
 
 ### Traps
 
@@ -586,7 +594,7 @@ A page listed under several headings takes the first of Errata, Final, Implement
 ### Parse
 
 - **`xml2rfc1`** (OpenID Connect Core, Discovery, Registration): `h3` headings holding number and title, after `<a name="rfc.section.3.1.3.2">` and often a named anchor. `id` is the number. `anchor` is the last named one, else `rfc.section.…`. Layout tables (`summary="layout"`) are not tables.
-- **`xml2rfc3`** (FAPI 2.0 and other newer ones): as for RFCs. `section-note-*` sections are body text: FAPI 2.0's "Notational conventions" is one.
+- **`xml2rfc`** (FAPI 2.0 and other newer ones): as for RFCs. `section-note-*` sections are body text: FAPI 2.0's "Notational conventions" is one.
 - `legal` is the `Notices` section.
 
 ### Keywords and definitions
@@ -644,7 +652,7 @@ Convention under § Version (BCP 14, `upper`). Tagged keywords: `em.rfc2119`, 39
 
 Drop `.html` from the link: the site answers 308 to the address without it. **404**: no such document. Relative links on the list page start with `../`.
 
-`xml2rfc3` for 2020-12, `xml2rfc2` for draft-04 to 2019-09, `xml2rfc1` for draft-01. In `xml2rfc2` every heading is `h1`, so level comes from the number. `id` is the number. Comments marked `[CREF5]` have their text in a tooltip and are left out.
+`xml2rfc` for 2020-12, `xml2rfc2` for draft-04 to 2019-09, `xml2rfc1` for draft-01. In `xml2rfc2` every heading is `h1`, so level comes from the number. `id` is the number. Comments marked `[CREF5]` have their text in a tooltip and are left out.
 
 Convention § 2 (RFC 2119, `upper`). No keyword is tagged. Definitions: `definition` blocks and §§ 3 to 4.
 
@@ -685,7 +693,7 @@ For each page: sections, numbered and informative ones, blocks by kind, tagged k
 | RFC 791 | 19 | 16 | 0 | 282 | 18 | 40 | 0 | 47 | 0 | 0 | 0 | 59,918 | 57,801 |
 | RFC 959 | 50 | 47 | 0 | 425 | 13 | 7 | 0 | 73 | 0 | 0 | 0 | 90,245 | 86,151 |
 | RFC 1035 | 74 | 71 | 0 | 245 | 75 | 58 | 0 | 121 | 0 | 0 | 0 | 82,951 | 78,945 |
-| RFC 1149 | 5 | 0 | 0 | 11 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 2,314 | 2,241 |
+| RFC 1149 | 7 | 0 | 0 | 8 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 2,314 | 2,241 |
 | RFC 2119 | 12 | 9 | 0 | 14 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 3,455 | 3,302 |
 | RFC 2616 | 262 | 256 | 0 | 981 | 214 | 64 | 0 | 172 | 0 | 0 | 0 | 316,683 | 306,254 |
 | RFC 3986 | 84 | 74 | 0 | 236 | 48 | 5 | 0 | 113 | 0 | 0 | 0 | 103,182 | 98,772 |
@@ -700,8 +708,8 @@ For each page: sections, numbered and informative ones, blocks by kind, tagged k
 | RFC 9110 | 310 | 302 | 0 | 1,210 | 518 | 574 | 33 | 161 | 12 | 445 | 0 | 378,365 | 376,158 |
 | RFC 9111 | 75 | 67 | 0 | 255 | 148 | 74 | 5 | 12 | 2 | 114 | 0 | 64,559 | 64,024 |
 | RFC 9112 | 82 | 74 | 0 | 279 | 112 | 155 | 3 | 38 | 3 | 149 | 0 | 84,046 | 83,448 |
-| RFC 9293 | 90 | 83 | 0 | 523 | 339 | 245 | 0 | 19 | 8 | 152 | 0 | 167,027 | 165,968 |
-| RFC 9700 | 85 | 78 | 0 | 273 | 166 | 62 | 0 | 12 | 0 | 124 | 0 | 97,103 | 96,519 |
+| RFC 9293 | 90 | 83 | 0 | 523 | 361 | 223 | 0 | 19 | 8 | 152 | 0 | 167,027 | 165,968 |
+| RFC 9700 | 85 | 78 | 0 | 273 | 171 | 57 | 0 | 12 | 0 | 124 | 0 | 97,103 | 96,519 |
 | RFC 9846 | 144 | 137 | 0 | 526 | 302 | 247 | 0 | 89 | 5 | 511 | 0 | 252,419 | 251,411 |
 | RFC 10107 | 20 | 13 | 0 | 34 | 18 | 15 | 0 | 0 | 0 | 0 | 0 | 8,809 | 8,672 |
 | draft-ietf-httpapi-idempotency-key-header-07 | 30 | 22 | 0 | 77 | 78 | 18 | 0 | 9 | 0 | 38 | 0 | 17,555 | 17,230 |
@@ -711,8 +719,8 @@ For each page: sections, numbered and informative ones, blocks by kind, tagged k
 | /TR/WCAG21 | 131 | 117 | 14 | 342 | 428 | 166 | 296 | 0 | 0 | 7 | 96 | 121,709 | 107,471 |
 | /TR/WCAG22 | 142 | 128 | 16 | 377 | 441 | 183 | 328 | 0 | 0 | 7 | 101 | 131,073 | 114,976 |
 | /TR/did-core | 120 | 104 | 40 | 387 | 239 | 165 | 47 | 48 | 10 | 226 | 70 | 194,209 | 178,101 |
-| /TR/json-ld11 | 130 | 122 | 89 | 839 | 341 | 245 | 114 | 358 | 88 | 212 | 100 | 308,046 | 302,571 |
-| /TR/wai-aria-1.2 | 258 | 106 | 20 | 961 | 908 | 239 | 180 | 37 | 167 | 453 | 90 | 356,054 | 342,457 |
+| /TR/json-ld11 | 130 | 122 | 89 | 830 | 341 | 245 | 122 | 358 | 88 | 212 | 100 | 308,046 | 302,571 |
+| /TR/wai-aria-1.2 | 258 | 106 | 20 | 961 | 908 | 239 | 180 | 37 | 167 | 444 | 90 | 356,054 | 342,457 |
 | /TR/trace-context-1 | 59 | 55 | 11 | 153 | 122 | 18 | 0 | 16 | 0 | 95 | 1 | 39,374 | 39,223 |
 | /TR/activitypub | 71 | 67 | 15 | 197 | 102 | 45 | 30 | 17 | 0 | 134 | 0 | 59,052 | 59,040 |
 | /TR/css-grid-2 | 112 | 92 | 15 | 382 | 716 | 99 | 91 | 73 | 14 | 0 | 147 | 158,721 | 158,696 |

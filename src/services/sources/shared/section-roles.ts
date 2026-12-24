@@ -1,0 +1,72 @@
+/**
+ * @fileoverview Tells from a heading what a section is for, and from its first words whether the document marks it as information only.
+ * @module src/services/sources/shared/section-roles
+ */
+
+import type { SectionRole } from '../../../domain/model.js';
+
+/**
+ * Tried in order, on the whole heading. A match on its beginning is wrong on real documents: OpenAPI has a "Reference Object", and WCAG a criterion "Change on Request".
+ */
+const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
+  [
+    'toc',
+    /^(?:(?:short|full|detailed|brief) )?(?:table of )?contents$|^list of (?:figures|tables)$|^appendices$/i,
+  ],
+  [
+    'references',
+    /^(?:(?:(?:non-?)?normative|informative|informational|other|additional|external|general|cited|selected)(?: and (?:informative|non-?normative))? )?(?:references?|bibliography)(?: cited)?$|^citations$|^literature$/i,
+  ],
+  [
+    'acknowledgements',
+    /^(?:acknowledge?ments?(?: (?:and|of) .*)?|contributors?|contributors and .*|credits|participants .*|enabling funders|authors and .*acknowledge?ments?)$/i,
+  ],
+  [
+    'boilerplate',
+    /^(?:status of (?:(?:this|the) )?(?:memo|document)|(?:full )?copyright(?: notices?| statements?)?|copyright (?:and|&) .*|licens(?:e|ing)|software licen[cs]e|intellectual property(?: rights)?(?: (?:statement|notice|considerations))?(?: and copyright statements?)?|disclaimer(?: of validity)?|(?:author|editor|chair|contributor|working group chair)s?'?s?'? address(?:es)?|notices?|note to readers|foreword|iesg note|working group information|expiration(?: date)?|colophon)$/i,
+  ],
+  [
+    'back-index',
+    /^(?:index|indices|index of .*|terms index|terms defined (?:by|in) .*|(?:property|properties|idl|selectors?|at-rules?|values?|term) index)$/i,
+  ],
+  [
+    'changes',
+    /^(?:(?:summary|list|log) of )?(?:(?:significant|recent|major|minor|substantive|substantial|editorial|other|further) )?(?:changes?|differences|modifications|additions(?: and changes)?|updates(?= (?:since|from))|corrections(?: and clarifications)?)(?: (?:since|from|between|in|to|made|introduced|relative|compared|for|that introduce|with|of) .*)?$|^(?:change ?logs?|revision history|document history|release history|history of changes|document revision history|version history|errata|comparison with .*|new features in .*|appendix: change ?log)$/i,
+  ],
+];
+
+/** The longest heading that is one of these is far shorter. */
+const MAX_LENGTH = 120;
+
+/**
+ * What a section is for, from its heading without the number. Undefined when the heading names a subject: the section then has its parent's role, or `body`.
+ *
+ * Case, a final `.` or `:`, and a suffix such as `(Non-Normative)` make no difference.
+ */
+export function sectionRole(heading: string): SectionRole | undefined {
+  if (heading.length > MAX_LENGTH) return undefined;
+  const plain = heading
+    .replace(/\s+/g, ' ')
+    .replace(/[‘’]/g, "'")
+    .replace(/ ?\((?:non-?normative|informative|normative)\)$/i, '')
+    .replace(/[.:]+$/, '')
+    .trim();
+  return ROLES.find(([, pattern]) => pattern.test(plain))?.[0];
+}
+
+const SUFFIX = /\((non-?normative|informative|normative)\)[.:]?$/i;
+const INFORMATIVE =
+  /^(?:this|the following) (?:section|appendix|annex|guideline|clause|chapter)(?: and (?:all )?(?:of )?its (?:sub-?sections|appendices))?,? is (?:informative|non-?normative|not (?:a )?normative)\b|^non-normative[.:]?$/i;
+const NORMATIVE = /^this (?:section|appendix|annex|clause) is normative\b/i;
+
+/** Whether a heading's suffix marks its section as information only. Undefined when it has none. */
+export function markedInformative(heading: string): boolean | undefined {
+  const suffix = SUFFIX.exec(heading)?.[1];
+  return suffix === undefined ? undefined : suffix.toLowerCase() !== 'normative';
+}
+
+/** Whether a paragraph says that its section is information only: "This section is non-normative." Undefined when it says neither. Ask it of a section's first three blocks. */
+export function statedInformative(paragraph: string): boolean | undefined {
+  if (INFORMATIVE.test(paragraph)) return true;
+  return NORMATIVE.test(paragraph) ? false : undefined;
+}
