@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "open-standards-mcp-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Search, read, and compare RFCs, W3C, WHATWG, NIST, OASIS, and other open standards by section, with their current status, via MCP. STDIO or Streamable HTTP.",
   "author": {
     "name": "cyanheads",

@@ -1,6 +1,6 @@
 # open-standards-mcp-server - Directory Structure
 
-Generated on: 2026-12-24 19:52:16
+Generated on: 2026-12-24 20:05:10
 
 ```text
 open-standards-mcp-server/
@@ -24,6 +24,7 @@ open-standards-mcp-server/
 │   ├── extensions.json
 │   └── settings.json
 ├── changelog/
+│   ├── 0.1.x/
 │   └── template.md
 ├── docs/
 │   ├── sources/
@@ -652,6 +653,7 @@ open-standards-mcp-server/
 ├── biome.json
 ├── bun.lock
 ├── bunfig.toml
+├── CHANGELOG.md
 ├── CLAUDE.md
 ├── devcheck.config.json
 ├── Dockerfile

@@ -1,6 +1,6 @@
 {
   "name": "@cyanheads/open-standards-mcp-server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "mcpName": "io.github.cyanheads/open-standards-mcp-server",
   "description": "Search, read, and compare RFCs, W3C, WHATWG, NIST, OASIS, and other open standards by section, with their current status, via MCP. STDIO or Streamable HTTP.",
   "type": "module",
