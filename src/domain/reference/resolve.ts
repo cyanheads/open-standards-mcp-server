@@ -1,0 +1,600 @@
+/**
+ * @fileoverview `resolveReference()`: finds the catalog's entries for a parsed citation, and the lookups it needs from the catalog. Pure: what only a request can settle comes back as a need for the caller to fetch.
+ * @module src/domain/reference/resolve
+ */
+
+import { BODIES } from '../bodies.js';
+import type { BodyId, CatalogEntry, Locator, ReferenceTarget, Resolution } from '../model.js';
+import { nameKey } from '../text.js';
+import { HAND_NAMES } from './names.js';
+import { isPageName, type ParsedCitation } from './parse.js';
+import { urlBody, urlGuesses } from './urls.js';
+import { compareVersions, isoDate, lastDay } from './versions.js';
+
+/**
+ * What the resolver asks the catalog. Each method is a read by exact key from an index, in memory or on disk, and none waits for a request.
+ *
+ * One citation makes at most about 20 calls.
+ */
+export interface CatalogLookup {
+  /** The entry whose `url` or `textUrl` has this `canonicalUrl()`, with the version when the address is of one. */
+  address(url: string): { entry: CatalogEntry; version?: string } | undefined;
+  /** By id, without regard to case. */
+  entry(id: string): CatalogEntry | undefined;
+  /** The members of `BCP14` or `SAML-2.0`, in order. Empty when there is no such group. */
+  group(id: string): readonly CatalogEntry[];
+  /** The highest RFC number in the index. Undefined before the index has been read. */
+  highestRfc(): number | undefined;
+  /** Whether the publisher lists the id as one it never gave out. */
+  isNeverIssued(id: string): boolean;
+  /** Every entry with this alias key. `aliasKeys()` gives an entry's keys. */
+  named(key: string): readonly CatalogEntry[];
+  /** Every entry of a series, without regard to case. */
+  series(series: string): readonly CatalogEntry[];
+  /** Publishers with a list that could hold the target and has never been read. Empty in the usual case. For a name that is any list but the Internet-Drafts'. */
+  unread(target: ReferenceTarget): readonly BodyId[];
+}
+
+/** What only a request can settle. */
+export type ReferenceNeed =
+  /** No list has the document, and its publisher's own page can: try the ids in order with `SourceAdapter.detail()`, store what it finds, and resolve again. */
+  | { kind: 'entry'; body: BodyId; ids: readonly string[] }
+  /** The entry's version by this name, from `SourceAdapter.versions()`. Compare without regard to case; a commit can be cut short. */
+  | { kind: 'version'; version: string }
+  /** The entry's version in force at the end of this day, `YYYY-MM-DD`, from `versionAt()` or `versions()`. */
+  | { kind: 'date'; date: string }
+  /** The entry has one text, and `ParsedDocument.version` shows whether it is this one: `5.2.0` of SP 800-53 Rev. 5. */
+  | { kind: 'text'; version: string };
+
+/** What a caller has to fetch, or say, beside the resolution itself. */
+export interface ResolutionNotes {
+  /** With `not_found` for an RFC: the highest number the index has. Numbers are assigned before they are published. */
+  highestRfc?: number;
+  /** With `not_found`: the version no entry has. `near` then holds the versions that exist. */
+  missingVersion?: string;
+  /** Set with every `version`, and on `not_found` when a publisher's page is still to be asked. */
+  needs?: ReferenceNeed;
+  /** Publishers whose lists have not been read. With `found`, one could hold another document of this name. */
+  unread?: readonly BodyId[];
+}
+
+/**
+ * A resolution with its notes. `version` is set only when the citation asks for something the catalog can't confirm by itself, and `needs` says how to settle it. An entry that is itself the version asked for comes without one.
+ */
+export type ResolvedReference = Resolution & ResolutionNotes;
+
+type Miss = Extract<ResolvedReference, { near: unknown }>;
+
+const found = (entries: CatalogEntry[], notes: ResolutionNotes = {}): ResolvedReference => ({
+  outcome: 'found',
+  entries,
+  alsoNamed: [],
+  ...((notes.needs?.kind === 'version' || notes.needs?.kind === 'text') && {
+    version: notes.needs.version,
+  }),
+  ...(notes.needs?.kind === 'date' && { version: notes.needs.date }),
+  ...notes,
+});
+
+const missing = (near: readonly CatalogEntry[], notes: ResolutionNotes = {}): Miss => ({
+  outcome: 'not_found',
+  near: [...near],
+  ...notes,
+});
+
+/** The publisher whose list can hold a target. Undefined for a name, which any can, and for an address on a host that is no publisher's. */
+export function targetBody(target: ReferenceTarget): BodyId | undefined {
+  switch (target.kind) {
+    case 'id':
+    case 'series':
+      return target.body;
+    case 'group':
+      if (/^(?:BCP|STD|FYI)\d/.test(target.id)) return 'ietf';
+      return (['SAML', 'JSONSCHEMA', 'MCP', 'OCI'] as const)
+        .map((prefix) => (target.id.startsWith(prefix) ? GROUP_BODIES[prefix] : undefined))
+        .find((body) => body !== undefined);
+    case 'url':
+      return urlBody(target.url);
+    case 'name':
+    case 'uncovered':
+      return undefined;
+    default:
+      return target satisfies never;
+  }
+}
+
+const GROUP_BODIES = {
+  SAML: 'oasis',
+  JSONSCHEMA: 'json-schema',
+  MCP: 'mcp',
+  OCI: 'oci',
+} as const satisfies Record<string, BodyId>;
+
+const isOwnVersion = (entry: CatalogEntry, version: string) =>
+  entry.version?.toLowerCase() === version ||
+  entry.id.toLowerCase() === `${entry.series?.toLowerCase()}-${version}`;
+
+/** How the versions of an entry are told apart, when it has more than one. */
+function versionStyle(entry: CatalogEntry): 'named' | 'revision' | 'commit' | undefined {
+  switch (entry.body) {
+    case 'ietf':
+      return entry.id.startsWith('draft-') ? 'revision' : undefined;
+    case 'w3c':
+    case 'openid':
+    case 'oasis':
+      return 'named';
+    case 'whatwg':
+    case 'mcp':
+      return 'commit';
+    case 'ecma':
+    case 'graphql':
+    case 'cloudevents':
+    case 'oci':
+      return entry.currency.isDraft || entry.version === undefined ? 'commit' : undefined;
+    case 'openapi':
+    case 'json-schema':
+    case 'nist':
+    case 'commonmark':
+      return undefined;
+    default:
+      return entry.body satisfies never;
+  }
+}
+
+/** An MCP, CloudEvents, or OCI entry is dated by its first day, and every other one by its latest version. */
+const datedByFirst = ({ body }: CatalogEntry) =>
+  body === 'mcp' || body === 'cloudevents' || body === 'oci';
+
+/** One entry at a version. Undefined when it can't have such a version. */
+function atVersion(entry: CatalogEntry, version: string): ResolvedReference | undefined {
+  if (isOwnVersion(entry, version)) return found([entry]);
+  const style = versionStyle(entry);
+
+  // `@2026-07` of a WHATWG standard is the Review Draft of that month, and a full date is the text of that day.
+  const isReviewDraft = entry.body === 'whatwg' && /^\d{4}-\d{2}$/.test(version);
+  const printedDate = isReviewDraft ? undefined : isoDate(version);
+  if (printedDate !== undefined) {
+    const date = lastDay(printedDate);
+    const isAfter = entry.published === undefined || entry.published <= date;
+    if (style === undefined) return isAfter ? found([entry]) : undefined;
+    if (datedByFirst(entry))
+      return isAfter ? found([entry], { needs: { kind: 'date', date } }) : undefined;
+    return entry.published !== undefined && isAfter
+      ? found([entry])
+      : found([entry], { needs: { kind: 'date', date } });
+  }
+
+  const byName = () => found([entry], { needs: { kind: 'version', version } });
+  if (isReviewDraft) return byName();
+  if (style === 'commit' && /^[0-9a-f]{7,40}$/.test(version)) {
+    return entry.version?.startsWith(version) ? found([entry]) : byName();
+  }
+  if (style === 'revision' && /^\d{1,2}$/.test(version)) {
+    return Number(version) > Number(entry.version) ? undefined : byName();
+  }
+  const isStage =
+    (entry.body === 'oasis' && /^[a-z]+\d*$/.test(version)) ||
+    (entry.body === 'openid' && /^(?:final|id\d+|errata\d+|\d{2})$/.test(version));
+  if (isStage) return byName();
+  // The revision is the first number, and the text shows the rest.
+  if (entry.body === 'nist' && /^\d+\./.test(version) && entry.version === version.split('.')[0]) {
+    return found([entry], { needs: { kind: 'text', version } });
+  }
+  return undefined;
+}
+
+const newestFirst = (a: CatalogEntry, b: CatalogEntry) =>
+  -(
+    compareVersions(a.version ?? '', b.version ?? '') ??
+    (a.published ?? '').localeCompare(b.published ?? '', 'en')
+  );
+
+/** The member of a series that a version, an edition, or a date means. `usual` is the one that no version means. */
+function versionInSeries(
+  members: readonly CatalogEntry[],
+  version: string,
+  usual: CatalogEntry | undefined,
+): ResolvedReference | undefined {
+  const own = members.filter((entry) => isOwnVersion(entry, version));
+  const finished = own.find((entry) => !entry.currency.isDraft) ?? own[0];
+  if (finished) return found([finished]);
+
+  const published = members.filter((entry) => !entry.currency.isDraft);
+  // A patch only corrects its minor version, and both publishers call `3.1` the newest patch of it.
+  if (/^\d+\.\d+$/.test(version)) {
+    const patch = published
+      .filter((entry) => entry.body === 'openapi' || entry.body === 'oci')
+      .filter((entry) => entry.version?.startsWith(`${version}.`))
+      .toSorted(newestFirst)[0];
+    if (patch) return found([patch]);
+  }
+
+  const at = usual && atVersion(usual, version);
+  if (at) return at;
+  for (const entry of members) {
+    // `5.2.0` of a revision that isn't the usual one.
+    const whole = entry.body === 'nist' ? atVersion(entry, version) : undefined;
+    if (whole?.needs?.kind === 'text') return whole;
+  }
+  const date = isoDate(version);
+  if (date === undefined) return undefined;
+  const inForce = published
+    .filter((entry) => entry.published !== undefined && entry.published <= lastDay(date))
+    .toSorted(newestFirst)[0];
+  return inForce && (atVersion(inForce, version) ?? found([inForce]));
+}
+
+/** The versions of a series to offer in place of one that doesn't exist: those that begin the same way first, then the newest. */
+function nearVersions(members: readonly CatalogEntry[], version: string): CatalogEntry[] {
+  const isClose = (entry: CatalogEntry) =>
+    Number(entry.version?.startsWith(version) === true || version.startsWith(`${entry.version}.`));
+  return members.toSorted((a, b) => isClose(b) - isClose(a) || newestFirst(a, b));
+}
+
+/** The ids a NIST revision can have: `r4` after most numbers, and `-4` in the series whose other revisions are written so. */
+function nistIds(series: string, members: readonly CatalogEntry[], version?: string): string[] {
+  const revision = version === undefined ? undefined : /^\d+/.exec(version)?.[0];
+  if (version === undefined) return [series];
+  if (revision === undefined) return [];
+  if (series.startsWith('FIPS')) return [`${series}-${revision}`];
+  const ids = [`${series}r${revision}`, `${series}-${revision}`];
+  const isDashed = members.some(({ id }) => /^-\d/.test(id.slice(series.length)));
+  return isDashed ? ids.reverse() : ids;
+}
+
+/** Drops what is not in force where something else of the same name is, and keeps one entry of each series. */
+function settle(
+  named: readonly CatalogEntry[],
+  catalog: CatalogLookup,
+): { entries: CatalogEntry[]; alsoNamed: string[] } {
+  const all = new Map(named.map((entry) => [entry.id, entry]));
+  for (const entry of named) {
+    if (entry.currency.isCurrent !== false) continue;
+    const successor = sameTitleSuccessor(entry, catalog);
+    if (successor) {
+      all.set(successor.id, successor);
+    }
+  }
+  const replaced = new Set(
+    [...all.values()]
+      .filter((entry) => entry.currency.isCurrent === false && sameTitleSuccessor(entry, catalog))
+      .map(({ id }) => id),
+  );
+  const isAnyCurrent = [...all.values()].some(({ currency }) => currency.isCurrent);
+  const kept: CatalogEntry[] = [];
+  const alsoNamed: string[] = [];
+  for (const entry of all.values()) {
+    const isAside = replaced.has(entry.id) || (isAnyCurrent && entry.currency.isCurrent === false);
+    if (isAside) alsoNamed.push(entry.id);
+    else kept.push(entry);
+  }
+
+  const bySeries = Map.groupBy(kept, ({ id, series }) => series ?? id);
+  const entries = [...bySeries.values()].flatMap((members) => {
+    // A series can hold documents of other names, as W3C's `css` has CSS 2.1 beside the yearly snapshots, so its default answers only when it has this name too.
+    const usual =
+      members.find(({ seriesDefault }) => seriesDefault) ??
+      members.toSorted(
+        (a, b) =>
+          Number(a.currency.isDraft ?? false) - Number(b.currency.isDraft ?? false) ||
+          newestFirst(a, b),
+      )[0];
+    return usual ? [usual] : [];
+  });
+  return { entries, alsoNamed };
+}
+
+/** The last document in an entry's chain of replacements that kept its title: RFC 9846 for RFC 8446. */
+function sameTitleSuccessor(entry: CatalogEntry, catalog: CatalogLookup): CatalogEntry | undefined {
+  const title = nameKey(entry.title);
+  const chain = new Set(
+    entry.currency.supersededBy.flatMap(({ via = [], document }) => [
+      ...via,
+      ...(document === undefined ? [] : [document]),
+    ]),
+  );
+  return [...chain]
+    .map((id) => catalog.entry(id))
+    .findLast((later) => later !== undefined && nameKey(later.title) === title);
+}
+
+function resolveId(
+  { body, id, version }: Extract<ReferenceTarget, { kind: 'id' }>,
+  catalog: CatalogLookup,
+): ResolvedReference {
+  // The two digits at the end can belong to a draft's name.
+  const whole =
+    version !== undefined && id.startsWith('draft-')
+      ? catalog.entry(`${id}-${version}`)
+      : undefined;
+  if (whole) return found([whole]);
+  const entry = catalog.entry(id);
+  if (entry) {
+    if (version === undefined) return found([entry]);
+    return atVersion(entry, version.toLowerCase()) ?? missing([entry], { missingVersion: version });
+  }
+  if (catalog.isNeverIssued(id)) return { outcome: 'never_issued', near: [] };
+  const number = /^RFC(\d+)$/.exec(id)?.[1];
+  const highestRfc = number === undefined ? undefined : catalog.highestRfc();
+  return missing([], {
+    ...(highestRfc !== undefined && { highestRfc }),
+    ...(body === 'nist' && { needs: { kind: 'entry', body, ids: [id] } }),
+  });
+}
+
+function resolveSeries(
+  { body, series, version }: Extract<ReferenceTarget, { kind: 'series' }>,
+  catalog: CatalogLookup,
+): ResolvedReference {
+  const members = catalog.series(series);
+  // A NIST number published only in parts is a group of them.
+  const parts = members.length === 0 ? catalog.group(series) : [];
+  const usual = members.find(({ seriesDefault }) => seriesDefault);
+  if (version === undefined) {
+    if (usual) return found([usual]);
+    if (parts.length > 0) return found([...parts]);
+  } else {
+    const wanted = version.toLowerCase();
+    const at =
+      versionInSeries(members, wanted, usual) ??
+      parts.flatMap(
+        (part) => versionInSeries(catalog.series(part.series ?? ''), wanted, part) ?? [],
+      )[0];
+    if (at) return at;
+  }
+  const ids = body === 'nist' && parts.length === 0 ? nistIds(series, members, version) : [];
+  return missing(version === undefined ? [] : nearVersions([...members, ...parts], version), {
+    ...(version !== undefined && members.length + parts.length > 0 && { missingVersion: version }),
+    ...(ids.length > 0 && { needs: { kind: 'entry', body, ids } }),
+  });
+}
+
+function resolveGroup(id: string, catalog: CatalogLookup): ResolvedReference {
+  const members = catalog.group(id);
+  if (members.length > 0) return found([...members]);
+  // The two documents of JSON Schema, for the current release or for one that has no group.
+  const release = /^JSONSCHEMA(?:-(.+))?$/.exec(id);
+  const parts = release
+    ? ['JSONSCHEMA-CORE', 'JSONSCHEMA-VALIDATION'].flatMap((series) => {
+        const target = { kind: 'series', body: 'json-schema', series } as const;
+        const part = resolveSeries(
+          release[1] === undefined ? target : { ...target, version: release[1] },
+          catalog,
+        );
+        return part.outcome === 'found' ? part.entries : [];
+      })
+    : [];
+  return parts.length > 0 ? found(parts) : missing([]);
+}
+
+function resolveUrl(
+  target: Extract<ReferenceTarget, { kind: 'url' }>,
+  catalog: CatalogLookup,
+): ResolvedReference {
+  const held = catalog.address(target.url);
+  if (held) {
+    const version = target.version ?? held.version;
+    if (version === undefined) return found([held.entry]);
+    return (
+      atVersion(held.entry, version.toLowerCase()) ??
+      missing([held.entry], { missingVersion: version })
+    );
+  }
+  const near: CatalogEntry[] = [];
+  for (const { target: guess, isSame } of urlGuesses(target)) {
+    const isPlain = target.version === undefined || !('version' in guess || 'body' in guess);
+    const result = resolveTarget(
+      isPlain ? guess : ({ ...guess, version: target.version } as ReferenceTarget),
+      catalog,
+    );
+    if (result.outcome === 'found') {
+      if (isSame) return result;
+      near.push(...result.entries);
+    } else if (result.outcome === 'not_found') near.push(...result.near);
+  }
+  return missing(uniqueEntries(near));
+}
+
+const uniqueEntries = (entries: readonly CatalogEntry[]) => [
+  ...new Map(entries.map((entry) => [entry.id, entry])).values(),
+];
+
+/** Publishers people put beside a name, as in `W3C Trace Context` and `Fetch (WHATWG)`. */
+const PUBLISHER_WORDS: ReadonlyMap<string, BodyId> = new Map<string, BodyId>([
+  ['ietf', 'ietf'],
+  ['w3c', 'w3c'],
+  ['whatwg', 'whatwg'],
+  ['ecma', 'ecma'],
+  ['nist', 'nist'],
+  ['oasis', 'oasis'],
+]);
+
+/** Every entry a key names, by hand or in the catalog. The hand-written names say which document people mean, so they go first. */
+function lookUpName(key: string, catalog: CatalogLookup): CatalogEntry[] {
+  const targets = HAND_NAMES.get(key);
+  if (targets) {
+    return uniqueEntries(
+      targets.flatMap((target) => {
+        const result = resolveTarget(target, catalog);
+        return result.outcome === 'found' ? result.entries : [];
+      }),
+    );
+  }
+  const named = catalog.named(key);
+  if (named.length > 0) return [...named];
+  const words = key.split(' ');
+  for (const [word, rest] of [
+    [words[0], words.slice(1)],
+    [words.at(-1), words.slice(0, -1)],
+  ] as const) {
+    const body = PUBLISHER_WORDS.get(word ?? '');
+    if (body === undefined || rest.length === 0) continue;
+    const own = catalog.named(rest.join(' ')).filter((entry) => entry.body === body);
+    if (own.length > 0) return own;
+  }
+  return [];
+}
+
+function resolveName(
+  { key, version }: Extract<ReferenceTarget, { kind: 'name' }>,
+  catalog: CatalogLookup,
+): ResolvedReference | undefined {
+  if (!/[\p{L}\p{N}]/u.test(key)) return undefined;
+  const named = lookUpName(key, catalog);
+  if (named.length === 0) return undefined;
+
+  const targets = HAND_NAMES.get(key);
+  // A name for a group is found with all of its members.
+  if (targets?.length === 1 && targets[0]?.kind === 'group' && version === undefined) {
+    return found(named);
+  }
+  const { entries, alsoNamed } = settle(named, catalog);
+  const [only] = entries;
+  if (!only) return undefined;
+  if (version === undefined) {
+    if (entries.length > 1) return { outcome: 'ambiguous', candidates: entries };
+    return { ...found([only]), alsoNamed } as ResolvedReference;
+  }
+
+  const wanted = version.toLowerCase();
+  const own = named.filter((entry) => isOwnVersion(entry, wanted));
+  if (own.length === 1) return found(own);
+  if (entries.length > 1) return { outcome: 'ambiguous', candidates: entries };
+  const members = only.series === undefined ? [only] : catalog.series(only.series);
+  return (
+    versionInSeries(members, wanted, only) ??
+    missing(nearVersions(members, wanted), { missingVersion: version })
+  );
+}
+
+/** Entries whose name is the beginning of this one. */
+function nearNames(key: string, catalog: CatalogLookup): CatalogEntry[] {
+  const words = key.split(' ');
+  for (let count = words.length - 1; count >= words.length / 2 && count > 0; count--) {
+    const named = lookUpName(words.slice(0, count).join(' '), catalog);
+    if (named.length > 0) return settle(named, catalog).entries.slice(0, 10);
+  }
+  return [];
+}
+
+/**
+ * Whether the words around an identifier only describe its document: they hold the whole title, and no number but the date it was published. That is a bibliography's entry.
+ */
+function isDescription(words: string, { title, published = '' }: CatalogEntry): boolean {
+  if (words === '') return true;
+  const around = ` ${words} `;
+  const name = ` ${nameKey(title)} `;
+  if (!around.includes(name)) return false;
+  const dates = new Set(published.split('-').flatMap((part) => [part, String(Number(part))]));
+  return around
+    .replace(name, ' ')
+    .split(' ')
+    .every((word) => !/\d/.test(word) || dates.has(word));
+}
+
+/** An unmatched text by the identifiers in it: one document when they agree and the rest describes it, and candidates otherwise. */
+function resolveMentions(
+  { mentions = [], unmentioned = '' }: ParsedCitation,
+  catalog: CatalogLookup,
+): (ResolvedReference & { mentioned?: Locator }) | undefined {
+  const results = mentions.map(({ target, locator }) => ({
+    locator,
+    result: resolveTarget(target, catalog),
+  }));
+  const known = results.flatMap(({ result, locator }) =>
+    result.outcome === 'found' ? [{ result, locator, entries: result.entries }] : [],
+  );
+  const [first] = known;
+  if (!first) return mentions.length === 1 ? results[0]?.result : undefined;
+  const all = uniqueEntries(known.flatMap(({ entries }) => entries));
+  const shared = all.filter(({ id }) =>
+    known.every(({ entries }) => entries.some((entry) => entry.id === id)),
+  );
+  const [only] = shared;
+  if (
+    only &&
+    shared.length === 1 &&
+    known.length === mentions.length &&
+    isDescription(unmentioned, only)
+  ) {
+    const exact = known.find(({ result }) => result.version !== undefined) ?? first;
+    const mentioned = known.find(({ locator }) => locator)?.locator;
+    return {
+      ...exact.result,
+      entries: [only],
+      ...(mentioned && { mentioned }),
+    };
+  }
+  return all.length > 1 ? { outcome: 'ambiguous', candidates: all } : missing(all);
+}
+
+/** Any target but a name, which needs the words around it. */
+function resolveTarget(target: ReferenceTarget, catalog: CatalogLookup): ResolvedReference {
+  switch (target.kind) {
+    case 'id':
+      return resolveId(target, catalog);
+    case 'series':
+      return resolveSeries(target, catalog);
+    case 'group':
+      return resolveGroup(target.id, catalog);
+    case 'url':
+      return resolveUrl(target, catalog);
+    case 'name':
+      return resolveName(target, catalog) ?? missing([]);
+    case 'uncovered':
+      return { outcome: 'not_covered', body: target.body, near: [] };
+    default:
+      return target satisfies never;
+  }
+}
+
+/** What the catalog holds for a citation. A close name, an older version, or a neighbouring number is offered as a candidate and never given as the answer. */
+export function resolveReference(
+  citation: ParsedCitation,
+  catalog: CatalogLookup,
+): ResolvedReference {
+  const { target, written = '' } = citation;
+  let { locator } = citation;
+  let result: ResolvedReference;
+  // An id copied from an earlier answer means that entry. None is a plain word, so a plain word is always a name.
+  const exact = /[^\p{L}]/u.test(written) ? catalog.entry(written) : undefined;
+  if (exact?.id === written) result = found([exact]);
+  else if (target.kind === 'name') {
+    const { whole } = citation;
+    const titled =
+      whole !== undefined && catalog.named(whole).length > 0
+        ? resolveName({ kind: 'name', key: whole }, catalog)
+        : undefined;
+    const named = titled ?? resolveName(target, catalog);
+    const isPage = isPageName(citation);
+    if (titled) {
+      result = titled;
+      locator = undefined;
+    } else if (named) {
+      result = named;
+      // `MCP DPoP` is a document, so the word is no page of another one.
+      if (isPage) locator = undefined;
+    } else if (isPage) {
+      result = resolveSeries({ kind: 'series', body: 'mcp', series: 'MCP' }, catalog);
+    } else {
+      const { mentioned, ...byMentions } = resolveMentions(citation, catalog) ?? {
+        ...missing(nearNames(target.key, catalog)),
+        mentioned: undefined,
+      };
+      result = byMentions;
+      locator ??= mentioned;
+    }
+  } else result = resolveTarget(target, catalog);
+
+  if (result.outcome === 'not_found' || (result.outcome === 'found' && target.kind === 'name')) {
+    const unread = catalog.unread(target);
+    const [body] = unread;
+    if (body !== undefined) {
+      result =
+        result.outcome === 'found'
+          ? { ...result, unread }
+          : { outcome: 'unavailable', body: BODIES[body].name, near: result.near, unread };
+    }
+  }
+  return result.outcome === 'found' && locator ? { ...result, locator } : result;
+}

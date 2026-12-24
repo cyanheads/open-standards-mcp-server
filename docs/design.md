@@ -261,7 +261,7 @@ An entry is a publication with its own identifier and its own status. Something 
 |:-----|:-------------|:-----|:---------|:---------------------|
 | ietf | an RFC | `RFC9110` | — | one |
 | ietf | an Internet-Draft | `draft-ietf-httpapi-idempotency-key-header` | — | revisions: `07` |
-| w3c | a short name | `WCAG22`, `css-grid-2` | W3C's series short name; `whatwg-html` and `whatwg-dom` for its `html` and `dom` series | dated publications: `2024-12-12` |
+| w3c | a short name, with `w3c-` before one that has only letters | `WCAG22`, `css-grid-2`, `w3c-xml` | W3C's series short name; `whatwg-html` and `whatwg-dom` for its `html` and `dom` series | dated publications: `2024-12-12` |
 | whatwg | a spec | `whatwg-fetch` | its own id | commits and Review Drafts |
 | ecma | an edition | `ECMA262-2026`, `ECMA262-draft`, `ECMA402-2026` | `ECMA262` | one; commits for the draft |
 | openid | a numbered spec | `openid-connect-core-1_0` | the name without its number | final, implementer's drafts, errata sets |
@@ -293,7 +293,7 @@ An entry is a publication with its own identifier and its own status. Something 
   | The publisher presents a later edition or patch of the same document as the one in force | An older ECMA-262 edition, GraphQL release, MCP version, JSON Schema release, or CommonMark release; an OpenAPI patch below the newest of its minor version; W3C's copies of HTML and DOM, whose addresses it redirects to WHATWG | `newerInSeries`, with `inForce: true` |
 
 - **A separate version that the publisher keeps beside a newer one is current**, with the newer one in `newerInSeries`: WCAG 2.0 and 2.1 beside 2.2, OpenAPI 3.0 and 3.1 beside 3.2, MQTT 3.1.1 beside 5.0.
-- **Reading an older version changes the block.** `currencyFor(entry, version)` returns the entry's block for the latest version. For any other it returns `isCurrent: false`, that version's own status, and the latest version of the same document in `newerInSeries` with `inForce: true`. This holds for a stored copy the list has moved past: a search hit in one carries the block of the version it came from.
+- **Reading an older version changes the block.** `currencyFor(entry, version)` returns the entry's block for the latest version. For any other it returns `isCurrent: false`, that version's own status, and the latest version of the same document in `newerInSeries`, with `inForce: true` when the entry itself is current. The last revision of an expired draft is not in force. This holds for a stored copy the list has moved past: a search hit in one carries the block of the version it came from.
 - **`isCurrent` is never guessed.** It is absent when the publisher's term is unknown or the document is outside the catalog. With no list ever read for a body, the call fails as `source_unavailable`. With an old list, the block carries its `checkedAt`, and once a refresh is two intervals late the notice names the body and the date.
 - **It says no more than the publisher does.** `true` means the publisher hasn't replaced, withdrawn, or retired the document. OASIS publishes none of these, so every OASIS document is current, and `meaning` in the `statuses` topic says why.
 
@@ -710,8 +710,12 @@ No errors declared. It reads the bundled tables and the store and makes no reque
 `src/domain/reference/`, with its types in `model.ts`. Two stages, both pure. The first needs no catalog, so its whole table is tested without a network or a store.
 
 ```ts
-parseReference(text: string): ParsedReference;                         // parse.ts, patterns.ts, urls.ts
-resolveReference(parsed: ParsedReference, catalog: CatalogLookup): Resolution;  // resolve.ts
+parseReference(text: string): ParsedCitation | undefined;              // parse.ts, patterns.ts, urls.ts, versions.ts
+resolveReference(citation: ParsedCitation, catalog: CatalogLookup): ResolvedReference;  // resolve.ts
+
+// ParsedCitation is a ParsedReference with the identifiers found inside an unmatched text.
+// ResolvedReference is a Resolution with what a request must still settle (`needs`: a NIST page, a version, a date),
+// the version no entry has, and the publishers whose lists were never read.
 
 interface ParsedReference {
   target:
@@ -745,7 +749,7 @@ type Resolution =
 8. **An MCP page:** `MCP tools`, once `MCP Tasks` and `MCP Apps` have been tried as names.
 9. **A name**, by its key.
 
-**The locator cut is a scan, not a pattern.** `cut()` walks word starts once with a sticky marker expression (`§`, `#`, `section`, `sec.`, `sect.`, `clause`, `chapter`, `appendix`, `annex`, `page`, `p.`, `line`, `lines`, `SC`, `success criterion`, `control`, `example`), checks that an address follows, and splits there. It reads `Section 15.6.4 of RFC 9110` the same way from the front, splitting at the last ` of `, ` in `, or ` from `. Steps never call back into `parseReference`. Every identifier pattern is anchored at both ends. The slowest of 1,600 references at the 500-character limit took 3.2 ms, and an ordinary one takes 2 µs.
+**The locator cut is a scan, not a pattern.** `cut()` walks word starts once with a sticky marker expression (`§`, `#`, `section`, `sec.`, `sect.`, `clause`, `chapter`, `appendix`, `annex`, `page`, `p.`, `line`, `lines`, `SC`, `success criterion`, `control`, `example`), checks that an address follows, and splits there. It reads `Section 15.6.4 of RFC 9110` the same way from the front, splitting at the last ` of `, ` in `, or ` from `. Steps never call back into `parseReference`. Every identifier pattern is anchored at both ends. The slowest of 9,900 references at the 500-character limit took 27 ms, and an ordinary one takes under 10 µs.
 
 ### Identifier patterns
 
@@ -760,7 +764,7 @@ type Resolution =
 | nist | `SP 800-53`, `NIST SP 800-53 Rev. 5`, `800-53r5`, `SP 800-53 Rev. 5.2.0`, `SP 800-63B-4`, `SP 800-57 Part 1 Rev. 5`, `SP 800-160 Vol. 2`, `SP 800-45 Version 2`, `NIST.SP.800-207` | series `SP800-53`, version `5`. In `Rev. 5.2.0` the first number is the revision and the whole is checked against the text that is read. A part or volume belongs to the series: `SP800-57pt1`, `SP800-160v2`. `SP 800-57` alone is a group of its parts |
 | nist | `FIPS 186-5`, `FIPS PUB 186-5`, `FIPS 197` | series `FIPS186`, version `5` |
 | ecma | `ECMA-262`, `ECMAScript 2026`, `ES2026`, `ES6`, `ECMA-402` | series, version as a year. An edition number maps to its year |
-| openapi | `OpenAPI 3.1`, `OAS 3.1.1` | series. `3.1` means the latest `3.1.x`. No other body's short version is widened: OASIS published no MQTT 3.1, and `MQTT 3.1` must not answer with 3.1.1 |
+| openapi | `OpenAPI 3.1`, `OAS 3.1.1` | series. `3.1` means the latest `3.1.x`, as it does for OCI. No other body's short version is widened: OASIS published no MQTT 3.1, and `MQTT 3.1` must not answer with 3.1.1 |
 | json-schema | `JSON Schema 2020-12`, `JSON Schema Core 2020-12`, `JSON Schema draft-07` | series `JSONSCHEMA-CORE` or `JSONSCHEMA-VALIDATION`; with neither named, the group of both |
 | graphql | `GraphQL`, `GraphQL September 2026`, `GraphQL 2026-09` | series |
 | oasis | `MQTT 5.0`, `MQTT v5`, `MQTT 3.1.1`, `SAML Core 2.0`, `SAMLCore`, `saml-core-2.0-os`, `SAML 2.0` | series `MQTT`, `SAML-CORE`; group `SAML-2.0`. A missing `.0` is added |
@@ -777,11 +781,13 @@ The key folds accents and case, turns everything but letters, digits, `.`, and `
 - every title, title without its version, and short name;
 - an acronym the title gives in parentheses: `JSON Web Token (JWT)` adds `jwt`;
 - a W3C short name with its last hyphen as a space: `css-grid-2` answers to `CSS Grid 2`;
-- the hand-written names in `names.ts`, for names no title contains.
+- a WHATWG or W3C id without its prefix: `encoding`.
 
-`names.ts` starts with: `OAuth 2.0` → RFC 6749 · `PKCE` → RFC 7636 · `JSON` → RFC 8259 · `URI` → RFC 3986 · `UUID` → RFC 9562 · `ABNF` → RFC 5234 · `CSV` → RFC 4180 · `QUIC` → RFC 9000 · `UDP` → RFC 768 · `IPv4` → RFC 791 · `IPv6` → RFC 8200 · `SMTP` → RFC 5321 · `Problem Details` → RFC 9457 · `X.509` → RFC 5280 · `TLS 1.2` → RFC 5246 · `TLS 1.3` → RFC 8446 · `OIDC Core` → openid-connect-core · `DID Core` → did-1.0 · `WebAuthn` → series webauthn · `ARIA` → series wai-aria · `HTTP` → RFC 9110, 9111, 9112, 9113, 9114 · `OAuth` → RFC 6749, 6750, 9700, draft-ietf-oauth-v2-1 · `MCP Tasks`, `MCP Apps` → their series · `MCP Auth` → the group `MCP-AUTH`.
+The hand-written names in `names.ts`, for names no title contains, are not in the table. The resolver reads them first, since some stand for a series or a group. They start with: `OAuth 2.0` → RFC 6749 · `PKCE` → RFC 7636 · `JSON` → RFC 8259 · `URI` → RFC 3986 · `UUID` → RFC 9562 · `ABNF` → RFC 5234 · `CSV` → RFC 4180 · `QUIC` → RFC 9000 · `UDP` → RFC 768 · `IPv4` → RFC 791 · `IPv6` → RFC 8200 · `SMTP` → RFC 5321 · `Problem Details` → RFC 9457 · `X.509` → RFC 5280 · `TLS 1.2` → RFC 5246 · `TLS 1.3` → RFC 8446 · `OIDC Core` → openid-connect-core · `DID Core` → did-1.0 · `WebAuthn` → series webauthn · `ARIA` → series wai-aria · `HTTP` → RFC 9110, 9111, 9112, 9113, 9114 · `OAuth` → RFC 6749, 6750, 9700, draft-ietf-oauth-v2-1 · `MCP Tasks`, `MCP Apps` → their series · `MCP Auth` → the group `MCP-AUTH`.
 
 A name with several targets is ambiguous. A test checks that every target exists.
+
+**Every id leads back to its own entry.** A caller passes an id from one answer into the next call. No id is a plain word that people use for another document: W3C's `encoding` is `w3c-encoding`, and `encoding` is a name.
 
 ### From a key to entries
 
@@ -789,7 +795,7 @@ A name with several targets is ambiguous. A test checks that every target exists
 2. **Collect** every entry whose key is identical. A close key is a candidate, never an answer.
 3. **Follow a replacement with the same title.** `TLS 1.3` goes on to RFC 9846, whose title is identical to RFC 8446's. `TLS 1.2` stays at RFC 5246, because its successor is titled Version 1.3.
 4. **Set aside entries that aren't current** when at least one is. They go in `also_named`.
-5. **Collapse a series** to its `seriesDefault`.
+5. **Collapse a series** to its `seriesDefault`, when that has the name too. W3C's `css` series holds CSS 2.1 beside the yearly snapshots, and `CSS Snapshot` is not CSS 2.1.
 6. **One left** is `found`. More than one is `ambiguous`.
 7. **A group with a section** is looked up in each member: `SAML 2.0 §2.5.1` is `found` in the one member that has it, and `ambiguous` when several do.
 8. **A name found while another list could not be read** is `found`, and the notice names that list. With no match, it is `unavailable`.
@@ -803,12 +809,12 @@ Across 11,639 entries of the RFC, W3C, and WHATWG lists, 701 of 15,445 keys fit 
 | `ActivityPub` | The Recommendation, which is its series' default. The Working Draft goes in `newer_in_series`, marked as a draft |
 | `CSS Grid` | The level W3C names as the current specification of the series |
 | `Linked Data Platform`, `LDP` | `ambiguous` for `LDP` (W3C's spec and RFC 5036); `found` for the title |
-| `XML Signature Requirements` | `ambiguous`: a W3C Note and RFC 2807 |
+| `XML Signature Requirements` | `found`, RFC 2807. W3C's is Retired and goes in `also_named` |
 | `HTTP`, `OAuth` | `ambiguous`, with the documents in `names.ts` |
 | `BCP 14` | `found`, two documents: RFC 2119 and RFC 8174 |
 | `SAML 2.0`, `JSON Schema 2020-12` | `found`, several documents |
 | `SP 800-53 AC-2` | The latest revision |
-| `FIPS 186-4` | `found` on its own page: withdrawn, replaced by `FIPS186-5` |
+| `FIPS 186-4` | `found` once the catalog has read its page, which the resolver asks for: withdrawn, replaced by `FIPS186-5` |
 | `MQTT 3.1` | `not_found`, with MQTT 3.1.1 and 5.0 as candidates |
 | `draft-…-07` when `-09` exists | Revision 07, not current, with revision 09 in `newer_in_series` as the one in force |
 | `RFC 26` | `never_issued` |
@@ -820,7 +826,7 @@ A tool that reads one document treats a group of several as `ambiguous_document`
 
 ### Addresses inside a document
 
-`src/domain/address.ts`, `findAddress(sections, locator)`. The first rule that matches wins:
+`src/domain/address.ts`, `findAddress(index, locator)`, over an index of the document's sections that one call builds once. The first rule that matches wins, but in a document kept as several files a page's short name (rule 6) goes before an anchor:
 
 1. A section's `id`, `anchor`, or one of its `ids`, exactly and then without regard to case.
 2. A block's `anchor` or one of its `ids`; an id in its `requirements`; an example number. `page 12` is the block with the id `page-12` and what follows it to the next page, or the blocks with that `page` in a PDF. `line 861` is the last block whose `line-` id is at or before it (SAML 2.0 prints line numbers, and its errata cite them).
@@ -1333,7 +1339,7 @@ src/
     attribution.ts                  attributionFor(), when a legal notice is due
     cursor.ts                       encode, decode, returned-row sets
     reference/
-      parse.ts  patterns.ts  urls.ts  names.ts  resolve.ts
+      parse.ts  patterns.ts  urls.ts  versions.ts  names.ts  resolve.ts
   services/
     http/host-client.ts
     store/

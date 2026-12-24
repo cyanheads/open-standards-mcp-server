@@ -356,7 +356,7 @@ HTML is `xml2rfc3`. Text is `pagetext`. Section ids, keywords, and definitions a
 
 | Field | From |
 |:--|:--|
-| `id` | `shortname` |
+| `id` | `shortname`, with `w3c-` before one that has only letters: `w3cId()` in `domain/reference/urls.ts` |
 | `aliases` | the last path segment of `shortlink` when it differs (`did-core` for `did-1.0`); `title`; for WCAG, `WCAG 2.2` |
 | `title` | with entities decoded |
 | `abstract` | `description`, tags stripped |
@@ -418,7 +418,7 @@ Three profiles: `respec`, `bikeshed`, `xmlspec`. `id` is the heading's or sectio
 - **Convention**: found as for RFCs, usually under Conformance. `caseRule` is `any` when the document says the words "do not appear in all uppercase letters", as CSS modules do.
 - **Tagged keywords**: `em.rfc2119` (226 in DID Core). Bikeshed tags none: match in text.
 - **Steps**: `algorithm` is true for ordered items inside `.algorithm` or `[data-algorithm]`, and for an ordered list introduced by a block that ends in a colon and says `step`, `steps`, `algorithm`, or `procedure`.
-- **Definitions**: webref, `https://raw.githubusercontent.com/w3c/webref/main/tr/index.json` (421 specifications, 374 with terms) and `ed/index.json` (775), then `{ed|tr}/dfns/{shortname}.json`. Each file is a part of the list `webref`. W3C specs use `tr`: all 374 short names there are W3C ids. WHATWG's 27 and `ecmascript` and `ecma-402` use `ed`. The other 167 files under `ed` are for documents the catalog doesn't hold and are not read. Order: WHATWG, Ecma, then W3C Recommendations. Each has `id`, `linkingText`, `localLinkingText`, `type`, `for`, `access`, `informative`, `heading`, and `definedIn`. It has no definition text: `text` is the block that holds the id, with the list after it when that block ends in a colon. All 148 ids of CSS Grid 2 are found in the page, each under the heading webref names. A specification webref doesn't cover uses `dfn` elements, and `<a id title>` with no `href` in `xmlspec`.
+- **Definitions**: webref, `https://raw.githubusercontent.com/w3c/webref/main/tr/index.json` (421 specifications, 374 with terms) and `ed/index.json` (775), then `{ed|tr}/dfns/{shortname}.json`. Each file is a part of the list `webref`. W3C specs use `tr`: all 374 short names there are W3C's, and `w3cId()` gives their ids. WHATWG's 27 and `ecmascript` and `ecma-402` use `ed`. The other 167 files under `ed` are for documents the catalog doesn't hold and are not read. Order: WHATWG, Ecma, then W3C Recommendations. Each has `id`, `linkingText`, `localLinkingText`, `type`, `for`, `access`, `informative`, `heading`, and `definedIn`. It has no definition text: `text` is the block that holds the id, with the list after it when that block ends in a colon. All 148 ids of CSS Grid 2 are found in the page, each under the heading webref names. A specification webref doesn't cover uses `dfn` elements, and `<a id title>` with no `href` in `xmlspec`.
 
 ### Traps
 

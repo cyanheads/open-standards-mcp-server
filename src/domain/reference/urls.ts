@@ -1,0 +1,506 @@
+/**
+ * @fileoverview Reads a publisher's address into the document it names, its version, and the place inside it. Addresses are only compared: nothing here or behind it fetches one that a caller gave.
+ * @module src/domain/reference/urls
+ */
+
+import type { BodyId, Locator, ParsedReference, ReferenceTarget } from '../model.js';
+import { matchIdentifier } from './patterns.js';
+import { isoDate, versionName } from './versions.js';
+
+/** Percent-escapes decoded once. Text with a malformed escape stays as it is. */
+export function decodeEscapes(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/** An address taken apart. */
+interface Address {
+  /** Without `www.`, and with a port that isn't the scheme's own. */
+  host: string;
+  /** Decoded, in lower case, without empty ones and without a final index page. */
+  path: string[];
+}
+
+const PAGE_EXTENSION = /\.html?$/;
+
+function takeApart(url: URL): Address {
+  const path = url.pathname
+    .split('/')
+    .map((part) => decodeEscapes(part).toLowerCase())
+    .filter((part) => part !== '');
+  const last = path.at(-1);
+  if (last !== undefined && /^(?:index|overview)(?:\.html?)?$/.test(last)) path.pop();
+  // CloudEvents names one release `v1.0.2` in its links and `ce@v1.0.2` in its tags.
+  return {
+    host: url.host.replace(/^www\./, ''),
+    path: path.map((part) => part.replace(/^ce@(?=v\d)/, '')),
+  };
+}
+
+const spell = ({ host, path }: Address) =>
+  [host, ...path.with(-1, (path.at(-1) ?? '').replace(PAGE_EXTENSION, ''))].join('/');
+
+const spellAddress = (address: Address) =>
+  address.path.length === 0 ? address.host : spell(address);
+
+/**
+ * The form addresses are compared in, and the key of the `urls` table: host and path in lower case, without the scheme, `www.`, the query, the fragment, a final slash, an index page, or `.html`. Undefined for text that isn't an address.
+ *
+ * Store it for an entry's `url` and for its `textUrl`.
+ */
+export function canonicalUrl(url: string): string | undefined {
+  const parsed = URL.parse(url);
+  return parsed && /^https?:$/.test(parsed.protocol) ? spellAddress(takeApart(parsed)) : undefined;
+}
+
+type Reader = (path: readonly string[], address: Address) => ReferenceTarget | undefined;
+
+/** The last part of a path that is an RFC, a set of them, or a draft: `/doc/html/rfc9110`, `/info/bcp14`, `/doc/draft-ietf-tls-esni/18/`. */
+const ietf: Reader = (path) => {
+  for (const [i, part] of [...path.entries()].reverse()) {
+    if (!/^(?:rfc|bcp|std|fyi)\d|^draft-/.test(part)) continue;
+    const target = matchIdentifier(part.replace(/(?:\.(?:txt|html|pdf|ps|xml|json))+$/, ''));
+    const revision = path[i + 1];
+    return target?.kind === 'id' && target.version === undefined && /^\d\d$/.test(revision ?? '')
+      ? { ...target, version: revision ?? '' }
+      : target;
+  }
+  return;
+};
+
+/**
+ * The id of a W3C specification: its short name, `css-grid-2`, with `w3c-` before one that has only letters, `w3c-encoding`.
+ *
+ * A bare word is what people write for the standard they know, which for `encoding`, `dom`, and `html` is WHATWG's, so an id that was one would not lead back to its own entry.
+ */
+export const w3cId = (shortName: string): string =>
+  /^\p{L}+$/u.test(shortName) ? `w3c-${shortName}` : shortName;
+
+/** `/TR/2018/REC-WCAG21-20180605/` names WCAG21 as it was on that day. */
+const DATED_TR = /^[a-z]+-(.+)-(\d{4})(\d{2})(\d{2})$/;
+
+const w3c: Reader = ([root, year, name], address) => {
+  const [, , y, m, d] =
+    (root === 'tr' && /^\d{4}$/.test(year ?? '') && DATED_TR.exec(name ?? '')) || [];
+  const version = y === undefined ? undefined : isoDate(`${y}-${m}-${d}`);
+  return { kind: 'url', url: spellAddress(address), ...(version !== undefined && { version }) };
+};
+
+const whatwg = (spec: string): Reader => {
+  const target = { kind: 'id', body: 'whatwg', id: `whatwg-${spec}` } as const;
+  return ([first, second]) => {
+    if (first === undefined || first === 'multipage' || first === 'dev') return target;
+    const version =
+      (first === 'commit-snapshots' && /^[0-9a-f]{7,40}$/.exec(second ?? '')) ||
+      (first === 'review-drafts' && /^\d{4}-\d{2}$/.exec(second ?? ''));
+    return version ? { ...target, version: version[0] } : undefined;
+  };
+};
+
+const edition = (series: string, printed?: string): ReferenceTarget | undefined => {
+  if (printed === undefined) return { kind: 'series', body: 'ecma', series };
+  const version = /^\d+(?:\.\d)?$/.test(printed) && versionName('ecma', series, printed);
+  return version ? { kind: 'series', body: 'ecma', series, version } : undefined;
+};
+
+/** The text at `tc39.es` is the draft, but for the yearly copies beside it. */
+const tc39: Reader = ([spec, year]) => {
+  const number = /^ecma(262|402)$/.exec(spec ?? '')?.[1];
+  if (number === undefined) return;
+  const series = `ECMA${number}`;
+  return /^20\d\d$/.test(year ?? '')
+    ? edition(series, year)
+    : { kind: 'series', body: 'ecma', series, version: 'draft' };
+};
+
+const ecmaInternational: Reader = (path) => {
+  const at = path.findIndex((part) => /^ecma-(?:262|402)$/.test(part));
+  const series = path[at]?.toUpperCase().replace('-', '');
+  return series === undefined ? undefined : edition(series, path[at + 1]);
+};
+
+/** `-final`, `-ID3`, `-errata2`, and `-03` name a version of the page without them. */
+const openid: Reader = ([root, file]) => {
+  if (root !== 'specs' || file === undefined) return;
+  const [, id = '', version] =
+    /^(.+?)(?:-(final|id\d+|errata\d+|\d\d))?$/.exec(file.replace(PAGE_EXTENSION, '')) ?? [];
+  return { kind: 'id', body: 'openid', id, ...(version !== undefined && { version }) };
+};
+
+const openapi: Reader = ([family = '', file, ...rest]) => {
+  if (!/^(?:oas|arazzo|overlay)$/.test(family) || rest.length > 0) return;
+  const series = family === 'oas' ? 'OPENAPI' : family.toUpperCase();
+  const version = /^v?(\d+(?:\.\d+){1,2})(?:\.html)?$/.exec(file ?? '')?.[1];
+  if (version !== undefined) return { kind: 'series', body: 'openapi', series, version };
+  return file === undefined || /^latest(?:\.html)?$/.test(file)
+    ? { kind: 'series', body: 'openapi', series }
+    : undefined;
+};
+
+/** `$schema` names a release and not one of its documents: `/draft/2020-12/schema`, `/draft-07/schema`. */
+const jsonSchema: Reader = (path) => {
+  const release = /^(?:draft\/(\d{4}-\d{2})|(draft-\d{2}))\/schema$/.exec(path.join('/'));
+  if (release) return { kind: 'group', id: `JSONSCHEMA-${release[1] ?? release[2]}` };
+  return path.join('/') === 'specification' ? { kind: 'group', id: 'JSONSCHEMA' } : undefined;
+};
+
+const graphql: Reader = (path) => {
+  const release = path.find((part) => part !== 'graphql-spec' && part !== 'graphql');
+  if (release === undefined) return { kind: 'series', body: 'graphql', series: 'GRAPHQL' };
+  const version = release === 'draft' ? release : isoDate(release);
+  return version === undefined || path.at(-1) !== release
+    ? undefined
+    : { kind: 'series', body: 'graphql', series: 'GRAPHQL', version };
+};
+
+/**
+ * The id of a NIST publication from the path of its page, or undefined for another page: `/pubs/sp/800/53/r5/upd1/final` is `SP800-53r5`. Its series is what comes before the revision.
+ *
+ * A single letter, a part, a volume, and a supplement belong to the series. An update and `final` add nothing, and any other last part is a draft's stage.
+ */
+export function nistPublication(
+  path: readonly string[],
+): { id: string; series: string; version?: string } | undefined {
+  const [root, kind, ...parts] = path;
+  if (root !== 'pubs') return undefined;
+  if (kind === 'fips') {
+    const [, number, version] = /^(\d+)(?:-(\d+))?$/.exec(parts[0] ?? '') ?? [];
+    if (number === undefined) return undefined;
+    const series = `FIPS${number}`;
+    return version === undefined
+      ? { id: series, series }
+      : { id: `${series}-${version}`, series, version };
+  }
+  const [family, number, ...rest] = parts;
+  if (kind !== 'sp' || !/^\d+$/.test(family ?? '') || !/^\d+$/.test(number ?? '')) return undefined;
+  let series = `SP${family}-${number}`;
+  let suffix = '';
+  let version: string | undefined;
+  for (const part of rest) {
+    const revision = /^(?:r|ver)?(\d+)$/.exec(part)?.[1];
+    if (revision !== undefined) {
+      suffix += part === revision ? `-${part}` : part;
+      version = revision;
+    } else if (/^[a-z]$/.test(part)) series += part.toUpperCase();
+    else if (/^(?:pt|v)\d+$/.test(part)) series += part;
+    else if (part === 'sup') series += '-sup';
+    else if (!/^(?:upd\d+|final(?:-\(\d+\))?)$/.test(part)) suffix += `-${part}`;
+  }
+  return { id: `${series}${suffix}`, series, ...(version !== undefined && { version }) };
+}
+
+const csrc: Reader = (path) => {
+  const publication = nistPublication(path);
+  if (publication) return { kind: 'id', body: 'nist', id: publication.id };
+  // The addresses from before 2024: `/publications/detail/sp/800-53/rev-5/final`, `/publications/detail/fips/140/3/final`.
+  const [, detail, kind, number = '', ...rest] = path;
+  if (detail !== 'detail' || (kind !== 'sp' && kind !== 'fips')) return;
+  const revision = rest.find((part) => /^(?:rev-|version-)?\d+$/.test(part));
+  const joined =
+    kind === 'fips' && revision ? `-${revision}` : ` ${revision?.replace('-', ' ') ?? ''}`;
+  return matchIdentifier(
+    `${kind} ${number.replaceAll(/-(?=part|vol)|(?<=part|vol)-/g, ' ')}${joined}`.trim(),
+  );
+};
+
+/** File names hold the printed identifier: `NIST.SP.800-53r5.pdf`, `nistspecialpublication800-38d.pdf`. */
+const nistFile: Reader = (path) => {
+  const file = (path.at(-1) ?? '').replace(/\.(?:pdf|html?)$/, '');
+  return matchIdentifier(file.replace(/^nistspecialpublication/, 'sp '));
+};
+
+/** `pages.nist.gov/800-63-4/sp800-63b.html` is SP 800-63B-4. */
+const nistPages: Reader = ([release, file]) => {
+  const revision = /^800-63-(\d)$/.exec(release ?? '')?.[1];
+  if (revision === undefined) return;
+  const letter = /^sp800-63([a-c])\.html$/.exec(file ?? '')?.[1] ?? '';
+  return matchIdentifier(`SP 800-63${letter}-${revision}`);
+};
+
+const mcp = ([root, second, third]: readonly string[]): ReferenceTarget | undefined => {
+  if (root === 'seps') return sep(second);
+  if (root === 'community' && second === 'seps') return sep(third);
+  if (root !== 'specification') return undefined;
+  const version = /^(?:\d{4}-\d{2}-\d{2}|draft)$/.exec(second ?? '')?.[0];
+  return { kind: 'series', body: 'mcp', series: 'MCP', ...(version !== undefined && { version }) };
+};
+
+function sep(file: string | undefined): ReferenceTarget | undefined {
+  const number = /^0*(\d+)(?:-|\.|$)/.exec(file ?? '')?.[1];
+  return number === undefined ? undefined : { kind: 'id', body: 'mcp', id: `SEP-${number}` };
+}
+
+/** The version a branch or tag stands for, or nothing for a repository's home page. */
+function atRef(ref: string | undefined): { version?: string } | undefined {
+  if (ref === undefined) return {};
+  if (ref === 'main' || ref === 'master') return { version: 'draft' };
+  const version = /^v?(\d+(?:\.\d+)+)$/.exec(ref)?.[1];
+  return version === undefined ? undefined : { version };
+}
+
+/** A repository is a specification when its publisher keeps the text there. */
+const repository = ([owner, repo, ref, ...file]: readonly string[]):
+  | ReferenceTarget
+  | undefined => {
+  const name = `${owner}/${repo}`;
+  const oci = /^opencontainers\/(image|distribution|runtime)-spec$/.exec(name)?.[1];
+  if (oci !== undefined) {
+    const at = atRef(ref);
+    return at && { kind: 'series', body: 'oci', series: `OCI-${oci.toUpperCase()}`, ...at };
+  }
+  if (
+    name === 'cloudevents/spec' &&
+    (file.length === 0 || file.join('/') === 'cloudevents/spec.md')
+  ) {
+    const at = atRef(ref);
+    return at && { kind: 'series', body: 'cloudevents', series: 'CLOUDEVENTS', ...at };
+  }
+  if (name === 'oai/openapi-specification') {
+    const version = /^versions\/(\d+\.\d+(?:\.\d+)?)\.md$/.exec(file.join('/'))?.[1];
+    return version === undefined
+      ? undefined
+      : { kind: 'series', body: 'openapi', series: 'OPENAPI', version };
+  }
+  if (/^modelcontextprotocol\/(?:modelcontextprotocol|specification)$/.test(name)) {
+    const [root, folder = '', ...rest] = file;
+    if (root === 'docs') return mcp([folder, ...rest]);
+    if (root === 'schema') return mcp(['specification', folder]);
+  }
+  return undefined;
+};
+
+const FILE_VIEW = /^(?:blob|tree|raw|blame)$/;
+
+/** `/{owner}/{repo}/blob/{ref}/{file}`, `/tree/{ref}`, and `/releases/tag/{ref}`. */
+const github: Reader = ([owner = '', repo = '', view, ...rest]) => {
+  if (view === 'releases') {
+    return rest[0] === 'tag' ? repository([owner, repo, rest[1] ?? '']) : undefined;
+  }
+  if (view !== undefined && !FILE_VIEW.test(view)) return;
+  return repository([owner, repo, ...rest]);
+};
+
+const commonmark: Reader = ([version, ...rest]) => {
+  if (rest.length > 0) return;
+  const series = { kind: 'series', body: 'commonmark', series: 'COMMONMARK' } as const;
+  if (version === undefined || version === 'current') return series;
+  return /^\d+(?:\.\d+)+$/.test(version) ? { ...series, version } : undefined;
+};
+
+/** A DOI names an RFC or a NIST publication by its printed identifier. */
+const doi: Reader = (path) => matchIdentifier(path.join('/'));
+
+const unread: Reader = () => undefined;
+
+/** Hosts by exact name. An address on any other host is not a publisher's, however close the name looks. */
+const HOSTS: ReadonlyMap<string, { body?: BodyId; read: Reader }> = new Map<
+  string,
+  { body?: BodyId; read: Reader }
+>([
+  ['rfc-editor.org', { body: 'ietf', read: ietf }],
+  ['datatracker.ietf.org', { body: 'ietf', read: ietf }],
+  ['tools.ietf.org', { body: 'ietf', read: ietf }],
+  ['ietf.org', { body: 'ietf', read: ietf }],
+  ['httpwg.org', { body: 'ietf', read: ietf }],
+  ['w3.org', { body: 'w3c', read: w3c }],
+  [
+    'whatwg.org',
+    {
+      body: 'whatwg',
+      read: (path, address) =>
+        path[0] === 'html' || path[1] === 'web-apps' ? whatwg('html')([], address) : undefined,
+    },
+  ],
+  [
+    '262.ecma-international.org',
+    { body: 'ecma', read: ([version]) => edition('ECMA262', version) },
+  ],
+  [
+    '402.ecma-international.org',
+    { body: 'ecma', read: ([version]) => edition('ECMA402', version) },
+  ],
+  ['ecma-international.org', { body: 'ecma', read: ecmaInternational }],
+  ['tc39.es', { body: 'ecma', read: tc39 }],
+  ['openid.net', { body: 'openid', read: openid }],
+  ['spec.openapis.org', { body: 'openapi', read: openapi }],
+  ['json-schema.org', { body: 'json-schema', read: jsonSchema }],
+  ['spec.graphql.org', { body: 'graphql', read: graphql }],
+  ['graphql.github.io', { body: 'graphql', read: graphql }],
+  [
+    'facebook.github.io',
+    {
+      body: 'graphql',
+      read: (path, address) => (path[0] === 'graphql' ? graphql(path, address) : undefined),
+    },
+  ],
+  ['csrc.nist.gov', { body: 'nist', read: csrc }],
+  ['nvlpubs.nist.gov', { body: 'nist', read: nistFile }],
+  ['pages.nist.gov', { body: 'nist', read: nistPages }],
+  ['docs.oasis-open.org', { body: 'oasis', read: unread }],
+  ['docs.oasis-open-projects.org', { body: 'oasis', read: unread }],
+  ['modelcontextprotocol.io', { body: 'mcp', read: mcp }],
+  ['spec.modelcontextprotocol.io', { body: 'mcp', read: mcp }],
+  ['spec.commonmark.org', { body: 'commonmark', read: commonmark }],
+  ['github.com', { read: github }],
+  ['raw.githubusercontent.com', { read: repository }],
+  ['doi.org', { read: doi }],
+  ['dx.doi.org', { read: doi }],
+]);
+
+const WHATWG_HOST = /^([a-z0-9-]+)\.spec\.whatwg\.org$/;
+
+function hostRow(host: string): { body?: BodyId; read: Reader } | undefined {
+  const spec = WHATWG_HOST.exec(host)?.[1];
+  return spec === undefined ? HOSTS.get(host) : { body: 'whatwg', read: whatwg(spec) };
+}
+
+/** The publisher whose list can hold a target of kind `url`. Undefined when any or none could. */
+export function urlBody(canonical: string): BodyId | undefined {
+  const [host = '', owner] = canonical.split('/');
+  if (host === 'github.com') {
+    if (owner === 'opencontainers') return 'oci';
+    if (owner === 'cloudevents' || owner === 'modelcontextprotocol') {
+      return owner === 'cloudevents' ? 'cloudevents' : 'mcp';
+    }
+  }
+  return hostRow(host)?.body;
+}
+
+/** The page of a document kept as several files that an address opens: `server/tools`, `manifest`. */
+function pageOf({ host, path }: Address): string | undefined {
+  const file = (parts: readonly string[]) =>
+    parts
+      .join('/')
+      .replace(/\.(?:mdx?|html?)$/, '')
+      .replace(/(?:^|\/)index$/, '');
+  if (host === 'modelcontextprotocol.io' || host === 'spec.modelcontextprotocol.io') {
+    if (path[0] !== 'specification') return undefined;
+    const isVersioned = /^(?:\d{4}-\d{2}-\d{2}|draft|latest)$/.test(path[1] ?? '');
+    return file(path.slice(isVersioned ? 2 : 1));
+  }
+  const raw = host === 'raw.githubusercontent.com';
+  if (!raw && host !== 'github.com') return undefined;
+  const [owner, , ...rest] = path;
+  if (!raw && !FILE_VIEW.test(rest[0] ?? '')) return undefined;
+  const inRepository = rest.slice(raw ? 1 : 2);
+  if (owner === 'opencontainers') return file(inRepository).replace(/^spec$/, '');
+  if (owner !== 'modelcontextprotocol') return undefined;
+  if (inRepository[0] === 'schema') return 'schema';
+  return inRepository[1] === 'specification' ? file(inRepository.slice(3)) : undefined;
+}
+
+/** The place a fragment names: a page of a PDF or a paged RFC, or an anchor, inside `page` when the document is kept as several. */
+export function fragmentLocator(fragment: string, page?: string): Locator | undefined {
+  const anchor = decodeEscapes(fragment);
+  if (page !== undefined && page !== '') {
+    return anchor === ''
+      ? { kind: 'text', value: page }
+      : { kind: 'anchor', value: `${page}#${anchor}` };
+  }
+  if (anchor === '') return undefined;
+  const number = /^page[-=](\d+)$/.exec(anchor)?.[1];
+  return number === undefined ? { kind: 'anchor', value: anchor } : { kind: 'page', value: number };
+}
+
+/** An address as pasted: with its scheme, without one on a publisher's host, or starting `//`. Undefined for other text. */
+function parseAddress(text: string): URL | undefined {
+  if (/\s/.test(text)) return undefined;
+  if (/^https?:\/\//i.test(text)) return URL.parse(text) ?? undefined;
+  const bare = text.replace(/^\/\//, '');
+  const host = /^[a-z0-9.-]+/i
+    .exec(bare)?.[0]
+    .toLowerCase()
+    .replace(/^www\./, '');
+  if (host === undefined || !hostRow(host) || !/^[a-z0-9.-]+(?:[/#?]|$)/i.test(bare))
+    return undefined;
+  return URL.parse(`https://${bare}`) ?? undefined;
+}
+
+/**
+ * The document and the place an address names. Undefined when the text isn't an address.
+ *
+ * An address no rule here reads is a target of kind `url`, whose `url` is its canonical form: the catalog may hold it, and `urlGuesses()` has what else it could be.
+ */
+export function readUrl(text: string): ParsedReference | undefined {
+  const url = parseAddress(text);
+  if (!url) return undefined;
+  const address = takeApart(url);
+  const target = hostRow(address.host)?.read(address.path, address) ?? {
+    kind: 'url' as const,
+    url: spellAddress(address),
+  };
+  const locator = fragmentLocator(url.hash.slice(1), pageOf(address));
+  return { target, ...(locator && { locator }) };
+}
+
+/** What an address could mean when the catalog doesn't hold it. */
+export interface UrlGuess {
+  /** False for another text of the same specification, such as an editor's draft: a candidate and never the answer. */
+  isSame: boolean;
+  target: ReferenceTarget;
+}
+
+const OASIS_STAGE = /-(os|cos\d\d|cs-?\d\d|csprd\d\d|csd\d\d|ps\d\d|psd\d\d)(?=-|$)/;
+
+/** `mqtt-v5.0-os` is stage `os` of `MQTT-5.0`, and `…-errata01-os-complete` is that document with its errata merged in. */
+function oasisFile(file: string): ReferenceTarget {
+  const merged = /-errata\d\d(?=-os-complete$)/.exec(file)?.[0];
+  const stage = OASIS_STAGE.exec(file)?.[1];
+  const id = file
+    .replace(/-errata\d\d-os-complete$/, '')
+    .replace(OASIS_STAGE, '')
+    .replace(/-v(?=\d)/, '-')
+    .toUpperCase();
+  const version = merged?.slice(1) ?? stage;
+  return { kind: 'id', body: 'oasis', id, ...(version !== undefined && { version }) };
+}
+
+/** The targets to try, in order, for an address the catalog doesn't hold as it stands. */
+export function urlGuesses({ url }: Extract<ReferenceTarget, { kind: 'url' }>): UrlGuess[] {
+  const [host = '', ...path] = url.split('/');
+  const last = path.at(-1) ?? '';
+  const inW3c = (name: string, isSame: boolean): UrlGuess[] => [
+    { isSame, target: { kind: 'id', body: 'w3c', id: w3cId(name) } },
+    { isSame, target: { kind: 'series', body: 'w3c', series: name } },
+  ];
+  if (host === 'w3.org' && path[0] === 'tr' && path[1] !== undefined) {
+    const [, second = '', third = ''] = path;
+    return inW3c(/^\d{4}$/.test(second) ? (DATED_TR.exec(third)?.[1] ?? third) : second, true);
+  }
+  // Pages about WCAG: `/WAI/WCAG22/Understanding/non-text-contrast`.
+  if (host === 'w3.org' && path[0] === 'wai' && path[1]) return inW3c(path[1], false);
+  if (/^(?:w3c\.github\.io|drafts\.(?:csswg|fxtf|css-houdini)\.org)$/.test(host) && path[0]) {
+    return inW3c(path[0], false);
+  }
+  if (host.startsWith('docs.oasis-open')) {
+    // The folder of a version has no file name: `/mqtt/mqtt/v5.0/`, `/mqtt/mqtt/v5.0/os/`.
+    const folder = /(?:^|\/)([^/]+)\/(v\d[\d.]*)(?:\/([a-z]+\d*))?$/.exec(path.join('/'));
+    const file = folder
+      ? folder.slice(1).filter(Boolean).join('-')
+      : last.replace(/\.(?:pdf|docx?|odt|zip|md)$/, '');
+    return file === '' ? [] : [{ isSame: true, target: oasisFile(file) }];
+  }
+  const release = /^(?:draft\/(\d{4}-\d{2})|(draft-\d{2}))\//.exec(path.join('/'));
+  if (host === 'json-schema.org' && release && last !== 'relative-json-pointer') {
+    const part = /validation/.test(last)
+      ? 'VALIDATION'
+      : /hyper-?schema/.test(last)
+        ? 'HYPERSCHEMA'
+        : 'CORE';
+    const id = `JSONSCHEMA-${part}-${release[1] ?? release[2]}`;
+    return [
+      {
+        isSame: /json-(?:hyper-)?schema/.test(last),
+        target: { kind: 'id', body: 'json-schema', id },
+      },
+    ];
+  }
+  const spec = WHATWG_HOST.exec(host)?.[1];
+  if (spec !== undefined) {
+    return [{ isSame: false, target: { kind: 'id', body: 'whatwg', id: `whatwg-${spec}` } }];
+  }
+  return [];
+}
