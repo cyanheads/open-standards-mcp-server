@@ -265,12 +265,12 @@ function stagesOf(approval: Approval): Stage[] {
 }
 
 /** The version in an id: the last number with a point in it. `XACML-3.0-RBAC-1.0` is version 1.0 of a profile for XACML 3.0. */
-const VERSION_IN_ID = /^(.*?)-V?(\d+(?:\.\d+)+)(?=-|$)(?!.*-V?\d+(?:\.\d+)+(?:-|$))(.*)$/;
-/** `/oslc-op/core/v3.0/os/discovery` */
-const VERSION_IN_PATH = /\/v?(\d+(?:\.\d+)+)(?=\/)/gi;
+const VERSION_IN_ID = /^(.*?)-(\d+(?:\.\d+)+)(?=-|$)(?!.*-\d+(?:\.\d+)+(?:-|$))(.*)$/;
+/** Some SAML profiles have their version in no file name and no folder: "SAML V2.0 Kerberos Attribute Profile Version 1.0". */
+const VERSION_IN_TITLE = /\bversion (\d+(?:\.\d+)+)\.?$/i;
 
 /** A page that only leads to the pages of its document. */
-const isIndexPage = ({ path }: LinkedFile) => /(?:-index|\.toc)$/i.test(path);
+const isIndexPage = ({ path }: LinkedFile) => /(?:-index|\.toc|\/oasis_cover)$/i.test(path);
 
 /** What can stand under one name is one entry, and each `Stage` in `stages` a version of it. */
 function toEntry(id: string, stages: readonly Stage[]): ListedEntry {
@@ -280,9 +280,9 @@ function toEntry(id: string, stages: readonly Stage[]): ListedEntry {
   const pages = files.filter(({ extension }) => extension !== 'pdf');
   const text = pages.find((page) => !isIndexPage(page));
   const url = (text ?? pages[0] ?? files[0])?.url ?? LIST_URL;
-  const [, before, printed, after] = VERSION_IN_ID.exec(id) ?? [];
-  const version = printed ?? [...(files[0]?.path.matchAll(VERSION_IN_PATH) ?? [])].at(-1)?.[1];
   const title = oneLine(citation?.title ?? '') || approval.title;
+  const [, before, printed, after] = VERSION_IN_ID.exec(id) ?? [];
+  const version = printed ?? VERSION_IN_TITLE.exec(title)?.[1];
   const committee = approval.classes.find((name) => name.startsWith('project_committee-'));
   const abstract = oneLine(approval.description);
   const names = stages.flatMap((stage) => [

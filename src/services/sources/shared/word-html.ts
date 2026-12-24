@@ -1,17 +1,61 @@
 /**
- * @fileoverview Rewrites a page that Microsoft Word exported as the HTML its look stands for. Word sets lists, code, notes, and appendix headings as paragraphs, and tells them apart only by class, font, and margin.
+ * @fileoverview Rewrites a page that Microsoft Word, OpenOffice, or LibreOffice exported as the HTML its look stands for. They set lists, code, notes, and some headings as paragraphs, and tell them apart only by class, font, and margin.
  * @module src/services/sources/shared/word-html
  */
 
-import { generatorOf, type HtmlElement, type HtmlVisitor, walkHtml } from './html-walk.js';
+import { type HtmlElement, type HtmlVisitor, walkHtml } from './html-walk.js';
 
 export interface WordOptions {
   /** Whether a paragraph in bold with a left margin opens a passage that stands beside the rules. The passage runs up to a heading or a paragraph without a margin, and becomes a `blockquote`. */
   opensAside?(text: string): boolean;
 }
 
-/** Whether Word wrote the page. */
-export const isWordExport = (html: string) => /^microsoft word\b/i.test(generatorOf(html) ?? '');
+/** OpenOffice's filter for OpenDocument files names itself in a comment, and the others in a `meta` tag. HTML Tidy writes one of its own above theirs. */
+const OPEN_DOCUMENT = /<!--\s*this file was converted to xhtml by (?:open|libre)office\b/i;
+const WORD = /<meta\b[^<>]*\bcontent="?microsoft word\b/i;
+const OPEN_OFFICE = /<meta\b[^<>]*\bcontent="?(?:openoffice|libreoffice)\b/i;
+/** Characters at the start of a page that name its generator. */
+const HEAD = 20_000;
+
+/** Whether a word processor wrote the page. */
+export function isOfficeExport(html: string): boolean {
+  const head = html.slice(0, HEAD);
+  return WORD.test(head) || OPEN_OFFICE.test(head) || OPEN_DOCUMENT.test(head);
+}
+
+/** What the characters of a symbol font show. Its bullets stay as they are. */
+type SymbolFont = ReadonlyMap<string, string>;
+
+/** The characters from U+00A1 on, with a space for those that aren't mapped. */
+const symbolFont = (shown: string): SymbolFont =>
+  new Map(
+    Array.from(
+      shown,
+      (character, i) => [String.fromCodePoint(0xa1 + i), character] as const,
+    ).filter(([, character]) => character !== ' '),
+  );
+
+const SYMBOL_FONTS: ReadonlyMap<string, SymbolFont> = new Map([
+  [
+    'symbol',
+    symbolFont(
+      'ϒ′≤⁄∞ƒ♣♦♥♠↔←↑→↓°±″≥×∝∂ ÷≠≡≈… ⎯↵ℵℑℜ℘⊗⊕∅∩∪⊃⊇⊄⊂⊆∈∉∠∇®©™∏√⋅¬∧∨⇔⇐⇑⇒⇓◊⟨®©™∑⎛⎜⎝⎡⎢⎣⎧⎨⎩⎪ ⟩∫⌠⎮⌡⎞⎟⎠⎤⎥⎦⎫⎬⎭',
+    ),
+  ],
+  [
+    'wingdings',
+    new Map([
+      [String.fromCodePoint(0xdf), '←'],
+      [String.fromCodePoint(0xe0), '→'],
+      [String.fromCodePoint(0xe8), '➔'],
+      [String.fromCodePoint(0xf0), '⇨'],
+      [String.fromCodePoint(0xfb), '✗'],
+      [String.fromCodePoint(0xfc), '✓'],
+      [String.fromCodePoint(0xfd), '☒'],
+      [String.fromCodePoint(0xfe), '☑'],
+    ]),
+  ],
+]);
 
 /** What a style sheet or a `style` attribute says that has a meaning here. */
 interface Look {
@@ -25,6 +69,8 @@ interface Look {
   isSpacer?: boolean;
   /** Left margin in points. */
   margin?: number;
+  /** Null in a font of letters. */
+  symbols?: SymbolFont | null;
 }
 
 const POINTS: ReadonlyMap<string, number> = new Map([
@@ -42,6 +88,12 @@ function points(length: string): number {
 }
 
 const TYPEWRITER = /^["']?(?:courier|consolas|lucida console|monaco|menlo|monospace)/;
+
+/** Reads the value of `font-family`, or the `face` of a `font`. */
+const readFont = (family: string): Pick<Look, 'isMono' | 'symbols'> => ({
+  isMono: TYPEWRITER.test(family),
+  symbols: SYMBOL_FONTS.get(/^["']?([a-z]+)/.exec(family)?.[1] ?? '') ?? null,
+});
 
 /** Reads declarations such as `margin-left:.5in;font-family:"Courier New"`. */
 function readLook(declarations: string): Look {
@@ -62,10 +114,10 @@ function readLook(declarations: string): Look {
         look.isHidden = value === 'none';
         break;
       case 'font':
-        look.isSpacer = value === '7.0pt "times new roman"';
+        look.isSpacer = /^7(?:\.0)?pt "?times new roman"?$/.test(value);
         break;
       case 'font-family':
-        look.isMono = TYPEWRITER.test(value);
+        Object.assign(look, readFont(value));
         break;
       case 'font-weight':
         look.isBold = /^(?:bold|[6-9]00)/.test(value);
@@ -86,7 +138,7 @@ function readLook(declarations: string): Look {
   return look;
 }
 
-/** The look of each `p.Code` and `span.CODEtemp` that a style sheet names. */
+/** The look of each `p.Code`, `span.CODEtemp`, and `.P9` that a style sheet names. */
 function readStyleSheet(css: string): Map<string, Look> {
   const looks = new Map<string, Look>();
   for (const rule of css.split('}')) {
@@ -95,18 +147,28 @@ function readStyleSheet(css: string): Map<string, Look> {
     const look = readLook(rule.slice(brace + 1));
     for (const selector of rule.slice(0, brace).split(',')) {
       // A comment can stand before the first selector.
-      const name = selector.trim().split(/\s+/).at(-1) ?? '';
-      looks.set(name, { ...looks.get(name), ...look });
+      const [name = '', ...classes] = (selector.trim().split(/\s+/).at(-1) ?? '').split('.');
+      const key = [name.toLowerCase(), ...classes].join('.');
+      looks.set(key, { ...looks.get(key), ...look });
     }
   }
   return looks;
 }
 
 /** What the text at one point of the page looks like. */
-type Surroundings = Readonly<Required<Pick<Look, 'isBold' | 'isMarked' | 'isMono' | 'isSpacer'>>>;
+type Surroundings = Readonly<
+  Required<Pick<Look, 'isBold' | 'isMarked' | 'isMono' | 'isSpacer' | 'symbols'>>
+>;
 
-const PLAIN: Surroundings = { isBold: false, isMarked: false, isMono: false, isSpacer: false };
+const PLAIN: Surroundings = {
+  isBold: false,
+  isMarked: false,
+  isMono: false,
+  isSpacer: false,
+  symbols: null,
+};
 
+const LEFT_OUT = /^(?:script|object|svg)$/;
 const BOLD = /^(?:b|strong|h[1-6])$/;
 const MONO = /^(?:code|kbd|pre|samp|tt)$/;
 const HEADING = /^h[1-6]$/;
@@ -121,16 +183,62 @@ const KEPT_ATTRIBUTES = ['colspan', 'rowspan', 'start', 'type', 'value'] as cons
 
 /** Paragraphs of code whose class doesn't always name a font. */
 const CODE = /^(?:Code|Codesmall|SourceCode|WW-PlainText|Example|Examplesmall|MsoPlainText)$/;
-const APPENDIX_HEADING = /^AppendixHeading([1-6])$/;
+/** `AppendixHeading1`, and `Heading1WP` in the parts of WS-Security 1.1.1. */
+const HEADING_CLASS = /^(?:Appendix)?Heading([1-6])(?:\D|$)/;
 const CONTENTS_LINE = /^(?:MsoToc\d|MsoTableofFigures)$/;
 const CONTENTS_HEADING = /^(?:table of )?contents$|^(?:list|table) of (?:figures|tables)\b/i;
 /** How far apart two margins of one list can be, in points. */
 const SAME_MARGIN = 3;
 
+/** The class that has a meaning. HTML Tidy adds `c12`, and OpenOffice cuts the frame around several paragraphs into `Code_borderStart` and `Code_borderEnd`. */
+const classOf = ({ attributes }: HtmlElement): string =>
+  (attributes.get('class') ?? '')
+    .split(/\s+/)
+    .find((name) => !/^c\d+$/.test(name))
+    ?.replace(/_border(?:Start|End)$/, '') ?? '';
+
+/** OpenDocument's words for a requirement keyword and for a term that is defined. */
+const MARKED_WORDS: ReadonlyMap<string, readonly [string, string]> = new Map([
+  ['ISO_20_Keyword', ['<em class="keyword">', '</em>']],
+  ['Def', ['<dfn>', '</dfn>']],
+]);
+
+/** `1.2`, `A.1`: the number of a heading, and nothing else. */
+const NUMBER = /^\s*(?:(?:appendix|annex)\s+)?(?:\d{1,3}|[A-Z])(?:\.\d{1,3})*\.?\s*$/i;
+const NUMBERED = /^\s*(?:\d|(?:appendix|annex)\b|[A-Z]\.(?:\d|\s))/i;
+/** A line of the contents: `2.1.4. Abstract Messaging Operations 16`, `Appendix A. Acknowledgements 13`. */
+const CONTENTS_ENTRY =
+  /^((?:(?:appendix|annex) [A-Z]|\d{1,3}|[A-Z](?=\.))(?:\.\d{1,3})*\.?) ?(\D.*?)(?:\s*\d{1,4})?$/i;
+
+/** The tables that are a frame around something else: they have one cell. Tables are counted from 0, in the order of the page. */
+function framesIn(html: string): Set<number> {
+  const frames = new Set<number>();
+  const open: { at: number; cells: number }[] = [];
+  let count = 0;
+  walkHtml(html, {
+    open({ tag }) {
+      if (LEFT_OUT.test(tag)) return 'skip';
+      const table = open.at(-1);
+      if (tag === 'table') open.push({ at: count++, cells: 0 });
+      else if (table && (tag === 'td' || tag === 'th')) table.cells++;
+      return;
+    },
+    close({ tag }) {
+      const table = tag === 'table' ? open.pop() : undefined;
+      if (table?.cells === 1) frames.add(table.at);
+    },
+    text: () => undefined,
+  });
+  return frames;
+}
+
 const escaped = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 const idTag = (id: string) => `<a id="${escaped(id)}"></a>`;
+
+/** A heading's words, to compare it with its line in the contents. */
+const headingKey = (heading: string) => heading.replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase();
 
 /** What stands before the gap of a list item: a bullet, a number, or neither. */
 function markerKind(text: string): 'bullet' | 'number' | undefined {
@@ -224,7 +332,21 @@ class Rewriter implements HtmlVisitor {
   #kept = 0;
   #keptLine = new Line();
   #tables = 0;
+  #tablesSeen = 0;
+  #frames: ReadonlySet<number> = new Set();
+  /** Left margin of the frame around the paragraphs, in points. */
+  #inset = 0;
   #row: Row | undefined;
+  /** The text of the open heading. */
+  #heading: string | undefined;
+  /** The numbers that the contents give each heading, in order, by its words. */
+  readonly #listed = new Map<string, string[]>();
+  #isOpenDocument = false;
+  #isOpenOffice = false;
+  /** Where the items of the open lists begin in the output. OpenDocument's filter prints the number of an item as text. */
+  readonly #items: number[] = [];
+  /** What is printed before the open item, while it is read. */
+  #printed: string | undefined;
   readonly #levels: Level[] = [];
   #isInAside = false;
   #isInCode = false;
@@ -239,6 +361,10 @@ class Rewriter implements HtmlVisitor {
   }
 
   rewrite(html: string): string {
+    const head = html.slice(0, HEAD);
+    this.#isOpenDocument = OPEN_DOCUMENT.test(head);
+    this.#isOpenOffice = this.#isOpenDocument || OPEN_OFFICE.test(head);
+    this.#frames = framesIn(html);
     const isComplete = walkHtml(html, this);
     this.#endParagraph();
     this.#closeAll();
@@ -247,11 +373,11 @@ class Rewriter implements HtmlVisitor {
 
   open(element: HtmlElement): 'skip' | undefined {
     const { tag } = element;
-    if (tag === 'script' || tag === 'object' || tag === 'svg') return 'skip';
+    if (LEFT_OUT.test(tag)) return 'skip';
     const look = this.#lookOf(element);
     if (look.isHidden) return 'skip';
     const around = this.#around;
-    const { isBold, isMarked, isMono, isSpacer } = look;
+    const { isBold, isMarked, isMono, isSpacer, symbols } = look;
     if (
       BOLD.test(tag) ||
       MONO.test(tag) ||
@@ -262,6 +388,7 @@ class Rewriter implements HtmlVisitor {
         isMarked: isMarked ?? around.isMarked,
         isMono: isMono ?? (MONO.test(tag) || around.isMono),
         isSpacer: isSpacer ?? around.isSpacer,
+        symbols: symbols === undefined ? around.symbols : symbols,
       };
       if (isSpacer) this.#readMarker();
     }
@@ -276,12 +403,20 @@ class Rewriter implements HtmlVisitor {
     this.#around = element.around;
   }
 
-  text(raw: string): void {
-    const { isBold, isMarked, isMono } = this.#around;
+  text(written: string): void {
+    const { isBold, isMarked, isMono, symbols } = this.#around;
     if (this.#styleSheet === undefined) {
-      this.#css += raw;
+      this.#css += written;
       return;
     }
+    const raw = symbols
+      ? written.replace(/[\u00a1-\u00fe]/g, (character) => symbols.get(character) ?? character)
+      : written;
+    if (this.#printed !== undefined) {
+      this.#printed += raw;
+      return;
+    }
+    if (this.#heading !== undefined) this.#heading += raw;
     const isBlank = !/\S/.test(raw);
     if (this.#kept > 0) {
       const cell = this.#row?.cells.at(-1);
@@ -308,26 +443,41 @@ class Rewriter implements HtmlVisitor {
 
   /** What the style sheet and the element's own attribute say together. */
   #lookOf({ attributes, tag }: HtmlElement): Look {
-    const name = attributes.get('class') ?? '';
+    const names = attributes.get('class') ?? '';
     const style = attributes.get('style') ?? '';
-    const key = `${tag}.${name}{${style}`;
+    const face = tag === 'font' ? (attributes.get('face') ?? '') : '';
+    const key = `${tag}.${names}{${style}}${face}`;
     let look = this.#looks.get(key);
     if (look === undefined) {
       look = {
         ...this.#styleSheet?.get(tag),
-        ...this.#styleSheet?.get(`${tag}.${name}`),
-        ...(style !== '' && readLook(style)),
+        ...(face !== '' && readFont(face.toLowerCase())),
       };
+      for (const name of names.split(/\s+/)) {
+        Object.assign(look, this.#styleSheet?.get(`.${name}`));
+        Object.assign(look, this.#styleSheet?.get(`${tag}.${name}`));
+      }
+      if (style !== '') Object.assign(look, readLook(style));
       if (this.#styleSheet) this.#looks.set(key, look);
     }
     return look;
   }
 
   #begin(element: HtmlElement, look: Look): (() => void) | undefined {
-    const { attributes, tag } = element;
+    const { tag } = element;
     if (tag === 'body') this.#styleSheet ??= readStyleSheet(this.#css);
     if (this.#styleSheet === undefined) return undefined;
+    const isFrame = tag === 'table' && this.#frames.has(this.#tablesSeen++);
     if (this.#kept > 0) return this.#beginKept(element);
+    if (isFrame) {
+      const around = this.#inset;
+      this.#endParagraph();
+      this.#inset += Math.max(0, look.margin ?? 0);
+      return () => {
+        this.#endParagraph();
+        this.#inset = around;
+      };
+    }
     if (OPENS_KEPT.test(tag)) {
       this.#endParagraph();
       this.#prepareFor(tag, look.margin ?? 0);
@@ -335,7 +485,7 @@ class Rewriter implements HtmlVisitor {
     }
     if (tag === 'p' || tag === 'pre') {
       this.#endParagraph();
-      this.#startParagraph(attributes.get('class') ?? '', look.margin ?? 0, tag === 'pre');
+      this.#startParagraph(classOf(element), (look.margin ?? 0) + this.#inset, tag === 'pre');
       this.#keepId(element);
       return () => this.#endParagraph();
     }
@@ -348,7 +498,8 @@ class Rewriter implements HtmlVisitor {
     return this.#beginInline(element, this.#paragraph?.line);
   }
 
-  #beginInline({ attributes, tag }: HtmlElement, line: Line | undefined): (() => void) | undefined {
+  #beginInline(element: HtmlElement, line: Line | undefined): (() => void) | undefined {
+    const { attributes, tag } = element;
     if (tag === 'br') {
       line?.tag('<br>');
       if (this.#paragraph) this.#paragraph.text += '\n';
@@ -356,22 +507,81 @@ class Rewriter implements HtmlVisitor {
     if (tag === 'a' && attributes.get('href')?.startsWith('#') && this.#paragraph) {
       this.#paragraph.links = true;
     }
-    if (tag !== 'sup' || line === undefined) return undefined;
-    line.tag('<sup>');
-    return () => line.tag('</sup>');
+    if (line === undefined) return undefined;
+    const [start, end] =
+      tag === 'sup' ? ['<sup>', '</sup>'] : (MARKED_WORDS.get(classOf(element)) ?? []);
+    if (start === undefined || end === undefined) return undefined;
+    line.tag(start);
+    return () => line.tag(end);
+  }
+
+  /** A part of a heading, a cell, or an item. */
+  #beginKeptInline(element: HtmlElement): (() => void) | undefined {
+    const { attributes, id, tag } = element;
+    if (id !== undefined) this.#keptLine.tag(idTag(id));
+    if (tag === 'a' && this.#heading !== undefined) {
+      const start = this.#heading.length;
+      return () => {
+        // OpenDocument sets the number of a heading apart by a margin alone.
+        if (NUMBER.test(this.#heading?.slice(start) ?? '')) this.text(' ');
+      };
+    }
+    if (this.#isOpenDocument && /\bfloat:\s*left\b/.test(attributes.get('style') ?? '')) {
+      this.#printed = '';
+      return () => this.#endPrinted();
+    }
+    return this.#beginInline(element, this.#keptLine);
+  }
+
+  /** Puts the printed number of an item where the reader looks for it. */
+  #endPrinted(): void {
+    const printed = this.#printed?.trim() ?? '';
+    this.#printed = undefined;
+    // An appendix heading is an item of a list of its own.
+    if (this.#heading !== undefined) this.text(`${printed} `);
+    if (this.#heading !== undefined) return;
+    const item = this.#items.at(-1);
+    if (item === undefined || markerKind(printed) === 'bullet') return;
+    if (this.#out[item] === '<dt></dt><dd>') this.#out[item] = `<dt>${escaped(printed)}</dt><dd>`;
+    else this.#keptLine.text(`${printed} `, false);
+  }
+
+  /** Writes a list of OpenDocument's as numbered pairs, for its items print numbers such as `B.2.1)`. */
+  #beginPrintedList(tag: string): (() => void) | undefined {
+    this.#endKeptLine();
+    this.#kept++;
+    if (tag === 'li') this.#items.push(this.#out.length);
+    this.#out.push(tag === 'li' ? '<dt></dt><dd>' : '<dl class="word-list">');
+    return () => {
+      this.#endKeptLine();
+      this.#kept--;
+      if (tag === 'li') this.#items.pop();
+      this.#out.push(tag === 'li' ? '</dd>' : '</dl>');
+    };
+  }
+
+  /** Gives a heading that has no number the one it has in the contents. OpenOffice leaves it out of the heading. */
+  #numberHeading(start: number): void {
+    const heading = this.#heading ?? '';
+    this.#heading = undefined;
+    const words = headingKey(heading);
+    const number = NUMBERED.test(heading) ? undefined : this.#listed.get(words)?.shift();
+    if (number !== undefined) this.#out.splice(start, 0, `${escaped(number)} `);
+    if (number !== undefined || NUMBERED.test(heading)) this.#isTitlePage = false;
+    this.#isInContents = this.#isTitlePage && CONTENTS_HEADING.test(heading.trim());
   }
 
   #beginKept(element: HtmlElement): (() => void) | undefined {
-    const { attributes, tag } = element;
-    if (!KEPT.test(tag)) {
-      if (element.id !== undefined) this.#keptLine.tag(idTag(element.id));
-      return this.#beginInline(element, this.#keptLine);
-    }
+    const { attributes, parent, tag } = element;
+    if (!KEPT.test(tag)) return this.#beginKeptInline(element);
+    const isPrinted = tag === 'ol' || (tag === 'li' && parent?.tag === 'ol');
+    if (this.#isOpenDocument && isPrinted) return this.#beginPrintedList(tag);
     const given = KEPT_ATTRIBUTES.map((name) => [name, attributes.get(name)] as const)
       .filter(([, value]) => value !== undefined)
       .map(([name, value]) => ` ${name}="${escaped(value ?? '')}"`);
     const id = element.id === undefined ? '' : ` id="${escaped(element.id)}"`;
     this.#endKeptLine();
+    if (HEADING.test(tag)) this.#heading = '';
     this.#kept++;
     if (tag === 'table') this.#tables++;
     const isOuter = this.#tables === 1;
@@ -385,17 +595,12 @@ class Rewriter implements HtmlVisitor {
     return () => {
       this.#endKeptLine();
       this.#kept--;
-      if (HEADING.test(tag)) {
-        const heading = this.#out
-          .slice(start)
-          .join('')
-          .replace(/<[^>]*>/g, '');
-        if (/^\s*(?:\d|appendix\b)/i.test(heading)) this.#isTitlePage = false;
-      }
+      if (HEADING.test(tag)) this.#numberHeading(start);
       if (tag === 'table') this.#tables--;
       const cell = isCell ? this.#row?.cells.at(-1) : undefined;
       if (cell) cell.close = this.#out.length;
       this.#out.push(`</${tag}>`);
+      if (HEADING.test(tag) && this.#isInContents) this.#out.push('<ul>');
       if (tag === 'tr' && isOuter) this.#endRow();
     };
   }
@@ -442,7 +647,7 @@ class Rewriter implements HtmlVisitor {
     const printed = paragraph.text.trim();
     const kind = markerKind(printed);
     if (kind === undefined || CODE.test(paragraph.className)) return;
-    if (APPENDIX_HEADING.test(paragraph.className)) return;
+    if (HEADING_CLASS.test(paragraph.className)) return;
     paragraph.marker = kind === 'bullet' ? '' : printed;
     paragraph.text = '';
     paragraph.isBold = true;
@@ -467,8 +672,13 @@ class Rewriter implements HtmlVisitor {
       return;
     }
     if (this.#beginsPart(paragraph, text)) return;
-    if (this.#isInContents && (CONTENTS_LINE.test(className) || paragraph.links)) {
+    const isEntry = CONTENTS_LINE.test(className) || paragraph.links || /\s\d{1,4}$/.test(text);
+    if (this.#isInContents && isEntry) {
       this.#out.push(`<li>${line.take()}</li>`);
+      const [, number, words = ''] = CONTENTS_ENTRY.exec(text) ?? [];
+      const listed = this.#listed.get(headingKey(words));
+      if (listed && number) listed.push(number);
+      else if (number) this.#listed.set(headingKey(words), [number]);
       return;
     }
     this.#endContents();
@@ -505,8 +715,9 @@ class Rewriter implements HtmlVisitor {
 
   /** Writes a paragraph that is a heading, or the document's title. */
   #beginsPart({ className, isBold, line }: Paragraph, text: string): boolean {
-    const isTitle = className === 'MsoTitle';
-    const level = APPENDIX_HEADING.exec(className)?.[1];
+    // OpenOffice gives a title no class. It is the first text of the page.
+    const isTitle = className === 'MsoTitle' || (this.#isOpenOffice && !this.#hasTitle);
+    const level = HEADING_CLASS.exec(className)?.[1];
     const isContents =
       CONTENTS_HEADING.test(text) && this.#isTitlePage && (isBold || className === 'Notices');
     const isNotices = /^notices$/i.test(text) && this.#isTitlePage && isBold;
@@ -631,9 +842,9 @@ class Rewriter implements HtmlVisitor {
  * - `ul`, and `dl.word-list` with each printed number as its `dt`, nested by left margin.
  * - `pre` for lines in a typewriter font. A blank line in another font ends it.
  * - `dl` for terms and their definitions, `blockquote` for notes, `th` for a row in bold.
- * - `mark` for text highlighted in yellow.
+ * - `mark` for text highlighted in yellow, `em.keyword` and `dfn` for the words that OpenDocument marks so.
  *
- * Every other class, font, and box is dropped. Text that Word hides, the page numbers of its contents, is left out. `</html>` is there when the page had it.
+ * Every other class, font, and box is dropped, and so is a table that is a frame around one cell. A letter in a symbol font becomes the symbol it shows. Text that Word hides, the page numbers of its contents, is left out. `</html>` is there when the page had it.
  */
 export function rewriteWordHtml(html: string, options: WordOptions = {}): string {
   return new Rewriter(options).rewrite(html);

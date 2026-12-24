@@ -108,6 +108,9 @@ function checkPage(
     if (own === undefined || own === stage) return;
     throw broken(url, `The page for ${entry.id} at stage ${stage} holds stage ${own}.`);
   }
+  // "This version: docs.oasis-open.org/soa-rm/v1.0/"
+  const folder = url.slice(url.indexOf('//') + 2, url.lastIndexOf('/') + 1).toLowerCase();
+  if (/\d\.\d/.test(folder) && opening.toLowerCase().includes(folder)) return;
   const names = [entry.title, ...entry.aliases].map(nameKey);
   const printed = nameKey(visibleText(title));
   const isNamed = names.some((name) => printed.includes(name) || name.includes(printed));
@@ -124,6 +127,16 @@ function statusLine(sections: readonly ParsedSection[], status: string): string 
     .slice(0, 12);
   const date = lines.find((line) => /^\d{1,2} \p{L}+ \d{4}$/u.test(line));
   return [status, date].filter(Boolean).join(', ');
+}
+
+/** Whether a page only leads to the pages of its document, as DITA's do: most of it is contents, and no section has a number. */
+function isIndex(sections: readonly ParsedSection[]): boolean {
+  const count = (some: readonly ParsedSection[]) =>
+    some.reduce((total, { blocks }) => total + blocks.length, 0);
+  const contents = sections.filter(({ role }) => role === 'toc');
+  return (
+    sections.every(({ number }) => number === undefined) && count(contents) * 2 > count(sections)
+  );
 }
 
 async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promise<ReadResult> {
@@ -154,6 +167,7 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
   if (!document.complete) throw broken(url, `The page of ${entry.id} was cut off.`);
   checkPage(document, entry, { stage, url });
   const { sections } = document;
+  if (isIndex(sections)) return { state: 'unreadable', why: 'no_text' };
   const status = isLatest ? entry.currency.status : (stageStatus(stage) ?? stage);
   return {
     state: 'read',

@@ -465,11 +465,8 @@ export interface UrlGuess {
 
 /** The document and the stage of a path on OASIS's server: the version folder, `/mqtt/mqtt/v5.0/os/`, or a file. */
 function oasisTarget(path: string): ReferenceTarget | undefined {
-  const folder = /(?:^|\/)([^/]+)\/(v\d[\d.]*)(?:\/([a-z]+\d*))?$/.exec(path);
   const { folderStage, id, merged, stage } = readOasisFile(
-    folder
-      ? folder.slice(1).filter(Boolean).join('-')
-      : `/${path}`.replace(/\.(?:pdf|docx?|odt|zip|md)$/, ''),
+    `/${path}`.replace(/\.(?:pdf|docx?|odt|zip|md)$/, ''),
   );
   const version = merged ?? stage ?? folderStage;
   return id === ''

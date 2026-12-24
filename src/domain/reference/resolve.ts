@@ -258,7 +258,10 @@ function nistIds(series: string, members: readonly CatalogEntry[], version?: str
   return isDashed ? ids.reverse() : ids;
 }
 
-/** Drops what is not in force where something else of the same name is, and keeps one entry of each series. */
+/** OASIS lists the corrections to a standard under the standard's own title. */
+const isCorrections = ({ currency }: CatalogEntry) => /^approved errata\b/i.test(currency.status);
+
+/** Drops what is not in force where something else of the same name is, and a list of corrections beside its standard, and keeps one entry of each series. */
 function settle(
   named: readonly CatalogEntry[],
   catalog: CatalogLookup,
@@ -277,10 +280,14 @@ function settle(
       .map(({ id }) => id),
   );
   const isAnyCurrent = [...all.values()].some(({ currency }) => currency.isCurrent);
+  const hasStandard = [...all.values()].some((entry) => !isCorrections(entry));
   const kept: CatalogEntry[] = [];
   const alsoNamed: string[] = [];
   for (const entry of all.values()) {
-    const isAside = replaced.has(entry.id) || (isAnyCurrent && entry.currency.isCurrent === false);
+    const isAside =
+      replaced.has(entry.id) ||
+      (isAnyCurrent && entry.currency.isCurrent === false) ||
+      (hasStandard && isCorrections(entry));
     if (isAside) alsoNamed.push(entry.id);
     else kept.push(entry);
   }

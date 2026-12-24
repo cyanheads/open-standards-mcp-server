@@ -13,12 +13,26 @@ import {
   type Profile,
   readHtml,
 } from '../shared/html-reader.js';
-import { wordExport } from '../shared/profiles/word-export.js';
-import { isWordExport, rewriteWordHtml } from '../shared/word-html.js';
+import { generatorOf } from '../shared/html-walk.js';
+import { docbook } from '../shared/profiles/docbook.js';
+import { respec } from '../shared/profiles/respec.js';
+import { numberedSection, wordExport } from '../shared/profiles/word-export.js';
+import { isOfficeExport, rewriteWordHtml } from '../shared/word-html.js';
 
 /** MQTT sets these in bold above an indented passage. */
 const ASIDE = /^non-?\s?normative (?:comment|example)s?[.:]?$/i;
 const opensAside = (text: string) => ASIDE.test(text);
+
+/** The specifications of OASIS's open projects, such as OSLC. They are cited by section number, and W3C's by anchor. */
+const openProject: Profile = {
+  ...respec,
+  heading(printed) {
+    const meaning = respec.heading(printed);
+    if (meaning.as !== 'section' && !/^notices$/i.test(printed.text)) return meaning;
+    const anchor = meaning.as === 'section' ? meaning.anchor : printed.element.id;
+    return { ...numberedSection(printed), anchor };
+  },
+};
 
 const HIGHLIGHT: Meaning = { as: 'keyword' };
 
@@ -26,7 +40,7 @@ const HIGHLIGHT: Meaning = { as: 'keyword' };
 const REPEATED_REQUIREMENTS = /^mandatory normative statements?\b/i;
 
 /** A block's `keywords` are its highlighted pieces until `withRequirements()` has read them. */
-const oasis: Profile = {
+const mqtt: Profile = {
   ...wordExport,
   element: (element, open) =>
     element.tag === 'mark' ? HIGHLIGHT : wordExport.element(element, open),
@@ -182,13 +196,29 @@ function placed(sections: readonly ParsedSection[]): ParsedSection[] {
   });
 }
 
+/** The letters that TeX joins, as in CMIS's "speciﬁed". */
+const LIGATURE = /[\ufb00-\ufb06]/g;
+
+/** The family of markup a page is in, by the tool that made it. */
+function profileOf(html: string): Profile {
+  // DocBook 4.5 went through HTML Tidy, which names itself instead.
+  if (/^docbook\b/i.test(generatorOf(html) ?? '') || html.includes(' class="titlepage"')) {
+    return docbook;
+  }
+  return /<body\b[^<>]*\bid="respecDocument"/.test(html) ? openProject : wordExport;
+}
+
 /**
  * Reads the page of one stage of an OASIS specification.
  *
  * @throws McpError with `data.reason: 'source_unavailable'` when no heading opens a section.
  */
 export function readOasisHtml({ html, url }: HtmlPage): HtmlDocument {
-  const plain = isWordExport(html) ? rewriteWordHtml(html, { opensAside }) : html;
-  const document = readHtml([{ html: plain, url }], oasis);
-  return { ...document, sections: withRequirements(placed(document.sections)) };
+  const plain = isOfficeExport(html)
+    ? rewriteWordHtml(html, { opensAside })
+    : html.replace(LIGATURE, (character) => character.normalize('NFKC'));
+  const isMqtt = html.includes('[MQTT-');
+  const document = readHtml([{ html: plain, url }], isMqtt ? mqtt : profileOf(html));
+  const sections = placed(document.sections);
+  return { ...document, sections: isMqtt ? withRequirements(sections) : sections };
 }

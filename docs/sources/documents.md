@@ -328,7 +328,7 @@ Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. O
 1. Take links to `.html`, `.htm`, and `.pdf` on `docs.oasis-open.org` and `docs.oasis-open-projects.org`. Read `http:` and `//` addresses as `https:`. Below the stage folder, skip folders named for schemas, examples, documentation, or models. Above it such a name is part of the title: `/tag/model/v1.0/os/` is the Test Assertions Model. Skip a copy with changes marked (`-diff`) and the page at a namespace's address (`-namespace`).
 2. Remove the stage from the file name: `mqtt-v5.0-os` gives `mqtt-v5.0`. Stages are `os`, `cosNN`, `csNN`, `csprdNN`, `csdNN`, `psNN`, `psdNN`; `cs1` and `cs-01` are `cs01`. A name can begin with its stage (`cs-UBL-2.0-idd01`). The folder names it when the file doesn't. Remove `-en` and `-index` from the end too: with them one document stood under two ids.
 3. A name with `-errata01-` that ends in `-complete` is the standard with its errata merged: remove both. `…-errata01-os` without `complete` is the errata list, a document of its own.
-4. `id` is the result in capitals without the `v`: `MQTT-5.0`, `ODATA-4.01-PART1-PROTOCOL`. The version is the last dotted number in the id, or the folder's when the id has none, and `series` is the id without it: `XACML-3.0-RBAC-1.0` is version 1.0 of `XACML-3.0-RBAC`.
+4. `id` is the result in capitals without the `v`: `MQTT-5.0`, `ODATA-4.01-PART1-PROTOCOL`. A file whose name lacks its specification or its version takes them from the folders: `/oslc-op/core/v3.0/os/discovery` is `OSLC-CORE-3.0-DISCOVERY`, and `/dita/v1.1/OS/archspec/archspec` is `DITA-1.1-ARCHSPEC`. A leading `oasis-` is dropped, the three spellings of WS-Security's parts are one, and a table in `oasis-files.ts` joins about 30 files that were renamed between two stages. The version is the last dotted number in the id, or the one at the end of the title when the id has none, and `series` is the id without it: `XACML-3.0-RBAC-1.0` is version 1.0 of `XACML-3.0-RBAC`.
 5. Files with the same id are versions of one entry. HTML is preferred to PDF.
 
 `readOasisFile()` in `domain/reference/oasis-files.ts` is the one place that reads a file name, for the list and for an address a caller pastes.
@@ -337,7 +337,7 @@ Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. O
 
 `seriesDefault` is the highest version that is an OASIS Standard, or the highest of any type when none is.
 
-451 approvals give 508 documents. HTML exists for 468. `indexable` is true for the 265 OASIS Standard documents with HTML. 32 approvals link no file of a kind that is read. Each is an entry with a link only, whose id comes from its title (`RELAX-NG-SPECIFICATION`) and which has no `series`, so a bare "XACML" can't lead to one. That makes 540 entries.
+451 approvals give 493 documents. HTML exists for 454. `indexable` is true for the 265 OASIS Standard documents with HTML. 32 approvals link no file of a kind that is read. Each is an entry with a link only, whose id comes from its title (`RELAX-NG-SPECIFICATION`) and which has no `series`, so a bare "XACML" can't lead to one. That makes 525 entries. A name that a standard shares with the list of its corrections means the standard.
 
 `aliases` are the title, the name in brackets in "Cite as" (`mqtt-v5.0`, on 309 entries), and the file name.
 
@@ -360,7 +360,7 @@ Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. O
 
 ### Fetch
 
-- Current text: the dated address of the current version. Named version: the file of that stage. Every document is one page, so a section is read by parsing the page.
+- Current text: the dated address of the current version. Named version: the file of that stage. A document is one page, except DITA's: their file is a contents list over hundreds of pages, and gives `no_text`. A page with more contents than text and no numbered section is taken for one.
 - `https://docs.oasis-open.org/{committee}/{spec}/{version}/` lists the stage folders and gives versions the standards list omits.
 - `ETag` is absent on HTML files; use `Last-Modified`.
 - 404 means that stage was never published there: try the version folder, then report the entry as link only.
@@ -368,7 +368,7 @@ Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. O
 
 ### HTML exports
 
-Two families: Word exports (MQTT, STIX, SARIF, OData, XACML, SAML errata), and generated pages (CSAF by pandoc, AMQP from XML). One profile reads both.
+Four families, told apart by the page's markup. A word processor's export (Word, also through HTML Tidy, OpenOffice, LibreOffice: MQTT, STIX, SARIF, XACML, KMIP, PKCS #11, OpenDocument, ebMS) is rewritten first. Generated pages (CSAF by pandoc, AMQP from XML, CMIS by TeX4ht) and the rewritten ones share a profile. OSLC's are ReSpec, with section numbers as ids, and UBL's, XLIFF 2's, and DocBook's are DocBook XSL. In a rewritten page a letter in a symbol font becomes the symbol it shows, a table of one cell is the frame around its text, and a heading without its number takes it from the contents, as in OpenOffice's.
 
 | Markup | Meaning |
 |:-------|:--------|
@@ -381,7 +381,7 @@ Two families: Word exports (MQTT, STIX, SARIF, OData, XACML, SAML errata), and g
 | a paragraph whose text is all in Consolas or Courier | `code`, the same way. STIX has no code class |
 | `li`, `p.MsoListParagraph…`, `p.MsoListBullet`, `p.List1` | `list_item` |
 | a short marker followed by a `font:7.0pt "Times New Roman"` spacer | `list_item`. Bullet glyphs are removed, numbers and letters kept |
-| `p.Note`, `blockquote` | `note`, `informative: true` |
+| `p.Note`, and `blockquote` outside DocBook, where UBL has rules in it | `note`, `informative: true` |
 | `p.Definitionterm` with `p.Definition`, `dt` with `dd` | `definition` |
 | `a.toc` holding "←" | left out |
 | AMQP's `table.pre` and `table.signature` | `code`: the layout of the lines carries the meaning |

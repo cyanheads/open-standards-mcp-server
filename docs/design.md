@@ -1075,7 +1075,7 @@ A document whose hash no longer matches is `invalid_cursor`: "The document chang
 - "required", "recommended", and "optional" in lowercase count only when a verb says them of something ("the header is optional", "clients are not required to") or when they stand alone, as in a table cell. "An optional name" asks for nothing and is counted as `lowercase_keywords`. Over 486 documents that count lowercase, this set aside 1,738 uses and kept 1,525.
 - `code` blocks give no statement. Those that hold a counted keyword are counted in `not_listed` as `code_blocks`: 18% of the keywords in RFC 5280 are there, most of them ASN.1's `OPTIONAL`, but some in comments that say what MUST hold.
 - Sections and blocks marked informative are counted as `informative_text`. A withdrawn control or criterion gives no statement and is counted as `withdrawn`, and so is a sentence the publisher struck out.
-- Sections with role `front` or `changes` are listed. A role comes from a heading, and rules do stand under headings such as RFC 2616 § 14.9.3.
+- Sections with role `changes` are listed, and so is `front` in a document without a table of contents. A role comes from a heading, and rules do stand under headings such as RFC 2616 § 14.9.3. RFC 680 has rules above its first heading. In a document with a table of contents, `front` is the title page: "TC members should send comments" is no requirement.
 - A control's lead-in, such as "The organization:", is `context` for its items and not a statement of its own.
 - Every counted keyword is in a statement or in one of the `not_listed` counts. Over 99 documents, none of 31,838 was in neither.
 
@@ -1372,7 +1372,7 @@ src/
                                     section-number.ts  join-blocks.ts  hyphens.ts  lists.ts  list-marks.ts
                                     sections.ts  contents.ts
                                     section-roles.ts  superscript.ts  document-notices.ts  typescript-types.ts
-        profiles/                   one file per markup family
+        profiles/                   one file per markup family, docbook.ts among them
       ietf-rfc.ts  ietf-draft.ts  w3c.ts  webref.ts  whatwg.ts  ecma.ts  openid.ts  openapi.ts
       json-schema.ts  graphql.ts  mcp.ts  cloudevents.ts  oci.ts  commonmark.ts
       nist.ts                       with nist/ list.ts  oscal.ts  pdf.ts  pages.ts  glossary.ts
