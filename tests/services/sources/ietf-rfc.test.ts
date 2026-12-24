@@ -290,6 +290,17 @@ describe('the number that a page gives itself', () => {
         'Network Working Group                    Marshall T. Rose, Dwight E. Cass\nRequest for Comments: <a href="./rfc1006">RFC 1006</a>    Northrop Research and Technology Center\nObsoletes: RFC <a href="./rfc983">983</a>                                               May 1987\n\nStatus of this Memo\n\n   This memo specifies version 3 of the protocol and supersedes\n   [<a href="./rfc983">RFC983</a>].  Changes between the protocol as described in Request for\n   Comments 983 and this memo are minor.',
       ),
     ],
+    ...(
+      [
+        ['Network Working Group\nRequest for Comments: #236\nObsoletes: 229', 236],
+        ['NETWORK WORKING GROUP\nREQUEST  COMMENTS #297\nNIC #8485', 297],
+        ['NIC#:    11796\nRFC#:    396\nUpdates:  RFC 474', 396],
+        ["RFC-29\n\nThis is in response to Bill English's Request for Comments:  28.", 29],
+        ['Internet Engineering Task Force (IETF)\nRequest for Comments: 6212', 6312],
+        ['AUGUST, 1974\n\n      A TITLE of NEW-PROTOCOL SERVERS', 701],
+      ] as const
+    ).map(([text, number]): [string, number, FakePage] => [text, number, opening(text)]),
+    ['RFC-28', 28, { body: '<pre>RFC-28\n\nText.\n<span class="h2">R. Stoughton</pre></span>\n' }],
     // Nothing in it says which of the two it is.
     [
       'RFC 354 and RFC 385',
@@ -327,6 +338,15 @@ describe('the number that a page gives itself', () => {
     ],
   ])('refuses another RFC: %s', async (_, entry, page, message) => {
     await expect(read(entry, page).result).rejects.toMatchObject(refused(entry, message));
+  });
+});
+
+it('has no text where the page only names other forms', async () => {
+  const body =
+    '<pre>This RFC is available in .PS and .PDF format.\n\nPickens    [Page 1]\n</pre>\n';
+  expect(await read(rfc(570, 'Experimental input mapping'), { body }).result).toEqual({
+    state: 'unreadable',
+    why: 'no_text',
   });
 });
 

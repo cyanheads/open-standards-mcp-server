@@ -5,6 +5,7 @@
 
 import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { ParsedSection } from '../../domain/model.js';
+import { nameKey } from '../../domain/text.js';
 import { loadErrata } from './ietf-rfc/errata.js';
 import { loadNeverIssued, loadRfcIndex } from './ietf-rfc/rfc-index.js';
 import { documentNotices } from './shared/document-notices.js';
@@ -21,18 +22,28 @@ interface RfcPage {
   sections: ParsedSection[];
 }
 
-/** `Request for Comments: 2119`, `Request for Comments: RFC 1006`, spelled `Commments` in RFC 2348. */
-const STATED_NUMBER = /\brequests?\s+for\s+com+ents?\s*[:#-]?\s*(?:(?:no\.?|rfc)\s*)?(\d{1,5})\b/i;
-/** `RFC:  791`, `NWG/RFC# 640`. */
-const MENTIONED_NUMBER = /\bRFC\s*[:#-]?\s*(\d{1,5})\b/gi;
+/** `Request for Comments: 2119`, `Request for Comments: #104`, `Request for Comments: RFC 1006`, spelled `Commments` in RFC 2348 and without `for` in RFC 297; or `RFC:  791`, `RFC#:    396`, `NWG/RFC# 640`, `RFC-29`. */
+const PRINTED_NUMBER =
+  /\b(?:(requests?\s+(?:for\s+)?com+ents?)|RFC)[\s:#-]*(?:(?:no\.?|rfc)[\s#]*)?(\d{1,5})\b/gi;
 const OPENING_LENGTH = 3000;
 
-/** The number that an old RFC gives itself in its first lines. Those can mention other RFCs too, so without "Request for Comments" it is enough that `expected` is among them. */
-function printedNumber(opening: string, expected: string): string | undefined {
-  const stated = STATED_NUMBER.exec(opening)?.[1];
-  if (stated !== undefined) return stated;
-  const mentioned = [...opening.matchAll(MENTIONED_NUMBER)].map(([, number]) => number);
-  return mentioned.includes(expected) ? expected : mentioned[0];
+/** The header of RFC 6312 has the number of another RFC. */
+const MISPRINTS: ReadonlyMap<string, string> = new Map([['6312', '6212']]);
+
+/** The number that an old RFC gives itself in its first lines. Those can mention other RFCs too: the first number and the first after "Request for Comments" count, and without those words it is enough that `expected` is among them. One without any number, RFC 701, is known by its title. */
+function printedNumber(
+  opening: string,
+  { expected, title }: { expected: string; title: string },
+): string | undefined {
+  const all = [...opening.matchAll(PRINTED_NUMBER)];
+  const numbers = all.map(([, , number]) => number);
+  const stated = all.find(([, words]) => words !== undefined)?.[2];
+  const isIt =
+    stated === undefined
+      ? numbers.includes(expected) ||
+        (all.length === 0 && nameKey(opening).includes(nameKey(title)))
+      : [stated, numbers[0]].includes(expected) || MISPRINTS.get(expected) === stated;
+  return isIt ? expected : (stated ?? numbers[0]);
 }
 
 /** The first lines as printed. The sections made from them put the title first, and leave out page headers. */
@@ -56,8 +67,9 @@ function readPage(html: string, expected: string, source: PagedSource): RfcPage 
   }
   const { sections } = readPagedHtml(html, source);
   return {
-    isWhole: /<\/pre>$/i.test(html.trimEnd().slice(-10)),
-    number: printedNumber(openingOf(html), expected),
+    // RFC 28 closes a heading after it.
+    isWhole: /<\/pre>\s*(?:<\/span>)?$/i.test(html.trimEnd().slice(-20)),
+    number: printedNumber(openingOf(html), { expected, title: source.title }),
     sections,
   };
 }
@@ -72,6 +84,10 @@ async function read({ entry, have }: ReadRequest, io: SourceIo): Promise<ReadRes
   if (answer.state === 'status') return { state: 'unreadable', why: 'broken_link' };
 
   const html = decodeHtml(answer.body, answer.contentType);
+  // RFC 570 has this line in place of a text.
+  if (/^<pre>This RFC is available in \.PS/.test(html)) {
+    return { state: 'unreadable', why: 'no_text' };
+  }
   const expected = id.slice('RFC'.length);
   const { isWhole, number, sections } = readPage(html, expected, { title, url });
   if (number === undefined || Number(number) !== Number(expected)) {
