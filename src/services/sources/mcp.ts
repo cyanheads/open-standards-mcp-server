@@ -4,18 +4,12 @@
  */
 
 import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
-import { indexAddresses } from '../../domain/address.js';
 import type {
-  Block,
   CatalogEntry,
-  DocumentPage,
   DocumentVersion,
-  Locator,
   ParsedDocument,
   ParsedSection,
-  SourceStamp,
 } from '../../domain/model.js';
-import { normaliseText } from '../../domain/text.js';
 import { loadExtensions } from './mcp/extensions.js';
 import {
   loadSite,
@@ -36,6 +30,7 @@ import {
   readFile,
   requireFile,
 } from './shared/github.js';
+import { commitStamp, isOfCommit, pagesHolding, printedText } from './shared/github-documents.js';
 import {
   linkedBlocks,
   type MarkdownFile,
@@ -74,31 +69,6 @@ const broken = (file: GitHubFile, message: string) =>
 const protocolVersion = (entryId: string) =>
   /^MCP-(\d{4}-\d\d-\d\d|draft)$/i.exec(entryId)?.[1]?.toLowerCase();
 
-/**
- * A stamp for a text that is made of several files. Each has a validator of its own, so the commit stands for all of them, written as GitHub writes a commit's `ETag`.
- */
-const commitStamp = (commit: string, readAt: string): SourceStamp => ({
-  readAt,
-  etag: `"${commit}"`,
-});
-
-/** The pages that hold `addresses`, with the first one. Undefined when one of them names no page, and any page can then have it. */
-function pagesHolding(
-  addresses: readonly Locator[] | undefined,
-  pages: readonly DocumentPage[],
-): ReadonlySet<string> | undefined {
-  if (!addresses || addresses.length === 0) return undefined;
-  const byName = indexAddresses([], pages).pages();
-  const wanted = new Set([FIRST_PAGE]);
-  for (const { value } of addresses) {
-    const path = value.split('#', 1)[0]?.replace(/^\/|\/$/g, '') ?? '';
-    const ids = byName.get(normaliseText(path).toLowerCase());
-    if (!ids) return undefined;
-    for (const id of ids) wanted.add(id);
-  }
-  return wanted;
-}
-
 const pageFile = ({
   file,
   ...page
@@ -129,12 +99,12 @@ async function readVersion(
   { addresses, entry, have }: ReadRequest,
   io: SourceIo,
 ): Promise<Read> {
-  if (have && have.etag === commitStamp(commit, '').etag) return { state: 'unchanged' };
+  if (isOfCommit(have, commit)) return { state: 'unchanged' };
   const { pages: known = [] } = entry;
   const pages = isListed ? known : await pagesAt(name, commit, known, io);
   if (!pages) return { state: 'no_such_version' };
   const wanted = pagesHolding(addresses, pages);
-  const chosen = wanted ? pages.filter(({ id }) => wanted.has(id)) : pages;
+  const chosen = wanted ? pages.filter(({ id }) => id === FIRST_PAGE || wanted.has(id)) : pages;
   const files = chosen.map(({ id, path }) => ({ id, file: { repo: MCP_REPO, ref: commit, path } }));
   const answers = await Promise.all(
     files.map(async ({ file, id }) => ({ id, file, answer: await readFile(file, io) })),
@@ -184,7 +154,7 @@ async function readSingle(
   const isProposal = repo === MCP_REPO;
   const typesPath = entry.pages?.find(({ id }) => id === TYPES_PAGE)?.path;
   const types = typesPath === undefined ? undefined : { repo, ref: commit, path: typesPath };
-  if (types && have?.etag === commitStamp(commit, '').etag) return { state: 'unchanged' };
+  if (types && isOfCommit(have, commit)) return { state: 'unchanged' };
   const [answer, second] = await Promise.all([
     readFile(main, io, types ? undefined : have),
     types && readFile(types, io),
@@ -284,23 +254,18 @@ async function versionAt(
   return version;
 }
 
-const asPrinted = ({ kind, marker, text }: Block) => {
-  if (marker !== undefined) return `${marker} ${text}`;
-  return kind === 'list_item' ? `- ${text}` : text;
-};
-
 /** One change for each section of a version's changelog. The version stands before its heading, since every changelog has the same headings. */
 function changesIn(version: string, sections: readonly ParsedSection[]): StatedChange[] {
   const [page, ...rest] = sections;
   const changes: { change: StatedChange; ids: Set<string> }[] = [];
   for (const { blocks, heading, id, parent, url } of rest) {
-    const text = blocks.map(asPrinted);
+    const text = printedText(blocks);
     const last = changes.at(-1);
     if (last && parent !== undefined && last.ids.has(parent)) {
       last.ids.add(id);
-      last.change.text = [last.change.text, heading, ...text].filter(Boolean).join('\n\n');
+      last.change.text = [last.change.text, heading, text].filter(Boolean).join('\n\n');
     } else if (parent === page?.id) {
-      const change = { title: `${version}: ${heading}`, url, text: text.join('\n\n') };
+      const change = { title: `${version}: ${heading}`, url, text };
       changes.push({ change, ids: new Set([id]) });
     }
   }

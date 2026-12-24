@@ -254,6 +254,19 @@ const repository = ([owner, repo, ref, ...file]: readonly string[]):
     const at = atRef(ref);
     return at && { kind: 'series', body: 'oci', series: `OCI-${oci.toUpperCase()}`, ...at };
   }
+  // Every extension and every adapter is a page of one document.
+  const folder =
+    name === 'cloudevents/spec'
+      ? /^cloudevents\/(extensions|adapters)\//.exec(file.join('/'))
+      : null;
+  if (folder?.[1] !== undefined) {
+    return {
+      kind: 'id',
+      body: 'cloudevents',
+      id: `CLOUDEVENTS-${folder[1].toUpperCase()}`,
+      ...(ref !== undefined && /^[0-9a-f]{40}$/.test(ref) && { version: ref }),
+    };
+  }
   if (
     name === 'cloudevents/spec' &&
     (file.length === 0 || file.join('/') === 'cloudevents/spec.md')
@@ -378,7 +391,7 @@ function pageOf({ host, path }: Address): string | undefined {
     parts
       .join('/')
       .replace(/\.(?:mdx?|html?)$/, '')
-      .replace(/(?:^|\/)index$/, '');
+      .replace(/(?:^|\/)(?:index|readme)$/, '');
   if (host === 'modelcontextprotocol.io' || host === 'spec.modelcontextprotocol.io') {
     if (path[0] !== 'specification') return undefined;
     const isVersioned = /^(?:\d{4}-\d{2}-\d{2}|draft|latest)$/.test(path[1] ?? '');
@@ -390,6 +403,10 @@ function pageOf({ host, path }: Address): string | undefined {
   if (!raw && !FILE_VIEW.test(rest[0] ?? '')) return undefined;
   const inRepository = rest.slice(raw ? 1 : 2);
   if (owner === 'opencontainers') return file(inRepository).replace(/^spec$/, '');
+  if (owner === 'cloudevents') {
+    const isPage = /^(?:extensions|adapters)$/.test(inRepository[1] ?? '');
+    return isPage ? file(inRepository.slice(2)) : undefined;
+  }
   if (owner !== 'modelcontextprotocol') return undefined;
   if (inRepository[0] === 'schema') return 'schema';
   return inRepository[1] === 'specification' ? file(inRepository.slice(3)) : undefined;

@@ -62,7 +62,7 @@ export function sectionRole(heading: string): SectionRole | undefined {
 
 const SUFFIX = /\((non-?normative|informative|normative)\)[.:]?$/i;
 const INFORMATIVE =
-  /^(?:this|the following) (?:(?:sub-?)?section|appendix|annex|guideline|clause|chapter)(?: and (?:all )?(?:of )?its (?:sub-?sections|appendices))?,? is (?:informative|non-?normative|not (?:a )?normative)\b|^non-normative[.:]?$/i;
+  /^(?:this|the following) (?:(?:sub-?)?section|appendix|annex|guideline|clause|chapter)(?: and (?:all )?(?:of )?its (?:sub-?sections|appendices))?,? is (?:informative|non-?normative|not (?:a )?normative)\b|^this section [^.]{1,200}\. it(?:['’]s| is) (?:informative|non-?normative)\b|^the [^.]{1,100} in this section are (?:informative|non-?normative)\b|^non-normative[.:]?$/i;
 const NORMATIVE = /^this (?:section|appendix|annex|clause) is normative\b/i;
 
 /** Whether a mark at the end or the beginning of a heading makes its section information only. Undefined when it has none. */

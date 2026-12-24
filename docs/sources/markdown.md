@@ -239,6 +239,8 @@ Without `pages`, a read of an MCP version starts with one more request, for `doc
 - **404 from the raw host** (body `404: Not Found`): no such file at that commit or tag. For a page in the stored list, load the list again once, then fail. For a tag, there is no such release.
 - **A tag is fixed.** Text read at one is not revalidated.
 
+A commit's date is when it was committed. One that was made on a branch and merged later is in GitHub's list for a day on which it wasn't on `main` yet, so the version on a date can be a few weeks ahead.
+
 ### Attribution
 
 | Source | Licence | Address |
@@ -408,7 +410,7 @@ The scan finds every `export`: 86, 90, 98, 153, 165, and 165 for the draft. With
 
 ### Catalog
 
-**List `cloudevents`.** Two API requests and one file. The README of a release is read once.
+**List `cloudevents`.** Two API requests, and the README of `main` and of each release when `main` or the releases have changed. GitHub counts a conditional request like any other, so none is sent: the stamp is a hash of the commit and the releases.
 
 | Request | Gives |
 |:--|:--|
@@ -428,9 +430,9 @@ The scan finds every `export`: 86, 90, 98, 153, 165, and 165 for the draft. With
 
 - **`{PART}`** is the file name in capitals, without `-protocol-binding` or `-format`. `spec` and `README` take the folder's name; the folder `cloudevents` and the root add nothing. `CLOUDEVENTS-1.0.2`, `CLOUDEVENTS-HTTP-1.0.2`, `CLOUDEVENTS-JSON-1.0.2`, `CLOUDEVENTS-HTTP-WEBHOOK-1.0.2`, `CLOUDEVENTS-PRIMER-1.0.2`, `CLOUDEVENTS-CESQL-1.0.0`, `CLOUDEVENTS-EXTENSIONS`.
 - A release link in the README of `main` is an address with `blob/v1.0.2/{path}`. Keep the path and read it at `ce@v1.0.2`. The SQL dialect's row links only its tag, `cesql@v1.0.0`; the path is its draft's.
-- **The extensions are one entry**: `cloudevents/extensions/README.md`, the main file, then the `.md` files it lists in its own folder, 14 today. Their sections are `distributed-tracing#…`, `dataref#…`.
-- `title` is the `h1` without ` - Version 1.0.2`. `series` is the id without its version. `seriesDefault` is the newest release, else the unversioned entry, else the draft.
-- `aliases`: `CloudEvents 1.0.2`, `CloudEvents v1.0.2`; for the others the README's name after `CloudEvents`, `CloudEvents HTTP Protocol Binding 1.0.2`; `CESQL`.
+- **The extensions are one entry**: `cloudevents/extensions/README.md`, the main file, then the `.md` files it lists in its own folder, 14 today. Their sections are `distributed-tracing#…`, `dataref#…`. The adapters are read in the same way with the 5 files of theirs.
+- `title` is the README's name and "for CloudEvents", with a table for the seven that call themselves something else. It equals the `h1` without ` - Version 1.0.2` in all 52, which the list can't read. `series` is the id without its version. `seriesDefault` is the newest release, else the unversioned entry, else the draft.
+- `aliases`: `CloudEvents 1.0.2`; for the others the README's name after `CloudEvents`, `CloudEvents HTTP Protocol Binding 1.0.2`, and the shorter `CloudEvents HTTP Binding 1.0.2`; `CESQL` and `CloudEvents SQL`.
 - `indexable`: the newest release of each document, the extensions, and the SDK requirements. Drafts, older releases, adapters, and proprietary specifications are not.
 
 52 entries: 12 newest releases, 20 from 1.0.1 and 1.0, 16 drafts, and 4 unversioned.
@@ -462,12 +464,12 @@ An earlier release has the latest one in `editionInForce` and `newerInSeries`. T
 ### Parse
 
 - Main file, `githubSlug`. Where a file prints numbers they become `number`: `3.1.3.1`.
-- **`statedChanges`**: `misc/RELEASE_NOTES.md` at the newest `ce@` tag, one `StatedChange` for each `## v{version} - {date}` section after the older release, up to the newer one. The notes cover all documents together, the SQL dialect aside, which has one release.
+- **`statedChanges`**: `cloudevents/RELEASE_NOTES.md` on `main`, one `StatedChange` for each `## v{version} - {date}` section after the older release, up to the newer one. The notes cover all documents together, the SQL dialect aside, which has `cesql/RELEASE_NOTES.md`. Only 1.0.2 has the file at its tag, in another folder.
 
 ### Keywords and definitions
 
 - **Convention**, under "Notational Conventions" in the core and "Conformance" in the bindings, the formats, the web hook, and SQL: "The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119." `caseRule` is `upper`: the documents write every keyword in capitals.
-- The extensions declare theirs in `usage`: "When an extension definition uses RFC 2199 keywords (e.g. MUST, SHOULD, MAY), this usage only applies to events that use the extension." The number is the publisher's slip, and the link goes to RFC 2119. Quote it as printed.
+- Every extension's page declares it, word for word the same: "As with the main CloudEvents specification, the key words "MUST", … in this document are to be interpreted as described in RFC 2119." The README's sentence about "RFC 2199 keywords" (the publisher's slip) only limits their scope.
 - The primer, the SDK requirements, and the adapters declare none.
 - **Definitions**: `terminology` in the core, a subsection per term (12), and in the Subscriptions draft (6).
 
@@ -495,7 +497,7 @@ An earlier release has the latest one in `editionInForce` and `newerInSeries`. T
 
 - **A specification at a release is one entry**, all its files together: `OCI-IMAGE-1.1.1`, `OCI-DISTRIBUTION-1.1.1`, `OCI-RUNTIME-1.3.0`, `OCI-IMAGE-draft`. `series` is the id without its version. `seriesDefault` is the highest version.
 - `title`: `OCI Image Format Specification`, `OCI Distribution Specification`, or `OCI Runtime Specification`, and the version. `published` is the date of `published_at`.
-- `aliases`: `OCI image spec v1.1.1`, `OCI image-spec 1.1.1`, `image-spec v1.1.1`, `Open Container Initiative Image Format Specification 1.1.1`, and `OCI Image 1.1` on the newest patch of 1.1.
+- `aliases`: `OCI image-spec 1.1.1`, `Open Container Initiative Image Format Specification 1.1.1`, and `OCI Image 1.1` on the newest patch of 1.1. `image-spec` alone is read by a pattern: as an alias, its key would be `image`.
 - **Group** `OCI`: the three defaults.
 - **`pages`** come from the release's `spec.md`: `spec`; then the `.md` files linked under "Table of Contents"; then the other `.md` files that `spec.md` links in its own folder. For Distribution add `extensions/README.md` and `extensions/_oci.md`, which nothing links; a 404 on them is not an error. Every read of a release starts with `spec.md`, so the list leaves `pages` unset.
 - `indexable`: the highest version of each.
@@ -506,9 +508,9 @@ An earlier release has the latest one in `editionInForce` and `newerInSeries`. T
 | Distribution 1.1.1 | `spec` `content-negotiation` `extensions/README` `extensions/_oci` |
 | Runtime 1.3.0 | `spec` `principles` `bundle` `runtime` `runtime-linux` `config` `config-freebsd` `config-linux` `config-solaris` `config-windows` `config-vm` `config-zos` `features` `features-linux` `glossary` |
 
-The rule gives 11 files for Image 1.0.0 and 1.0.2, 10 for Runtime 1.0.0, 14 for Runtime 1.2.1, and 3 for Distribution 1.0.1. Open point: only the page lists of those releases were checked, not their text.
+The rule gives 11 files for Image 1.0.0 to 1.0.2 and 12 for 1.1.0. It gives 10 for Runtime 1.0.0 and 1.0.1, 11 for 1.0.2, and 14 for 1.1.0 to 1.2.1. It gives 4 for Distribution 1.1.0, and 3 for 1.0.0 and 1.0.1, whose third is `detail` (163 KB) and which have no `extensions/`. The text of Image 1.0.0, Runtime 1.0.0, and Distribution 1.0.0, 1.0.1, and 1.1.0 was read whole with nothing lost.
 
-**Row check**: at least one release in each repository, and a highest version no lower than the stored one.
+**Row check**: at least 5 releases of Image, 4 of Distribution, and 7 of Runtime. Releases are never taken back.
 
 ### Currency
 
@@ -528,7 +530,7 @@ Compare versions by number, not by date. An older release has the highest one in
 
 - `spec.md` is the main file, so its ids are bare slugs: `pulling-manifests`. Other pages carry theirs: `manifest#image-manifest-property-descriptions`.
 - **Headings in Runtime carry a second name**: `# <a name="configuration" />Configuration`, `## <a name="configRoot" />Root`. The slug is the `anchor`, and the name goes in `ids`. Both work on GitHub.
-- **`statedChanges`**: the notes of the newer release, the field `body` of `GET /repos/opencontainers/{repo}/releases/tags/{tag}`, as one item. One API request. `more` is `https://github.com/opencontainers/{repo}/releases`. The notes of Runtime list changes; those of Image and Distribution mostly link the vote.
+- **`statedChanges`**: the notes of every release after the older one, up to the newer one, oldest first, from the list of releases. One API request. `more` is `https://github.com/opencontainers/{repo}/releases`. The notes of Runtime list changes; those of Image and Distribution mostly link the vote.
 
 ### Keywords and definitions
 

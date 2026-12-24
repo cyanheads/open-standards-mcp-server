@@ -312,12 +312,13 @@ export const REFERENCE_PATTERNS: readonly ReferencePattern[] = [
     body: 'oci',
     form: 'OCI specification by version. Two numbers mean the newest patch',
     pattern: new RegExp(
-      `^(?:(?:oci|open container initiative)[ -]|opencontainers/)(image|distribution|runtime)(?:[ -]format)?(?:[ -]spec)?(?: ?v?${VERSION}| (draft))?$`,
+      `^(?:(?:(?:oci|open container initiative)[ -]|opencontainers/)(image|distribution|runtime)(?:[ -]format)?(?:[ -]spec)?|(image|distribution|runtime)-spec)(?: ?v?${VERSION}| (draft))?$`,
       'i',
     ),
-    build: ([, name = '', version, isDraft]) =>
-      inSeries('oci', `OCI-${name.toUpperCase()}`, version ?? isDraft),
-    examples: ['OCI image spec', 'OCI Distribution Spec v1.1', 'OCI runtime-spec 1.3.0'],
+    // `image-spec` is the name of a repository. "Image" alone is no name.
+    build: ([, name, repository, version, isDraft]) =>
+      inSeries('oci', `OCI-${(name ?? repository ?? '').toUpperCase()}`, version ?? isDraft),
+    examples: ['OCI image spec', 'OCI Distribution Spec v1.1', 'runtime-spec 1.3.0'],
   },
   {
     body: 'oci',
