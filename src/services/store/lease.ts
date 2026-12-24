@@ -15,6 +15,7 @@ const FURTHEST_END_MS = 120_000;
 /** What the lease needs of the database it belongs to. */
 export interface LeaseFile {
   prepare(sql: string): StatementSync;
+  read<T>(work: () => T): T;
   write<T>(work: () => T, options?: { signal?: AbortSignal | undefined }): Promise<T>;
 }
 
@@ -41,6 +42,11 @@ export class Lease {
   /** Whether this process held the lease when it last looked. */
   get held(): boolean {
     return this.#timer !== undefined;
+  }
+
+  /** Whether any process has held it since the file was made. Its row stays. */
+  wasEverTaken(): boolean {
+    return this.#file.read(() => this.#file.prepare('SELECT id FROM lease').get()) !== undefined;
   }
 
   /**

@@ -338,6 +338,8 @@ function contextsOf(sections: readonly ParsedSection[], names: string[], title: 
   });
 }
 
+const WaitingRow = z.object({ body: BodyColumn, waiting: z.number() });
+
 /** Tells one text of a document from another. The same text gives the same hash whether it was just parsed or comes out of the store. */
 export function documentHash(document: ParsedDocument): string {
   return encodeDocument(document).hash;
@@ -350,11 +352,14 @@ const SHORT_COMMIT = /^[\da-f]{7,39}$/i;
 export class DocumentStore {
   /** How much of each publisher is indexed. It is counted again after each write to the file, by any process, and costs little enough to ask for on every search. */
   readonly coverage: () => readonly Coverage[];
+  /** How many documents of each publisher are queued for the index. Kept like `coverage`. */
+  readonly waiting: () => ReadonlyMap<BodyId, number>;
   readonly #database: Database;
 
   constructor(database: Database) {
     this.#database = database;
     this.coverage = database.remember(() => this.#countCoverage());
+    this.waiting = database.remember(() => this.#countWaiting());
   }
 
   /** One version of an entry, or its latest text when `version` is left out. A short commit id finds the only text whose commit starts with it. */
@@ -730,5 +735,15 @@ export class DocumentStore {
         unreadable: row?.unreadable ?? 0,
       });
     });
+  }
+
+  #countWaiting(): ReadonlyMap<BodyId, number> {
+    const rows = this.#database
+      .prepare(
+        "SELECT e.body, count(*) AS waiting FROM documents d CROSS JOIN entries e ON e.rowid = d.entry WHERE d.state = 'pending' AND d.latest = 1 AND e.indexable = 1 GROUP BY e.body",
+      )
+      .all()
+      .map((row) => readRow(WaitingRow, row));
+    return new Map(rows.map(({ body, waiting }) => [body, waiting]));
   }
 }

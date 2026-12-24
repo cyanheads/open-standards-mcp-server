@@ -10,6 +10,7 @@ import type {
   DocumentVersion,
   Erratum,
   Locator,
+  ParsedDocument,
 } from '../../domain/model.js';
 import { type ParsedCitation, parseReference } from '../../domain/reference/parse.js';
 import { type ResolvedReference, resolveReference } from '../../domain/reference/resolve.js';
@@ -21,6 +22,7 @@ import type {
   ListId,
   SourceAdapter,
   SourceIo,
+  StatedChange,
 } from '../sources/source-adapter.js';
 import type { CatalogStore, StoredEntry } from '../store/catalog-store.js';
 import type { Database } from '../store/database.js';
@@ -124,6 +126,13 @@ export type VersionOnDate =
   /** Without `error` the time ran out. */
   | { state: 'unread'; error?: unknown };
 
+/** What a publisher itself says changed between two texts. */
+export type ChangeList =
+  /** `changes` is empty when it keeps no such list, or has nothing for these two. `more` is the address of its whole list when that holds more than is here. */
+  | { state: 'read'; changes: StatedChange[]; more?: string }
+  /** Without `error` the time ran out. */
+  | { state: 'unread'; error?: unknown };
+
 /** What is known of one list. */
 export interface ListStatus {
   bodies: readonly BodyId[];
@@ -143,6 +152,7 @@ export interface ListStatus {
 export class CatalogService {
   readonly #clock: Clock;
   readonly #database: Database;
+  readonly #changes: SharedLoads<{ changes: StatedChange[]; more?: string }>;
   readonly #details: SharedLoads<ListedEntry | undefined>;
   readonly #http: HostClient;
   readonly #loader: ListLoader;
@@ -160,6 +170,7 @@ export class CatalogService {
     this.#store = store;
     this.#plan = new ListPlan(adapters);
     this.#loader = new ListLoader({ clock, database, definitions, http, plan: this.#plan, store });
+    this.#changes = new SharedLoads(clock);
     this.#details = new SharedLoads(clock);
     this.#onDate = new SharedLoads(clock);
     this.#versions = new SharedLoads(clock);
@@ -359,10 +370,35 @@ export class CatalogService {
     return read.value ? { state: 'read', version: read.value } : { state: 'none', versions: [] };
   }
 
+  /** A publisher's own list of changes between two texts of one specification, in its words. `entry` is that of the newer one. */
+  async statedChanges(
+    entry: CatalogEntry,
+    older: ParsedDocument,
+    newer: ParsedDocument,
+    scope: CallScope,
+  ): Promise<ChangeList> {
+    const source = this.#plannedOf(entry);
+    if (!source?.adapter.statedChanges) return { state: 'read', changes: [] };
+    const { adapter, bodies } = source;
+    const key = [older, newer].map(({ entryId, version }) => `${entryId} ${version}`).join(' ');
+    const read = await this.#attempt(scope, () =>
+      this.#changes.join(key, scope, versionPolicy(entry.id), async (own) => {
+        try {
+          return (await adapter.statedChanges?.(older, newer, this.#io(own))) ?? { changes: [] };
+        } catch (error) {
+          throw withPublisher(error, bodies);
+        }
+      }),
+    );
+    if (read.state === 'unread') return { state: 'unread', ...read.why };
+    return { state: 'read', ...read.value };
+  }
+
   /** Stops every load and waits for it. Close first whatever waits for these. */
   async close(): Promise<void> {
     await Promise.all([
       this.#loader.close(),
+      this.#changes.close(),
       this.#details.close(),
       this.#versions.close(),
       this.#onDate.close(),

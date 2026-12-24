@@ -966,7 +966,7 @@ When a stored text only has to be checked, or parsed again by a later release, a
 
 ### Filling the index
 
-`src/services/index/fill-service.ts`.
+`src/services/index/`: `fill-service.ts` is the loop, `fill-plan.ts` what has to be read and in which order, `hosts.ts` which document is next and which hosts are left alone, `list-upkeep.ts` the lists, `read-failure.ts` and `backoff.ts` whose failure it is and how long to wait.
 
 - **What starts it.** Over HTTP, startup. Over STDIO, a first call to `standards_search_sections` or `standards_find_definitions`; once a fill has begun, any tool call resumes it. An STDIO server that nobody calls makes no request.
 - **Order.** Priority, then body, then newest first:
@@ -976,14 +976,17 @@ When a stored text only has to be checked, or parsed again by a later release, a
 | 0 | Documents a search wanted and ran out of time to read | — | — |
 | 1 | WHATWG, Ecma, OpenID, OpenAPI, JSON Schema, GraphQL, NIST, MCP, CloudEvents, OCI, CommonMark; 407 Internet Standards and Best Current Practices | 22 MB of RFC text, plus the small bodies | about 0.1 GB |
 | 2 | 3,917 current standards-track RFCs; 730 W3C specs; OASIS Standards | 235 MB, about 94 MB, about 65 MB | about 0.8 GB |
-| 3 | 3,976 other current RFCs | 182 MB | about 1.0 GB |
+| 3 | 3,969 other current RFCs | 182 MB | about 1.0 GB |
 | 4 | 1,586 superseded and Historic RFCs | 103 MB | about 1.2 GB |
 
   RFC sizes are the published `.txt` files. Their text is 0.86 of that once page layout is gone, and the file is 1.83 times the text it holds. The W3C figure is 730 specs at the 128 KB average of a 36-spec sample.
 - **One document, one transaction.** Fetch, parse, then `BEGIN IMMEDIATE`, check the lease, write everything, commit. A document is searchable the moment it commits. Building 265,540 sections took 27 seconds of write time in all, and the longest single transaction was 330 ms.
-- **Pace.** The background lane of the HTTP client: one request at a time per host, at the host's published `Crawl-delay`, or two a second where it publishes none. Hosts are read side by side, so a slow one holds up only itself. The RFCs take about 82 minutes.
+- **Pace.** The background lane of the HTTP client: one request at a time per host, at the host's published `Crawl-delay`, or two a second where it publishes none. Hosts are read side by side, eight documents at most and one from NIST or in a PDF, so a slow one holds up only itself. The RFCs take about 82 minutes. A document of many pages has 15 minutes, for DITA 1.3's 982.
 - **Paths a publisher asks crawlers to skip are never filled.** `*.spec.whatwg.org` disallows `/commit-snapshots/` and `/review-drafts/`. The fill and refresh read only the living text. A snapshot is read when a caller names it, or when a comparison needs one for the caller's date, and is stored as `named`.
-- **Failure.** Tried again after 1 hour, 1 day, and 7 days. After the third of those the document counts as `unreadable` in `coverage` and is tried again when its list entry changes.
+- **A document's own failure** (a page that is gone, is another one, or has no text) is tried again after 1 hour, 1 day, and 7 days. After the third of those the document counts as `unreadable` in `coverage` and is tried again when its list entry changes.
+- **A publisher that is down is not a thousand broken documents.** After three failures in a row, or one 403 or 429, a host is left alone for 1 minute, then 5, 30, and 120, or as long as its `Retry-After` says. Nothing is noted against its documents. One that fails twice more while its host answers for others counts as at fault itself. Ten pages in a row that aren't what they should be also pause a host, since a maintenance page can come with status 200.
+- **Offline.** Three hosts that don't answer, and none that does, mean that this machine is offline. Then one request at a time finds out when that is over, at most 30 minutes apart. After a sleep the failures of requests that began before it are ignored.
+- **A list that can't be read** has waits of its own. A refresh that keeps failing is tried again after as long as it has been failing, between 1 and 6 hours.
 - **Refresh** is the same queue. A changed list entry or an overdue living document goes back to `pending` at its own priority, and its stored text stays searchable until the new text commits. A new parser version does the same for that source's documents.
 - **Free space.** The fill pauses while the volume has less than 2 GB free, and `index_state` says `paused`.
 
@@ -1206,7 +1209,7 @@ CPU times were measured on an Apple laptop with Node 26 and Bun 1.4. They set th
 | `FillService` | The background fill and refresh | lifecycle |
 | `SearchService`, `DefinitionService` | Search, passages, coverage | the search tools |
 
-All are created in `setup()` by `createServices(core)` and reached through `getServices()`. `teardown()` aborts the fill, waits for its open transaction, releases the lease, and closes the database.
+All are created in `setup()` by `createServices(core)` and reached through `getServices()`. `teardown()` is `closeServices()`. It stops the fill, the library, the catalog, and the requests under them, in that order, then releases the lease and closes the database. An open transaction ends first, and after 8 seconds nothing more is waited for.
 
 ### Source adapter
 
@@ -1387,7 +1390,8 @@ src/
                                     shared-loads.ts  entry-facts.ts
     library/                        library-service.ts  document-reader.ts  held-text.ts  merge-pages.ts
                                     text-standing.ts
-    index/fill-service.ts
+    index/                          fill-service.ts  fill-plan.ts  hosts.ts  list-upkeep.ts
+                                    read-failure.ts  backoff.ts
     search/                         search-service.ts  document-search.ts  definition-service.ts
                                     search-reads.ts  described-documents.ts  passages.ts  walk-cursor.ts
     services.ts                     createServices(), getServices()
