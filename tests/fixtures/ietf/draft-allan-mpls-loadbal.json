@@ -1,0 +1,76 @@
+{
+  "name": "draft-allan-mpls-loadbal",
+  "rev": "06",
+  "pages": 7,
+  "time": "2015-10-14 20:50:34",
+  "group": {
+    "name": "General Area",
+    "type": "Area",
+    "acronym": "gen"
+  },
+  "expires": "2005-07-22 21:43:26",
+  "title": "Guidelines for MPLS Load Balancing",
+  "abstract": "RFC 3031 permits MPLS load balancing while making no specific\r\nrepresentations as to implementation requirements. This has\r\nsubsequently become an issue with respect to the reliability of path\r\ntest mechanisms. Load balancing algorithms may separate path test\r\nprobes from the path of interest. This document proposes guidelines\r\nfor implementation of load balancing such that path test mechanisms\r\nare not impacted.",
+  "state": "Withdrawn by Submitter",
+  "intended_std_level": "Informational",
+  "std_level": null,
+  "authors": [
+    {
+      "name": "David Allan",
+      "email": "",
+      "affiliation": ""
+    }
+  ],
+  "shepherd": null,
+  "ad": "Alex Zinin <>",
+  "rev_history": [
+    {
+      "name": "draft-allan-mpls-loadbal",
+      "rev": "00",
+      "published": "2002-07-31T07:00:00+00:00",
+      "url": "/doc/draft-allan-mpls-loadbal/00/"
+    },
+    {
+      "name": "draft-allan-mpls-loadbal",
+      "rev": "01",
+      "published": "2003-02-10T08:00:01+00:00",
+      "url": "/doc/draft-allan-mpls-loadbal/01/"
+    },
+    {
+      "name": "draft-allan-mpls-loadbal",
+      "rev": "02",
+      "published": "2003-03-07T08:00:02+00:00",
+      "url": "/doc/draft-allan-mpls-loadbal/02/"
+    },
+    {
+      "name": "draft-allan-mpls-loadbal",
+      "rev": "03",
+      "published": "2003-03-21T08:00:03+00:00",
+      "url": "/doc/draft-allan-mpls-loadbal/03/"
+    },
+    {
+      "name": "draft-allan-mpls-loadbal",
+      "rev": "04",
+      "published": "2003-04-15T07:00:04+00:00",
+      "url": "/doc/draft-allan-mpls-loadbal/04/"
+    },
+    {
+      "name": "draft-allan-mpls-loadbal",
+      "rev": "05",
+      "published": "2003-10-09T07:00:05+00:00",
+      "url": "/doc/draft-allan-mpls-loadbal/05/"
+    },
+    {
+      "name": "draft-allan-mpls-loadbal",
+      "rev": "06",
+      "published": "2005-01-18T22:43:26+00:00",
+      "url": "/doc/draft-allan-mpls-loadbal/06/",
+      "pages": 7
+    }
+  ],
+  "iesg_state": "Dead",
+  "rfceditor_state": null,
+  "iana_review_state": null,
+  "iana_action_state": null,
+  "stream": "ISE"
+}

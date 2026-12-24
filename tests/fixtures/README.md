@@ -141,3 +141,28 @@ From `https://github.com/usnistgov/oscal-content`, below `nist.gov/`. Works of t
 | `sp800-218.json` | PS, PS.3, PS.3.1 | Examples; places in other documents |
 | `csf2.0.json` | GV.OC-01, ID.BE, ID.BE-04, PR.IP, RS.AN-04, and what is above them | Categories of CSF 1.1 that went elsewhere |
 | `airmf1.0.json` | GOVERN, GOVERN 1, GOVERN 1.1 | A statement in a part named "overview"; the actions and the reading list of the playbook |
+
+## `nist/pages/` and `nist/glossary-export.json`: publications that are web pages, and the glossary
+
+From `https://pages.nist.gov/800-63-4/` and `https://csrc.nist.gov/csrc/media/glossary/glossary-export.zip`. Works of the US government, as above. A page keeps the headings that its section numbers are counted from.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `pages/sp800-63.html` | Parts of §§ 1.2, 1.5, and 3.4, and Appendix C | A title with the number of the revision; headings with a number in their words |
+| `pages/sp800-63a.html` | Parts of §§ 1.4, 2.1.1, and 3.13, and Appendices A to D | Two appendices B; an informative section in a normative chapter; footnotes in a list inside another; a table cell with several lines |
+| `pages/sp800-63b.html` | Parts of §§ 1 to 4 and 6, the references, and Appendices A to E | Numbers that aren't printed; seven footnotes; a normative appendix; three headings with one id; a command for typesetting |
+| `glossary-export.json` | 30 of 9,149 terms, each on a line of its own; "authenticate", "memorized secret", "accreditation", and "Capability, Security" with some of their definitions | Terms under another heading; two styles of source names; every kind of note; markup, formulas, and a list; definitions without a source; a term without a definition |
+
+## `commonmark/`: the CommonMark specification
+
+From `https://spec.commonmark.org/`. By John MacFarlane. Licence: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The style sheets and scripts are left out.
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `index.html` | `/` | The list, whole | 27 versions |
+| `0.31.2.html`, `0.31.2.json` | `/0.31.2/`, `/0.31.2/spec.json` | Parts of §§ 1, 2, 4, and the appendix, with 7 of the 652 examples | Tabs shown as arrows; spaces and blank lines at the end of an example; an example whose HTML is empty; lists three deep |
+| `0.21.html`, `0.21.json` | `/0.21/`, `/0.21/spec.json` | Parts of §§ 1 and 2, and the appendix, with 2 examples | Numbers in the text of the headings |
+| `0.14.html`, `0.14.json` | `/0.14/`, `/0.14/spec.json` | Parts of §§ 1 and 2, with 2 examples | The language of an example on its `pre` |
+| `0.5.html` | `/0.5/` | Parts of §§ 1 and 2, and the appendix, with 2 examples | A version without a test file; terms that aren't marked |
+| `changelog.txt` | `/changelog.txt` | Entries of 8 versions | Versions without a page: 0.31.1 and 0.21.1 |
+| `404.html` | `/0.12/spec.json` | The title and the message | The page for a file that isn't there |

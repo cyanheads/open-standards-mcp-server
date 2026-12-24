@@ -1,0 +1,69 @@
+
+
+
+
+
+
+Internet Area                                               Tom Evans
+Internet Draft                                       Webster Computer
+Expires May 1993                                    Christopher Ranch
+                                                         Novell, Inc.
+                                                        November 1992
+
+                    A Method for the Transmission of Internet
+                Packets Over AppleTalk Networks [MacIP]
+
+Status of this Memo
+
+   This document is an Internet Draft.  Internet Drafts are working
+   documents of the Internet Engineering Task Force (IETF), its Areas,
+   and its Working Groups.  Note that other groups may also distribute
+   working documents as Internet Drafts.
+
+   Internet Drafts are draft documents valid for a maximum of six
+   months.  Internet Drafts may be updated, replaced, or obsoleted by
+   other documents at any time.  It is not appropriate to use Internet
+   Drafts as reference material or to cite them other than as a
+   ``working draft'' or ``work in progress.''  Please check the 1id-
+   abstracts.txt listing contained in the internet-drafts Shadow
+   Directories on nic.ddn.mil, nnsc.nsf.net, nic.nordu.net,
+   ftp.nisc.sri.com, or munnari.oz.au to learn the current status of any
+   Internet Draft.
+
+Abstract
+
+   This Internet Draft describes an existing protocol for transporting
+   IP packets over AppleTalk networks.  It is intended to specify,
+   standardize, and enhance existing implementations.  Distribution of
+   this memo is unlimited.
+
+   This Internet Draft is a product of the Apple-IP Working Group of the
+   Internet Engineering Task Force (IETF).
+
+Table of Contents
+
+   (To be generated and inserted later)
+
+Overview
+
+   There is much confusion over what MacIP really is, as it has grown by
+   many small increments designed and implemented by at least as many
+   people.  There has been no central or formal design document, so each
+   of the protocol additions and their effects are not well understood.
+   We hope to dissect the anatomy of the current state of the art, and
+   recommend a functional subset of the protocol features and a new
+
+
+
+Evans and Ranch            November 11, 1992                      Page 1
+
+MacIP                                                      November 1992
+
+
+   gateway architecture that will help provide services to multiple
+   zones more reliably.
+
+   The MacIP protocol is used to transport IP packets across AppleTalk
+   networks. There are many existing host and gateway implementations of
+   this protocol, and most of them have many slight differences.
+

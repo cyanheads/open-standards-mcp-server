@@ -1,0 +1,123 @@
+{
+  "name": "draft-idempotency-header",
+  "rev": "01",
+  "pages": 13,
+  "time": "2021-06-25 20:39:37",
+  "group": {
+    "name": "Building Blocks for HTTP APIs",
+    "type": "WG",
+    "acronym": "httpapi"
+  },
+  "expires": "2021-05-28 05:17:23",
+  "title": "The Idempotency HTTP Header Field",
+  "abstract": "   The \"HTTP\" Idempotency request header field can be used to carry\n   idempotency key in order to make non-idempotent \"HTTP\" methods such\n   as \"POST\" or \"PATCH\" fault-tolerant.\n",
+  "state": "Replaced",
+  "intended_std_level": null,
+  "std_level": null,
+  "authors": [
+    {
+      "name": "Jayadeba Jena",
+      "email": "",
+      "affiliation": "PayPal, Inc."
+    },
+    {
+      "name": "Sanjay Dalal",
+      "email": "",
+      "affiliation": ""
+    }
+  ],
+  "shepherd": null,
+  "ad": null,
+  "rev_history": [
+    {
+      "name": "draft-idempotency-header",
+      "rev": "00",
+      "published": "2020-11-18T01:44:28+00:00",
+      "url": "/doc/draft-idempotency-header/00/",
+      "pages": 12
+    },
+    {
+      "name": "draft-idempotency-header",
+      "rev": "01",
+      "published": "2020-11-24T06:17:23+00:00",
+      "url": "/doc/draft-idempotency-header/01/",
+      "pages": 13
+    },
+    {
+      "name": "draft-ietf-httpapi-idempotency-key-header",
+      "rev": "00",
+      "published": "2021-07-01T18:28:14+00:00",
+      "url": "/doc/draft-ietf-httpapi-idempotency-key-header/00/",
+      "pages": 11
+    },
+    {
+      "name": "draft-ietf-httpapi-idempotency-key-header",
+      "rev": "01",
+      "published": "2022-05-09T14:50:43+00:00",
+      "url": "/doc/draft-ietf-httpapi-idempotency-key-header/01/",
+      "pages": 13
+    },
+    {
+      "name": "draft-ietf-httpapi-idempotency-key-header",
+      "rev": "02",
+      "published": "2022-11-09T15:19:33+00:00",
+      "url": "/doc/draft-ietf-httpapi-idempotency-key-header/02/",
+      "pages": 12
+    },
+    {
+      "name": "draft-ietf-httpapi-idempotency-key-header",
+      "rev": "03",
+      "published": "2023-07-05T14:49:08.079734+00:00",
+      "url": "/doc/draft-ietf-httpapi-idempotency-key-header/03/",
+      "pages": 14
+    },
+    {
+      "name": "draft-ietf-httpapi-idempotency-key-header",
+      "rev": "04",
+      "published": "2023-11-16T14:54:37.718189+00:00",
+      "url": "/doc/draft-ietf-httpapi-idempotency-key-header/04/",
+      "pages": 12
+    },
+    {
+      "name": "draft-ietf-httpapi-idempotency-key-header",
+      "rev": "05",
+      "published": "2024-05-28T03:18:59.101313+00:00",
+      "url": "/doc/draft-ietf-httpapi-idempotency-key-header/05/",
+      "pages": 12
+    },
+    {
+      "name": "draft-ietf-httpapi-idempotency-key-header",
+      "rev": "06",
+      "published": "2025-02-26T01:16:31.961123+00:00",
+      "url": "/doc/draft-ietf-httpapi-idempotency-key-header/06/",
+      "pages": 12
+    },
+    {
+      "name": "draft-ietf-httpapi-idempotency-key-header",
+      "rev": "07",
+      "published": "2025-10-15T13:37:07.875455+00:00",
+      "url": "/doc/draft-ietf-httpapi-idempotency-key-header/07/",
+      "pages": 13
+    },
+    {
+      "name": "draft-ietf-httpapi-idempotency-key-header",
+      "rev": "08",
+      "published": "2026-10-22T18:46:27.837072+00:00",
+      "url": "/doc/draft-ietf-httpapi-idempotency-key-header/08/",
+      "pages": 14
+    },
+    {
+      "name": "draft-ietf-httpapi-idempotency-key-header",
+      "rev": "09",
+      "published": "2026-11-21T10:57:55.102015+00:00",
+      "url": "/doc/draft-ietf-httpapi-idempotency-key-header/09/",
+      "pages": 14
+    }
+  ],
+  "iesg_state": "I-D Exists",
+  "rfceditor_state": null,
+  "iana_review_state": null,
+  "iana_action_state": null,
+  "consensus": null,
+  "stream": "IETF"
+}

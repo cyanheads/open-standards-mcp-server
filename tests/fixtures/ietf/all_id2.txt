@@ -1,0 +1,58 @@
+#
+# Index of all Internet-Drafts
+# generated: 2026-12-23 20:08:18 PST
+#
+# Description of fields:
+# 0   Internet-Draft name and latest revision
+# 1   always -1 (was internal numeric database id in earlier schema)
+# 2   one of "Active", "Expired", "RFC", "Withdrawn by Submitter",
+#     "Replaced", or "Withdrawn by IETF"
+# 3   if #2 is "Active", the IESG state for the document (such as
+#     "In Last Call", "AD Evaluation::Revised I-D Needed", or "I-D Exists");
+#     otherwise empty
+# 4   if #2 is "RFC", the RFC number (otherwise empty)
+# 5   if #2 is "Replaced", the replacing Internet-Draft name (otherwise empty)
+# 6   revision date (YYYY-MM-DD)
+# 7   group acronym (or empty if no group/not known)
+# 8   area acronym (or empty if not known; not necessarily accurate
+#     for older Internet-Drafts)
+# 9   responsible AD name (or empty if not known)
+# 10  intended maturity level (or empty if not known)
+# 11  if #3 is "In Last Call" (with any substate), the last call
+#     end date (YYYY-MM-DD); otherwise empty
+# 12  if #2 is "Active", list of file types; otherwise empty
+# 13  Internet-Draft title
+# 14  Internet-Draft authors (often quite inaccurate, especially the email
+#     addresses...)
+# 15  Internet-Draft shepherd (Shep Erd <>)
+# 16  Internet-Draft areadirector (Aread Irector <>)
+#
+# new fields can be added to the end in the future, so remember to
+# ignore those in your code
+#
+draft--remi-despres--ipv6-rapid-deployment--00	-1	Replaced			draft-despres-v6ops-6rd-ipv6-rapid-deployment	2008-02-12							IPv6 Rapid Deployment on IPv4 infrastructures (6rd)	Rémi Després <>		
+draft-3gpp-collaboration-01	-1	RFC		3113		2001-04-12				Informational			3GPP-IETF Standardization Collaboration	Raj Sanmugam <>, Scott Bradner <>, Karl Rosenbrock <>, John Klensin <>		
+draft-accilent-at-sign-00	-1	Active	I-D Exists			2010-07-30						.txt,.xml	Clarification of Proper Use of "@" (at sign) in URI-style Components	Robert Simpson <>		
+draft-adligo-hybi-asbp-02	-1	Expired				2016-10-07							Asynchronous Services Bus Protocol	Scott Morgan <>, Adligo Inc		
+draft-allan-mpls-loadbal-06	-1	Withdrawn by Submitter				2005-01-18		gen	Alex Zinin	Informational			Guidelines for MPLS Load Balancing	David Allan <>		Alex Zinin <>
+draft-barrett-dnsop-domain-set-01	-1	Replaced			draft-barrett-domain-set	2026-11-26							The Domain Set Discovery Protocol (domain-set)	Thomas Barrett <>, Chris Schaub <>, Andrew Barrett <>, Paweł Kowalik <>		
+draft-boucadair-ip-version-5-8-9-historic-00	-1	Replaced			status-change-ip-versions-5-8-9-to-historic	2016-03-16							Reclassification of ST (IP version 5), PIP (IP version 8) and TUBA (IP version 9) to Historic	Mohamed Boucadair <>, Christian Jacquenet <>		
+draft-burgess-promise-iot-arch-01	-1					2016-04-20							Federated Multi-Tenant Service Architecture for an Internet of Things	Mark Burgess <>, Herb Wildfeuer <>		
+draft-crocker-dnsop-dnssec-algorithm-lifecycle-04	-1	Active	I-D Exists::Revised I-D Needed			2026-07-23				Informational		.html,.txt,.xml	Documenting and Managing DNSSEC Algorithm Lifecycles	Steve Crocker <>, Russ Housley <>, Wes Hardaker <>		
+draft-declercq-l3vpn-ce-based-as-00	-1	Withdrawn by IETF				2004-01-27	l3vpn	rtg	Mark Townsley	Informational			Applicability Statement for Provider Provisioned CE-based Virtual Private Networks using IPsec	Jeremy De Clercq <>		Mark Townsley <>
+draft-durand-gse+-00	-1	Expired				1997-02-26							GSE+ - An Alternate Addressing Architecture to GSE	Alain Durand <>		
+draft-edwards-telnet-xon-xoff-state-control-00	-1	Active	I-D Exists			2010-03-23						.pdf,.txt	Xon/Xoff State Control for Telnet Com Port Control Option	Grant Edwards <>		
+draft-iab-rfc3113bis-00	-1	Active	I-D Exists			2026-11-02	iab			Informational		.html,.txt,.xml	3GPP-IETF Standardization Collaboration	Suresh Krishnan <>, Charles Eckel <>, Peter Schmitt <>	Yingzhen Qu <>	
+draft-idempotency-header-01	-1	Replaced			draft-ietf-httpapi-idempotency-key-header	2020-11-24	httpapi	wit					The Idempotency HTTP Header Field	Jayadeba Jena <>, Sanjay Dalal <>		
+draft-ietf-acme-dns-account-label-06	-1	Active	RFC Ed Queue			2026-12-03	acme	sec	Deb Cooley	Proposed Standard		.html,.txt,.xml	Automated Certificate Management Environment (ACME) DNS Labeled With ACME Account ID Challenge	Antonis Chariton <>, Amir Omidi <>, James Kasten <>, Fotis Loukos <>, Stanislaw Janikowski <>	Mike Ounsworth <>	Deb Cooley <>
+draft-ietf-appleip-MacIP-02	-1	Expired				1992-11-12	appleip	int					A Method for the Transmission of Internet Packets Over AppleTalk Networks [MacIP]	Tom Evans <>, Christopher Ranch <>		
+draft-ietf-asdf-sdftype-link-02	-1	Active	I-D Exists			2026-06-23	asdf	art				.html,.txt,.xml	An sdfType for Links	Carsten Bormann <>, Ari Keränen <>		
+draft-ietf-disi-execdir-02	-1	RFC		1308			disi	usv					Executive Introduction to Directory Services Using the X.500 Protocol			
+draft-ietf-dnsop-dry-run-dnssec-01	-1	Active	I-D Exists			2026-06-21	dnsop	ops				.html,.txt,.xml	dry-run DNSSEC	Yorgos Thessalonikefs <>, Willem Toorop <>, Roy Arends <>		
+draft-ietf-httpapi-idempotency-key-header-09	-1	Active	I-D Exists			2026-11-21	httpapi	wit				.html,.txt,.xml	The Idempotency-Key HTTP Header Field	Jayadeba Jena <>, Sanjay Dalal <>, Dmitrii Tishkin <>		
+draft-ietf-httpbis-semantics-19	-1	RFC		9110		2021-09-12	httpbis	wit	Francesca Palombini	Internet Standard			HTTP Semantics	Roy Fielding <>, Mark Nottingham <>, Julian Reschke <>	Tommy Pauly <>	Francesca Palombini <>
+draft-ietf-idr-elc-01	-1	Active	I-D Exists			2026-06-22	idr	rtg				.html,.txt,.xml	BGP Entropy Label Characteristic	Bin Wen <>, Kevin Wang <>, John Scudder <>, SATYA R MOHANTY <>, Serge Krier <>, Kireeti Kompella <>, Bruno Decraene <>		
+draft-irtf-cfrg-aead-limits-13	-1	Active	I-D Exists			2026-09-03	cfrg			Informational		.html,.txt,.xml	Usage Limits on AEAD Algorithms	Felix Günther <>, Martin Thomson <>, Christopher Wood <>	Stanislav Smyshlyaev <>	
+draft-mw-oauth-tls-session-bound-tokens-07	-1	Expired				2026-06-21							TLS-Session-Bound Access Tokens for OAuth 2.0	Ramki Krishnan <>, A Prasad <>, Diego Lopez <>, Srinivasa Addepalli <>		
+draft-vicente-lamps-pqchc-02	-1	Active	I-D Exists			2026-06-26							A Post-Quantum Hybrid-Commitment Certificate Extension (PQCHC)	Brian Vicente <>		
+# end

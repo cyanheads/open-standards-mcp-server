@@ -46,13 +46,15 @@ const broken = (url: string, message: string, cause?: unknown) =>
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
-/** The names in `Jane Doe <jane@example.com>, John Roe <john@example.com>`. */
-const namesIn = (column: string) =>
-  column
+/** The names in `Jane Doe <jane@example.com>, John Roe <john@example.com>`. Somebody with two addresses stands there twice. */
+const namesIn = (column: string) => {
+  const names = column
     .replace(/<[^<>]*>/g, '')
     .split(',')
     .map((name) => oneLine(name.split('<', 1)[0] ?? ''))
     .filter((name) => name !== '' && !name.includes('@'));
+  return [...new Set(names)];
+};
 
 /** A title without the e-mail address that one of them has in it. */
 const titleIn = (text: string) =>
@@ -133,6 +135,9 @@ async function loadDrafts(have: SourceStamp | undefined, io: SourceIo): Promise<
   const answer = await io.http.text({ url: LIST_URL, have }, io);
   if (answer.state === 'unchanged') return answer;
   const { body, stamp } = answer;
+  if (!body.trimEnd().endsWith('\n# end')) {
+    throw broken(LIST_URL, 'The list of Internet-Drafts was cut off.');
+  }
   const rows = body.split(/\r?\n/).filter((line) => line !== '' && !line.startsWith('#'));
   if (rows.length < LEAST_DRAFTS) {
     throw broken(LIST_URL, `The list of Internet-Drafts came back with only ${rows.length} rows.`);
@@ -327,9 +332,7 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
   if (answer.state === 'ok') {
     return result(readDraftText(answer.body, name, title, url), answer.stamp);
   }
-  return version === undefined
-    ? { state: 'unreadable', why: 'broken_link' }
-    : { state: 'no_such_version' };
+  return isLatest ? { state: 'unreadable', why: 'broken_link' } : { state: 'no_such_version' };
 }
 
 /** Internet-Drafts, whose versions are their two-digit revisions. A revision never changes once it is out. */

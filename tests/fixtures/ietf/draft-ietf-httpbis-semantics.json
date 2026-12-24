@@ -1,0 +1,85 @@
+{
+  "name": "draft-ietf-httpbis-semantics",
+  "rev": "19",
+  "pages": 194,
+  "time": "2022-11-02 05:15:17",
+  "group": {
+    "name": "HTTP",
+    "type": "WG",
+    "acronym": "httpbis"
+  },
+  "expires": "2022-03-16 08:00:56",
+  "title": "HTTP Semantics",
+  "abstract": "The Hypertext Transfer Protocol (HTTP) is a stateless application-level protocol for distributed, collaborative, hypertext information systems. This document describes the overall architecture of HTTP, establishes common terminology, and defines aspects of the protocol that are shared by all versions. In this definition are core protocol elements, extensibility mechanisms, and the \"http\" and \"https\" Uniform Resource Identifier (URI) schemes.\n\n This document updates RFC 3864 and obsoletes RFCs 2818, 7231, 7232, 7233, 7235, 7538, 7615, 7694, and portions of 7230.",
+  "state": "RFC",
+  "intended_std_level": "Internet Standard",
+  "std_level": "Internet Standard",
+  "authors": [
+    {
+      "name": "Roy T. Fielding",
+      "email": "",
+      "affiliation": "Adobe"
+    },
+    {
+      "name": "Mark Nottingham",
+      "email": "",
+      "affiliation": "Fastly"
+    },
+    {
+      "name": "Julian Reschke",
+      "email": "",
+      "affiliation": "greenbytes GmbH"
+    }
+  ],
+  "shepherd": "Tommy Pauly <>",
+  "ad": "Francesca Palombini <>",
+  "rev_history": [
+    {
+      "name": "draft-fielding-httpbis-http-semantics",
+      "rev": "00",
+      "published": "2018-03-05T08:45:48+00:00",
+      "url": "/doc/draft-fielding-httpbis-http-semantics/00/",
+      "pages": 100
+    },
+    {
+      "name": "draft-ietf-httpbis-semantics",
+      "rev": "00",
+      "published": "2018-04-03T14:19:33+00:00",
+      "url": "/doc/draft-ietf-httpbis-semantics/00/",
+      "pages": 100
+    },
+    {
+      "name": "draft-ietf-httpbis-semantics",
+      "rev": "09",
+      "published": "2020-07-11T16:01:31+00:00",
+      "url": "/doc/draft-ietf-httpbis-semantics/09/",
+      "pages": 214
+    },
+    {
+      "name": "draft-ietf-httpbis-semantics",
+      "rev": "10",
+      "published": "2020-07-12T17:06:06+00:00",
+      "url": "/doc/draft-ietf-httpbis-semantics/10/",
+      "pages": 206
+    },
+    {
+      "name": "draft-ietf-httpbis-semantics",
+      "rev": "19",
+      "published": "2021-09-12T08:00:56+00:00",
+      "url": "/doc/draft-ietf-httpbis-semantics/19/",
+      "pages": 252
+    },
+    {
+      "name": "rfc9110",
+      "rev": "rfc9110",
+      "published": "2022-06-06T20:08:47+00:00",
+      "url": "/doc/rfc9110/"
+    }
+  ],
+  "iesg_state": "RFC Published",
+  "rfceditor_state": null,
+  "iana_review_state": "Version Changed - Review Needed",
+  "iana_action_state": "RFC-Ed-Ack",
+  "consensus": true,
+  "stream": "IETF"
+}

@@ -220,7 +220,7 @@ A subseries number is a set: 370 of them name 453 RFCs, 46 name more than one (B
 
 **Errata.** `GET https://www.rfc-editor.org/api/v1/errata.json`, 8,305 records, daily. `/errata.json` redirects there, and a conditional request needs the address without a redirect. Fields: `errata_id`, `doc-id`, `errata_status_code` (Verified 3,863; Held for Document Update 2,489; Rejected 1,199; Reported 754), `errata_type_code`, `section`, `orig_text`, `correct_text`, `notes`. Texts use CR LF, which becomes LF. Fields of whitespace alone are absent. `submitter_name` is not stored.
 
-`section` is free text. It has to begin with a place: an optional `In`, an optional `Section`, `Sec.`, `§`, `Appendix`, `App.`, or `Annex`, then `N(.N)*`, `X(.N)*`, or a Roman numeral. Further places count while only a comma, semicolon, slash, `&`, `+`, dash, `and`, `or`, `to`, `also`, or a space stands between them. A letter alone counts in capitals or after `Appendix`, so "8.2, p.67" is § 8.2. A range gives its two ends. That places 7,416 errata, 155 of them in several sections. The other 889 (`GLOBAL`, empty, `Abstract`, `Page 89`) stay on the document. Over 314 captured RFCs, 1,462 of 1,467 section numbers in errata exist in the parsed text.
+`section` is free text. It has to begin with a place: an optional `In`, an optional `Section`, `Sec.`, `§`, `Appendix`, `App.`, or `Annex`, then `N(.N)*`, `X(.N)*`, or a Roman numeral. An appendix has a letter: "Appendix 1" is no place. Further places count while only a comma, semicolon, slash, `&`, `+`, dash, `and`, `or`, `to`, `also`, or a space stands between them. A letter alone counts in capitals or after `Appendix`, so "8.2, p.67" is § 8.2. A range gives its two ends. That places 7,416 errata, 155 of them in several sections. The other 889 (`GLOBAL`, empty, `Abstract`, `Page 89`) stay on the document. Over 314 captured RFCs, 1,462 of 1,467 section numbers in errata exist in the parsed text.
 
 ### Currency
 
@@ -324,7 +324,7 @@ Where a page doesn't tell two things apart, the text is whole and its division c
 
 ### Catalog
 
-`GET https://www.ietf.org/id/all_id2.txt`, tab-separated, `#` lines are comments, 17 columns, 45,151 rows. Daily. Read columns by position and ignore any past the seventeenth.
+`GET https://www.ietf.org/id/all_id2.txt`, tab-separated, `#` lines are comments, 17 columns, 45,151 rows. Daily. Read columns by position and ignore any past the seventeenth. The last line is `# end`: without it the file was cut off, and the load fails.
 
 | Field | From |
 |:--|:--|
@@ -332,7 +332,7 @@ Where a page doesn't tell two things apart, the text is whole and its division c
 | `aliases` | column 0 itself |
 | `version` | `NN` |
 | `title` | column 13 |
-| `authors` | column 14, names only: cut each entry at `<` |
+| `authors` | column 14, names only: cut each entry at `<`. A name that stands there with two addresses (113 rows) counts once |
 | `group` | column 7 |
 | `adopted` | the name starts `draft-ietf-`, `draft-irtf-`, or `draft-iab-` (897, 36, and 5 active) |
 | `published` | column 6 (malformed in 19 rows: absent) |
@@ -353,11 +353,11 @@ The list holds no abstract. `https://datatracker.ietf.org/doc/{name}/doc.json` h
 | Withdrawn by Submitter, Withdrawn by IETF | 29, 23 | false | true | |
 | empty | 1 | row skipped | | |
 
-`expiresOn` is column 6 plus 185 days, only for an Active draft whose column 3 starts `I-D Exists`, and only while that date is ahead. The IESG and the RFC Editor suspend expiry: 44 of the 72 active drafts older than 185 days are in `RFC Ed Queue`. `doc.json` gives the exact date and wins when it was read.
+`expiresOn` is column 6 plus 185 days, only for an Active draft whose column 3 starts `I-D Exists`, and only until that day is over. The IESG and the RFC Editor suspend expiry: 44 of the 72 active drafts older than 185 days are in `RFC Ed Queue`. `doc.json` gives the exact date and wins when it was read.
 
 ### Fetch
 
-Drafts aren't indexed, so every read of one is a caller read. `https://www.ietf.org/archive/id/{name}-{NN}.html`, for any revision. An active draft's column 12 says whether HTML exists (3,796 of 4,178; one more row says nothing). For others ask for `.html` first, and on **404** for `.txt`. A 404 on both means the archive doesn't have it: `no_such_version` for a revision a caller named, `broken_link` for the latest, since some drafts of the 1990s are missing. The error page is a 78 KB HTML document, so test the status, never the body.
+Drafts aren't indexed, so every read of one is a caller read. `https://www.ietf.org/archive/id/{name}-{NN}.html`, for any revision. An active draft's column 12 says whether HTML exists (3,796 of 4,178; one more row says nothing). For others ask for `.html` first, and on **404** for `.txt`. A 404 on both means the archive doesn't have it: `broken_link` for the latest revision, since some drafts of the 1990s are missing, and `no_such_version` for any other. The error page is a 78 KB HTML document, so test the status, never the body.
 
 ### Parse
 

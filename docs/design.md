@@ -1479,7 +1479,7 @@ tests/                              mirrors src/; excerpts of real pages in test
 - RFC definitions come only from terminology sections.
 - 27 of the 203 OASIS Standards are link only. Most of them are ZIP files or stand on `www.oasis-open.org`, one is over the size limit for PDFs, and CAP 1.1 and OpenDocument 1.0 have only their corrections as text.
 - **Some PDFs hold wrong text.** FIPS 197's has no `i` after an `f`, so a search for "finite field" misses it there. Formula letters in FIPS 186-5 come through as U+FFFD, because the file names the wrong ones. Every passage from a PDF names its page. A page that is only a picture has no text, such as § 4.3 of SP 800-92, and a file that is a scan throughout, such as SP 800-16, is link only.
-- A W3C page whose publisher leaves out `</html>`, and which was cut off exactly between two blocks of its last section, is read as whole.
+- A W3C page whose publisher leaves out `</html>`, and which was cut off exactly between two blocks of its last section, is read as whole. So is an RFC before RFC 8650 that ends exactly after one of its printed pages, and the text file of a draft, which has no mark at its end. A transfer that breaks off is noticed in every case.
 - NIST's lists name no replacement. Until a document's own page has been read, its `is_current` rests on the list, and the result says so.
 - `is_current` says that the publisher hasn't replaced, withdrawn, or retired a document, or issued a later edition in its place. It doesn't say that anyone still implements it.
 
