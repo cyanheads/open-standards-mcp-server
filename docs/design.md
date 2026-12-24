@@ -1378,6 +1378,8 @@ Search, read, and compare open technical standards by section: RFCs, Internet-Dr
 
 ## File Layout
 
+What each folder holds, and the files other parts of this document name. `docs/tree.md` lists every file.
+
 ```text
 src/
   index.ts                          createApp(), instructions, setup, teardown
@@ -1389,50 +1391,42 @@ src/
     currency.ts                     replacement chains, currencyFor()
     text.ts                         normaliseText(), nameKey(), termKey(), queryTerms(), function words
     sentences.ts                    splitSentences()
-    keywords.ts                     keyword list, strength, matching by case rule
+    keywords.ts  keyword-usage.ts   keyword list, strength, matching by case rule; the words per body
     statements.ts                   extractStatements(), documentDefinitions()
     compare.ts                      pairSections(), diffStatements(old: Statement[], new: Statement[])
     address.ts                      findAddress(), nearestSections(), blockRun()
+    reading.ts                      the blocks a call's addresses name, and the page a limit allows
+    reference-sections.ts           which sections headed "References" are lists of references
     attribution.ts                  attributionFor(), when a legal notice is due
     cursor.ts                       encode, decode, returned-row sets
-    reference/
-      parse.ts  patterns.ts  urls.ts  oasis-files.ts  versions.ts  names.ts  resolve.ts
+    reference/                      parsing a citation, publishers' addresses, names, and resolve.ts
   services/
-    http/{host-client,host-queue,decode-text}.ts
-    store/
-      database.ts  schema.ts  lease.ts
-      catalog-store.ts  document-store.ts  search-store.ts  definition-store.ts
+    services.ts                     createServices(), getServices()
+    http/                           host-client.ts, one queue per host, the text decoder
+    store/                          database.ts  schema.ts  lease.ts, and one store per kind of row
+    catalog/                        the publishers' lists: which to load, loading, refreshing, resolving
+    library/                        the documents: opening, checking, merging pages, standing, errata,
+                                    citation-check.ts and current-sections.ts for standards_get_documents
+    index/                          the background fill: its plan, hosts, back-off, list upkeep
+    search/                         section, document, and definition search; walk-cursor.ts
+    requirements/                   requirement-list.ts for standards_list_requirements
+    comparison/                     version-comparison.ts for standards_compare_versions
     sources/
       source-adapter.ts             the contract
       registry.ts                   every adapter, once
-      shared/                       html-walk.ts  html-reader.ts  html-pages.ts  word-html.ts  page-text.ts
-                                    pdf-reader.ts  markdown-reader.ts  github.ts  github-documents.ts
-                                    pdf/ page-content.ts  text-lines.ts  font-text.ts  tagged-page.ts
-                                    page-block.ts  furniture.ts  notes.ts  outline.ts  headings.ts
-                                    section-number.ts  join-blocks.ts  hyphens.ts  lists.ts  list-marks.ts
-                                    sections.ts  contents.ts  page-rows.ts  untagged-page.ts
-                                    untagged-measures.ts  untagged-contents.ts  untagged-table.ts
-                                    page-rules.ts  ruled-table.ts  joined-tables.ts  hidden-text.ts
-                                    section-roles.ts  superscript.ts  document-notices.ts  typescript-types.ts
-        profiles/                   one file per markup family, docbook.ts among them
-      ietf-rfc.ts  ietf-draft.ts  w3c.ts  webref.ts  whatwg.ts  ecma.ts  openid.ts  openapi.ts
-      json-schema.ts  graphql.ts  mcp.ts  cloudevents.ts  oci.ts  commonmark.ts
-      nist.ts                       with nist/ list.ts  oscal.ts  pdf.ts  pages.ts  glossary.ts
-      oasis.ts                      with oasis/ list.ts  html.ts  dita.ts  pdf.ts  saml.ts
-    catalog/                        catalog-service.ts  catalog-reader.ts  list-plan.ts  list-loader.ts
-                                    shared-loads.ts  entry-facts.ts
-    library/                        library-service.ts  document-reader.ts  held-text.ts  merge-pages.ts
-                                    text-standing.ts
-    index/                          fill-service.ts  fill-plan.ts  hosts.ts  list-upkeep.ts
-                                    read-failure.ts  backoff.ts
-    search/                         search-service.ts  document-search.ts  definition-service.ts
-                                    search-reads.ts  described-documents.ts  passages.ts  walk-cursor.ts
-    services.ts                     createServices(), getServices()
+      <publisher>.ts                one adapter per source, with a folder beside it when it has parts:
+                                    ietf-rfc/  w3c/  openid/  mcp/  nist/  oasis/
+      shared/                       html-walk.ts  html-reader.ts  html-pages.ts  word-html.ts
+                                    printed-*.ts and page-furniture.ts for RFCs in plain text  page-text.ts
+                                    markdown-reader.ts with markdown/  typescript-types.ts
+                                    github.ts  github-documents.ts
+                                    section-roles.ts  document-notices.ts  superscript.ts
+        profiles/                   one file per markup family of HTML
+        pdf-reader.ts with pdf/     tagged and untagged pages to blocks, then blocks to sections
   mcp-server/tools/
     definitions/                    one <tool-name>.tool.ts per tool
-    wire/                           document-card.ts  section-ref.ts  errata.ts  coverage.ts  unresolved.ts
-                                    inputs.ts  limits.ts  notices.ts  known.ts
-    render/                         quote.ts  card.ts  errata.ts  coverage.ts  lines.ts
+    wire/                           stored data to output fields; shared inputs, limits, notices
+    render/                         output fields to Markdown
 skills/open-standards-guide/SKILL.md
 tests/                              mirrors src/; excerpts of real pages in tests/fixtures/
 ```
