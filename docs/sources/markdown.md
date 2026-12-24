@@ -15,7 +15,7 @@ Types are the ones in [`../design.md`](../design.md) § Shared Model and § Sour
 | List | Bodies | Refresh | Requests: API, raw |
 |:--|:--|:--|:--|
 | `mcp` | mcp: versions and proposals | 24 h | 1, 2 |
-| `mcp-extensions` | mcp | 24 h | 6, 1 |
+| `mcp-extensions` | mcp | 24 h | 6, 3 |
 | `cloudevents` | cloudevents | 24 h | 2, 1 |
 | `oci` | oci | 24 h | 6, 0 |
 
@@ -47,7 +47,7 @@ function parser(mdx: boolean): MarkdownIt {
   md.block.ruler.before('html_block', 'component', componentRule, {
     alt: ['paragraph', 'reference', 'blockquote', 'list', 'table'],
   });
-  md.core.ruler.after('block', 'footnotes', splitFootnotes);
+  md.block.ruler.before('reference', 'footnote', footnoteRule, { alt: ['paragraph', 'reference'] });
   if (mdx) md.disable('code');                       // MDX has no indented code
   return md;
 }
@@ -102,7 +102,7 @@ Lists, code, and tables inside a note keep their kind. Blocks inside a warning, 
 
 - **`marker`** is `${start + index}` and the delimiter: `3.`. Bullets have none.
 - **Diagrams are `code`**: 141 Mermaid blocks in the MCP versions, as source.
-- **Footnotes**: `[^1]` stays where it is used, and each `[^1]: …` line is a paragraph of its own, `[^1]:` included. `splitFootnotes` cuts a paragraph before every line that starts a footnote.
+- **Footnotes**: `[^1]` stays where it is used, and each `[^1]: …` line is a paragraph of its own, `[^1]:` included. A block rule makes it one: without it, a footnote that is only a link is read as a link's definition and lost (SEP-2567).
 - **`definition`** blocks come from terminology sections: a heading that is exactly `Terminology`, `Definitions`, or `Glossary`. Terms take one of two shapes:
   - a subsection per term (CloudEvents § Terminology, OCI Runtime `glossary`): its first block, unless that is code or a table, is the `definition`, and `terms` is the heading. The text does not repeat the heading;
   - a list whose items start with a bold term and a colon (OCI Distribution § Definitions, MCP `basic/versioning#terminology`): each item is a `definition` with that term in `terms`. The text stays whole.
@@ -179,7 +179,7 @@ By the whole heading, without its number or a final `.` or `:`, in any case. Sub
 | `front` | text before the first section of a main file |
 | `toc` | `Table of Contents`, `Contents` |
 | `references` | `References`, also after `Normative`, `Informative`, or `Other` |
-| `acknowledgements` | `Acknowledg(e)ments`, plural only |
+| `acknowledgements` | `Acknowledg(e)ments`, plural only. `Contributors` and `Licensing` are subjects in MCP's proposals, and stay `body` |
 | `changes` | `Changes`, `Changelog`, `Change Log`, `Revision History`; the whole MCP page `changelog` |
 | `body` | everything else |
 
@@ -235,7 +235,7 @@ Without `pages`, a read of an MCP version starts with one more request, for `doc
   - `GET /repos/{owner}/{repo}/git/trees/main?recursive=1` returns the commit in `sha`, and every path. `truncated: true` is a failed read.
 - **The raw host's `ETag` follows the file, not the commit.** A stored tag, sent to the same path at a newer commit, answers 304 when the file didn't change.
 - **A 304 from the API counts against the limit** without a token.
-- **403 or 429 with `x-ratelimit-remaining: 0`**: no API request until `x-ratelimit-reset`, in Unix seconds. Lists stay as they are. Reads go on, because they need only the raw host and a stored commit. With no commit stored, read at `main`, and `version` is the date of the read.
+- **403 or 429 with `x-ratelimit-remaining: 0`**: no API request until `x-ratelimit-reset`, in Unix seconds. Lists stay as they are. Reads go on, because they need only the raw host and a stored commit. A list that has never been read fails as `source_unavailable`.
 - **404 from the raw host** (body `404: Not Found`): no such file at that commit or tag. For a page in the stored list, load the list again once, then fail. For a tag, there is no such release.
 - **A tag is fixed.** Text read at one is not revalidated.
 
@@ -261,7 +261,7 @@ No document has a copyright line. `ext-auth`'s licence file has "Copyright (c) 2
 | `docs/docs.json` | versions and pages: in `navigation.tabs`, the one whose `tab` is `Specification`, its `versions` |
 | `docs/seps/index.mdx` | proposals: the table under "All SEPs", with number, title, status, type, and creation date |
 
-**List `mcp-extensions`.** `docs/extensions/overview.mdx` at `main` names the repositories (`<Card title="modelcontextprotocol/ext-…">`), each followed by a table of its extensions with their stage. Then one tree request for each repository: six today.
+**List `mcp-extensions`.** `docs/extensions/overview.mdx` at `main` names the repositories (`<Card title="modelcontextprotocol/ext-…">`), each followed by a table of its extensions with their stage. Then one tree request for each repository, six today, and the file of each extension that no table names, for its title: two. The list takes no stamp, since a repository can change while the overview doesn't.
 
 **One entry is:**
 
@@ -276,7 +276,7 @@ No document has a copyright line. `ext-auth`'s licence file has "Copyright (c) 2
 | `seriesDefault` | the one with `default: true` | the newest date, else the file without a version | — |
 | `title` | `Model Context Protocol 2025-11-25` | the name in the stage table, else the file's title | `SEP-2663: Tasks Extension` |
 | `published` | the version, which is a date | the version | `Created` |
-| `aliases` | `MCP 2025-11-25`, `MCP spec 2025-11-25`, `Model Context Protocol 2025-11-25` | `MCP Tasks 2026-07-28`, `Tasks extension`, `io.modelcontextprotocol/tasks` | `SEP 2663`, `SEP2663`, `MCP SEP-2663` |
+| `aliases` | `MCP 2025-11-25`, `MCP spec 2025-11-25`, `Model Context Protocol 2025-11-25` | `MCP Tasks 2026-07-28`, `Tasks extension`, `MCP Tasks extension`, `io.modelcontextprotocol/tasks` | `SEP 2663`, `SEP2663`, `MCP SEP-2663` |
 | `group` | none | the repository: `ext-auth` | the type: `Standards Track`, `Extensions Track`, `Process` |
 | `indexable` | every dated version | every one but the drafts | false |
 | `url` | `https://modelcontextprotocol.io/specification/{version}` | `https://github.com/modelcontextprotocol/{repo}/blob/main/{path}` | `https://modelcontextprotocol.io/seps/{file name}` |
@@ -340,7 +340,9 @@ No document has a copyright line. `ext-auth`'s licence file has "Copyright (c) 2
 | Index fill: 5 dated versions, 8 extensions | 124 |
 
 - `ParsedDocument.version` is the full commit id. **`main` is the text**: the publisher corrects dated versions there, and the site shows them. `server/tools` of 2025-06-18 differs between the 2026-07-28 release tag and `main`, in its JSON examples.
-- **`versionAt`**: `GET /repos/modelcontextprotocol/modelcontextprotocol/commits?path=docs/specification/{version}&until={date}T00:00:00Z&per_page=1` gives the commit to read. One API request.
+- **`versionAt`**: `GET /repos/modelcontextprotocol/modelcontextprotocol/commits?path=docs/specification/{version}&until={date}T23:59:59Z&per_page=1` gives the last commit of that day. One API request. `versions()` is the same address without `until`: the last 100 commits to the folder, or to the file of an extension or a proposal.
+- **A commit other than the listed one** has the pages its own `docs.json` lists. The site's navigation lists versions since the second half of 2025. For an older commit, the pages are the files of the version's folder, from one tree request, `_index.md` of March 2025 included. The shortcodes of those first weeks (`{{< callout >}}`) stay in the text. Links go to GitHub at that commit.
+- **A text made of several files** has the commit as its stamp, so checking it at the same commit takes no request.
 - **404 on a page** of a known version: that version has no such page. `server/discover` starts with 2026-07-28.
 - The site's own Markdown copies (`modelcontextprotocol.io/….md`) hold text that isn't in the specification, and are not used.
 
@@ -349,12 +351,13 @@ No document has a copyright line. `ext-auth`'s licence file has "Copyright (c) 2
 - `siteSlug` for versions and proposals. `githubSlug` for extensions, which people open on GitHub. Counted numbers (§ Sections and ids) apply to versions only.
 - **`deprecated`**, since 2026-07-28, is `body`: a table with one row per feature, its proposal, the version it was deprecated in, the migration path, and the earliest removal.
 - A proposal's `front` holds the publisher's note and the table of number, status, type, dates, authors, and sponsor.
-- **`statedChanges`**: the page `changelog`, role `changes`, one `StatedChange` for each of its `h2` sections. For versions that aren't neighbours, the changelog of every version after the older one, up to the newer one. `more` is the comparison link under "Full changelog". Extensions and proposals have none.
+- **`statedChanges`**: the page `changelog`, role `changes`, one `StatedChange` for each of its `h2` sections. For versions that aren't neighbours, the changelog of every version after the older one, up to the newer one, oldest first. `title` begins with the version, `2025-11-25: Major changes`, since every changelog has the same headings. `more` is the comparison link under "Full changelog". Extensions and proposals have none.
 
 ### `schema.ts`
 
 `src/services/sources/shared/typescript-types.ts`. One forward pass over the text that knows comments, strings, and brackets. No TypeScript compiler.
 
+- **The file's own comments**: `//` lines right above an export, and the comment at the top of a file that is no declaration's, are paragraphs. Lines written for tools (`eslint-…`), comments that head a group, and imports are left out.
 - **One section per `export`**: `interface`, `type`, or `const`. A statement ends at `;`, and an interface at its closing brace.
 - **`id` is `schema#` and the name in lowercase**, the anchor on the schema page: `schema#calltoolresult`. `heading` is the name as written. Without regard to case, names are unique in each version.
 - **Parent**: the section of its `@category`, with the category's slug (`schema#json-rpc`, `schema#tools/call`), under `schema`, "Schema Reference". Categories come in order of first use. A type with none hangs from `schema`.
@@ -552,14 +555,14 @@ Blocks by kind; keywords in capitals outside `code`, and the blocks that hold th
 
 | Document | Files | Sections | Blocks | paragraph | list_item | definition | note | code | table | Keywords | Keyword blocks | Types | Kept |
 |:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| MCP 2024-11-05 | 19 | 260 | 967 | 347 | 349 | 91 | 4 | 171 | 5 | 166 | 146 | 86 | 73,395 |
-| MCP 2025-03-26 | 20 | 311 | 1,182 | 405 | 472 | 107 | 6 | 186 | 6 | 270 | 234 | 90 | 95,697 |
-| MCP 2025-06-18 | 21 | 363 | 1,343 | 475 | 510 | 127 | 14 | 212 | 5 | 310 | 270 | 98 | 114,711 |
-| MCP 2025-11-25 | 22 | 531 | 2,178 | 758 | 842 | 214 | 32 | 322 | 10 | 564 | 489 | 153 | 208,703 |
-| MCP 2026-07-28 | 31 | 568 | 2,392 | 953 | 832 | 190 | 69 | 327 | 21 | 758 | 598 | 165 | 275,066 |
-| MCP draft | 31 | 563 | 2,364 | 951 | 806 | 190 | 69 | 327 | 21 | 746 | 591 | 165 | 268,302 |
-| MCP Tasks 2026-07-28 | 2 | 54 | 213 | 94 | 35 | 20 | 5 | 59 | 0 | 79 | 53 | 20 | 31,497 |
-| MCP Tasks draft | 2 | 54 | 213 | 94 | 35 | 20 | 5 | 59 | 0 | 79 | 53 | 20 | 31,497 |
+| MCP 2024-11-05 | 19 | 260 | 968 | 348 | 349 | 91 | 4 | 171 | 5 | 166 | 146 | 86 | 73,421 |
+| MCP 2025-03-26 | 20 | 311 | 1,183 | 406 | 472 | 107 | 6 | 186 | 6 | 270 | 234 | 90 | 95,723 |
+| MCP 2025-06-18 | 21 | 363 | 1,344 | 476 | 510 | 127 | 14 | 212 | 5 | 310 | 270 | 98 | 114,737 |
+| MCP 2025-11-25 | 22 | 531 | 2,183 | 763 | 842 | 214 | 32 | 322 | 10 | 564 | 489 | 153 | 208,881 |
+| MCP 2026-07-28 | 31 | 568 | 2,396 | 957 | 832 | 190 | 69 | 327 | 21 | 758 | 598 | 165 | 275,182 |
+| MCP draft | 31 | 563 | 2,368 | 955 | 806 | 190 | 69 | 327 | 21 | 746 | 591 | 165 | 268,418 |
+| MCP Tasks 2026-07-28 | 2 | 54 | 218 | 97 | 37 | 20 | 5 | 59 | 0 | 79 | 53 | 20 | 31,911 |
+| MCP Tasks draft | 2 | 54 | 218 | 97 | 37 | 20 | 5 | 59 | 0 | 79 | 53 | 20 | 31,904 |
 | MCP Apps 2026-01-26 | 1 | 70 | 334 | 132 | 156 | 0 | 0 | 45 | 1 | 75 | 68 | — | 45,081 |
 | MCP Apps draft | 1 | 96 | 691 | 262 | 352 | 0 | 3 | 68 | 6 | 189 | 152 | — | 91,886 |
 | MCP Enterprise-Managed Authorization 2026-07-28 | 1 | 18 | 66 | 38 | 19 | 0 | 1 | 8 | 0 | 5 | 4 | — | 9,952 |
@@ -609,7 +612,7 @@ Proposals, one file each:
 | SEP-1046 | 7 | 13 | 1 | SEP-2468 | 12 | 31 | 12 |
 | SEP-1302 | 23 | 118 | 0 | SEP-2484 | 26 | 59 | 16 |
 | SEP-1303 | 14 | 35 | 0 | SEP-2549 | 19 | 51 | 30 |
-| SEP-1319 | 8 | 23 | 0 | SEP-2567 | 30 | 92 | 7 |
+| SEP-1319 | 8 | 23 | 0 | SEP-2567 | 30 | 93 | 7 |
 | SEP-1330 | 25 | 56 | 0 | SEP-2575 | 51 | 134 | 44 |
 | SEP-1577 | 14 | 115 | 6 | SEP-2577 | 25 | 66 | 8 |
 | SEP-1613 | 21 | 67 | 6 | SEP-2596 | 23 | 62 | 14 |
