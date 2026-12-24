@@ -1,0 +1,60 @@
+{
+    "page": 1,
+    "limit": 100,
+    "pages": 1,
+    "total": 1,
+    "_links": {
+        "up": {
+            "href": "https://api.w3.org/specifications/vocab-dcat-3"
+        },
+        "supersedes": [
+            {
+                "href": "https://api.w3.org/specifications/vocab-dcat-2",
+                "title": "Data Catalog Vocabulary (DCAT) - Version 2"
+            }
+        ],
+        "self": {
+            "href": "https://api.w3.org/specifications/vocab-dcat-3/supersedes?embed=1&page=1&items=100"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications/vocab-dcat-3/supersedes?embed=1&page=1&items=100"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications/vocab-dcat-3/supersedes?embed=1&page=1&items=100"
+        }
+    },
+    "_embedded": {
+        "supersedes": [
+            {
+                "shortlink": "https://www.w3.org/TR/vocab-dcat-2/",
+                "description": "<p>DCAT is an RDF vocabulary designed to facilitate interoperability between data catalogs published on the Web. This document defines the schema and provides examples for its use.</p>",
+                "title": "Data Catalog Vocabulary (DCAT) - Version 2",
+                "shortname": "vocab-dcat-2",
+                "editor-draft": "https://w3c.github.io/dxwg/dcat/",
+                "series-version": "2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/vocab-dcat-2"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/vocab-dcat-2/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/vocab-dcat-2/versions/20180508",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/vocab-dcat-2/versions/20240822",
+                        "title": "Retired"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/vocab-dcat-2/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/vocab-dcat"
+                    }
+                }
+            }
+        ]
+    }
+}

@@ -1,0 +1,240 @@
+{
+  "spec": {
+    "title": "Fetch Standard",
+    "url": "https://fetch.spec.whatwg.org/"
+  },
+  "dfns": [
+    {
+      "id": "abnf",
+      "href": "https://fetch.spec.whatwg.org/#abnf",
+      "linkingText": [
+        "ABNF"
+      ],
+      "localLinkingText": [],
+      "type": "dfn",
+      "for": [],
+      "access": "private",
+      "informative": false,
+      "heading": {
+        "id": "infrastructure",
+        "href": "https://fetch.spec.whatwg.org/#infrastructure",
+        "title": "Infrastructure",
+        "number": "2"
+      },
+      "definedIn": "prose",
+      "links": []
+    },
+    {
+      "id": "concept-header-list-get-decode-split",
+      "href": "https://fetch.spec.whatwg.org/#concept-header-list-get-decode-split",
+      "linkingText": [
+        "get, decode, and split",
+        "getting, decoding, and splitting"
+      ],
+      "localLinkingText": [],
+      "type": "dfn",
+      "for": [
+        "header list"
+      ],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "terminology-headers",
+        "href": "https://fetch.spec.whatwg.org/#terminology-headers",
+        "title": "Headers",
+        "number": "2.2.2"
+      },
+      "definedIn": "prose",
+      "links": []
+    },
+    {
+      "id": "concept-request",
+      "href": "https://fetch.spec.whatwg.org/#concept-request",
+      "linkingText": [
+        "request"
+      ],
+      "localLinkingText": [],
+      "type": "dfn",
+      "for": [],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "requests",
+        "href": "https://fetch.spec.whatwg.org/#requests",
+        "title": "Requests",
+        "number": "2.2.5"
+      },
+      "definedIn": "prose",
+      "links": []
+    },
+    {
+      "id": "concept-fetch-record-request",
+      "href": "https://fetch.spec.whatwg.org/#concept-fetch-record-request",
+      "linkingText": [
+        "request"
+      ],
+      "localLinkingText": [],
+      "type": "dfn",
+      "for": [
+        "fetch record"
+      ],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "fetch-groups",
+        "href": "https://fetch.spec.whatwg.org/#fetch-groups",
+        "title": "Fetch groups",
+        "number": "2.4"
+      },
+      "definedIn": "dt",
+      "links": []
+    },
+    {
+      "id": "deferred-fetch-record-request",
+      "href": "https://fetch.spec.whatwg.org/#deferred-fetch-record-request",
+      "linkingText": [
+        "request"
+      ],
+      "localLinkingText": [],
+      "type": "dfn",
+      "for": [
+        "deferred fetch record"
+      ],
+      "access": "private",
+      "informative": false,
+      "heading": {
+        "id": "fetch-groups",
+        "href": "https://fetch.spec.whatwg.org/#fetch-groups",
+        "title": "Fetch groups",
+        "number": "2.4"
+      },
+      "definedIn": "dt",
+      "links": []
+    },
+    {
+      "id": "should-response-to-request-be-blocked-due-to-mime-type?",
+      "href": "https://fetch.spec.whatwg.org/#should-response-to-request-be-blocked-due-to-mime-type%3F",
+      "linkingText": [
+        "should response to request be blocked due to mime type"
+      ],
+      "localLinkingText": [],
+      "type": "dfn",
+      "for": [],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "should-response-to-request-be-blocked-due-to-mime-type?",
+        "href": "https://fetch.spec.whatwg.org/#should-response-to-request-be-blocked-due-to-mime-type%3F",
+        "title": "Should response to request be blocked due to its MIME type?",
+        "number": "2.10"
+      },
+      "definedIn": "heading",
+      "links": []
+    },
+    {
+      "id": "dom-headers-headers-init-init",
+      "href": "https://fetch.spec.whatwg.org/#dom-headers-headers-init-init",
+      "linkingText": [
+        "init"
+      ],
+      "localLinkingText": [],
+      "type": "argument",
+      "for": [
+        "Headers/Headers(init)",
+        "Headers/constructor(init)",
+        "Headers/Headers()",
+        "Headers/constructor()"
+      ],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "headers-class",
+        "href": "https://fetch.spec.whatwg.org/#headers-class",
+        "title": "Headers class",
+        "number": "5.1"
+      },
+      "definedIn": "pre",
+      "links": []
+    },
+    {
+      "id": "dom-headers",
+      "href": "https://fetch.spec.whatwg.org/#dom-headers",
+      "linkingText": [
+        "Headers(init)",
+        "constructor(init)",
+        "Headers()",
+        "constructor()"
+      ],
+      "localLinkingText": [],
+      "type": "constructor",
+      "for": [
+        "Headers"
+      ],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "headers-class",
+        "href": "https://fetch.spec.whatwg.org/#headers-class",
+        "title": "Headers class",
+        "number": "5.1"
+      },
+      "definedIn": "prose",
+      "links": [
+        {
+          "type": "dev",
+          "id": "ref-for-dom-headers①",
+          "name": "headers = new Headers([init])",
+          "href": "https://fetch.spec.whatwg.org/#ref-for-dom-headers%E2%91%A0",
+          "heading": {
+            "id": "headers-class",
+            "href": "https://fetch.spec.whatwg.org/#headers-class",
+            "title": "Headers class",
+            "number": "5.1"
+          }
+        }
+      ]
+    },
+    {
+      "id": "request",
+      "href": "https://fetch.spec.whatwg.org/#request",
+      "linkingText": [
+        "Request"
+      ],
+      "localLinkingText": [],
+      "type": "interface",
+      "for": [],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "request-class",
+        "href": "https://fetch.spec.whatwg.org/#request-class",
+        "title": "Request class",
+        "number": "5.4"
+      },
+      "definedIn": "pre",
+      "links": []
+    },
+    {
+      "id": "concept-request-request",
+      "href": "https://fetch.spec.whatwg.org/#concept-request-request",
+      "linkingText": [
+        "request"
+      ],
+      "localLinkingText": [],
+      "type": "dfn",
+      "for": [
+        "Request"
+      ],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "request-class",
+        "href": "https://fetch.spec.whatwg.org/#request-class",
+        "title": "Request class",
+        "number": "5.4"
+      },
+      "definedIn": "prose",
+      "links": []
+    }
+  ]
+}

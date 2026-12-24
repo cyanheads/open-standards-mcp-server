@@ -173,6 +173,9 @@ From the addresses below. Copyright © Ecma International. Each file keeps the s
 | `402-draft.html` | `https://tc39.es/ecma402/` | The title page, § 1, and the notice | A draft on one page |
 | `262-draft/index.html` | `https://tc39.es/ecma262/multipage/` | The title page, and 49 lines of the menu: the first of each page and those of the pages here | A draft of 39 pages |
 | `262-draft/*.html` | The same address, by name | Parts of §§ 21.1.2.6, 23.1.3.13, B to B.1.1, and the notice | Attributes without quotes; powers without a sign; a list that counts in Roman numbers |
+| `262-draft/error-handling-and-language-extensions.html` | The same address | Two paragraphs of § 17 | A term, which the menu doesn't have |
+| `262-draft/multipage.js` | `https://tc39.es/ecma262/assets/js/multipage.js` | The first two ids of each page and five more, and the first functions | The page of each id; a production on two pages |
+| `titles/*.html` | `https://262.ecma-international.org/{n}.0/` and `https://402.ecma-international.org/{n}.0/`, by name | The head, the title page, and the first paragraph of the introduction, joined by line feeds, without the notice (`402-2.0.html` has its start) | The edition in the forms that title pages have had; ends without `</html>` |
 
 ## `webref/`: the terms that specifications mark
 
@@ -414,6 +417,28 @@ From `https://spec.graphql.org/` and the addresses it gives, such as `https://sp
 | `draft.html` | The title page, a paragraph, and parts of §§ 3.4.1 and 3.4.2 | A marked term that no release has |
 | `error-404.html` | The title and the message | The page for an address that isn't there |
 
+## `oasis/html/`: OASIS specifications as word processors and generators exported them
+
+From `https://docs.oasis-open.org/`, and `oslc-core30.html` from `https://docs.oasis-open-projects.org/`. Copyright © OASIS Open. All Rights Reserved. The style sheets are cut down to the rules that the text of the excerpt needs.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `mqtt5.html` | MQTT 5.0: the title, lines of the contents, and of §§ 1.2, 3.1, 4.2, 4.11, and B | Highlighted requirements with their ids; an appendix that repeats them in other words; non-normative comments; hidden page numbers |
+| `mqtt311.html` | MQTT 3.1.1: lines of §§ 1.2, 2.1, 2.3.1, 3.1.2.4, 3.3.1.1, 3.8.3, 4.3.2, 7.1.1, and B | Misprinted ids; four ids in one paragraph; an id for a whole list; a caption set as a heading |
+| `stix21.html` | STIX 2.1: lines of the contents, and of §§ 1.1, 1.4, 2.2, and 9.1 | Contents without a class; lists known by their margins; code known by its font; a table of terms with three columns |
+| `ebms3.html` | ebMS 3.0: lines of the contents, and headings of §§ 1, 4, 6, and D | An OpenOffice page, whose numbers stand in the contents alone |
+| `tosca-yaml13.html` | TOSCA Simple Profile in YAML 1.3: three rows of § 1.9, and the first example of § 2 | Ids in the rows of a table of terms; code in a table of one cell |
+| `kmip10.html` | KMIP 1.0: two rows of § 1.1 | A table of terms without a header |
+| `wss111.html` | SOAP Message Security 1.1.1: headings, and rows of §§ 2.2 and 2.3 | A heading set as `p.Heading1WP`; a table of namespaces beside one of terms |
+| `pkcs11.html` | PKCS #11 3.1: five terms of § 1.1, and two rows of § 6.1 | Terms set apart by bold alone; check marks in Wingdings |
+| `ws-trust13.html` | WS-Trust 1.3: three terms of § 1.5 | A dash that touches its term |
+| `xacml3.html` | XACML 3.0: lines of §§ 1.1 and 3.3 | A heading without an anchor; `p.Definitionterm` |
+| `amqp10.html` | AMQP 1.0 Part 2: lines of §§ 2.1 and 2.7 | Drawings and types in tables; arrows back to the contents |
+| `csaf.html` | CSAF 2.0: the title page, and lines of §§ 1.2 and 1.5 | A pandoc page: `h1big`, a date set as a heading, a term without its colon |
+| `cmis11.html` | CMIS 1.1: the start of § 1 | A TeX4ht page with joined letters |
+| `wsrp20.html` | WSRP 2.0: the title and § 1.1 | Headings and a title set as paragraphs |
+| `oslc-core30.html` | OSLC Core 3.0 Part 1: headings, and lines of § 1.1 | A ReSpec page that is cited by section number |
+
 ## `oasis/list/`: OASIS's list of what it has approved, and the folders of its document server
 
 From `https://www.oasis-open.org/standards/`, whole rows of the page, and from `https://docs.oasis-open.org/`. Copyright © OASIS Open. All Rights Reserved. `tests/helpers/oasis-list.ts` makes a page of the usual length of them.
@@ -427,3 +452,36 @@ From `https://www.oasis-open.org/standards/`, whole rows of the page, and from `
 | `errata.html` | 11 rows, that of OpenDocument 1.4 without Parts 3 and 4 | Corrections as a list, merged in, for all the parts, and of a standard whose text is elsewhere |
 | `links.html` | 9 rows | Approvals without a file that is read |
 | `folders.json` | What the server answers for 30 folders, by path. WebCGM's have the lines of its documents, and OData's leaves out its drafts | Stages side by side and one folder up; files renamed between stages; folders that are no stage; a list of corrections with the name of a stage |
+
+## `oasis/pages/`: pages and files of OASIS's document server
+
+From `https://docs.oasis-open.org/`, at the addresses that `tests/services/sources/oasis.documents.test.ts` has, and four more rows of `https://www.oasis-open.org/standards/`. Copyright © OASIS Open. All Rights Reserved. Whole paragraphs are cut out, and of a Word page the styles of what is left are kept. Editors with an e-mail address are left out. The PDFs are cut with `cut-pdf.py`.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `mqtt-v3.1.1-errata01.html` | The title page, the notices, and the contents, and §§ 1, 1.1, 1.2, 1.5 to 1.5.3.1, and 1.6 | Windows-1252; a text with its corrections merged in, which prints the address of the standard too; a contents list of 8 numbered sections |
+| `mqtt-v3.1.1-os.html` | The title page, and §§ 1, 1.5, 1.5.1, 1.5.2, and 1.6 | Another stage of the same document |
+| `docbook-4.5-spec.html` | The title page, the contents, and §§ 1 to 3.1 | A page known by the name of its file; key words in lowercase; the status and its date on one line |
+| `soa-rm.html` | The title page, and §§ 1, 1.1, and 1.3 | A page known by its folder |
+| `dita-1.0-archspec.pdf` | Pages 1, 4, and 6 | A PDF with the status and its date on one line |
+| `wss-x509-1.0.pdf` | Pages 1 and 4 to 10 | A PDF that prints its own address without the ending |
+| `webcgm-2.1-cs02.pdf` | Page 1 | An earlier stage |
+| `webcgm-2.1-cs02-unfinished.pdf` | Pages 1, 3, and 6 | A PDF that lacks most of the sections in its contents |
+| `not-found.html` | Whole, without its pictures | The server's page for an address that isn't there |
+| `rows.html` | 4 rows of the list | DocBook 4.5 and 5.0, SOA-RM, and WS-Security 1.0 |
+
+## `oasis/dita/`: DITA's sets of pages
+
+From `https://docs.oasis-open.org/dita/`: a page with the title and the contents, and some of the topics behind it, each at its path below that page. Copyright © OASIS Open. All Rights Reserved. The analytics script that the server adds to each page is left out.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `1.1-archspec/contents.html` | Whole | 86 topics numbered `2.0`, `2.1`; links to a page and no place on it |
+| `1.1-archspec/ditaintro.html`, `terminology.html` | Whole | Topics that don't print their number; topics in another; a list of the topics below |
+| `1.1-langspec/contents.html` | The title page without the committee and the status, and 15 of 340 lines | `2.01` to `2.11` under `2.0`; `25.10.01.01` |
+| `1.1-langspec/langref/steps.html` | Whole | Parts without ids, and one with |
+| `1.2/contents.html` | The title page without the committee and the status, and 8 of 742 lines | "Appendix A" before a link |
+| `1.2/` topics | Whole, with fewer names and links in their lists | A number in the heading; "Appendix A Acknowledgments"; the foot of a page without markup |
+| `1.3-part1/contents.html` | The title page without the committee and the status, and 36 of 480 lines | Two topics with the id `terminology`; more topics than a caller can wait for |
+| `1.3-part1/` topics | Whole, with fewer links in two lists | Parts addressed `dlentry__example`; a note; a file whose name isn't the id of its topic |
+| `rows.html` | 3 rows of `https://www.oasis-open.org/standards/` | DITA 1.1, 1.2, and 1.3 |

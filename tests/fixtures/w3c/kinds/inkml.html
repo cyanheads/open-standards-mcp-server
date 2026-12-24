@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta name="generator" content="HTML Tidy, see www.w3.org" />
+<meta http-equiv="Content-Type"
+content="text/html; charset=utf-8" />
+<title>Ink Markup Language (InkML)</title>
+
+<link href="https://www.w3.org/StyleSheets/TR/W3C-REC.css" type="text/css" rel="stylesheet" />
+<!-- <link href="http://www.w3.org/StyleSheets/TR/base.css" type=
+  "text/css" rel="stylesheet" /> -->
+</head>
+<body>
+<div class="head">
+<p><a href="https://www.w3.org/"><img height="48" width="72" alt="W3C" src="https://www.w3.org/Icons/w3c_home" /></a></p>
+
+<h1>Ink Markup Language (InkML)</h1>
+
+<h2>W3C Recommendation 20 September 2011</h2>
+
+<dl>
+<dt>This version:</dt>
+
+<dd><a href="https://www.w3.org/TR/2011/REC-InkML-20110920/">
+http://www.w3.org/TR/2011/REC-InkML-20110920/</a></dd>
+
+<dt>Latest version:</dt>
+
+<dd><a href="https://www.w3.org/TR/InkML">http://www.w3.org/TR/InkML</a></dd>
+
+<dt>Previous version:</dt>
+
+<dd><a href="https://www.w3.org/TR/2011/PR-InkML-20110510/">
+http://www.w3.org/TR/2011/PR-InkML-20110510/</a></dd>
+</dl>
+
+<p>Please refer to the <a href="https://www.w3.org/2011/06/InkML-errata.html"> <strong>errata</strong></a> for this document, which may include some normative corrections.</p>
+
+<p>See also <a href="https://www.w3.org/2003/03/Translations/byTechnology?technology=InkML"> <strong>translations</strong></a>.</p>
+
+<p class="copyright"><a href="https://www.w3.org/Consortium/Legal/ipr-notice#Copyright">Copyright</a>
+&copy;2003-2011 <a href="https://www.w3.org/" shape="rect"><acronym
+title="World Wide Web Consortium">W3C</acronym></a><sup>&reg;</sup> (<a
+href="http://www.csail.mit.edu/"><acronym
+title="Massachusetts Institute of Technology">MIT</acronym></a>, <a
+href="http://www.ercim.eu/"><acronym
+title="European Research Consortium for Informatics and Mathematics">
+ERCIM</acronym></a>, <a href="http://www.keio.ac.jp/">Keio</a>),
+All Rights Reserved. W3C <a href="https://www.w3.org/Consortium/Legal/ipr-notice#Legal_Disclaimer">
+liability</a>, <a href="https://www.w3.org/Consortium/Legal/ipr-notice#W3C_Trademarks" shape="rect">trademark</a> and <a href="https://www.w3.org/Consortium/Legal/copyright-documents">document
+use</a> rules apply.</p>
+</div>
+<hr />
+<div class="content">
+<h2 class="notoc" id="contents">Table of Contents</h2>
+
+<ul>
+<li>1 <a href="#Overview">Overview</a> 
+
+<ul>
+<li>1.1 <a href="#OverviewUses">Uses of InkML</a></li>
+
+<li>1.2 <a href="#OverviewElements">Elements</a></li>
+
+<li>1.3 <a href="#OverviewModes">Exchange Modes</a></li>
+
+<li>1.4 <a href="#conventions">Conventions used in this
+document</a></li>
+</ul>
+</li>
+
+<li>2 <a href="#structure" name="3.1.1">Structure</a> 
+
+<ul>
+<li>2.1 <a href="#inkElement"><code>&lt;ink&gt;</code>
+element</a></li>
+</ul>
+</li>
+<li>E <a href="#xsd">XML Schema</a></li>
+
+</ul>
+</div>
+
+<hr />
+<h2 id="Overview">1 Overview</h2>
+
+<p>As more electronic devices with pen interfaces have and continue
+to become available for entering and manipulating information,
+applications need to be more effective at using this method of
+input. Handwriting is a powerful and versatile input modality that
+is very familiar for most users since everyone learns to write in
+school. Hence, users will tend to use this as a mode of input and
+control when available.</p>
+<h6 id="inkElementAttrs">Attributes:</h6>
+
+<div class="attr"><b>documentID</b> = xsd:anyURI
+<div class="attrdef">The unique identifier for this document.<br style="clear:none;" />
+<em>Required:</em> no, <em>Default:</em> none<br
+style="clear:none;" />
+</div>
+</div>
+
+<div class="attrdef">
+<p>A URI that uniquely identifies this document. No two documents
+with a distinct application intent may have the same
+<code>documentID</code> contents. The value of this property is an
+opaque URI whose interpretation is not defined in this
+specification.</p>
+
+</div>
+
+<h6 id="inkContents">Contents:</h6>
+
+<div class="contents"><samp> <a
+href="#trace">trace</a> ( <a
+href="#definitionsElement">definitions</a> 
+<!-- | <a href="#brushElement">brush</a> -->
+ | <a href="#contextElement">context</a> | <a
+href="#trace">trace</a> | <a href="#traceGroup">traceGroup</a> | <a
+href="#traceViewElement">traceView</a> | <a
+href="#annotationElement">annotation</a> | <a
+href="#annotationXMLElement">annotationXML</a> )*</samp></div>
+
+<h6><a name="ContextContents"
+id="ContextContents">Contents:</a></h6>
+
+<div class="nlcontents">
+<div><samp><a href="#canvas">canvas</a>?</samp><br
+style="clear:none;" />
+<samp><a
+href="#canvasTransformElement">canvasTransform</a>?</samp><br
+style="clear:none;" />
+<samp><a href="#traceFormat">traceFormat</a>?</samp><br
+style="clear:none;" />
+<samp><a href="#inkSource">inkSource</a>?</samp><br
+style="clear:none;" />
+<samp><a href="#brushElement">brush</a>?</samp><br
+style="clear:none;" />
+<samp><a href="#timestamp">timestamp</a>?</samp></div>
+</div>
+<h3 id="inkSource">4.2 Ink Sources</h3>
+<script type="application/javascript" src="https://www.w3.org/scripts/TR/fixup.js"></script></body>
+</html>
+

@@ -1,0 +1,98 @@
+<!DOCTYPE html><html lang="en-US"><head>
+  <meta charset="utf-8">
+  <title>Cross-Origin Resource Sharing</title>
+  <link href="https://www.w3.org/StyleSheets/TR/W3C-SPSD" rel="stylesheet">
+ </head>
+ <body>
+  <div class="head">
+
+<!--begin-logo-->
+<p><a href="https://www.w3.org/"><img alt="W3C" height="48" src="https://www.w3.org/Icons/w3c_home" width="72"></a></p>
+<!--end-logo-->
+
+   <h1 id="cors">Cross-Origin Resource Sharing</h1>
+
+   <h2 class="no-num no-toc" id="w3c-doctype">W3C Recommendation 16 January 2014<br>
+  supserseded 2 June 2020</h2>
+
+   <dl>
+    <dt>This Version:</dt>
+    <dd class="publish"><a href="https://www.w3.org/TR/2020/SPSD-cors-20200602/">https://www.w3.org/TR/2020/SPSD-cors-20200602/</a></dd>
+
+     <dt class="publish">Latest Version:</dt>
+         <dd class="publish"><a href="https://www.w3.org/TR/cors/">https://www.w3.org/TR/cors/</a></dd>
+
+    <dt>Previous Version:</dt>
+    <dd class="publish"><a href="https://www.w3.org/TR/2014/REC-cors-20140116/">http://www.w3.org/TR/2014/REC-cors-20140116/</a></dd>
+
+   </dl>
+<p>Please note there may be <a href="https://www.w3.org/2014/cors-errata.html">errata</a> for this document.</p>
+  <p>
+      The English version of this specification is the only normative version. Non-normative
+      <a href="https://www.w3.org/Consortium/Translation/">translations</a> may also be available.
+  </p>
+
+<div class="w3conly">
+<!--begin-copyright-->
+<p class="copyright"><a href="https://www.w3.org/Consortium/Legal/ipr-notice#Copyright">Copyright</a> © 2014 <a href="https://www.w3.org/"><abbr title="World Wide Web Consortium">W3C</abbr></a><sup>®</sup> (<a href="http://www.csail.mit.edu/"><abbr title="Massachusetts Institute of Technology">MIT</abbr></a>, <a href="http://www.ercim.eu/"><abbr title="European Research Consortium for Informatics and Mathematics">ERCIM</abbr></a>, <a href="http://www.keio.ac.jp/">Keio</a>, <a href="http://ev.buaa.edu.cn/">Beihang</a>), All Rights Reserved. W3C <a href="https://www.w3.org/Consortium/Legal/ipr-notice#Legal_Disclaimer">liability</a>, <a href="https://www.w3.org/Consortium/Legal/ipr-notice#W3C_Trademarks">trademark</a> and <a href="https://www.w3.org/Consortium/Legal/copyright-documents">document use</a> rules apply.</p>
+
+  <hr class="top">
+<!--end-copyright--></div>
+
+  </div>
+
+<div class="publish">
+
+  <h2 class="no-num no-toc" id="abstract">Abstract</h2>
+</div>
+
+<h2 class="no-num no-toc" id="toc">Table of Contents</h2>
+
+
+<!--begin-toc-->
+<ol class="toc">
+ <li><a href="#introduction"><span class="secno">1 </span>Introduction</a></li>
+ <li><a href="#conformance"><span class="secno">2 </span>Conformance</a></li>
+ <li><a href="#terminology"><span class="secno">3 </span>Terminology</a></li>
+ <li><a href="#security"><span class="secno">4 </span>Security Considerations</a></li>
+ <li><a href="#syntax"><span class="secno">5 </span>Syntax</a>
+  <ol class="toc">
+   <li><a href="#access-control-allow-origin-response-header"><span class="secno">5.1 </span><code title="">Access-Control-Allow-Origin</code> Response Header</a></li>
+   <li><a href="#access-control-allow-credentials-response-header"><span class="secno">5.2 </span><code title="">Access-Control-Allow-Credentials</code> Response Header</a></li>
+   <li><a href="#access-control-expose-headers-response-header"><span class="secno">5.3 </span><code title="">Access-Control-Expose-Headers</code> Response Header</a></li>
+   <li><a href="#access-control-max-age-response-header"><span class="secno">5.4 </span><code title="">Access-Control-Max-Age</code> Response Header</a></li>
+   <li><a href="#access-control-allow-methods-response-header"><span class="secno">5.5 </span><code title="">Access-Control-Allow-Methods</code> Response Header</a></li>
+   <li><a href="#access-control-allow-headers-response-header"><span class="secno">5.6 </span><code title="">Access-Control-Allow-Headers</code> Response Header</a></li>
+   <li><a href="#origin-request-header"><span class="secno">5.7 </span><code title="">Origin</code> Request Header</a></li>
+   <li><a href="#access-control-request-method-request-header"><span class="secno">5.8 </span><code title="">Access-Control-Request-Method</code> Request Header</a></li>
+   <li><a href="#access-control-request-headers-request-header"><span class="secno">5.9 </span><code title="">Access-Control-Request-Headers</code> Request Header</a></ol></li>
+ <li><a href="#resource-processing-model"><span class="secno">6 </span>Resource Processing Model</a>
+  <ol class="toc">
+   <li><a href="#resource-requests"><span class="secno">6.1 </span>Simple Cross-Origin Request, Actual Request, and
+  Redirects</a></li>
+   <li><a href="#resource-preflight-requests"><span class="secno">6.2 </span>Preflight Request</a></li>
+   <li><a href="#resource-security"><span class="secno">6.3 </span>Security</a></li>
+   <li><a href="#resource-implementation"><span class="secno">6.4 </span>Implementation Considerations</a></ol></li>
+ <li><a class="no-num" href="#references">References</a></li>
+ <li><a class="no-num" href="#acknowledgments">Acknowledgments</a></ol>
+<!--end-toc-->
+
+
+
+
+  <h2 id="introduction"><span class="secno">1 </span>Introduction</h2>
+
+  <p><em>This section is non-normative.</em></p>
+  <h2 id="conformance"><span class="secno">2 </span>Conformance</h2>
+
+  <p>This specification is written for resource authors and user agents. It
+  includes advice for specifications that define APIs that use the
+  <h2 class="no-num" id="acknowledgments">Acknowledgments</h2>
+
+  <p><em>This appendix is non-normative.</em></p>
+
+  <p>Special thanks to Brad Porter, Matt Oshry and R. Auburn, who all helped
+  editing earlier versions of this document.</p>
+
+
+<script src="https://www.w3.org/scripts/TR/fixup.js"></script>

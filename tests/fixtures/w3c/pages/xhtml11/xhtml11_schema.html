@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?><?xml-stylesheet href="http://www.w3.org/StyleSheets/TR/W3C-REC.css" type="text/css"?><?xml-stylesheet href="http://www.w3.org/StyleSheets/TR/W3C-REC.css"
+type="text/css" ?>
+<!DOCTYPE html PUBLIC '-//W3C//DTD XHTML+RDFa 1.0//EN' 'http://www.w3.org/MarkUp/DTD/xhtml-rdfa-1.dtd'>
+<html xml:lang="en" dir="ltr" about="" property="dc:language" content="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:dc='http://purl.org/dc/terms/' xmlns:bibo='http://purl.org/ontology/bibo/'
+xmlns:foaf='http://xmlns.com/foaf/0.1/' xmlns:xsd='http://www.w3.org/2001/XMLSchema#'>
+<head>
+<meta name="generator" content="HTML Tidy, see www.w3.org" />
+<title>XHTML 1.1 - XHTML 1.1 XML Schema Definition</title>
+<link rel="prev" type="text/html" href="xhtml11_dtd.html" />
+<link rel="next" type="text/html" href="acknowledgements.html" />
+<link rel="stylesheet" type="text/css" media="screen" href="xhtml.css" />
+<link rel="stylesheet" type="text/css" href="https://www.w3.org/StyleSheets/TR/W3C-REC.css" />
+<link rel="stylesheet" type="text/css" href="superseded.css" />
+
+</head>
+<body>
+<div class="navbar">[<a href="xhtml11_dtd.html">previous</a>] &#160; [<a href="acknowledgements.html">next</a>] &#160; [<a href="Overview.html#toc">table of contents</a>] 
+
+<hr />
+</div>
+
+<h1 id="a_xhtml11_schema" typeof="bibo:Chapter" about="#a_xhtml11_schema">D. XHTML 1.1 XML Schema Definition</h1>
+
+<div class='subtoc'>
+<p><strong>Contents</strong></p>
+
+<ul class='toc'>
+<li class='tocline'>D.1. <a href="#a_xhtml11s_driver" class="tocxref">XHTML 1.1 Schema Driver</a></li>
+
+<li class='tocline'>D.2. <a href="#a_xhtml11s_modules" class="tocxref">XHTML 1.1 Schema Modules</a></li>
+
+<li class='tocline'>D.3. <a href="#a_xhtml11s_customization" class="tocxref">XHTML 1.1 Customizations</a></li>
+
+<li class='tocline'>D.4. <a href="#a_xhtml11s_ruby" class="tocxref">XML Schema Ruby Implementation</a></li>
+</ul>
+</div>
+
+<p>This appendix is <em>normative</em>.</p>
+
+<h2 id="a_xhtml11s_driver" typeof="bibo:Chapter" about="#a_xhtml11s_driver">D.1. XHTML 1.1 Schema Driver</h2>
+
+<p>This section contains the driver for the XHTML 1.1 document type implementation as an XML Schema. It relies upon XHTML module implementations defined in [<a href= 
+"references.html#ref_xhtml_modularization">XHTMLMOD</a>] and in [<a href="references.html#ref_ruby">RUBY</a>].</p>
+
+<!-- INCLUDING SCHEMA SCHEMA/xhtml11.xsd -->
+<pre class="dtd">
+&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;xs:schema
+&lt;/xs:schema&gt;
+
+</pre>
+
+<!-- END OF FILE SCHEMA/xhtml11.xsd.mhtml -->
+<h2 id="a_xhtml11s_modules" typeof="bibo:Chapter" about="#a_xhtml11s_modules">D.2. XHTML 1.1 Schema Modules</h2>
+
+<p>XHTML Family implementations using XML Schema are required to provide their own schema module that imports the required modules from XHTML Modularization.</p>
+
+<!-- INCLUDING SCHEMA SCHEMA/xhtml11-modules-1.xsd -->
+<pre class="dtd">
+&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;/xs:schema&gt;
+
+</pre>
+
+<!-- END OF FILE SCHEMA/xhtml11-modules-1.xsd.mhtml -->
+<h2 id="a_xhtml11s_customization" typeof="bibo:Chapter" about="#a_xhtml11s_customization">D.3. XHTML 1.1 Customizations</h2>
+
+<p>An XHTML Family Document Type (such as XHTML 1.1) must define the content model that it uses. This is done through a separate content model module that is instantiated by the XHTML Modular
+Framework. The content model module and the XHTML 1.1 Driver (above) work together to customize the module implementations to the document type's specific requirements. The content model module for
+XHTML 1.1 is defined below:</p>
+
+<!-- INCLUDING SCHEMA SCHEMA/xhtml11-model-1.xsd -->
+<pre class="dtd">
+&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;xs:schema
+&lt;/xs:schema&gt;
+
+</pre>
+
+<!-- END OF FILE SCHEMA/xhtml11-model-1.xsd.mhtml -->
+<h2 id="a_xhtml11s_ruby" typeof="bibo:Chapter" about="#a_xhtml11s_ruby">D.4. XML Schema Ruby Implementation</h2>
+
+<p>The RUBY specification does not currently define an XHTML Module using XML Schema. One is defined here:</p>
+
+<!-- INCLUDING SCHEMA SCHEMA/xhtml-ruby-1.xsd -->
+<pre class="dtd">
+&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+&lt;xs:schema
+&lt;/xs:schema&gt;
+
+</pre>
+
+<!-- END OF FILE SCHEMA/xhtml-ruby-1.xsd.mhtml -->
+<hr />
+<div class="navbar">[<a href="xhtml11_dtd.html">previous</a>] &#160; [<a href="acknowledgements.html">next</a>] &#160; [<a href="Overview.html#toc">table of contents</a>]</div>
+</body>
+</html>
+

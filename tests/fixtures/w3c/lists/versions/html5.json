@@ -1,0 +1,162 @@
+{
+    "page": 1,
+    "limit": 100,
+    "pages": 1,
+    "total": 20,
+    "_links": {
+        "up": {
+            "href": "https://api.w3.org/specifications/html5"
+        },
+        "version-history": [
+            {
+                "href": "https://api.w3.org/specifications/html5/versions/20180327",
+                "title": "HTML5"
+            },
+            {
+                "href": "https://api.w3.org/specifications/html5/versions/20141028",
+                "title": "HTML5"
+            },
+            {
+                "href": "https://api.w3.org/specifications/html5/versions/20140916",
+                "title": "HTML5"
+            },
+            {
+                "href": "https://api.w3.org/specifications/html5/versions/20140617",
+                "title": "HTML5"
+            }
+        ],
+        "self": {
+            "href": "https://api.w3.org/specifications/html5/versions?embed=1&page=1&items=100"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications/html5/versions?embed=1&page=1&items=100"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications/html5/versions?embed=1&page=1&items=100"
+        }
+    },
+    "_embedded": {
+        "version-history": [
+            {
+                "status": "Retired",
+                "rec-track": true,
+                "uri": "https://www.w3.org/TR/2018/SPSD-html5-20180327/",
+                "date": "2018-03-27",
+                "informative": false,
+                "title": "HTML5",
+                "shortlink": "https://www.w3.org/TR/html5/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20180327"
+                    },
+                    "editors": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20180327/editors"
+                    },
+                    "deliverers": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20180327/deliverers"
+                    },
+                    "specification": {
+                        "href": "https://api.w3.org/specifications/html5"
+                    },
+                    "predecessor-version": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20180327/predecessors"
+                    }
+                }
+            },
+            {
+                "status": "Recommendation",
+                "rec-track": true,
+                "uri": "https://www.w3.org/TR/2014/REC-html5-20141028/",
+                "date": "2014-10-28",
+                "informative": false,
+                "title": "HTML5",
+                "shortlink": "https://www.w3.org/TR/html5/",
+                "process-rules": "http://www.w3.org/2005/10/Process-20051014/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20141028"
+                    },
+                    "editors": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20141028/editors"
+                    },
+                    "deliverers": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20141028/deliverers"
+                    },
+                    "specification": {
+                        "href": "https://api.w3.org/specifications/html5"
+                    },
+                    "predecessor-version": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20141028/predecessors"
+                    },
+                    "successor-version": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20141028/successors"
+                    },
+                    "translations": {
+                        "href": "https://api.w3.org/callsfortranslation/226/translations"
+                    }
+                }
+            },
+            {
+                "status": "Proposed Recommendation",
+                "rec-track": true,
+                "uri": "https://www.w3.org/TR/2014/PR-html5-20140916/",
+                "date": "2014-09-16",
+                "pr-reviews-date": "2014-10-14",
+                "informative": false,
+                "title": "HTML5",
+                "shortlink": "https://www.w3.org/TR/html5/",
+                "process-rules": "http://www.w3.org/2005/10/Process-20051014/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20140916"
+                    },
+                    "editors": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20140916/editors"
+                    },
+                    "deliverers": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20140916/deliverers"
+                    },
+                    "specification": {
+                        "href": "https://api.w3.org/specifications/html5"
+                    },
+                    "predecessor-version": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20140916/predecessors"
+                    },
+                    "successor-version": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20140916/successors"
+                    }
+                }
+            },
+            {
+                "status": "Last Call Working Draft",
+                "rec-track": true,
+                "uri": "https://www.w3.org/TR/2014/WD-html5-20140617/",
+                "date": "2014-06-17",
+                "last-call-feedback-due": "2014-07-15",
+                "informative": false,
+                "title": "HTML5",
+                "shortlink": "https://www.w3.org/TR/html5/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20140617"
+                    },
+                    "editors": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20140617/editors"
+                    },
+                    "deliverers": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20140617/deliverers"
+                    },
+                    "specification": {
+                        "href": "https://api.w3.org/specifications/html5"
+                    },
+                    "predecessor-version": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20140617/predecessors"
+                    },
+                    "successor-version": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20140617/successors"
+                    }
+                }
+            }
+        ]
+    }
+}

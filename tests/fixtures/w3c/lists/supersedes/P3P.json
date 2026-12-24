@@ -1,0 +1,58 @@
+{
+    "page": 1,
+    "limit": 100,
+    "pages": 1,
+    "total": 1,
+    "_links": {
+        "up": {
+            "href": "https://api.w3.org/specifications/P3P"
+        },
+        "supersedes": [
+            {
+                "href": "https://api.w3.org/specifications/xmldsig-p3p-profile",
+                "title": "A P3P Assurance Signature Profile"
+            }
+        ],
+        "self": {
+            "href": "https://api.w3.org/specifications/P3P/supersedes?embed=1&page=1&items=100"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications/P3P/supersedes?embed=1&page=1&items=100"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications/P3P/supersedes?embed=1&page=1&items=100"
+        }
+    },
+    "_embedded": {
+        "supersedes": [
+            {
+                "shortlink": "https://www.w3.org/TR/xmldsig-p3p-profile/",
+                "description": "<p>This document specifies a P3P Assurance Signature Profile: the intended meaning (assures) of the key holder is bound to the signature via a SignatureProperty.</p>",
+                "title": "A P3P Assurance Signature Profile",
+                "shortname": "xmldsig-p3p-profile",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/xmldsig-p3p-profile"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/xmldsig-p3p-profile/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/xmldsig-p3p-profile/versions/20010202",
+                        "title": "Note"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/xmldsig-p3p-profile/versions/20010202",
+                        "title": "Note"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/xmldsig-p3p-profile/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/xmldsig-p3p-profile"
+                    }
+                }
+            }
+        ]
+    }
+}

@@ -1,0 +1,744 @@
+{
+  "type": "crawl",
+  "title": "Reffy crawl",
+  "date": "2026-12-24T01:12:03.086Z",
+  "crawler": "reffy-22.0.0",
+  "results": [
+    {
+      "url": "https://aomediacodec.github.io/av1-spec/av1-spec.pdf",
+      "seriesComposition": "full",
+      "shortname": "av1-spec",
+      "series": {
+        "shortname": "av1-spec",
+        "currentSpecification": "av1-spec",
+        "title": "AV1 Bitstream & Decoding Process Specification",
+        "shortTitle": "AV1 Bitstream & Decoding Process",
+        "releaseUrl": "https://aomediacodec.github.io/av1-spec/av1-spec.pdf",
+        "nightlyUrl": "https://aomediacodec.github.io/av1-spec/"
+      },
+      "nightly": {
+        "url": "https://aomediacodec.github.io/av1-spec/",
+        "status": "Draft Deliverable",
+        "alternateUrls": [],
+        "repository": "https://github.com/AOMediaCodec/av1-spec",
+        "sourcePath": "index.md",
+        "filename": "index.html"
+      },
+      "organization": "Alliance for Open Media",
+      "groups": [
+        {
+          "name": "Codec Working Group",
+          "url": "https://aomedia.org/about/#codec-working-group"
+        }
+      ],
+      "title": "AV1 Bitstream & Decoding Process Specification",
+      "release": {
+        "url": "https://aomediacodec.github.io/av1-spec/av1-spec.pdf",
+        "status": "Final Deliverable",
+        "filename": "av1-spec.pdf"
+      },
+      "source": "spec",
+      "shortTitle": "AV1 Bitstream & Decoding Process",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://aomediacodec.github.io/av1-spec/av1-spec.pdf",
+        "https://aomediacodec.github.io/av1-spec/"
+      ],
+      "crawled": "https://aomediacodec.github.io/av1-spec/av1-spec.pdf",
+      "date": "24 December 2026",
+      "links": "links/av1-spec.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/css-2022/",
+      "seriesComposition": "full",
+      "shortname": "css-2022",
+      "series": {
+        "shortname": "css",
+        "currentSpecification": "css-2026",
+        "title": "CSS Snapshot",
+        "shortTitle": "CSS Snapshot",
+        "releaseUrl": "https://www.w3.org/TR/css/",
+        "nightlyUrl": "https://drafts.csswg.org/css/"
+      },
+      "seriesVersion": "2022",
+      "seriesNext": "css-2023",
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "Cascading Style Sheets (CSS) Working Group",
+          "url": "https://www.w3.org/groups/wg/css/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/css-2022/",
+        "status": "Draft Note",
+        "filename": "Overview.html"
+      },
+      "nightly": {
+        "url": "https://drafts.csswg.org/css-2022/",
+        "status": "Editor's Draft",
+        "alternateUrls": [
+          "https://w3c.github.io/csswg-drafts/css-2022/"
+        ],
+        "repository": "https://github.com/w3c/csswg-drafts",
+        "sourcePath": "css-2022/Overview.bs",
+        "filename": "index.html"
+      },
+      "title": "CSS Snapshot 2022",
+      "source": "w3c",
+      "shortTitle": "CSS Snapshot 2022",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/css-2022/",
+        "https://drafts.csswg.org/css-2022/"
+      ],
+      "crawled": "https://www.w3.org/TR/css-2022/",
+      "crawlCacheInfo": {
+        "lastModified": "Thu, 30 Jul 2026 17:17:50 GMT"
+      },
+      "generator": "bikeshed",
+      "date": "22 November 2022",
+      "revision": "ae334bb1fe858daf2cd4491feccb5021fa4e02da",
+      "links": "links/css-2022.json",
+      "refs": "refs/css-2022.json",
+      "dfns": "dfns/css-2022.json",
+      "headings": "headings/css-2022.json",
+      "ids": "ids/css-2022.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/gpc/",
+      "seriesComposition": "full",
+      "shortname": "gpc",
+      "series": {
+        "shortname": "gpc",
+        "currentSpecification": "gpc",
+        "title": "Global Privacy Control (GPC)",
+        "shortTitle": "GPC",
+        "releaseUrl": "https://www.w3.org/TR/gpc/",
+        "nightlyUrl": "https://w3c.github.io/gpc/"
+      },
+      "formerNames": [
+        "gpc-spec"
+      ],
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "Privacy Working Group",
+          "url": "https://www.w3.org/groups/wg/privacy/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/gpc/",
+        "status": "Working Draft",
+        "filename": "Overview.html"
+      },
+      "nightly": {
+        "url": "https://w3c.github.io/gpc/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "repository": "https://github.com/w3c/gpc",
+        "sourcePath": "index.html",
+        "filename": "index.html"
+      },
+      "title": "Global Privacy Control (GPC)",
+      "source": "w3c",
+      "shortTitle": "GPC",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/gpc/",
+        "https://w3c.github.io/gpc/"
+      ],
+      "crawled": "https://www.w3.org/TR/gpc/",
+      "crawlCacheInfo": {
+        "lastModified": "Tue, 29 Sep 2026 22:02:43 GMT"
+      },
+      "generator": "respec",
+      "date": "24 September 2026",
+      "revision": "09013acfed7820dc967489514a156e2ced827289",
+      "algorithms": "algorithms/gpc.json",
+      "links": "links/gpc.json",
+      "refs": "refs/gpc.json",
+      "idl": "idl/gpc.idl",
+      "dfns": "dfns/gpc.json",
+      "headings": "headings/gpc.json",
+      "ids": "ids/gpc.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/html-aria/",
+      "seriesComposition": "full",
+      "shortname": "html-aria",
+      "series": {
+        "shortname": "html-aria",
+        "currentSpecification": "html-aria",
+        "title": "ARIA in HTML",
+        "shortTitle": "ARIA in HTML",
+        "releaseUrl": "https://www.w3.org/TR/html-aria/",
+        "nightlyUrl": "https://w3c.github.io/html-aria/"
+      },
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "Accessible Rich Internet Applications Working Group",
+          "url": "https://www.w3.org/WAI/about/groups/ariawg/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/html-aria/",
+        "status": "Recommendation",
+        "filename": "Overview.html"
+      },
+      "nightly": {
+        "url": "https://w3c.github.io/html-aria/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "repository": "https://github.com/w3c/html-aria",
+        "sourcePath": "index.html",
+        "filename": "index.html"
+      },
+      "title": "ARIA in HTML",
+      "source": "w3c",
+      "shortTitle": "ARIA in HTML",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/html-aria/",
+        "https://w3c.github.io/html-aria/"
+      ],
+      "crawled": "https://www.w3.org/TR/html-aria/",
+      "crawlCacheInfo": {
+        "lastModified": "Mon, 03 Aug 2026 15:35:17 GMT"
+      },
+      "generator": "respec",
+      "date": "11 August 2026",
+      "links": "links/html-aria.json",
+      "refs": "refs/html-aria.json",
+      "dfns": "dfns/html-aria.json",
+      "headings": "headings/html-aria.json",
+      "ids": "ids/html-aria.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/IFT/",
+      "seriesComposition": "full",
+      "shortname": "IFT",
+      "series": {
+        "shortname": "IFT",
+        "currentSpecification": "IFT",
+        "title": "Incremental Font Transfer",
+        "shortTitle": "Incremental Font Transfer",
+        "releaseUrl": "https://www.w3.org/TR/IFT/",
+        "nightlyUrl": "https://w3c.github.io/IFT/Overview.html"
+      },
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "Web Fonts Working Group",
+          "url": "https://www.w3.org/groups/wg/webfonts/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/IFT/",
+        "status": "Candidate Recommendation Draft",
+        "filename": "Overview.html"
+      },
+      "nightly": {
+        "url": "https://w3c.github.io/IFT/Overview.html",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "repository": "https://github.com/w3c/IFT",
+        "sourcePath": "Overview.bs",
+        "filename": "Overview.html"
+      },
+      "title": "Incremental Font Transfer",
+      "source": "w3c",
+      "shortTitle": "Incremental Font Transfer",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/IFT/",
+        "https://w3c.github.io/IFT/Overview.html"
+      ],
+      "crawled": "https://www.w3.org/TR/IFT/",
+      "crawlCacheInfo": {
+        "lastModified": "Thu, 08 Oct 2026 15:35:52 GMT"
+      },
+      "generator": "bikeshed",
+      "date": "13 October 2026",
+      "revision": "583d022ff790f7b34ffb09269a11a25f9577cb36",
+      "algorithms": "algorithms/IFT.json",
+      "links": "links/IFT.json",
+      "refs": "refs/IFT.json",
+      "dfns": "dfns/IFT.json",
+      "headings": "headings/IFT.json",
+      "ids": "ids/IFT.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/json-ld11/",
+      "seriesComposition": "full",
+      "shortname": "json-ld11",
+      "series": {
+        "shortname": "json-ld",
+        "currentSpecification": "json-ld11",
+        "title": "JSON-LD",
+        "shortTitle": "JSON-LD",
+        "releaseUrl": "https://www.w3.org/TR/json-ld/",
+        "nightlyUrl": "https://w3c.github.io/json-ld-syntax/"
+      },
+      "seriesVersion": "1.1",
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "JSON-LD Working Group",
+          "url": "https://www.w3.org/groups/wg/json-ld/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/json-ld11/",
+        "status": "Recommendation",
+        "filename": "Overview.html"
+      },
+      "nightly": {
+        "url": "https://w3c.github.io/json-ld-syntax/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "repository": "https://github.com/w3c/json-ld-syntax",
+        "sourcePath": "index.html",
+        "filename": "index.html"
+      },
+      "title": "JSON-LD 1.1",
+      "source": "w3c",
+      "shortTitle": "JSON-LD 1.1",
+      "categories": [],
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/json-ld11/",
+        "https://w3c.github.io/json-ld-syntax/"
+      ],
+      "crawled": "https://www.w3.org/TR/json-ld11/",
+      "crawlCacheInfo": {
+        "lastModified": "Wed, 08 Jul 2020 09:18:28 GMT"
+      },
+      "generator": "respec",
+      "date": "16 July 2020",
+      "links": "links/json-ld11.json",
+      "refs": "refs/json-ld11.json",
+      "dfns": "dfns/json-ld11.json",
+      "headings": "headings/json-ld11.json",
+      "ids": "ids/json-ld11.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/n-quads/",
+      "seriesComposition": "full",
+      "shortname": "rdf11-n-quads",
+      "series": {
+        "shortname": "rdf-n-quads",
+        "currentSpecification": "rdf11-n-quads",
+        "title": "RDF N-Quads",
+        "shortTitle": "RDF N-Quads",
+        "releaseUrl": "https://www.w3.org/TR/n-quads/",
+        "nightlyUrl": "https://www.w3.org/TR/n-quads/"
+      },
+      "seriesVersion": "1.1",
+      "formerNames": [
+        "n-quads"
+      ],
+      "nightly": {
+        "url": "https://www.w3.org/TR/n-quads/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "filename": "Overview.html"
+      },
+      "categories": [],
+      "seriesNext": "rdf12-n-quads",
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "RDF Working Group",
+          "url": "https://www.w3.org/2011/rdf-wg/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/n-quads/",
+        "status": "Recommendation",
+        "filename": "Overview.html"
+      },
+      "title": "RDF 1.1 N-Quads",
+      "source": "w3c",
+      "shortTitle": "RDF 1.1 N-Quads",
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/n-quads/"
+      ],
+      "crawled": "https://www.w3.org/TR/n-quads/",
+      "crawlCacheInfo": {
+        "lastModified": "Mon, 02 Oct 2017 10:49:40 GMT"
+      },
+      "generator": "respec",
+      "date": "25 February 2014",
+      "links": "links/rdf11-n-quads.json",
+      "refs": "refs/rdf11-n-quads.json",
+      "headings": "headings/rdf11-n-quads.json",
+      "ids": "ids/rdf11-n-quads.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/privacy-principles/",
+      "seriesComposition": "full",
+      "shortname": "privacy-principles",
+      "series": {
+        "shortname": "privacy-principles",
+        "currentSpecification": "privacy-principles",
+        "title": "Privacy Principles",
+        "shortTitle": "Privacy Principles",
+        "releaseUrl": "https://www.w3.org/TR/privacy-principles/",
+        "nightlyUrl": "https://w3ctag.github.io/privacy-principles/"
+      },
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "Technical Architecture Group",
+          "url": "https://www.w3.org/2001/tag/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/privacy-principles/",
+        "status": "Statement",
+        "filename": "Overview.html"
+      },
+      "nightly": {
+        "url": "https://w3ctag.github.io/privacy-principles/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "repository": "https://github.com/w3ctag/privacy-principles",
+        "sourcePath": "index.html",
+        "filename": "index.html"
+      },
+      "title": "Privacy Principles",
+      "source": "w3c",
+      "shortTitle": "Privacy Principles",
+      "categories": [],
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/privacy-principles/",
+        "https://w3ctag.github.io/privacy-principles/"
+      ],
+      "crawled": "https://www.w3.org/TR/privacy-principles/",
+      "crawlCacheInfo": {
+        "lastModified": "Mon, 12 May 2025 21:44:46 GMT"
+      },
+      "generator": "respec",
+      "date": "15 May 2025",
+      "links": "links/privacy-principles.json",
+      "refs": "refs/privacy-principles.json",
+      "dfns": "dfns/privacy-principles.json",
+      "headings": "headings/privacy-principles.json",
+      "ids": "ids/privacy-principles.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/svg-paths/",
+      "seriesComposition": "full",
+      "shortname": "svg-paths",
+      "series": {
+        "shortname": "svg-paths",
+        "currentSpecification": "svg-paths",
+        "title": "SVG Paths",
+        "shortTitle": "SVG Paths",
+        "releaseUrl": "https://www.w3.org/TR/svg-paths/",
+        "nightlyUrl": "https://svgwg.org/specs/paths/"
+      },
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "SVG Working Group",
+          "url": "https://www.w3.org/groups/wg/svg/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/svg-paths/",
+        "status": "First Public Working Draft",
+        "filename": "Overview.html"
+      },
+      "nightly": {
+        "url": "https://svgwg.org/specs/paths/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "repository": "https://github.com/w3c/svgwg",
+        "sourcePath": "specs/paths/master/Overview.html",
+        "filename": "Overview.html"
+      },
+      "title": "SVG Paths",
+      "source": "w3c",
+      "shortTitle": "SVG Paths",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/svg-paths/",
+        "https://svgwg.org/specs/paths/"
+      ],
+      "crawled": "https://www.w3.org/TR/svg-paths/",
+      "crawlCacheInfo": {
+        "lastModified": "Mon, 02 Oct 2017 10:52:45 GMT"
+      },
+      "date": "09 July 2015",
+      "algorithms": "algorithms/svg-paths.json",
+      "links": "links/svg-paths.json",
+      "refs": "refs/svg-paths.json",
+      "idl": "idl/svg-paths.idl",
+      "dfns": "dfns/svg-paths.json",
+      "elements": "elements/svg-paths.json",
+      "headings": "headings/svg-paths.json",
+      "ids": "ids/svg-paths.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/test-methodology/",
+      "seriesComposition": "full",
+      "shortname": "test-methodology",
+      "series": {
+        "shortname": "test-methodology",
+        "currentSpecification": "test-methodology",
+        "title": "A Method for Writing Testable Conformance Requirements",
+        "shortTitle": "A Method for Writing Testable Conformance Requirements",
+        "releaseUrl": "https://www.w3.org/TR/test-methodology/",
+        "nightlyUrl": "https://www.w3.org/TR/test-methodology/"
+      },
+      "categories": [],
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "Mobile Web Test Suites Working Group",
+          "url": "https://www.w3.org/2005/MWI/Tests/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/test-methodology/",
+        "status": "Note",
+        "filename": "Overview.html"
+      },
+      "nightly": {
+        "url": "https://www.w3.org/TR/test-methodology/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "filename": "Overview.html"
+      },
+      "title": "A Method for Writing Testable Conformance Requirements",
+      "source": "w3c",
+      "shortTitle": "A Method for Writing Testable Conformance Requirements",
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/test-methodology/"
+      ],
+      "crawled": "https://www.w3.org/TR/test-methodology/",
+      "crawlCacheInfo": {
+        "lastModified": "Mon, 02 Oct 2017 10:40:39 GMT"
+      },
+      "date": "28 January 2010",
+      "algorithms": "algorithms/test-methodology.json",
+      "links": "links/test-methodology.json",
+      "refs": "refs/test-methodology.json",
+      "dfns": "dfns/test-methodology.json",
+      "ids": "ids/test-methodology.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/vocab-ssn-2023/",
+      "seriesComposition": "full",
+      "shortname": "vocab-ssn-2023",
+      "series": {
+        "shortname": "vocab-ssn",
+        "currentSpecification": "vocab-ssn-2017",
+        "title": "Semantic Sensor Network Ontology",
+        "shortTitle": "Semantic Sensor Network Ontology",
+        "releaseUrl": "https://www.w3.org/TR/vocab-ssn/",
+        "nightlyUrl": "https://w3c.github.io/sdw/ssn/"
+      },
+      "seriesVersion": "2023",
+      "organization": "W3C/OGC",
+      "nightly": {
+        "url": "https://w3c.github.io/sdw-sosa-ssn/ssn/",
+        "status": "Editor's Draft",
+        "sourcePath": "ssn/index.html",
+        "alternateUrls": [],
+        "repository": "https://github.com/w3c/sdw-sosa-ssn",
+        "filename": "index.html"
+      },
+      "seriesPrevious": "vocab-ssn-2017",
+      "groups": [
+        {
+          "name": "Spatio-temporal Data on the Web Working Group",
+          "url": "https://www.w3.org/2021/sdw"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/vocab-ssn-2023/",
+        "status": "Working Draft",
+        "filename": "Overview.html"
+      },
+      "title": "Semantic Sensor Network Ontology - 2023 Edition",
+      "source": "w3c",
+      "shortTitle": "Semantic Sensor Network Ontology - 2023 Edition",
+      "categories": [],
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/vocab-ssn-2023/",
+        "https://w3c.github.io/sdw-sosa-ssn/ssn/"
+      ],
+      "crawled": "https://www.w3.org/TR/vocab-ssn-2023/",
+      "crawlCacheInfo": {
+        "lastModified": "Fri, 04 Dec 2026 01:40:27 GMT"
+      },
+      "generator": "respec",
+      "date": "04 December 2026",
+      "revision": "e6f4ed1e0575dcf781c68271760f2bb1f1f60854",
+      "links": "links/vocab-ssn-2023.json",
+      "refs": "refs/vocab-ssn-2023.json",
+      "dfns": "dfns/vocab-ssn-2023.json",
+      "headings": "headings/vocab-ssn-2023.json",
+      "ids": "ids/vocab-ssn-2023.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/webtransport/",
+      "seriesComposition": "full",
+      "shortname": "webtransport",
+      "series": {
+        "shortname": "webtransport",
+        "currentSpecification": "webtransport",
+        "title": "WebTransport",
+        "shortTitle": "WebTransport",
+        "releaseUrl": "https://www.w3.org/TR/webtransport/",
+        "nightlyUrl": "https://w3c.github.io/webtransport/"
+      },
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "WebTransport Working Group",
+          "url": "https://www.w3.org/groups/wg/webtransport/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/webtransport/",
+        "status": "Candidate Recommendation Snapshot",
+        "filename": "Overview.html"
+      },
+      "nightly": {
+        "url": "https://w3c.github.io/webtransport/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "repository": "https://github.com/w3c/webtransport",
+        "sourcePath": "index.bs",
+        "filename": "index.html"
+      },
+      "title": "WebTransport",
+      "source": "w3c",
+      "shortTitle": "WebTransport",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "tests": {
+        "repository": "https://github.com/web-platform-tests/wpt",
+        "testPaths": [
+          "webtransport"
+        ]
+      },
+      "versions": [
+        "https://www.w3.org/TR/webtransport/",
+        "https://w3c.github.io/webtransport/"
+      ],
+      "crawled": "https://www.w3.org/TR/webtransport/",
+      "crawlCacheInfo": {
+        "lastModified": "Tue, 28 Jul 2026 06:17:20 GMT"
+      },
+      "generator": "bikeshed",
+      "date": "30 July 2026",
+      "revision": "c47f1f7176fff467d75b5dc7a9b1fb3af6148a22",
+      "algorithms": "algorithms/webtransport.json",
+      "links": "links/webtransport.json",
+      "refs": "refs/webtransport.json",
+      "idl": "idl/webtransport.idl",
+      "dfns": "dfns/webtransport.json",
+      "headings": "headings/webtransport.json",
+      "ids": "ids/webtransport.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/wot-binding-registry/",
+      "seriesComposition": "full",
+      "shortname": "wot-binding-registry",
+      "series": {
+        "shortname": "wot-binding-registry",
+        "currentSpecification": "wot-binding-registry",
+        "title": "Web of Things (WoT) Binding Registry",
+        "shortTitle": "WoT Bindings Registry",
+        "releaseUrl": "https://www.w3.org/TR/wot-binding-registry/",
+        "nightlyUrl": "https://w3c.github.io/wot-binding-registry/"
+      },
+      "shortTitle": "WoT Bindings Registry",
+      "formerNames": [
+        "wot-bindings-registry"
+      ],
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "Web of Things Working Group",
+          "url": "https://www.w3.org/WoT/wg/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/wot-binding-registry/",
+        "status": "Draft Registry",
+        "filename": "Overview.html"
+      },
+      "nightly": {
+        "url": "https://w3c.github.io/wot-binding-registry/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "repository": "https://github.com/w3c/wot-binding-registry",
+        "sourcePath": "index.html",
+        "filename": "index.html"
+      },
+      "title": "Web of Things (WoT) Binding Registry",
+      "source": "w3c",
+      "categories": [],
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/wot-binding-registry/",
+        "https://w3c.github.io/wot-binding-registry/"
+      ],
+      "crawled": "https://www.w3.org/TR/wot-binding-registry/",
+      "crawlCacheInfo": {
+        "lastModified": "Mon, 03 Nov 2025 11:03:55 GMT"
+      },
+      "generator": "respec",
+      "date": "04 November 2025",
+      "links": "links/wot-binding-registry.json",
+      "refs": "refs/wot-binding-registry.json",
+      "dfns": "dfns/wot-binding-registry.json",
+      "headings": "headings/wot-binding-registry.json",
+      "ids": "ids/wot-binding-registry.json",
+      "cddl": []
+    }
+  ]
+}

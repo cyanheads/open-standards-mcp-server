@@ -69,13 +69,23 @@ function wordsOf(html: string): string {
   return visibleText(words).replace(/\s+/g, ' ').trim();
 }
 
+/** Which part of a specification a document is: "SOAP Version 1.2 Part 1: Messaging Framework". */
+const partOf = ({ title }: Pick<ListedEntry, 'title'>) => /\bPart (\d+)\b/.exec(title)?.[1];
+
+/** The version W3C gives. For SOAP and XML Schema that is the number of the part, and the title has the version, if any. */
+function versionOf({ title, 'series-version': given }: SpecificationRecord): string | undefined {
+  const version = given?.trim() || undefined;
+  if (version === undefined || version !== partOf({ title })) return version;
+  return /\b(\d+(?:\.\d+)+) Part \d/.exec(title)?.[1];
+}
+
 /** What a record says of its specification by itself. */
 function toEntry(record: SpecificationRecord): ListedEntry {
   const { _links: links, shortlink: url, shortname, title } = record;
   const { href, title: status } = links['latest-version'];
   const series = lastPart(links.series.href);
   const inForce = AT_WHATWG.get(series);
-  const version = record['series-version']?.trim();
+  const version = versionOf(record);
   const abstract = wordsOf(record.description ?? '');
   const alias = lastPart(new URL(url).pathname);
   const wcag = /^WCAG(2)(\d)$/.exec(shortname);
@@ -95,7 +105,7 @@ function toEntry(record: SpecificationRecord): ListedEntry {
     textUrl: url,
     indexable: INDEXED.has(status) && inForce === undefined,
     ...(abstract !== '' && { abstract }),
-    ...(version && { version }),
+    ...(version !== undefined && { version }),
     ...(inForce !== undefined && { editionInForce: inForce, newerInSeries: [inForce] }),
   };
 }
@@ -106,6 +116,21 @@ const isYear = (version: string) => /^(?:19|20)\d\d$/.test(version);
 const compareInSeries = (a: string | undefined, b: string | undefined) =>
   a === undefined || b === undefined || isYear(a) !== isYear(b) ? undefined : compareVersions(a, b);
 
+/** The version of an entry. Where W3C gives none, the level that ends its short name: `css-transitions-1`, `pointerevents4`. For a part that number is the part's. */
+const levelOf = (entry: ListedEntry) =>
+  entry.version ??
+  (partOf(entry) === undefined ? /(?<![\d.])\d(?:\.\d+)?$/.exec(entry.id)?.[0] : undefined);
+
+/** Whether an entry comes after another of its series: by their versions, and by their dates where one has none. */
+function isLater(entry: ListedEntry, other: ListedEntry): boolean {
+  const [level, otherLevel] = [levelOf(entry), levelOf(other)];
+  if (level !== undefined && otherLevel !== undefined) {
+    return (compareInSeries(level, otherLevel) ?? 0) > 0;
+  }
+  // XML Schema has two parts of each version, and a note about them.
+  return partOf(entry) === partOf(other) && (entry.published ?? '') > (other.published ?? '');
+}
+
 /** Finished standards, then those nearly finished, then the rest. */
 function standing({ status }: ListedEntry): number {
   if (status === 'Recommendation') return 0;
@@ -113,12 +138,13 @@ function standing({ status }: ListedEntry): number {
   return statusRule('w3c', status)?.isCurrent === false ? 3 : 2;
 }
 
-/** The entry that a reference to the series means: the highest version of the best standing, and the newest where versions don't tell. */
+/** The entry that a reference to the series means: the highest version of the best standing, and the newest where versions don't tell. Of several parts it is the first. */
 const byDefault = (a: ListedEntry, b: ListedEntry) =>
   standing(a) - standing(b) ||
   -(
     compareInSeries(a.version, b.version) ||
     Number(a.version !== undefined) - Number(b.version !== undefined) ||
+    Number(partOf(a) === '1') - Number(partOf(b) === '1') ||
     (a.published ?? '').localeCompare(b.published ?? '', 'en')
   );
 
@@ -133,7 +159,7 @@ const laterIn = (entry: ListedEntry, series: readonly ListedEntry[]) =>
       (other) =>
         other !== entry &&
         statusRule('w3c', other.status)?.isCurrent !== false &&
-        (compareInSeries(other.version, entry.version) ?? 0) > 0,
+        isLater(other, entry),
     )
     .map(({ id }) => id);
 

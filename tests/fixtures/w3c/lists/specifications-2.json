@@ -1,0 +1,394 @@
+{
+    "page": 2,
+    "limit": 1000,
+    "pages": 2,
+    "total": 1726,
+    "_links": {
+        "self": {
+            "href": "https://api.w3.org/specifications?embed=1&page=2&items=1000"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications?embed=1&page=1&items=1000"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications?embed=1&page=2&items=1000"
+        },
+        "previous": {
+            "href": "https://api.w3.org/specifications?embed=1&page=1&items=1000"
+        }
+    },
+    "_embedded": {
+        "specifications": [
+            {
+                "shortlink": "https://www.w3.org/TR/xexpr",
+                "description": "<p>In many applications of XML, there is a requirement for using XML in conjunction with a scripting language. Many times, this results in a scripting language such as JavaScript being bound within the XML content (like the <tt>&lt;script&gt;</tt> tag). XEXPR is a scripting language that uses XML as its primary syntax, making it easily embeddable in an XML document. In addition, XEXPR takes a functional approach, and hence maps well onto the syntax of XML.</p>",
+                "title": "XEXPR - A Scripting Language for XML",
+                "shortname": "xexpr",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/xexpr"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/xexpr/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/xexpr/versions/20001121",
+                        "title": "Note"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/xexpr/versions/20001121",
+                        "title": "Note"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/xexpr"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/xhtml+voice/",
+                "description": "<p>Profile XHTML+Voice brings spoken interaction to standard WWW content by integrating a set of mature WWW technologies such as  XHTML and XML Events with XML vocabularies developed as part of the W3C Speech Interface Framework. The profile includes voice modules that support speech synthesis, speech dialogs, command and control, speech grammars, and the ability to attach Voice handlers for responding to specific DOM events, thereby re-using the event model familiar to web developers.  Voice interaction features are integrated directly with XHTML and CSS, and can consequently be used directly within XHTML content.</p><p>The XHTML+Voice  profile is designed for Web clients that support visual and spoken interaction.  To this end, this document first re-formulates VoiceXML 2.0as a collection of modules.  These modules, along with Speech Synthesis Markup Language and Speech Recognition Grammar Format are then integrated with XHTML using XHTML modularization to create the XHTML+Voice profile.  Finally, we integrate the result with module XML-Events so that voice handlers can be invoked through a standard DOM2 EventListener interface.</p>",
+                "title": "XHTML+Voice Profile 1.0",
+                "shortname": "xhtml+voice",
+                "series-version": "1.0",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/xhtml+voice"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/xhtml+voice/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/xhtml+voice/versions/20011221",
+                        "title": "Note"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/xhtml+voice/versions/20011221",
+                        "title": "Note"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/xhtml+voice"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/WCAG20/",
+                "description": "<p>Web Content Accessibility Guidelines (WCAG) 2.0 covers a wide range of recommendations for making Web content more accessible. Following these guidelines will make content accessible to a wider range of people with disabilities, including blindness and low vision, deafness and hearing loss, learning disabilities, cognitive limitations, limited movement, speech disabilities, photosensitivity and combinations of these. Following these guidelines will also often make your Web content more usable to users in general. </p> <p>WCAG 2.0 success criteria are written as testable statements that are not technology-specific. Guidance about satisfying the success criteria in specific technologies, as well as general information about interpreting the success criteria, is provided in separate documents. <span>See Web Content Accessibility Guidelines (WCAG) Overview for an introduction and links to WCAG technical and educational material.</span> </p> <p> <span>WCAG 2.0 succeeds Web Content Accessibility Guidelines 1.0 [WCAG10], which was published as a W3C Recommendation May 1999. Although it is possible to conform either to WCAG 1.0 or to WCAG 2.0 (or both), the W3C recommends that new and updated content use WCAG 2.0. The W3C also recommends that Web accessibility policies reference WCAG 2.0. </span> </p>",
+                "title": "Web Content Accessibility Guidelines (WCAG) 2.0",
+                "shortname": "WCAG20",
+                "series-version": "2.0",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/WCAG20"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/WCAG20/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/WCAG20/versions/20010125",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/WCAG20/versions/20081211",
+                        "title": "Recommendation"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/wcag"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/xml/",
+                "description": "<p>The Extensible Markup Language (XML) is a subset of SGML that is completely described in this document. Its goal is to enable generic SGML to be served, received, and processed on the Web in the way that is now possible with HTML. XML has been designed for ease of implementation and for interoperability with both SGML and HTML.</p>",
+                "title": "Extensible Markup Language (XML) 1.0 (Fifth Edition)",
+                "shortname": "xml",
+                "series-version": "1.0",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/xml"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/xml/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/xml/versions/19961114",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/xml/versions/20081126",
+                        "title": "Recommendation"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/xml"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/NOTE-eu-conf",
+                "description": "<p>Since the invention of the Web by W3C Director Tim Berners-Lee, the World Wide Web Consortium faces these challenges on behalf of its large <a href=\"https://www.w3.org/Consortium/Member/List\">membership base</a> of Web-oriented companies and organizations. Its task is to realize the full potential of the Web. Therefore, the W3C is providing or working on technical solutions needed to answer several questions raised by the Theme Paper. The purpose of this Note is to document the connection between the political needs addressed in the Theme Paper and the technical resources provided by the World Wide Web Consortium.</p>",
+                "title": "W3C Activities Related to the \"Global Information Networks\" Ministerial Conference Meeting in Bonn, Germany",
+                "shortname": "eu-conf",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/eu-conf"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/eu-conf/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/eu-conf/versions/19970711",
+                        "title": "Note"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/eu-conf/versions/19970711",
+                        "title": "Note"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/eu-conf"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/WD-P3P-grammar",
+                "description": "<p>The purpose of this document is to specify:</p><ul><li>a grammatical model for expressing P3P service practices and user preferences over data in the semantic framework of RDF, and</li><li>a data design model for expressing and referencing data elements, classes, and categories.</li></ul>",
+                "title": "P3P Vocabulary Working Group: Grammatical Model and Data Design Model",
+                "shortname": "WD-P3P-grammar",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/WD-P3P-grammar"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/WD-P3P-grammar/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/WD-P3P-grammar/versions/19971014",
+                        "title": "Retired"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/WD-P3P-grammar/versions/19971014",
+                        "title": "Retired"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/P3P-grammar"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/WCAG21/",
+                "description": "<p>Web Content Accessibility Guidelines (WCAG) 2.1 covers a wide range of recommendations for making Web content more accessible. Following these guidelines will make content accessible to a wider range of people with disabilities, including blindness and low vision, deafness and hearing loss, learning disabilities, cognitive limitations, limited movement, speech disabilities, photosensitivity, and combinations of these. These guidelines address accessibility of web content on desktops, laptops, tablets, and mobile devices. Following these guidelines will also often make your Web content more usable to users in general.</p>",
+                "title": "Web Content Accessibility Guidelines (WCAG) 2.1",
+                "shortname": "WCAG21",
+                "editor-draft": "https://w3c.github.io/wcag/guidelines/",
+                "series-version": "2.1",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/WCAG21"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/WCAG21/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/WCAG21/versions/20170228",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/WCAG21/versions/20250506",
+                        "title": "Recommendation"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/wcag"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/WCAG22/",
+                "description": "<p>Web Content Accessibility Guidelines (WCAG) 2.2 covers a wide range of recommendations for making Web content more accessible. Following these guidelines will make content more accessible to a wider range of people with disabilities, including accommodations for blindness and low vision, deafness and hearing loss, limited movement, speech disabilities, photosensitivity, and combinations of these, and some accommodation for learning disabilities and cognitive limitations; but will not address every user need for people with these disabilities. These guidelines address accessibility of web content on desktops, laptops, tablets, and mobile devices. Following these guidelines will also often make Web content more usable to users in general.</p>",
+                "title": "Web Content Accessibility Guidelines (WCAG) 2.2",
+                "shortname": "WCAG22",
+                "editor-draft": "https://w3c.github.io/wcag/guidelines/22/",
+                "series-version": "2.2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/WCAG22"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/WCAG22/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/WCAG22/versions/20200227",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/WCAG22/versions/20241212",
+                        "title": "Recommendation"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/wcag"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/wcag-3.0/",
+                "description": "<p>The W3C Accessibility Guidelines (WCAG) 3.0 provide a wide range of recommendations for making web content more accessible to users with disabilities. Following these guidelines will address many of the needs of users with blindness, low vision and other vision impairments; deafness and hearing loss; limited movement and dexterity; speech disabilities; sensory disorders; cognitive and learning disabilities; and combinations of these. These guidelines address accessibility of web content on desktops, laptops, tablets, mobile devices, wearable devices, and other web of things devices. They address various types of web content including static content, interactive content, visual and auditory media, and virtual and augmented reality. The guidelines also address related web tools such as user agents (browsers and assistive technologies), content management systems, authoring tools, and testing tools.</p>",
+                "title": "W3C Accessibility Guidelines (WCAG) 3.0",
+                "shortname": "wcag-3.0",
+                "editor-draft": "https://w3c.github.io/wcag3/guidelines/",
+                "series-version": "3.0",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/wcag-3.0"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/wcag-3.0/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/wcag-3.0/versions/20210121",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/wcag-3.0/versions/20260910",
+                        "title": "Working Draft"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/wcag"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/w3c-vision/",
+                "description": "<p>The W3C Vision articulates the values that underpin W3C’s mission, what W3C is, what it does and why that matters, and the principles by which it operates and makes decisions.</p>",
+                "title": "Vision for W3C",
+                "shortname": "w3c-vision",
+                "editor-draft": "https://w3c.github.io/AB-public/Vision",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/w3c-vision"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/w3c-vision/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/w3c-vision/versions/20230725",
+                        "title": "Draft Note"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/w3c-vision/versions/20250729",
+                        "title": "Statement"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/w3c-vision"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/openscreen-application/",
+                "description": "<p>The Open Screen Application Protocol allows user agents to implement the Presentation API and the Remote Playback API in an interoperable fashion.</p>",
+                "title": "Open Screen Application Protocol",
+                "shortname": "openscreen-application",
+                "editor-draft": "https://w3c.github.io/openscreenprotocol/application.html",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/openscreen-application"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/openscreen-application/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/openscreen-application/versions/20241210",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/openscreen-application/versions/20261209",
+                        "title": "Working Draft"
+                    },
+                    "supersedes": {
+                        "href": "https://api.w3.org/specifications/openscreen-application/supersedes"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/openscreen-application"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/openscreen-network/",
+                "description": "<p>The Open Screen Network Protocol is a network protocol that allows two Open Screen agents to establish a secure network transport in an interoperable fashion.</p>",
+                "title": "Open Screen Network Protocol",
+                "shortname": "openscreen-network",
+                "editor-draft": "https://w3c.github.io/openscreenprotocol/network.html",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/openscreen-network"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/openscreen-network/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/openscreen-network/versions/20241210",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/openscreen-network/versions/20261217",
+                        "title": "Retired"
+                    },
+                    "supersedes": {
+                        "href": "https://api.w3.org/specifications/openscreen-network/supersedes"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/openscreen-network"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/content-editable/",
+                "description": "<p>This specification defines allowed values and expected behaviors for the <code>contentEditable</code> attribute.</p>",
+                "title": "ContentEditable",
+                "shortname": "content-editable",
+                "editor-draft": "https://w3c.github.io/contentEditable/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/content-editable"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/content-editable/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/content-editable/versions/20250325",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/content-editable/versions/20250422",
+                        "title": "Retired"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/content-editable"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/security-disclosure/",
+                "description": "<p>This document defines how to report suspected security vulnerabilities in W3C standards and specifications (technical reports), so that issues can be triaged, confirmed, and resolved through the appropriate W3C processes.</p>",
+                "title": "W3C Standards Vulnerability Disclosure & Handling Process and Policy",
+                "shortname": "security-disclosure",
+                "editor-draft": "https://w3c.github.io/security-disclosure/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/security-disclosure"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/security-disclosure/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/security-disclosure/versions/20260630",
+                        "title": "Draft Note"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/security-disclosure/versions/20261126",
+                        "title": "Draft Note"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/security-disclosure"
+                    }
+                }
+            }
+        ]
+    }
+}

@@ -1,0 +1,59 @@
+{
+    "page": 1,
+    "limit": 1000,
+    "pages": 1,
+    "total": 1,
+    "_links": {
+        "up": {
+            "href": "https://api.w3.org/specifications/selectors-api"
+        },
+        "superseded": [
+            {
+                "href": "https://api.w3.org/specifications/dom",
+                "title": "DOM"
+            }
+        ],
+        "self": {
+            "href": "https://api.w3.org/specifications/selectors-api/superseded?embed=1&page=1&items=1000"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications/selectors-api/superseded?embed=1&page=1&items=1000"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications/selectors-api/superseded?embed=1&page=1&items=1000"
+        }
+    },
+    "_embedded": {
+        "superseded": [
+            {
+                "shortlink": "https://www.w3.org/TR/dom/",
+                "description": "<p>DOM defines a platform-neutral model for events, aborting activities, and node trees.</p>",
+                "title": "DOM",
+                "shortname": "dom",
+                "editor-draft": "https://dom.spec.whatwg.org/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/dom"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/dom/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/dom/versions/20200317",
+                        "title": "Candidate Recommendation Snapshot"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/dom/versions/20210928",
+                        "title": "Recommendation"
+                    },
+                    "supersedes": {
+                        "href": "https://api.w3.org/specifications/dom/supersedes"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/dom"
+                    }
+                }
+            }
+        ]
+    }
+}

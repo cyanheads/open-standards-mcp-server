@@ -1,0 +1,68 @@
+<!DOCTYPE html  PUBLIC '-//W3C//DTD XHTML 1.0 Transitional//EN'  'http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd'><html xml:lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <title>RIF Basic Logic Dialect (Second Edition)</title>
+  <meta content="text/html; charset=utf-8" http-equiv="Content-Type" />
+<link href="tr.css" rel="stylesheet" type="text/css" />
+<link href="https://www.w3.org/StyleSheets/TR/W3C-REC" rel="stylesheet" type="text/css" />
+
+  
+</head>
+<body>
+
+<div class="head">
+<a href="https://www.w3.org/"><img alt="W3C" height="48" src="https://www.w3.org/Icons/w3c_home" width="72" /></a><h1 id="title" style="clear:both"><span id="short-title">RIF Basic Logic Dialect (Second Edition)</span></h1>
+
+<h2 id="W3C-doctype">W3C Recommendation 5 February 2013</h2>
+
+<!-- no inplace warning -->
+<dl>
+<dt>This version:</dt>
+<dd><a href="https://www.w3.org/TR/2013/REC-rif-bld-20130205/" id="this-version-url">http://www.w3.org/TR/2013/REC-rif-bld-20130205/</a></dd>
+
+<dt>Latest version:</dt>
+<dd><a href="https://www.w3.org/TR/rif-bld/">http://www.w3.org/TR/rif-bld/</a></dd>
+
+<dt>Previous version:</dt>
+<dd><a href="https://www.w3.org/TR/2012/PER-rif-bld-20121211/">http://www.w3.org/TR/2012/PER-rif-bld-20121211/</a></dd>
+</dl>
+<p class="copyright"><a href="https://www.w3.org/Consortium/Legal/ipr-notice#Copyright">Copyright</a> &copy; 2013 <a href="https://www.w3.org/"><acronym title="World Wide Web Consortium">W3C</acronym></a><sup>&reg;</sup> (<a href="http://www.csail.mit.edu/"><acronym title="Massachusetts Institute of Technology">MIT</acronym></a>, <a href="http://www.ercim.eu/"><acronym title="European Research Consortium for Informatics and Mathematics">ERCIM</acronym></a>, <a href="http://www.keio.ac.jp/">Keio</a>, <a href="http://ev.buaa.edu.cn/">Beihang</a>), All Rights Reserved. W3C <a href="https://www.w3.org/Consortium/Legal/ipr-notice#Legal_Disclaimer">liability</a>, <a href="https://www.w3.org/Consortium/Legal/ipr-notice#W3C_Trademarks">trademark</a> and <a href="https://www.w3.org/Consortium/Legal/copyright-documents">document use</a> rules apply.</p>
+
+</div>
+<hr />
+<h2><a id="abstract" name="abstract">Abstract</a></h2>
+
+<table class="toc" id="toc" summary="Contents"><tr><td><div id="toctitle"><h2>Table of Contents</h2></div>
+<ul>
+<li class="toclevel-1"><a href="#Overview"><span class="tocnumber">1</span> <span class="toctext">Overview</span></a></li>
+<li class="toclevel-1"><a href="#Direct_Specification_of_RIF-BLD_Presentation_Syntax"><span class="tocnumber">2</span> <span class="toctext">Direct Specification of RIF-BLD Presentation Syntax</span></a>
+<ul>
+<li class="toclevel-2"><a href="#Alphabet_of_RIF-BLD"><span class="tocnumber">2.1</span> <span class="toctext">Alphabet of RIF-BLD</span></a></li>
+<li class="toclevel-2"><a href="#Terms"><span class="tocnumber">2.2</span> <span class="toctext">Terms</span></a></li>
+<li class="toclevel-2"><a href="#Formulas"><span class="tocnumber">2.3</span> <span class="toctext">Formulas</span></a></li>
+<li class="toclevel-3"><a href="#EBNF_for_the_Rule_Language"><span class="tocnumber">2.6.2</span> <span class="toctext">EBNF for the Rule Language</span></a></li>
+<li class="toclevel-3"><a href="#EBNF_for_Annotations"><span class="tocnumber">2.6.3</span> <span class="toctext">EBNF for Annotations</span></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toclevel-1"><a href="#Acknowledgements"><span class="tocnumber">7</span> <span class="toctext">Acknowledgements</span></a></li>
+<li class="toclevel-1"><a href="#References"><span class="tocnumber">8</span> <span class="toctext">References</span></a>
+<ul>
+<li class="toclevel-2"><a href="#Normative_References"><span class="tocnumber">8.1</span> <span class="toctext">Normative References</span></a></li>
+<li class="toclevel-2"><a href="#Informational_References"><span class="tocnumber">8.2</span> <span class="toctext">Informational References</span></a></li>
+</ul>
+</li>
+<li class="toclevel-1"><a href="#Appendix:_XML_Schema_for_RIF-BLD"><span class="tocnumber">9</span> <span class="toctext">Appendix: XML Schema for RIF-BLD</span></a>
+<ul>
+<li class="toclevel-2"><a href="#Condition_Language"><span class="tocnumber">9.1</span> <span class="toctext">Condition Language</span></a></li>
+<li class="toclevel-2"><a href="#Rule_Language"><span class="tocnumber">9.2</span> <span class="toctext">Rule Language</span></a></li>
+</ul>
+</li>
+<li class="toclevel-1"><a href="#Appendix:_Change_Log_.28Informative.29"><span class="tocnumber">10</span> <span class="toctext">Appendix: Change Log (Informative)</span></a></li>
+</ul>
+</td></tr></table><script type="text/javascript"> if (window.showTocToggle) { var tocShowText = "show"; var tocHideText = "hide"; showTocToggle(); } </script>
+<a id="Overview" name="Overview"></a><h2> <span class="mw-headline">1  Overview </span></h2>
+</p><p>Among its many influences, RIF shares certain characteristics with ISO Common Logic (CL) [<a href="#ref-common-logic" title="">ISO-CL</a>], itself an evolution of KIF [<a href="#ref-kif" title="">KIF</a>] and Conceptual Graphs [<a href="#ref-cg" title="">CG</a>]. Like CL, RIF employs XML as its primary normative syntax, uses IRIs as identifiers, specifies integrated RIF-BLD/RDF and RIF-BLD/OWL languages for Semantic Web Compatibility [<a href="#ref-rif-swc" title="">RIF-RDF+OWL</a>], and provides a rich set of datatypes and built-ins that are designed to be well aligned with Web-aware rule system implementations [<a href="#ref-rif-dtb" title="">RIF-DTB</a>]. Unlike CL, RIF-BLD was designed to be a <i>simple</i> dialect with limited expressiveness that lies within the intersection of first-order and logic-programming systems. This is why RIF-BLD does not support negation. More generally, RIF-BLD is part of a coherent array of RIF rule dialects, which encompasses both logic rules -- through the RIF framework for logic dialects [<a href="#ref-rif-fld" title="">RIF-FLD</a>] also including a variety of rule languages based on non-monotonic theories -- and production rules, as defined in [<a href="#ref-rif-prd" title="">RIF-PRD</a>]. CL, on the other hand, is strictly first-order; it does not account for non-monotonic semantics (e.g. negation as failure, defaults, priorities, etc.). For rule interchange between CL and RIF dialects, it is expected that partial RIF-CL mappings will be defined.
+
+<script src="https://www.w3.org/scripts/TR/fixup.js"></script></body>
+</html>

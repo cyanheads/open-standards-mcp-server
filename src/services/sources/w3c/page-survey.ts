@@ -31,7 +31,7 @@ export interface PageSurvey {
   end: 'closed' | 'outside' | 'inside';
   /** The numbers of its headings are in elements of their own. */
   hasMarkedNumbers: boolean;
-  /** Set when its copyright notice links the software licence in place of the document licence. */
+  /** Set when its copyright notice links the software licence and not the document licence. One that links both puts the text under the document licence, and code beside it under the other. */
   licence?: { name: string; url: string };
   profile: Profile;
   /** The dated name of the address printed as "This version", or else of the first address of a W3C publication: `REC-xml-20081126`. */
@@ -41,14 +41,14 @@ export interface PageSurvey {
 const PUBLICATION = /\/TR\/(?:\d{4}\/)?([A-Za-z]+-[^\s"'/<>]*\d{6})(?![^\s"'/<>])/i;
 
 const SOFTWARE_LICENCE = /^https:\/\/www\.w3\.org\/.*\b(?:software-license|copyright-software)/i;
+const DOCUMENT_LICENCE = /^https:\/\/www\.w3\.org\/.*\b(?:document-license|copyright-documents)/i;
 
-const isContentsName = (name: string) => /^(?:mini-?|full-?)?(?:toc|contents)$/i.test(name);
+const isContentsName = (name: string) => /^(?:mini-?|full-?)?toc$/i.test(name);
 
-/** Whether an element is marked as a table of contents, by its id or one of its classes. A heading, or an anchor in one, holds only the words above it. */
-const isContentsBox = ({ attributes, id, tag }: HtmlElement) =>
+/** Whether an element is marked as a table of contents, by its id or one of its classes. A heading, or an anchor in one, holds only the words above it. The name `contents` tells nothing: InkML has it on the grammar of each element. */
+const isContentsBox = ({ attributes, id = '', tag }: HtmlElement) =>
   /^(?:div|dl|nav|ol|p|section|table|ul)$/.test(tag) &&
-  ((id !== undefined && isContentsName(id)) ||
-    (attributes.get('class') ?? '').split(/\s+/).some(isContentsName));
+  [id, ...(attributes.get('class') ?? '').split(/\s+/)].some(isContentsName);
 
 const HEADING = /^h([1-6])$/;
 /** An element that ends the line before it. Within a line, a number can stand before its link. */
@@ -127,6 +127,7 @@ export function surveyPage(html: string, url: string): PageSurvey {
   let ownPublication: string | undefined;
   let hasNamedVersion = false;
   let licence: PageSurvey['licence'];
+  let hasDocumentLicence = false;
   let boxes = 0;
   let line = '';
   let beforeLink = '';
@@ -171,11 +172,12 @@ export function surveyPage(html: string, url: string): PageSurvey {
         beforeLink = line.length < 40 ? line.trim() : '';
         const href = attributes.get('href') ?? '';
         look(href);
-        if (
-          SOFTWARE_LICENCE.test(href) &&
-          element.closest((around) => around.has('copyright')) !== undefined
-        ) {
-          licence ??= { name: 'W3C Software and Document License', url: href };
+        if (element.closest((around) => around.has('copyright')) !== undefined) {
+          const terms = URL.parse(href, url)?.href ?? '';
+          if (DOCUMENT_LICENCE.test(terms)) hasDocumentLicence = true;
+          if (SOFTWARE_LICENCE.test(terms)) {
+            licence ??= { name: 'W3C Software and Document License', url: terms };
+          }
         }
       }
       return;
@@ -228,7 +230,7 @@ export function surveyPage(html: string, url: string): PageSurvey {
     hasMarkedNumbers: marks.hasMarkedNumbers,
     end: isClosed ? 'closed' : isInside ? 'inside' : 'outside',
     profile: profileOf(html, marks),
-    ...(licence && { licence }),
+    ...(licence && !hasDocumentLicence && { licence }),
     ...(publication !== undefined && { publication }),
   };
 }

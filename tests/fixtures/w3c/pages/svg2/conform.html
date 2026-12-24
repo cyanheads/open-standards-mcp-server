@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+
+<!--
+  Scalable Vector Graphics (SVG) 2
+  Chapter 2: Conformance Criteria
+
+  Note: This document is generated from ../master/conform.html.
+  Run "make" from the root of the repository to regenerate it.
+  -->
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head><meta charset="UTF-8"/>
+  <title>Conformance Criteria — SVG 2</title>
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/>
+<script data-script-mathjax="" async="" src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.1/MathJax.js?config=TeX-AMS-MML_SVG"></script></head>
+<body class="chapter-conform">
+
+<h1>Chapter 2: Conformance Criteria</h1><nav id="toc"><div class="header {{side}}"><a href="./">Overview</a> · <a href="intro.html">Previous</a> · <a href="render.html">Next</a> · <a href="eltindex.html">Elements</a> · <a href="attindex.html">Attributes</a> · <a href="propidx.html">Properties</a></div><h2 id="Contents" class="contents">Contents</h2><ol class="toc"><li><ol class="toc"><li><a href="conform.html#conformance-overview"><span class="secno">2.1.</span> Overview</a></li><li><a href="conform.html#processing-modes"><span class="secno">2.2.</span> Processing modes</a><ol class="toc"><li><a href="conform.html#features"><span class="secno">2.2.1.</span> Features</a></li><li><a href="conform.html#dynamic-interactive-mode"><span class="secno">2.2.2.</span> Dynamic interactive mode</a></li><li><a href="conform.html#animated-mode"><span class="secno">2.2.3.</span> Animated mode</a></li><li><a href="conform.html#secure-animated-mode"><span class="secno">2.2.4.</span> Secure animated mode</a></li><li><a href="conform.html#static-mode"><span class="secno">2.2.5.</span> Static mode</a></li><li><a href="conform.html#secure-static-mode"><span class="secno">2.2.6.</span> Secure static mode</a></li></ol></li><li><a href="conform.html#referencing-modes"><span class="secno">2.3.</span> Processing modes for SVG sub-resource documents</a><ol class="toc"><li><a href="conform.html#examples"><span class="secno">2.3.1.</span> Examples</a></li></ol></li><li><a href="conform.html#DocumentConformanceClasses"><span class="secno">2.4.</span> Document Conformance Classes </a><ol class="toc"><li><a href="conform.html#ConformingSVGDOMSubtrees"><span class="secno">2.4.1.</span> Conforming SVG DOM Subtrees</a></li><li><a href="conform.html#ConformingSVGFragments"><span class="secno">2.4.2.</span> Conforming SVG Markup Fragments</a></li><li><a href="conform.html#ConformingSVGXMLFragments"><span class="secno">2.4.3.</span> Conforming XML-Compatible SVG Markup Fragments</a></li><li><a href="conform.html#ConformingSVGXMLDOMSubtrees"><span class="secno">2.4.4.</span> Conforming XML-Compatible SVG DOM Subtrees</a></li><li><a href="conform.html#ConformingSVGStandAloneFiles"><span class="secno">2.4.5.</span> Conforming SVG Stand-Alone Files</a></li><li><a href="conform.html#ErrorProcessing"><span class="secno">2.4.6.</span> Error processing</a></li></ol></li><li><a href="conform.html#SoftwareConformanceClasses"><span class="secno">2.5.</span> Software Conformance Classes</a><ol class="toc"><li><a href="conform.html#ConformingSVGGenerators"><span class="secno">2.5.1.</span> Conforming SVG Generators</a></li><li><a href="conform.html#ConformingSVGAuthoringTools"><span class="secno">2.5.2.</span> Conforming SVG Authoring Tools</a></li><li><a href="conform.html#ConformingSVGServers"><span class="secno">2.5.3.</span> Conforming SVG Servers</a></li><li><a href="conform.html#ConformingSVGInterpreters"><span class="secno">2.5.4.</span> Conforming SVG Interpreters</a></li><li><a href="conform.html#ConformingSVGViewers"><span class="secno">2.5.5.</span> Conforming SVG Viewers</a><ol class="toc"><li><a href="conform.html#PrintingImplementationNotes"><span class="secno">2.5.5.1.</span> Printing implementation notes</a></li></ol></li><li><a href="conform.html#ConformingHighQualitySVGViewers"><span class="secno">2.5.6.</span> Conforming High-Quality SVG Viewer</a></li></ol></li></ol></li></ol></nav>
+
+  <h2 id="conformance-overview" class="heading">2.1. Overview<a class="self-link" href="#conformance-overview"></a></h2>
+
+  <p>Graphics defined with SVG have many different applications.
+  As a result, not all software that uses SVG will have the same features.
+  Conformance to the SVG specification is therefore not a binary matter;
+  software may be conforming within a restricted feature set.
+  </p>
+  <p class="note">This document does not place normative requirements on
+  other specifications that can reference or include SVG documents, such as
+  HTML and various CSS specifications.  The intention is for these other
+  specifications to normatively point to the appropriate processing mode
+  from this document.</p>
+
+  <p>This chapter also outlines specific conformance requirements
+    for <a href="#DocumentConformanceClasses">different types of SVG content</a>,
+    and <a href="#SoftwareConformanceClasses">different classes of software</a> that use or create SVG.
+  </p>
+<h3 id="ConformingSVGViewers" class="heading">2.5.5. Conforming SVG Viewers<a class="self-link" href="#ConformingSVGViewers"></a></h3>
+
+<div class="annotation">
+  <table>
+    <tr>
+      <th>Action:</th>
+      <td><a href="https://www.w3.org/2013/11/14-svg-minutes.html#action01">Look at the performance class requirements and decide whether to remove points or move them into general requirements.</a> (heycam)
+      <br/>
+      <a href="https://www.w3.org/2014/10/31-svg-minutes.html#action02">Spec that calculation of CTMs should use double precision.</a> (stakagi)</td>
+    </tr>
+    <tr>
+      <th>Resolution:</th>
+      <td><a href="https://www.w3.org/2013/11/14-svg-minutes.html#item01">Remove performance class requirements from SVG 2.</a> ( <a href="conform.html#ConformingHighQualitySVGViewers">ConformingHighQualitySVGViewers</a> )</td>
+    </tr>
+    <tr>
+      <th>Purpose:</th>
+      <td>To modulate the tradeoff of a numerical precision in use cases of the technical drawing and mapping, and the performance of user agent.</td>
+    </tr>
+    <tr>
+      <th>Owner:</th>
+      <td>heycam, stakagi</td>
+    </tr>
+  </table>
+</div>
+
+<p class="note">
+An <a href="conform.html#TermSVGViewer">SVG viewer</a> is a program which can parse and process an
+SVG document fragment and render the contents of the document
+onto some sort of graphical output medium such as a display, printer, or engraver.
+Thus, an <a href="conform.html#TermSVGViewer">SVG viewer</a> is also an <a href="conform.html#TermSVGInterpreter">SVG interpreter</a>
+(in that it can parse and process SVG document fragments),
+but with the additional requirement of correct rendering.
+</p>
+
+<p>
+A <dfn>conforming SVG viewer</dfn>
+must be a <a href="conform.html#ConformingSVGInterpreters">conforming SVG interpreter</a>, and
+must be able to support rendering output in at least one of the
+processing modes defined in this chapter:</p>
+<ul>
+<li><a href="conform.html#dynamic-interactive-mode">dynamic interactive mode</a></li>
+<li><a href="conform.html#animated-mode">animated mode</a></li>
+<li><a href="conform.html#secure-animated-mode">secure animated mode</a></li>
+<li><a href="conform.html#static-mode">static mode</a></li>
+<li><a href="conform.html#secure-static-mode">secure static mode</a></li>
+</ul>
+
+  are complete.</li>
+</ul>
+
+<script src="//www.w3.org/scripts/TR/2021/fixup.js"></script></body>
+</html>

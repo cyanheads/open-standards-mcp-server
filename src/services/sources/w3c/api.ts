@@ -102,10 +102,15 @@ export async function readSpecifications(io: SourceIo) {
   return list;
 }
 
-/** The older specifications that one supersedes. */
-export const readSuperseded = async (shortName: string, io: SourceIo) =>
-  (await readRows(`${pathOf(shortName)}/supersedes`, 'supersedes', SpecificationRecord, io))
-    ?.rows ?? [];
+/** The older specifications that one supersedes, for one whose record says that there are some. */
+export async function readSuperseded(shortName: string, io: SourceIo) {
+  const path = `${pathOf(shortName)}/supersedes`;
+  const list = await readRows(path, 'supersedes', SpecificationRecord, io);
+  if (list === undefined) {
+    throw broken(`${API}${path}`, `W3C's list of what ${shortName} supersedes is missing.`);
+  }
+  return list.rows;
+}
 
 /** The newer specifications that supersede one. */
 export const readSupersededBy = async (shortName: string, io: SourceIo) =>

@@ -1,0 +1,80 @@
+{
+  "spec": {
+    "title": "Web Content Accessibility Guidelines (WCAG) 2.2",
+    "url": "https://www.w3.org/TR/WCAG22/"
+  },
+  "dfns": [
+    {
+      "id": "dfn-abbreviations",
+      "href": "https://www.w3.org/TR/WCAG22/#dfn-abbreviations",
+      "linkingText": [
+        "abbreviations",
+        "abbreviation"
+      ],
+      "localLinkingText": [],
+      "type": "dfn",
+      "for": [],
+      "access": "private",
+      "informative": true,
+      "heading": {
+        "id": "glossary",
+        "href": "https://www.w3.org/TR/WCAG22/#glossary",
+        "title": "Glossary",
+        "alternateIds": [
+          "x6-glossary"
+        ],
+        "number": "6"
+      },
+      "definedIn": "dt",
+      "links": []
+    },
+    {
+      "id": "dfn-accessibility-supported",
+      "href": "https://www.w3.org/TR/WCAG22/#dfn-accessibility-supported",
+      "linkingText": [
+        "accessibility-supported",
+        "accessibility support",
+        "accessibility supported"
+      ],
+      "localLinkingText": [],
+      "type": "dfn",
+      "for": [],
+      "access": "private",
+      "informative": true,
+      "heading": {
+        "id": "glossary",
+        "href": "https://www.w3.org/TR/WCAG22/#glossary",
+        "title": "Glossary",
+        "alternateIds": [
+          "x6-glossary"
+        ],
+        "number": "6"
+      },
+      "definedIn": "dt",
+      "links": []
+    },
+    {
+      "id": "dfn-ascii-art",
+      "href": "https://www.w3.org/TR/WCAG22/#dfn-ascii-art",
+      "linkingText": [
+        "ASCII art"
+      ],
+      "localLinkingText": [],
+      "type": "dfn",
+      "for": [],
+      "access": "private",
+      "informative": true,
+      "heading": {
+        "id": "glossary",
+        "href": "https://www.w3.org/TR/WCAG22/#glossary",
+        "title": "Glossary",
+        "alternateIds": [
+          "x6-glossary"
+        ],
+        "number": "6"
+      },
+      "definedIn": "dt",
+      "links": []
+    }
+  ]
+}

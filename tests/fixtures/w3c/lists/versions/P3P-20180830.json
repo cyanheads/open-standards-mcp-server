@@ -1,0 +1,26 @@
+{
+    "status": "Retired",
+    "rec-track": true,
+    "uri": "https://www.w3.org/TR/2018/OBSL-P3P-20180830/",
+    "date": "2018-08-30",
+    "informative": false,
+    "title": "The Platform for Privacy Preferences 1.0 (P3P1.0) Specification",
+    "shortlink": "https://www.w3.org/TR/P3P/",
+    "_links": {
+        "self": {
+            "href": "https://api.w3.org/specifications/P3P/versions/20180830"
+        },
+        "editors": {
+            "href": "https://api.w3.org/specifications/P3P/versions/20180830/editors"
+        },
+        "deliverers": {
+            "href": "https://api.w3.org/specifications/P3P/versions/20180830/deliverers"
+        },
+        "specification": {
+            "href": "https://api.w3.org/specifications/P3P"
+        },
+        "predecessor-version": {
+            "href": "https://api.w3.org/specifications/P3P/versions/20180830/predecessors"
+        }
+    }
+}

@@ -1,0 +1,106 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+<html lang="en">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">
+<title>Forms in HTML documents</title>
+<link rel="previous" href="../present/frames.html">
+<link rel="next" href="scripts.html">
+<link rel="contents" href="../cover.html#toc">
+<link rel="stylesheet" type="text/css" href="https://www.w3.org/StyleSheets/TR/W3C-REC">
+<link rel="STYLESHEET" href="../style/default.css" type="text/css">
+</head>
+<body>
+<div class="navbar" align="center">&nbsp;<a href="../present/frames.html">
+previous</a> &nbsp; <a href="scripts.html">next</a> &nbsp; <a href= 
+"../cover.html#minitoc">contents</a> &nbsp; <a href="../index/elements.html">
+elements</a> &nbsp; <a href="../index/attributes.html">attributes</a> &nbsp; <a
+href="../index/list.html">index</a> 
+
+<hr></div>
+
+<h1 align="center"><a name="h-17">17</a> <a name="forms">Forms</a></h1>
+
+<div class="subtoc">
+<p><strong>Contents</strong></p>
+
+</div>
+
+<h2><a name="h-17.5">17.5</a> The <a name="edef-BUTTON"><samp class="edef">
+BUTTON</samp></a> element</h2>
+
+<div class="illegal-example">
+<p><span class="example-title">ILLEGAL EXAMPLE:</span>
+<br>
+The following is not legal HTML.</p>
+
+<pre>
+&lt;BUTTON&gt;
+&lt;IMG src="foo.gif" usemap="..."&gt;
+&lt;/BUTTON&gt;
+</pre>
+</div>
+
+<h2><a name="h-17.6">17.6</a> The <a name="edef-SELECT"><samp class="edef">
+SELECT</samp></a>, <a name="edef-OPTGROUP"><samp class="edef">
+OPTGROUP</samp></a>, and <a name="edef-OPTION"><samp class="edef">
+OPTION</samp></a> elements</h2>
+
+<p><span class="index-inst" title="menu::grouping of choices">The <a name= 
+"idx-menu-1" href="forms.html#edef-OPTGROUP" class="noxref"><samp class=
+"einst">OPTGROUP</samp></a> element</span> allows authors to group choices
+logically. This is particularly helpful when the user must choose from a long
+list of options; groups of related choices are easier to grasp and remember
+than a single long list of options. In HTML 4, all <a href= 
+"forms.html#edef-OPTGROUP" class="noxref"><samp class="einst">
+OPTGROUP</samp></a> elements must be specified directly within a <a href= 
+"forms.html#edef-SELECT" class="noxref"><samp class="einst">SELECT</samp></a>
+element (i.e., groups may not be nested).</p>
+
+<h3><a name="h-17.6.1">17.6.1</a> <span class="index-inst" title= 
+"menu::preselected options"><a name="idx-menu-2">Pre-selected
+options</a></span></h3>
+
+<p>Zero or more choices may be pre-selected for the user. User agents should
+determine which choices are pre-selected as follows:</p>
+
+<ul>
+<li>If no <a href="forms.html#edef-OPTION" class="noxref"><samp class="einst">
+OPTION</samp></a> element has the <a href="forms.html#adef-selected" class= 
+"noxref"><samp class="ainst">selected</samp></a> attribute set, user agent
+behavior for choosing which option is initially selected is undefined. <strong>
+Note.</strong> Since existing implementations handle this case differently, the
+current specification differs from RFC 1866 (<a rel="biblioentry" href= 
+"../references.html#ref-RFC1866" class="normref">[RFC1866]</a> section 8.1.3),
+which states: 
+
+<blockquote>The initial state has the first option selected, unless a SELECTED
+attribute is present on any of the &lt;OPTION&gt; elements.</blockquote>
+
+<p>Since user agent behavior differs, authors should ensure that each menu
+includes a default pre-selected <a href="forms.html#edef-OPTION" class=
+"noxref"><samp class="einst">OPTION</samp></a>.</p>
+</li>
+
+<li>If one <a href="forms.html#edef-OPTION" class="noxref"><samp class="einst">
+OPTION</samp></a> element has the <a href="forms.html#adef-selected" class= 
+"noxref"><samp class="ainst">selected</samp></a> attribute set, it should be
+pre-selected.</li>
+</ul>
+
+<div class="note">
+<p><em><strong>Note.</strong> Implementors are advised that future versions of
+HTML may extend the grouping mechanism to allow for nested groups (i.e., <a
+href="forms.html#edef-OPTGROUP" class="noxref"><samp class="einst">
+OPTGROUP</samp></a> elements may nest). This will allow authors to represent a
+richer hierarchy of choices.</em></p>
+</div>
+
+<div class="navbar" align="center">
+<hr><a href="../present/frames.html">previous</a> &nbsp; <a href=
+"scripts.html">next</a> &nbsp; <a href="../cover.html#minitoc">contents</a>
+&nbsp; <a href="../index/elements.html">elements</a> &nbsp; <a href= 
+"../index/attributes.html">attributes</a> &nbsp; <a href="../index/list.html">
+index</a></div>
+</body>
+</html>
+

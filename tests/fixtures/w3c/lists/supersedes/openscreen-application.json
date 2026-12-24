@@ -1,0 +1,59 @@
+{
+    "page": 1,
+    "limit": 100,
+    "pages": 1,
+    "total": 1,
+    "_links": {
+        "up": {
+            "href": "https://api.w3.org/specifications/openscreen-application"
+        },
+        "supersedes": [
+            {
+                "href": "https://api.w3.org/specifications/openscreenprotocol",
+                "title": "Open Screen Protocol"
+            }
+        ],
+        "self": {
+            "href": "https://api.w3.org/specifications/openscreen-application/supersedes?embed=1&page=1&items=100"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications/openscreen-application/supersedes?embed=1&page=1&items=100"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications/openscreen-application/supersedes?embed=1&page=1&items=100"
+        }
+    },
+    "_embedded": {
+        "supersedes": [
+            {
+                "shortlink": "https://www.w3.org/TR/openscreenprotocol/",
+                "description": "<p>The Open Screen Protocol is a suite of network protocols that allow user agents to implement the Presentation API and the Remote Playback API in an interoperable fashion.</p>",
+                "title": "Open Screen Protocol",
+                "shortname": "openscreenprotocol",
+                "editor-draft": "https://w3c.github.io/openscreenprotocol/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/openscreenprotocol"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/openscreenprotocol/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/openscreenprotocol/versions/20210318",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/openscreenprotocol/versions/20241210",
+                        "title": "Retired"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/openscreenprotocol/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/openscreenprotocol"
+                    }
+                }
+            }
+        ]
+    }
+}

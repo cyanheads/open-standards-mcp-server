@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+      "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+<head>
+  <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+  <title>User Agent Accessibility Guidelines (UAAG) 2.0</title>
+ <link rel="stylesheet" type="text/css" href="https://www.w3.org/StyleSheets/TR/W3C-WG-NOTE" />
+ </head>
+
+<body>
+<div class="gl-only">
+<p align="center">[<a href="#toc">Table of Contents</a>] | [<a href="https://www.w3.org/TR/2015/NOTE-UAAG20-Reference-20151215/">UAAG 2.0 Reference</a>]</p>
+<div class="head">
+<a href="https://www.w3.org/"><img height="48" src="https://www.w3.org/Icons/w3c_home" width="72" alt="W3C" /></a> 
+
+<h1><a name="title" id="title"></a>User Agent Accessibility Guidelines (UAAG)
+2.0</h1>
+
+<h2><a name="w3c-doctype" id="w3c-doctype"></a>W3C Working Group Note 15 December 2015</h2>
+<dl>
+  <dt>This version:</dt>
+    <dd><a href="https://www.w3.org/TR/2015/NOTE-UAAG20-20151215/">http://www.w3.org/TR/2015/NOTE-UAAG20-20151215/</a></dd>
+  <dt>Latest version:</dt>
+    <dd><a href="https://www.w3.org/TR/UAAG20/">http://www.w3.org/TR/UAAG20/</a></dd>
+  <dt>Previous version:</dt>
+    <dd><a href="https://www.w3.org/TR/2015/WD-UAAG20-20150915/">http://www.w3.org/TR/2015/WD-UAAG20-20150915/</a></dd>
+    <dt>Latest Editor's Draft:</dt>
+    <dd><a href="https://www.w3.org/TR/2015/NOTE-UAAG20-20151215/">http://www.w3.org/TR/2015/NOTE-UAAG20-20151215/</a></dd>
+  <dt>Editors:</dt>
+
+<p class="copyright"><a href="https://www.w3.org/Consortium/Legal/ipr-notice#Copyright">Copyright</a> © 2015 <a href="https://www.w3.org/"><acronym title="World Wide Web Consortium">W3C</acronym></a><sup>®</sup> (<a href="http://www.csail.mit.edu/"><acronym title="Massachusetts Institute of Technology">MIT</acronym></a>, <a href="http://www.ercim.eu/"><acronym title="European Research Consortium for Informatics and Mathematics">ERCIM</acronym></a>, <a href="http://www.keio.ac.jp/">Keio</a>, <a href="http://ev.buaa.edu.cn/">Beihang</a>). W3C <a href="https://www.w3.org/Consortium/Legal/ipr-notice#Legal_Disclaimer">liability</a>, <a href="https://www.w3.org/Consortium/Legal/ipr-notice#W3C_Trademarks">trademark</a> and <a href="https://www.w3.org/Consortium/Legal/copyright-documents">document use</a> rules apply.</p>
+<hr />
+</div>
+<!-- gl-only --></div>
+
+<div class="toc">
+<h2><a name="toc" id="toc">Table of Contents</a></h2>
+<ul class="toc">
+  <li><a href="#abstract">Abstract</a></li>
+  <li><a href="#status">Status of this Document</a></li>
+  <li><a href="#introduction">Introduction</a> 
+    <ul class="toc">
+      <li class="gl-only"><a href="#conceptual_overview">Overview</a></li>
+      <li class="gl-only"><a href="#layers_guide">UAAG 2.0 Layers of Guidance</a></li>
+      <li class="gl-only"><a href="#supporting_docs">UAAG 2.0 Supporting Documents</a></li>
+      <li class="gl-only"><a href="#intro-components">Components of Web Accessibility</a></li>
+      <li><a href="#intro-conf-levels">Levels of Conformance</a></li>
+      
+      
+      <li class="gl-only"><a href="#intro-wcag">Relationship with Web  Content Accessibility Guidelines(WCAG) 2.0 </a></li>
+      <li class="gl-only"><a href="#intro-atag">Relationship with Authoring Tool Accessibility Guidelines (ATAG) 2.0 </a></li>
+    </ul>
+  </li>
+  <li><a href="#Guidelines">UAAG 2.0 Guidelines</a> 
+    <ul class="toc">
+      <li><a href="#applicability-notes">UAAG 2.0 Conformance Applicability Notes</a></li>
+      <li><a href="#principle-perceivable">PRINCIPLE 1: Perceivable</a>
+        <ul class="toc">
+         <li><a href="#gl-access-alternative-content">Guideline 1.1: Alternative content</a></li>
+         <li><a href="#gl-missing-alt">Guideline 1.2: Missing content</a> </li>
+         <li><a href="#gl-interaction-highlight">Guideline 1.3: Highlighting</a></li>
+         <li><a href="#gl-text-config">Guideline 1.4: Text configuration</a></li>
+      </ul>
+      </li>
+    </ul>
+  </li>
+  <li><a href="#conformance">Conformance</a></li>
+  <li>Appendix A: <a href="#glossary">Glossary</a></li>
+  <li>Appendix B: <a href="#ref-this-doc">How to refer to UAAG 2.0 from other
+    documents</a></li>
+  <li>Appendix C: <a href="#references">References</a></li>
+  <li>Appendix D: <a href="#acknowledgments">Acknowledgements</a></li>
+</ul>
+</div><!--toc-->
+
+<hr />
+<h2><a name="introduction" id="introduction">Introduction</a></h2>
+
+<h3 id="conceptual_overview">Overview</h3>
+<p>UAAG 2.0 would not have been possible without the work of <a href="https://www.w3.org/TR/WAI-USERAGENT/acks.html#Acknowledgments">those who
+contributed to UAAG 1.0</a>.</p>
+
+<p>This publication has been funded in part with Federal funds from the U.S. Department of Health and Human Services, National Institute on Disability Independent Living and Rehabilitation Research (NIDILRR) under contract HHSP23301500054, and previously by the Department of Education's NIDILRR contracts ED05CO0039 and ED-OSE-10-C-006. The      content of this      publication does not necessarily reflect the views or official policies of the U.S. Department of Education or U.S. Department of Health and Human Services, nor does mention of trade names, commercial products, or organizations imply endorsement by the U.S. Government. </p>
+<hr />
+<script type="application/javascript" src="https://www.w3.org/scripts/TR/fixup.js"></script></body>
+</html>

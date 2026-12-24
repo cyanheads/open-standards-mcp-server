@@ -1,0 +1,41 @@
+				confusions.</p></div><div class="div2"> <h3><a name="sec-WritingSystem" id="sec-WritingSystem" />3.2 Units of aural rendering</h3><p>In some scripts, characters have a close relationship to phonemes
+				(a <span class="new-term">phoneme</span> is a minimally distinct sound in the context of a
+				particular spoken language), while in others they are closely related to
+				meanings. Even when characters (loosely) correspond to phonemes, this
+				relationship may not be simple, and there is rarely a one-to-one correspondence
+				between character and phoneme.</p><div class="example"><p><span class="example-head">EXAMPLE: </span>In the English sentence,
+			 "<span class="quote">They were too close to the door to close it.</span>" the same character
+			 '<span class="qchar">s</span>' is used to represent both /s/ and /z/ phonemes.</p></div><div class="example"><p><span class="example-head">EXAMPLE: </span>In the English language the phoneme /k/ of "<span class="quote">cool</span>" is like the phoneme /k/ of "<span class="quote">keel</span>".</p></div><div class="example"><p><span class="example-head">EXAMPLE: </span>In many scripts a single character may represent a sequence of
+			 phonemes, such as the syllabic characters of Japanese hiragana.</p></div><div class="example"><p><span class="example-head">EXAMPLE: </span>In many writing systems a sequence of characters may represent a
+			 single phoneme, for example '<span class="qchar">th</span>' and '<span class="qchar">ng</span>' in
+			 "<span class="quote">thing</span>".</p></div><p>
+						<a id="C001" name="C001" href="#C001"><span class="reqId">C001</span></a> <span class="req">
+							<span class="requirement-type">[S]</span> 
+							<span class="requirement-type">[I]</span> 
+							<span class="requirement-type">[C]</span> 
+							Specifications,
+				software and content <span class="rfc2119">MUST NOT</span> require or depend on a one-to-one
+				correspondence between characters and the sounds of a
+				language.
+						</span>
+					</p></div><div class="div2"> <h3><a name="sec-VisualRenderingUnits" id="sec-VisualRenderingUnits" />3.3 Units of visual
+				rendering</h3><p id="def-glyph">Visual rendering introduces the notion of a
+				<em>glyph</em>. <span class="new-term">Glyphs</span> are defined by ISO/IEC 9541-1
+				<a href="#iso9541">[ISO/IEC 9541-1]</a> as "<span class="quote">a recognizable abstract graphic symbol which
+				is independent of a specific design</span>". There is <em>not</em> a
+				one-to-one correspondence between characters and glyphs: 
+				</p><ul><li><p>A single character can be represented by multiple glyphs
+						(each glyph is then part of the representation of that character). These glyphs
+						capital Latin A, capital Greek A and capital Cyrillic A).</p></li></ul><p>
+					</p><p>A set of glyphs makes up a <span class="new-term">font</span>. Glyphs can be
+				construed as the basic units of organization of the visual rendering of text,
+				just as characters are the basic unit of organization of encoded text.</p><p>
+						<a id="C002" name="C002" href="#C002"><span class="reqId">C002</span></a> <span class="req">
+							<span class="requirement-type">[S]</span> 
+							<span class="requirement-type">[I]</span> 
+							<span class="requirement-type">[C]</span> 
+							Specifications,
+				software and content <span class="rfc2119">MUST NOT</span> require or depend on a one-to-one mapping between
+				characters and units of displayed text.
+						</span>
+					</p><p>See the appendix <a href="#sec-CharExamples"><b>B Examples of Characters, Keystrokes

@@ -133,8 +133,10 @@ function meaningOf(element: HtmlElement): Meaning | undefined {
     case 'strong':
       return isCriterionName(element) ? CRITERION_NAME : undefined;
     case 'em':
-      return element.has('rfc2119') ? KEYWORD : undefined;
+      return element.has('rfc2119') || element.has('RFC2119') ? KEYWORD : undefined;
     case 'span':
+      // XML Schema 1.1 and the Character Model.
+      if (element.has('rfc2119')) return KEYWORD;
       // XSLT 3.0 writes its keywords in lowercase, and its stylesheet shows them in capitals.
       if (element.has('verb')) return KEYWORD;
       // The Character Model, and SPARQL.

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+
+<!--
+  Scalable Vector Graphics (SVG) 2
+
+  Note: This document is generated from ../master/Overview.html.
+  Run "make" from the root of the repository to regenerate it.
+  -->
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head><meta charset="UTF-8"/>
+  <title>Scalable Vector Graphics (SVG) 2</title>
+  
+  <link rel="canonical" href="https://www.w3.org/TR/SVG2/"/>
+</head>
+<body class="ready-for-wider-review chapter-Overview">
+
+<div class="head">
+  <p><a href="https://www.w3.org/"><img height="48" width="72" alt="W3C" src="https://www.w3.org/StyleSheets/TR/2021/logos/W3C"/></a></p>
+  <h1 id="pagetitle">Scalable Vector Graphics (SVG) 2</h1>
+  <p id="w3c-state"><a href="https://www.w3.org/standards/types#CR">
+    W3C Candidate Recommendation Snapshot</a> <time class="dt-published" datetime="2026-10-06">06 October 2026</time>
+  </p>
+   <details open><summary>More details about this document</summary>
+    <dl>
+      <dt>This version:</dt>
+      <dd><a href="https://www.w3.org/TR/2026/CR-SVG2-20261006/" class="url">https://www.w3.org/TR/2026/CR-SVG2-20261006/</a></dd>
+      <dt>Latest version:</dt>
+      <dd><a href="https://www.w3.org/TR/SVG2/" class="url">https://www.w3.org/TR/SVG2/</a></dd>
+      <dt>Latest editor's draft:</dt><dd><a href="https://w3c.github.io/svgwg/svg2-draft/" class="url">https://w3c.github.io/svgwg/svg2-draft/</a></dd>
+      <dt>Single page version:</dt>
+      <dd><a href="single-page.html" class="url">https://www.w3.org/TR/2026/CR-SVG2-20261006/single-page.html</a></dd>
+    </dl>
+  </details>
+  <p class="copyright"><a href="https://www.w3.org/policies/#copyright">Copyright</a> © 2026 <a href="https://www.w3.org/">World Wide Web Consortium</a>. <abbr title="World Wide Web Consortium">W3C</abbr><sup>®</sup> <a href="https://www.w3.org/policies/#Legal_Disclaimer">liability</a>, <a href="https://www.w3.org/policies/#W3C_Trademarks">trademark</a> and <a href="https://www.w3.org/copyright/software-license/">permissive document license</a> rules apply.</p>
+  <hr/>
+</div>
+
+<h2 id="abstract">Abstract</h2>
+
+<p>This specification defines the features and syntax for Scalable
+Vector Graphics (SVG) Version 2. SVG is a language based on XML for describing
+two-dimensional vector and mixed vector/raster graphics. SVG content is stylable,
+scalable to different display resolutions, and can be viewed stand-alone,
+mixed with HTML content, or embedded using XML namespaces within other XML languages.
+SVG also supports dynamic changes; script can be used to create interactive documents,
+and animations can be performed using declarative animation features or by using script.</p>
+<nav id="toc" data-never-rename="">
+  <h2 id="fulltoc">Table of Contents</h2>
+  <ol class="toc"><li><span class="secno">1.</span> <a href="intro.html">Introduction</a><ol class="toc"><li><a href="intro.html#AboutSVG"><span class="secno">1.1.</span> About SVG</a></li><li><a href="intro.html#W3CCompatibility"><span class="secno">1.2.</span> Compatibility with other standards efforts</a></li><li><a href="intro.html#RelationshipToPrevious"><span class="secno">1.3.</span> Relationship to previous versions of this standard</a></li><li><a href="intro.html#ConformanceTerms"><span class="secno">1.4.</span> Normative Terminology</a></li></ol></li><li><span class="secno">2.</span> <a href="conform.html">Conformance Criteria</a><ol class="toc"><li><a href="conform.html#conformance-overview"><span class="secno">2.1.</span> Overview</a></li><li><a href="conform.html#processing-modes"><span class="secno">2.2.</span> Processing modes</a><ol class="toc"><li><a href="conform.html#features"><span class="secno">2.2.1.</span> Features</a></li><li><a href="conform.html#dynamic-interactive-mode"><span class="secno">2.2.2.</span> Dynamic interactive mode</a></li><li><a href="conform.html#animated-mode"><span class="secno">2.2.3.</span> Animated mode</a></li><li><a href="conform.html#secure-animated-mode"><span class="secno">2.2.4.</span> Secure animated mode</a></li><li><a href="conform.html#static-mode"><span class="secno">2.2.5.</span> Static mode</a></li><li><a href="conform.html#secure-static-mode"><span class="secno">2.2.6.</span> Secure static mode</a></li></ol></li><li><a href="conform.html#referencing-modes"><span class="secno">2.3.</span> Processing modes for SVG sub-resource documents</a><ol class="toc"><li><a href="conform.html#examples"><span class="secno">2.3.1.</span> Examples</a></li></ol></li><li><a href="conform.html#DocumentConformanceClasses"><span class="secno">2.4.</span> Document Conformance Classes </a><ol class="toc"><li><a href="conform.html#ConformingSVGDOMSubtrees"><span class="secno">2.4.1.</span> Conforming SVG DOM Subtrees</a></li><li><a href="conform.html#ConformingSVGFragments"><span class="secno">2.4.2.</span> Conforming SVG Markup Fragments</a></li><li><a href="conform.html#ConformingSVGXMLFragments"><span class="secno">2.4.3.</span> Conforming XML-Compatible SVG Markup Fragments</a></li><li><a href="conform.html#ConformingSVGXMLDOMSubtrees"><span class="secno">2.4.4.</span> Conforming XML-Compatible SVG DOM Subtrees</a></li><li><a href="conform.html#ConformingSVGStandAloneFiles"><span class="secno">2.4.5.</span> Conforming SVG Stand-Alone Files</a></li><li><a href="conform.html#ErrorProcessing"><span class="secno">2.4.6.</span> Error processing</a></li></ol></li><li><a href="conform.html#SoftwareConformanceClasses"><span class="secno">2.5.</span> Software Conformance Classes</a><ol class="toc"><li><a href="conform.html#ConformingSVGGenerators"><span class="secno">2.5.1.</span> Conforming SVG Generators</a></li><li><a href="conform.html#ConformingSVGAuthoringTools"><span class="secno">2.5.2.</span> Conforming SVG Authoring Tools</a></li><li><a href="conform.html#ConformingSVGServers"><span class="secno">2.5.3.</span> Conforming SVG Servers</a></li><li><a href="conform.html#ConformingSVGInterpreters"><span class="secno">2.5.4.</span> Conforming SVG Interpreters</a></li><li><a href="conform.html#ConformingSVGViewers"><span class="secno">2.5.5.</span> Conforming SVG Viewers</a><ol class="toc"><li><a href="conform.html#PrintingImplementationNotes"><span class="secno">2.5.5.1.</span> Printing implementation notes</a></li></ol></li><li><a href="conform.html#ConformingHighQualitySVGViewers"><span class="secno">2.5.6.</span> Conforming High-Quality SVG Viewer</a></li></ol></li></ol></li><li><a href="changes.html">Appendix K: Changes from SVG 1.1</a><ol class="toc"><li><a href="changes.html#editorial"><span class="secno">K.1.</span> Editorial changes</a></li><li><a href="changes.html#substantial"><span class="secno">K.2.</span> Substantial changes</a><ol class="toc"><li><a href="changes.html#whole"><span class="secno">K.2.1.</span> Across the whole document</a></li><li><a href="changes.html#i18n"><span class="secno">K.2.34.</span> Internationalization Support appendix (SVG 1.1 only)</a></li><li><a href="changes.html#animate-appendix"><span class="secno">K.2.36.</span> Animating SVG Documents appendix (SVG 2 only)</a></li><li><a href="changes.html#other-appendix"><span class="secno">K.2.38.</span> Element, Attribute, and Property index appendices</a></li></ol></li></ol></li></ol>
+</nav>
+
+<script src="//www.w3.org/scripts/TR/2021/fixup.js"></script></body>
+</html>

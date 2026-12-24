@@ -1,0 +1,26 @@
+                                       <ol class="enumua">
+                                          <li>
+                                             <p>Each copied node receives a new node identity.</p>
+                                          </li>
+                                          <li>
+                                             <p>If <a title="construction mode" href="#dt-construction-mode">construction mode</a> in the <a title="static context" href="#dt-static-context">static context</a> is <code>strip</code>:
+                                             </p>
+                                             <ol class="enumur">
+                                                <li>
+                                                   <p>If the copied node is an element node, its <a title="type annotation" href="#dt-type-annotation">type annotation</a> is set to  <code>xs:untyped</code>. Its <code>nilled</code>, <code>is-id</code>, and <code>is-idrefs</code> properties are set to <code>false</code>.
+                                                   </p>
+                                                </li>
+                                                <li>
+                                                   <p>If the copied node is an attribute node, its <code>type-name</code> property  is set to <code>xs:untypedAtomic</code>. Its <code>is-idrefs</code> property is set to <code>false</code>. Its <code>is-id</code> property is set to <code>true</code> if the qualified name of the attribute node is <code>xml:id</code>; otherwise it is set to <code>false</code>.
+                                                   </p>
+                                                </li>
+                                                <li>
+                                                   <p>The <code>string-value</code> of each copied element and attribute node remains unchanged, and its <code>typed-value</code> becomes equal to its <code>string-value</code> as an instance of <code>xs:untypedAtomic</code>.
+                                                   </p>
+                                                   <div class="note">
+                                                      <p class="prefix"><b>Note:</b></p>
+                                                      <p> Implementations that store only the <a title="typed value" href="#dt-typed-value">typed value</a> of a node are required at this point to convert the typed value to a string form.
+                                                      </p>
+                                                   </div>
+                                                </li>
+                                             </ol>

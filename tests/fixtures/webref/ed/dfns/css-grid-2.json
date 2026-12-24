@@ -1,0 +1,166 @@
+{
+  "spec": {
+    "title": "CSS Grid Layout Module Level 2",
+    "url": "https://drafts.csswg.org/css-grid-2/"
+  },
+  "dfns": [
+    {
+      "id": "grid-column",
+      "href": "https://drafts.csswg.org/css-grid-2/#grid-column",
+      "linkingText": [
+        "grid column"
+      ],
+      "localLinkingText": [
+        "column"
+      ],
+      "type": "dfn",
+      "for": [],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "grid-concepts",
+        "href": "https://drafts.csswg.org/css-grid-2/#grid-concepts",
+        "title": "Grid Layout Concepts and Terminology",
+        "number": "3"
+      },
+      "definedIn": "prose",
+      "links": []
+    },
+    {
+      "id": "grid-line",
+      "href": "https://drafts.csswg.org/css-grid-2/#grid-line",
+      "linkingText": [
+        "grid line",
+        "grid row line",
+        "grid column line"
+      ],
+      "localLinkingText": [],
+      "type": "dfn",
+      "for": [],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "grid-line-concept",
+        "href": "https://drafts.csswg.org/css-grid-2/#grid-line-concept",
+        "title": "Grid Lines",
+        "number": "3.1"
+      },
+      "definedIn": "prose",
+      "links": []
+    },
+    {
+      "id": "valdef-grid-template-rows-none",
+      "href": "https://drafts.csswg.org/css-grid-2/#valdef-grid-template-rows-none",
+      "linkingText": [
+        "none"
+      ],
+      "localLinkingText": [],
+      "type": "value",
+      "for": [
+        "grid-template-rows",
+        "grid-template-columns"
+      ],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "track-sizing",
+        "href": "https://drafts.csswg.org/css-grid-2/#track-sizing",
+        "title": "Explicit Track Sizing: the grid-template-rows and grid-template-columns properties",
+        "number": "7.2"
+      },
+      "definedIn": "dt",
+      "links": []
+    },
+    {
+      "id": "valdef-flex-fr",
+      "href": "https://drafts.csswg.org/css-grid-2/#valdef-flex-fr",
+      "linkingText": [
+        "fr",
+        "fr unit"
+      ],
+      "localLinkingText": [],
+      "type": "value",
+      "for": [
+        "<flex>"
+      ],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "fr-unit",
+        "href": "https://drafts.csswg.org/css-grid-2/#fr-unit",
+        "title": "Flexible Lengths: the fr unit",
+        "number": "7.2.4"
+      },
+      "definedIn": "prose",
+      "links": []
+    },
+    {
+      "id": "valdef-grid-template-areas-none",
+      "href": "https://drafts.csswg.org/css-grid-2/#valdef-grid-template-areas-none",
+      "linkingText": [
+        "none"
+      ],
+      "localLinkingText": [],
+      "type": "value",
+      "for": [
+        "grid-template-areas"
+      ],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "grid-template-areas-property",
+        "href": "https://drafts.csswg.org/css-grid-2/#grid-template-areas-property",
+        "title": "Named Areas: the grid-template-areas property",
+        "number": "7.3"
+      },
+      "definedIn": "dt",
+      "links": []
+    },
+    {
+      "id": "grid-position",
+      "href": "https://drafts.csswg.org/css-grid-2/#grid-position",
+      "linkingText": [
+        "grid position"
+      ],
+      "localLinkingText": [
+        "position",
+        "row position",
+        "column position"
+      ],
+      "type": "dfn",
+      "for": [],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "placement",
+        "href": "https://drafts.csswg.org/css-grid-2/#placement",
+        "title": "Placing Grid Items",
+        "number": "8"
+      },
+      "definedIn": "dt",
+      "links": []
+    },
+    {
+      "id": "grid-item-placement-algorithm",
+      "href": "https://drafts.csswg.org/css-grid-2/#grid-item-placement-algorithm",
+      "linkingText": [
+        "grid item placement algorithm"
+      ],
+      "localLinkingText": [
+        "auto-placement algorithm"
+      ],
+      "type": "dfn",
+      "for": [],
+      "access": "public",
+      "informative": false,
+      "heading": {
+        "id": "auto-placement-algo",
+        "href": "https://drafts.csswg.org/css-grid-2/#auto-placement-algo",
+        "title": "Grid Item Placement Algorithm",
+        "number": "8.5"
+      },
+      "definedIn": "prose",
+      "links": []
+    }
+  ]
+}

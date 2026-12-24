@@ -1,0 +1,27 @@
+{
+    "status": "Retired",
+    "rec-track": true,
+    "uri": "https://www.w3.org/TR/2020/SPSD-selectors-api-20201103/",
+    "date": "2020-11-03",
+    "informative": false,
+    "title": "Selectors API Level 1",
+    "shortlink": "https://www.w3.org/TR/selectors-api/",
+    "process-rules": "NULL",
+    "_links": {
+        "self": {
+            "href": "https://api.w3.org/specifications/selectors-api/versions/20201103"
+        },
+        "editors": {
+            "href": "https://api.w3.org/specifications/selectors-api/versions/20201103/editors"
+        },
+        "deliverers": {
+            "href": "https://api.w3.org/specifications/selectors-api/versions/20201103/deliverers"
+        },
+        "specification": {
+            "href": "https://api.w3.org/specifications/selectors-api"
+        },
+        "predecessor-version": {
+            "href": "https://api.w3.org/specifications/selectors-api/versions/20201103/predecessors"
+        }
+    }
+}

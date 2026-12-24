@@ -1,0 +1,59 @@
+{
+    "page": 1,
+    "limit": 100,
+    "pages": 1,
+    "total": 1,
+    "_links": {
+        "up": {
+            "href": "https://api.w3.org/specifications/css-grid-1"
+        },
+        "supersedes": [
+            {
+                "href": "https://api.w3.org/specifications/css3-grid",
+                "title": "CSS Grid Positioning Module Level 3"
+            }
+        ],
+        "self": {
+            "href": "https://api.w3.org/specifications/css-grid-1/supersedes?embed=1&page=1&items=100"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications/css-grid-1/supersedes?embed=1&page=1&items=100"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications/css-grid-1/supersedes?embed=1&page=1&items=100"
+        }
+    },
+    "_embedded": {
+        "supersedes": [
+            {
+                "shortlink": "https://www.w3.org/TR/css3-grid",
+                "description": "<p>This module describes integration of grid-based layout (similar to the grids traditionally used in books and newspapers) with CSS sizing and positioning.</p>",
+                "title": "CSS Grid Positioning Module Level 3",
+                "shortname": "css3-grid",
+                "series-version": "3",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/css3-grid"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/css3-grid/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/css3-grid/versions/20070905",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/css3-grid/versions/20070905",
+                        "title": "Working Draft"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/css3-grid/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/css-grid"
+                    }
+                }
+            }
+        ]
+    }
+}

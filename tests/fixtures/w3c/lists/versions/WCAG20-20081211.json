@@ -1,0 +1,31 @@
+{
+    "status": "Recommendation",
+    "rec-track": true,
+    "uri": "https://www.w3.org/TR/2008/REC-WCAG20-20081211/",
+    "date": "2008-12-11",
+    "informative": false,
+    "title": "Web Content Accessibility Guidelines (WCAG) 2.0",
+    "shortlink": "https://www.w3.org/TR/WCAG20/",
+    "translation": "https://www.w3.org/2003/03/Translations/byTechnology?technology=WCAG20",
+    "errata": "https://www.w3.org/WAI/WCAG20/errata/",
+    "_links": {
+        "self": {
+            "href": "https://api.w3.org/specifications/WCAG20/versions/20081211"
+        },
+        "editors": {
+            "href": "https://api.w3.org/specifications/WCAG20/versions/20081211/editors"
+        },
+        "deliverers": {
+            "href": "https://api.w3.org/specifications/WCAG20/versions/20081211/deliverers"
+        },
+        "specification": {
+            "href": "https://api.w3.org/specifications/WCAG20"
+        },
+        "predecessor-version": {
+            "href": "https://api.w3.org/specifications/WCAG20/versions/20081211/predecessors"
+        },
+        "translations": {
+            "href": "https://api.w3.org/callsfortranslation/149/translations"
+        }
+    }
+}

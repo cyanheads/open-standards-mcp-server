@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
+    "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en"
+lang="en">
+<head>
+<title>Voice Extensible Markup Language (VoiceXML) Version
+2.0</title>
+<meta http-equiv="Content-Type"
+content="text/html; charset=UTF-8" />
+
+<link rel="stylesheet" type="text/css" href="https://www.w3.org/StyleSheets/TR/W3C-REC" />
+</head>
+<body>
+<div class="head">
+<p><a href="https://www.w3.org/"><img height="48" alt="W3C" src="https://www.w3.org/Icons/w3c_home" width="72" /></a></p>
+
+<!--- CHAPTER 1: BEGIN =-->
+<h1 class="notoc" id="Voice">Voice Extensible Markup Language
+(VoiceXML) Version 2.0</h1>
+
+<h2 class="notoc" id="Working">W3C Recommendation 16 March 2004</h2>
+
+<dl>
+<dt>This Version:</dt>
+
+<dd><a href="https://www.w3.org/TR/2004/REC-voicexml20-20040316/" shape="rect">http://www.w3.org/TR/2004/REC-voicexml20-20040316/</a></dd>
+
+<dt>Latest Version:</dt>
+
+<dd><a href="https://www.w3.org/TR/voicexml20/" shape="rect">http://www.w3.org/TR/voicexml20/</a></dd>
+
+<dt>Previous Version:</dt>
+
+<dd><a href="https://www.w3.org/TR/2004/PR-voicexml20-20040203/" shape="rect">http://www.w3.org/TR/2004/PR-voicexml20-20040203/</a></dd>
+
+</dl>
+
+<p>Please refer to the <a href="https://www.w3.org/2004/03/voicexml20-errata.html"><strong>errata</strong></a>
+<p class="copyright"><a href="https://www.w3.org/Consortium/Legal/ipr-notice#Copyright" shape="rect">Copyright</a> &#169; 2004 <a href="https://www.w3.org/" shape="rect"><acronym
+title="World Wide Web Consortium">W3C</acronym></a><sup>&#174;</sup>
+(<a href="http://www.csail.mit.edu/" shape="rect"><acronym
+title="Massachusetts Institute of Technology">MIT</acronym></a>,
+<a href="http://www.ercim.org/" shape="rect"><acronym
+title="European Research Consortium for Informatics and Mathematics">
+ERCIM</acronym></a>, <a href="http://www.keio.ac.jp/"
+shape="rect">Keio</a>), All Rights Reserved. W3C <a href="https://www.w3.org/Consortium/Legal/ipr-notice#Legal_Disclaimer" shape="rect">liability</a>, <a href="https://www.w3.org/Consortium/Legal/ipr-notice#W3C_Trademarks" shape="rect">trademark</a>, <a href="https://www.w3.org/Consortium/Legal/copyright-documents" shape="rect">document use</a> and <a href="https://www.w3.org/Consortium/Legal/copyright-software" shape="rect">software licensing</a> rules apply.</p>
+
+<hr title="Separator for header" />
+</div>
+<h2 class="notoc" id="Table"><a name="toc" id="toc"
+shape="rect">Table of Contents</a></h2>
+
+<h3 id="Abbreviate">Abbreviated Contents</h3>
+
+<ul>
+<li class="tocline">1. <a href="#dml1"
+shape="rect">Overview</a></li>
+
+<li class="tocline">2. <a href="#dml2" shape="rect">Dialog
+Constructs</a></li>
+
+<li class="tocline">3. <a href="#dml3" shape="rect">User
+Input</a></li>
+
+<li class="tocline">4. <a href="#dml4" shape="rect">System
+Output</a></li>
+
+<li class="tocline">5. <a href="#dml5" shape="rect">Control flow
+and scripting</a></li>
+
+<li class="tocline">6. <a href="#dml6" shape="rect">Environment
+and Resources</a></li>
+
+<li class="tocline"><a href="#dml7"
+shape="rect">Appendices</a></li>
+</ul>
+
+<h3 id="Full">Full Contents</h3>
+
+<ul>
+<li class="tocline">1. <a href="#dml1" shape="rect">Overview</a> 
+
+<ul>
+<li class="tocline">1.1 <a href="#dml1.1"
+shape="rect">Introduction</a></li>
+
+<li class="tocline">1.2 <a href="#dml1.2"
+shape="rect">Background</a> 
+
+<li class="tocline"><a href="#dml7" shape="rect">Appendices</a> 
+
+<ul>
+<li class="tocline">Appendix A. <a href="#dmlATerms"
+shape="rect">Glossary of Terms</a></li>
+
+<li class="tocline">Appendix B. <a href="#dmlADTD"
+shape="rect">VoiceXML Document Type Definition</a></li>
+<li class="tocline">Appendix P. <a href="#dmlABuiltins"
+shape="rect">Builtin Grammar Types</a></li>
+</ul>
+</li>
+</ul>
+
+<hr />
+<h1 id="L852"><a id="dml1" name="dml1" shape="rect">1.
+Overview</a></h1>
+
+<p>This document defines VoiceXML, the Voice Extensible Markup
+Language. Its background, basic concepts and use are presented in
+<a href="#dml1.1" shape="rect">Section 1</a>. The dialog
+constructs of form, menu and link, and the mechanism (Form
+Interpretation Algorithm) by which they are interpreted are then
+introduced in <a href="#dml2" shape="rect">Section 2</a>. User
+input using DTMF and speech grammars is covered in <a
+href="#dml3" shape="rect">Section 3</a>, while <a href="#dml4"
+shape="rect">Section 4</a> covers system output using speech
+synthesis and recorded audio. Mechanisms for manipulating dialog
+control flow, including variables, events, and executable
+elements, are explained in <a href="#dml5" shape="rect">Section
+5</a>. Environment features such as parameters and properties as
+well as resource handling are specified in <a href="#dml6"
+shape="rect">Section 6</a>. The appendices provide additional
+information including the <a href="#dmlASchema"
+shape="rect">VoiceXML Schema</a>, a detailed specification of the
+<h1 id="Appendices"><a id="dml7" name="dml7"
+shape="rect">Appendices</a></h1>
+
+<h2 id="Appendix"><a id="dmlATerms" name="dmlATerms"
+shape="rect">Appendix A &#8212; Glossary of Terms</a></h2>
+
+<dl>
+<dt><br />
+ <b>active grammar</b></dt>
+
+<dd>A speech or DTMF grammar that is currently active. This is
+based on the currently executing element, and the scope elements
+of the currently defined grammars.</dd>
+
+<dt><br />
+ <b>application</b></dt>
+
+<dd>A collection of <i>VoiceXML documents</i> that are tagged
+
+<!--- APPENDICES: END =-->
+<div class="navbar">
+<hr />
+<a href="#toc" shape="rect">table of contents</a></div>
+<script type="application/javascript" src="https://www.w3.org/scripts/TR/fixup.js"></script></body>
+</html>
+

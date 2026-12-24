@@ -1,0 +1,760 @@
+{
+    "page": 1,
+    "limit": 1000,
+    "pages": 2,
+    "total": 1726,
+    "_links": {
+        "self": {
+            "href": "https://api.w3.org/specifications?embed=1&page=1&items=1000"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications?embed=1&page=1&items=1000"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications?embed=1&page=2&items=1000"
+        },
+        "next": {
+            "href": "https://api.w3.org/specifications?embed=1&page=2&items=1000"
+        }
+    },
+    "_embedded": {
+        "specifications": [
+            {
+                "shortlink": "https://www.w3.org/TR/REC-DOM-Level-1/",
+                "description": "<p>This specification defines the Document Object Model Level 1, a platform- and language-neutral interface that allows programs and scripts to dynamically access and update the content, structure and style of documents.</p>",
+                "title": "Document Object Model (DOM) Level 1 Specification (Second Edition)",
+                "shortname": "REC-DOM-Level-1",
+                "series-version": "1",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/REC-DOM-Level-1"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/REC-DOM-Level-1/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/REC-DOM-Level-1/versions/19971009",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/REC-DOM-Level-1/versions/20000929",
+                        "title": "Working Draft"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/dom"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/P3P/",
+                "description": "<p>This is the specification of the Platform for Privacy Preferences (P3P). This document, along with its normative references, includes all the specification necessary for the implementation of interoperable P3P applications.</p>",
+                "title": "The Platform for Privacy Preferences 1.0 (P3P1.0) Specification",
+                "shortname": "P3P",
+                "series-version": "1.0",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/P3P"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/P3P/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/P3P/versions/19980519",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/P3P/versions/20180830",
+                        "title": "Retired"
+                    },
+                    "supersedes": {
+                        "href": "https://api.w3.org/specifications/P3P/supersedes"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/P3P"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/html401/",
+                "description": "<p>This specification defines the HyperText Markup Language (HTML), the publishing language of the World Wide Web. This specification defines HTML 4.01, which is a subversion of HTML 4. In addition to the text, multimedia, and hyperlink features of the previous versions of HTML (HTML 3.2 [HTML32] and HTML 2.0 [RFC1866]), HTML 4 supports more multimedia options, scripting languages, style sheets, better printing facilities, and documents that are more accessible to users with disabilities. HTML 4 also takes great strides towards the internationalization of documents, with the goal of making the Web truly World Wide.</p> <p>HTML 4 is an SGML application conforming to International Standard ISO 8879 -- Standard Generalized Markup Language [ISO8879].</p>",
+                "title": "HTML 4.01 Specification",
+                "shortname": "html401",
+                "series-version": "4.01",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/html401"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/html401/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/html401/versions/19990824",
+                        "title": "Proposed Recommendation"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/html401/versions/20180327",
+                        "title": "Retired"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/html"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/CSS1/",
+                "description": "<p>This document specifies level 1 of the Cascading Style Sheet mechanism (CSS1). CSS1 is a simple style sheet mechanism that allows authors and readers to attach style (e.g. fonts, colors and spacing) to HTML documents. The CSS1 language is human readable and writable, and expresses style in common desktop publishing terminology.</p><p>One of the fundamental features of CSS is that style sheets cascade; authors can attach a preferred style sheet, while the readermay have a personal style sheet to adjust for human or technological handicaps. The rules for resolving conflicts between different style sheets are defined in this specification.</p>",
+                "title": "Cascading Style Sheets, level 1",
+                "shortname": "CSS1",
+                "series-version": "1",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/CSS1"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/CSS1/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/CSS1/versions/19951117",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/CSS1/versions/20180913",
+                        "title": "Retired"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/css"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/uievents/",
+                "description": "<p>This specification defines the Document Object Model Events Level 3, a generic platform- and language-neutral event system which allows registration of event handlers, describes event flow through a tree structure, and provides basic contextual information for each event. The Document Object Model Events Level 3 builds on the Document Object Model Events Level 2 [DOM2 Events].</p>",
+                "title": "UI Events",
+                "shortname": "uievents",
+                "editor-draft": "https://w3c.github.io/uievents/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/uievents"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/uievents/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/uievents/versions/20000901",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/uievents/versions/20260221",
+                        "title": "Working Draft"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/uievents"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/SVG11/",
+                "description": "<p>This specification defines the features and syntax for Scalable Vector Graphics (SVG) Version 1.1, a modularized language for describing two-dimensional vector and mixed vector/raster graphics in XML.</p>",
+                "title": "Scalable Vector Graphics (SVG) 1.1 (Second Edition)",
+                "shortname": "SVG11",
+                "series-version": "1.1",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/SVG11"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/SVG11/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/SVG11/versions/20011030",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/SVG11/versions/20110816",
+                        "title": "Recommendation"
+                    },
+                    "supersedes": {
+                        "href": "https://api.w3.org/specifications/SVG11/supersedes"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/SVG"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/SVG12/",
+                "description": "<p>This specification was intended as a monolithic replacment for SVG 1.1. Since then, work has focused instead on a modular, implementation-driven approach.</p>",
+                "title": "Scalable Vector Graphics (SVG) Full 1.2 Specification",
+                "shortname": "SVG12",
+                "series-version": "1.2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/SVG12"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/SVG12/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/SVG12/versions/20021115",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/SVG12/versions/20050413",
+                        "title": "Retired"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/SVG"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/PNG/",
+                "description": "<p>This document describes PNG (Portable Network Graphics), an extensible file format for the lossless, portable, well-compressed storage of raster images. PNG provides a patent-free replacement for GIF and can also replace many common uses of TIFF. Indexed-color, grayscale, and truecolor images are supported, plus an optional alpha channel. Sample depths range from 1 to 16 bits.</p> <p>PNG is designed to work well in online viewing applications, such as the World Wide Web, so it is fully streamable with a progressive display option. PNG is robust, providing both full file integrity checking and simple detection of common transmission errors. Also, PNG can store gamma and chromaticity data for improved color matching on heterogeneous platforms.</p> <p>This specification defines an Internet Media Type image/png.</p>",
+                "title": "Portable Network Graphics (PNG) Specification",
+                "shortname": "png-1",
+                "editor-draft": "https://w3c.github.io/png/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/png-1"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/png-1/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/png-1/versions/19951126",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/png-1/versions/19961001",
+                        "title": "Recommendation"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/png"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/SMIL2/",
+                "description": "<p>This document specifies the second version of the Synchronized Multimedia Integration Language (SMIL, pronounced \"smile\"). SMIL 2.1 has the following design goals:</p> <ul> <li>Define an XML-based language that allows authors to write interactive multimedia presentations. Using SMIL, an author can describe the temporal behaviour of a multimedia presentation, associate hyperlinks with media objects and describe the layout of the presentation on a screen.</li> <li>Allow reusing of SMIL syntax and semantics in other XML-based languages, in particular those who need to represent timing and synchronization. For example, SMIL components are used for integrating timing into XHTML <span>[XHTML10]</span> and into SVG <span>[SVG]</span>.</li> <li>Extend the functionalities contained in the SMIL 2.0 [SMIL20] into new or revised SMIL 2.1 modules.</li> <li>Define new SMIL 2.1 Mobile Profiles incorporating features useful within the mobile industry.</li> </ul>",
+                "title": "Synchronized Multimedia Integration Language (SMIL 2.1)",
+                "shortname": "SMIL2",
+                "series-version": "2.1",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/SMIL2"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/SMIL2/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/SMIL2/versions/20050201",
+                        "title": "Last Call Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/SMIL2/versions/20051213",
+                        "title": "Recommendation"
+                    },
+                    "supersedes": {
+                        "href": "https://api.w3.org/specifications/SMIL2/supersedes"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/smil"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/progress-events/",
+                "description": "<p>This document describes event types that can be used for monitoring the progress of an operation. It is primarily intended for contexts such as data transfer operations specified by XMLHTTPRequest [XHR], or Media Access Events [MAE].</p>",
+                "title": "Progress Events",
+                "shortname": "progress-events",
+                "editor-draft": "https://xhr.spec.whatwg.org/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/progress-events"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/progress-events/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/progress-events/versions/20070419",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/progress-events/versions/20200602",
+                        "title": "Retired"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/progress-events"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/CSS2/",
+                "description": "<p>CSS 2.1 is derived from and is intended to replace CSS2. It supports media-specific style sheets so that authors may tailor the presentation of their documents to visual browsers, aural devices, printers, braille devices, handheld devices, etc. It also supports content positioning, table layout, features for internationalization and some properties related to user interface. CSS 2.1 corrects a few errors in CSS2 (the most important being a new definition of the height/width of absolutely positioned elements, more influence for HTML's \"style\" attribute and a new calculation of the 'clip' property), and adds a few highly requested features which have already been widely implemented. But most of all CSS 2.1 represents a \"snapshot\" of CSS usage: it consists of all CSS features that are implemented interoperably at the date of publication of the Recommendation.</p>",
+                "title": "Cascading Style Sheets Level 2 Revision 1 (CSS 2.1) Specification",
+                "shortname": "CSS2",
+                "editor-draft": "https://drafts.csswg.org/css2/",
+                "series-version": "2.1",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/CSS2"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/CSS2/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/CSS2/versions/19971104",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/CSS2/versions/20110607",
+                        "title": "Recommendation"
+                    },
+                    "supersedes": {
+                        "href": "https://api.w3.org/specifications/CSS2/supersedes"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/css"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/html5/",
+                "description": "<p>This specification defines the 5th major revision of the core language of the World Wide Web: the Hypertext Markup Language (HTML). In this version, new features are introduced to help Web application authors, new elements are introduced based on research into prevailing authoring practices, and special attention has been given to defining clear conformance criteria for user agents in an effort to improve interoperability.</p>",
+                "title": "HTML5",
+                "shortname": "html5",
+                "series-version": "5",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/html5"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/html5/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20080122",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/html5/versions/20180327",
+                        "title": "Retired"
+                    },
+                    "supersedes": {
+                        "href": "https://api.w3.org/specifications/html5/supersedes"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/html"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/css-grid-1/",
+                "description": "<p> The Grid Layout module of CSS allows designers to define invisible grids of horizontal and vertical lines. Elements from a document can then be anchored to points in the grid, which allows them to be visually aligned to each other, even if they are not next to each other in the source. </p>",
+                "title": "CSS Grid Layout Module Level 1",
+                "shortname": "css-grid-1",
+                "editor-draft": "https://drafts.csswg.org/css-grid-1/",
+                "series-version": "1",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/css-grid-1"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/css-grid-1/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/css-grid-1/versions/20110407",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/css-grid-1/versions/20250326",
+                        "title": "Candidate Recommendation Draft"
+                    },
+                    "supersedes": {
+                        "href": "https://api.w3.org/specifications/css-grid-1/supersedes"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/css-grid"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/SVG2/",
+                "description": "<p>This specification defines the features and syntax for Scalable Vector Graphics (SVG) Version 2, a language for describing two-dimensional vector and mixed vector/raster graphics. Although an XML serialization is given, processing is defined in terms of a DOM.</p>",
+                "title": "Scalable Vector Graphics (SVG) 2",
+                "shortname": "SVG2",
+                "editor-draft": "https://w3c.github.io/svgwg/svg2-draft/",
+                "series-version": "2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/SVG2"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/SVG2/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/SVG2/versions/20120828",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/SVG2/versions/20261006",
+                        "title": "Candidate Recommendation Snapshot"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/SVG"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/uievents/",
+                "description": "<p>This specification extends the events and features defined in DOM Events Level 3</p>",
+                "title": "UI Events",
+                "shortname": "uievents-old",
+                "editor-draft": "https://dvcs.w3.org/hg/d4e/raw-file/tip/source_respec.htm",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/uievents-old"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/uievents-old/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/uievents-old/versions/20130725",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/uievents-old/versions/20140612",
+                        "title": "Working Draft"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/uievents"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/CSS22/",
+                "description": "<p>CSS is a style sheet language that allows authors and users to attach style (e.g., fonts and spacing) to structured documents (e.g., HTML documents and XML applications). CSS 2.2 is the second revision of level 2 of CSS. It corrects a few errors in CSS 2.1.</p>",
+                "title": "Cascading Style Sheets Level 2 Revision 2 (CSS 2.2) Specification",
+                "shortname": "CSS22",
+                "editor-draft": "https://drafts.csswg.org/css2/",
+                "series-version": "2.2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/CSS22"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/CSS22/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/CSS22/versions/20160412",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/CSS22/versions/20160412",
+                        "title": "First Public Working Draft"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/css"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/eme-initdata-registry/",
+                "description": "<p>The document defines the Initialization Data formats for use with the Encrypted Media Extensions.</p>",
+                "title": "Encrypted Media Extensions Initialization Data Format Registry",
+                "shortname": "eme-initdata-registry",
+                "editor-draft": "https://w3c.github.io/encrypted-media/format-registry/initdata/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/eme-initdata-registry"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/eme-initdata-registry/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/eme-initdata-registry/versions/20160510",
+                        "title": "Note"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/eme-initdata-registry/versions/20260707",
+                        "title": "Draft Registry"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/eme-initdata-registry"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/css-grid-2/",
+                "description": "<p>This CSS module defines a two-dimensional grid-based layout system, optimized for user interface design. In the grid layout model, the children of a grid container can be positioned into arbitrary slots in a predefined flexible or fixed-size layout grid. Level 2 expands Grid by adding “subgrid” capabilities for nested grids to participate in the sizing of their parent grids; and aspect-ratio–controlled gutters.</p>",
+                "title": "CSS Grid Layout Module Level 2",
+                "shortname": "css-grid-2",
+                "editor-draft": "https://drafts.csswg.org/css-grid-2/",
+                "series-version": "2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/css-grid-2"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/css-grid-2/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/css-grid-2/versions/20180206",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/css-grid-2/versions/20250326",
+                        "title": "Candidate Recommendation Draft"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/css-grid"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/did-core/",
+                "description": "<p>This document specifies the DID syntax, a common data model, core properties, serialized representations, DID operations, and an explanation of the process of resolving DIDs to the resources that they represent.</p>",
+                "title": "Decentralized Identifiers (DIDs) v1.0",
+                "shortname": "did-1.0",
+                "editor-draft": "https://w3c.github.io/did/",
+                "series-version": "1.0",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/did-1.0"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/did-1.0/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/did-1.0/versions/20191107",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/did-1.0/versions/20220719",
+                        "title": "Recommendation"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/did"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/dom/",
+                "description": "<p>DOM defines a platform-neutral model for events, aborting activities, and node trees.</p>",
+                "title": "DOM",
+                "shortname": "dom",
+                "editor-draft": "https://dom.spec.whatwg.org/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/dom"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/dom/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/dom/versions/20200317",
+                        "title": "Candidate Recommendation Snapshot"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/dom/versions/20210928",
+                        "title": "Recommendation"
+                    },
+                    "supersedes": {
+                        "href": "https://api.w3.org/specifications/dom/supersedes"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/dom"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/html/",
+                "description": "<p>HTML is the World Wide Web's core markup language. Originally, HTML was primarily designed as a language for semantically describing scientific documents. Its general design, however, has enabled it to be adapted, over the subsequent years, to describe a number of other types of documents and even applications.</p>",
+                "title": "HTML",
+                "shortname": "html",
+                "editor-draft": "https://html.spec.whatwg.org/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/html"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/html/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/html/versions/20200618",
+                        "title": "Candidate Recommendation Snapshot"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/html/versions/20210128",
+                        "title": "Recommendation"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/html"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/vocab-dcat-3/",
+                "description": "<p>DCAT is an RDF vocabulary designed to facilitate interoperability between data catalogs published on the Web. This document defines the schema and provides examples for its use.</p>",
+                "title": "Data Catalog Vocabulary (DCAT) - Version 3",
+                "shortname": "vocab-dcat-3",
+                "editor-draft": "https://w3c.github.io/dx-dcat/TR/",
+                "series-version": "3",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/vocab-dcat-3"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/vocab-dcat-3/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/vocab-dcat-3/versions/20201217",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/vocab-dcat-3/versions/20240822",
+                        "title": "Recommendation"
+                    },
+                    "supersedes": {
+                        "href": "https://api.w3.org/specifications/vocab-dcat-3/supersedes"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/vocab-dcat"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/png-3/",
+                "description": "<p>This document describes PNG (Portable Network Graphics), an extensible file format for the lossless, portable, well-compressed storage of static and animated raster images. PNG provides a patent-free replacement for GIF and can also replace many common uses of TIFF. Indexed-colour, greyscale, and truecolour images are supported, plus an optional alpha channel. Sample depths range from 1 to 16 bits.</p>",
+                "title": "Portable Network Graphics (PNG) Specification (Third Edition)",
+                "shortname": "png-3",
+                "editor-draft": "https://w3c.github.io/png/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/png-3"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/png-3/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/png-3/versions/20221025",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/png-3/versions/20250624",
+                        "title": "Recommendation"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/png"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/css-2022/",
+                "description": "<p>This document collects together into one definition all the specs that together form the current state of Cascading Style Sheets (CSS) as of 2022. The primary audience is CSS implementers, not CSS authors, as this definition includes modules by specification stability, not Web browser adoption rate.</p>",
+                "title": "CSS Snapshot 2022",
+                "shortname": "css-2022",
+                "editor-draft": "https://drafts.csswg.org/css-2022/",
+                "series-version": "2022",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/css-2022"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/css-2022/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/css-2022/versions/20221122",
+                        "title": "Draft Note"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/css-2022/versions/20221122",
+                        "title": "Draft Note"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/css"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/PNG/",
+                "description": "<p>This document describes PNG (Portable Network Graphics), an extensible file format for the lossless, portable, well-compressed storage of raster images. PNG provides a patent-free replacement for GIF and can also replace many common uses of TIFF. Indexed-color, grayscale, and truecolor images are supported, plus an optional alpha channel. Sample depths range from 1 to 16 bits.</p>\r\n<p>PNG is designed to work well in online viewing applications, such as the World Wide Web, so it is fully streamable with a progressive display option. PNG is robust, providing both full file integrity checking and simple detection of common transmission errors. Also, PNG can store gamma and chromaticity data for improved color matching on heterogeneous platforms.</p>\r\n<p>This specification defines an Internet Media Type image/png.</p>",
+                "title": "Portable Network Graphics (PNG) Specification (Second Edition)",
+                "shortname": "png-2",
+                "editor-draft": "https://w3c.github.io/png/",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/png-2"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/png-2/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/png-2/versions/20030520",
+                        "title": "Proposed Recommendation"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/png-2/versions/20031110",
+                        "title": "Recommendation"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/png"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/css-grid-3/",
+                "description": "<p>This module introduces masonry layout as an additional layout mode for CSS Grid containers.</p>",
+                "title": "CSS Grid Layout Module Level 3",
+                "shortname": "css-grid-3",
+                "editor-draft": "https://drafts.csswg.org/css-grid-3/",
+                "series-version": "3",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/css-grid-3"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/css-grid-3/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/css-grid-3/versions/20240919",
+                        "title": "First Public Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/css-grid-3/versions/20260121",
+                        "title": "Working Draft"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/css-grid"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/css-2026/",
+                "description": "<p>This document collects together into one definition all the specs that together form the current state of Cascading Style Sheets (CSS) as of 2026. The primary audience is CSS implementers, not CSS authors, as this definition includes modules by specification stability, not Web browser adoption rate.</p>",
+                "title": "CSS Snapshot 2026",
+                "shortname": "css-2026",
+                "editor-draft": "https://drafts.csswg.org/css-2026/",
+                "series-version": "2026",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/css-2026"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/css-2026/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/css-2026/versions/20260226",
+                        "title": "Note"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/css-2026/versions/20260622",
+                        "title": "Note"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/css"
+                    }
+                }
+            }
+        ]
+    }
+}

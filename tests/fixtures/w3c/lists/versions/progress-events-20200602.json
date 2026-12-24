@@ -1,0 +1,28 @@
+{
+    "status": "Retired",
+    "rec-track": true,
+    "editor-draft": "https://xhr.spec.whatwg.org/",
+    "uri": "https://www.w3.org/TR/2020/SPSD-progress-events-20200602/",
+    "date": "2020-06-02",
+    "informative": false,
+    "title": "Progress Events",
+    "shortlink": "https://www.w3.org/TR/progress-events/",
+    "process-rules": "NULL",
+    "_links": {
+        "self": {
+            "href": "https://api.w3.org/specifications/progress-events/versions/20200602"
+        },
+        "editors": {
+            "href": "https://api.w3.org/specifications/progress-events/versions/20200602/editors"
+        },
+        "deliverers": {
+            "href": "https://api.w3.org/specifications/progress-events/versions/20200602/deliverers"
+        },
+        "specification": {
+            "href": "https://api.w3.org/specifications/progress-events"
+        },
+        "predecessor-version": {
+            "href": "https://api.w3.org/specifications/progress-events/versions/20200602/predecessors"
+        }
+    }
+}

@@ -1,0 +1,20 @@
+{
+    "page": 1,
+    "limit": 100,
+    "pages": 0,
+    "total": 0,
+    "_links": {
+        "up": {
+            "href": "https://api.w3.org/specifications/WCAG20"
+        },
+        "self": {
+            "href": "https://api.w3.org/specifications/WCAG20/superseded?page=1&items=100"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications/WCAG20/superseded?page=1&items=100"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications/WCAG20/superseded?page=0&items=100"
+        }
+    }
+}

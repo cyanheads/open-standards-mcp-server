@@ -1,0 +1,552 @@
+{
+  "type": "crawl",
+  "title": "Reffy crawl",
+  "date": "2026-12-24T00:51:24.570Z",
+  "crawler": "reffy-22.0.0",
+  "results": [
+    {
+      "url": "https://aomediacodec.github.io/av1-avif/",
+      "seriesComposition": "full",
+      "shortname": "av1-avif",
+      "series": {
+        "shortname": "av1-avif",
+        "currentSpecification": "av1-avif",
+        "title": "AV1 Image File Format (AVIF)",
+        "shortTitle": "AVIF",
+        "nightlyUrl": "https://aomediacodec.github.io/av1-avif/"
+      },
+      "groups": [
+        {
+          "name": "Storage and Transport Formats Working Group",
+          "url": "https://aomedia.org/about/#storage-and-transport-formats-working-group"
+        }
+      ],
+      "nightly": {
+        "url": "https://aomediacodec.github.io/av1-avif/",
+        "status": "Final Deliverable",
+        "alternateUrls": [],
+        "repository": "https://github.com/AOMediaCodec/av1-avif",
+        "sourcePath": "index.bs",
+        "filename": "index.html"
+      },
+      "organization": "Alliance for Open Media",
+      "title": "AV1 Image File Format (AVIF)",
+      "source": "spec",
+      "shortTitle": "AVIF",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "tests": {
+        "repository": "https://github.com/web-platform-tests/wpt",
+        "testPaths": [
+          "avif"
+        ]
+      },
+      "versions": [
+        "https://aomediacodec.github.io/av1-avif/"
+      ],
+      "crawled": "https://aomediacodec.github.io/av1-avif/",
+      "crawlCacheInfo": {
+        "lastModified": "Mon, 08 Dec 2025 07:47:39 GMT"
+      },
+      "generator": "bikeshed",
+      "date": "16 October 2025",
+      "revision": "bf4c18d1f3971069b75e87d6ee469790589f4f09",
+      "links": "links/av1-avif.json",
+      "refs": "refs/av1-avif.json",
+      "dfns": "dfns/av1-avif.json",
+      "headings": "headings/av1-avif.json",
+      "ids": "ids/av1-avif.json",
+      "cddl": []
+    },
+    {
+      "url": "https://fetch.spec.whatwg.org/",
+      "seriesComposition": "full",
+      "shortname": "fetch",
+      "series": {
+        "shortname": "fetch",
+        "currentSpecification": "fetch",
+        "title": "Fetch",
+        "shortTitle": "Fetch",
+        "nightlyUrl": "https://fetch.spec.whatwg.org/"
+      },
+      "organization": "WHATWG",
+      "groups": [
+        {
+          "name": "Fetch Workstream",
+          "url": "https://fetch.spec.whatwg.org/"
+        }
+      ],
+      "nightly": {
+        "url": "https://fetch.spec.whatwg.org/",
+        "status": "Living Standard",
+        "alternateUrls": [],
+        "repository": "https://github.com/whatwg/fetch",
+        "sourcePath": "fetch.bs",
+        "filename": "index.html"
+      },
+      "title": "Fetch Standard",
+      "source": "whatwg",
+      "shortTitle": "Fetch",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "tests": {
+        "repository": "https://github.com/web-platform-tests/wpt",
+        "testPaths": [
+          "cors",
+          "fetch"
+        ],
+        "excludePaths": [
+          "fetch/local-network-access",
+          "fetch/metadata"
+        ]
+      },
+      "versions": [
+        "https://fetch.spec.whatwg.org/"
+      ],
+      "crawled": "https://fetch.spec.whatwg.org/",
+      "crawlCacheInfo": {
+        "lastModified": "Mon, 21 Dec 2026 07:36:29 GMT"
+      },
+      "generator": "bikeshed",
+      "date": "21 December 2026",
+      "revision": "a6bf6049c21a475a4eb11e747021201174f1d683",
+      "algorithms": "algorithms/fetch.json",
+      "links": "links/fetch.json",
+      "refs": "refs/fetch.json",
+      "idl": "idl/fetch.idl",
+      "dfns": "dfns/fetch.json",
+      "headings": "headings/fetch.json",
+      "ids": "ids/fetch.json",
+      "cddl": []
+    },
+    {
+      "url": "https://infra.spec.whatwg.org/",
+      "seriesComposition": "full",
+      "shortname": "infra",
+      "series": {
+        "shortname": "infra",
+        "currentSpecification": "infra",
+        "title": "Infra",
+        "shortTitle": "Infra",
+        "nightlyUrl": "https://infra.spec.whatwg.org/"
+      },
+      "organization": "WHATWG",
+      "groups": [
+        {
+          "name": "Infra Workstream",
+          "url": "https://infra.spec.whatwg.org/"
+        }
+      ],
+      "nightly": {
+        "url": "https://infra.spec.whatwg.org/",
+        "status": "Living Standard",
+        "alternateUrls": [],
+        "repository": "https://github.com/whatwg/infra",
+        "sourcePath": "infra.bs",
+        "filename": "index.html"
+      },
+      "title": "Infra Standard",
+      "source": "whatwg",
+      "shortTitle": "Infra",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://infra.spec.whatwg.org/"
+      ],
+      "crawled": "https://infra.spec.whatwg.org/",
+      "crawlCacheInfo": {
+        "lastModified": "Mon, 21 Dec 2026 07:45:19 GMT"
+      },
+      "generator": "bikeshed",
+      "date": "21 December 2026",
+      "revision": "c2d734035beca82816ad108e94051b6b2047c539",
+      "algorithms": "algorithms/infra.json",
+      "links": "links/infra.json",
+      "refs": "refs/infra.json",
+      "dfns": "dfns/infra.json",
+      "headings": "headings/infra.json",
+      "ids": "ids/infra.json",
+      "cddl": []
+    },
+    {
+      "url": "https://tc39.es/ecma262/multipage/",
+      "seriesComposition": "full",
+      "shortname": "ecmascript",
+      "series": {
+        "shortname": "ecmascript",
+        "currentSpecification": "ecmascript",
+        "title": "ECMAScript® 2027 Language Specification",
+        "shortTitle": "ECMAScript",
+        "nightlyUrl": "https://tc39.es/ecma262/multipage/"
+      },
+      "shortTitle": "ECMAScript",
+      "tests": {
+        "repository": "https://github.com/tc39/test262",
+        "testPaths": [
+          "test"
+        ],
+        "excludePaths": [
+          "test/intl402"
+        ]
+      },
+      "organization": "Ecma International",
+      "groups": [
+        {
+          "name": "TC39",
+          "url": "https://tc39.es/"
+        }
+      ],
+      "nightly": {
+        "url": "https://tc39.es/ecma262/multipage/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "repository": "https://github.com/tc39/ecma262",
+        "sourcePath": "spec.html",
+        "pages": [
+          "https://tc39.es/ecma262/multipage/scope.html",
+          "https://tc39.es/ecma262/multipage/conformance.html",
+          "https://tc39.es/ecma262/multipage/normative-references.html",
+          "https://tc39.es/ecma262/multipage/overview.html",
+          "https://tc39.es/ecma262/multipage/notational-conventions.html",
+          "https://tc39.es/ecma262/multipage/ecmascript-data-types-and-values.html",
+          "https://tc39.es/ecma262/multipage/abstract-operations.html",
+          "https://tc39.es/ecma262/multipage/syntax-directed-operations.html",
+          "https://tc39.es/ecma262/multipage/executable-code-and-execution-contexts.html",
+          "https://tc39.es/ecma262/multipage/ordinary-and-exotic-objects-behaviours.html",
+          "https://tc39.es/ecma262/multipage/ecmascript-language-source-code.html",
+          "https://tc39.es/ecma262/multipage/ecmascript-language-lexical-grammar.html",
+          "https://tc39.es/ecma262/multipage/ecmascript-language-expressions.html",
+          "https://tc39.es/ecma262/multipage/ecmascript-language-statements-and-declarations.html",
+          "https://tc39.es/ecma262/multipage/ecmascript-language-functions-and-classes.html",
+          "https://tc39.es/ecma262/multipage/ecmascript-language-scripts-and-modules.html",
+          "https://tc39.es/ecma262/multipage/error-handling-and-language-extensions.html",
+          "https://tc39.es/ecma262/multipage/ecmascript-standard-built-in-objects.html",
+          "https://tc39.es/ecma262/multipage/global-object.html",
+          "https://tc39.es/ecma262/multipage/fundamental-objects.html",
+          "https://tc39.es/ecma262/multipage/numbers-and-dates.html",
+          "https://tc39.es/ecma262/multipage/text-processing.html",
+          "https://tc39.es/ecma262/multipage/indexed-collections.html",
+          "https://tc39.es/ecma262/multipage/keyed-collections.html",
+          "https://tc39.es/ecma262/multipage/structured-data.html",
+          "https://tc39.es/ecma262/multipage/managing-memory.html",
+          "https://tc39.es/ecma262/multipage/control-abstraction-objects.html",
+          "https://tc39.es/ecma262/multipage/reflection.html",
+          "https://tc39.es/ecma262/multipage/memory-model.html",
+          "https://tc39.es/ecma262/multipage/grammar-summary.html",
+          "https://tc39.es/ecma262/multipage/additional-ecmascript-features-for-web-browsers.html",
+          "https://tc39.es/ecma262/multipage/strict-mode-of-ecmascript.html",
+          "https://tc39.es/ecma262/multipage/host-layering-points.html",
+          "https://tc39.es/ecma262/multipage/corrections-and-clarifications-in-ecmascript-2015-with-possible-compatibility-impact.html",
+          "https://tc39.es/ecma262/multipage/additions-and-changes-that-introduce-incompatibilities-with-prior-editions.html",
+          "https://tc39.es/ecma262/multipage/bibliography.html",
+          "https://tc39.es/ecma262/multipage/colophon.html",
+          "https://tc39.es/ecma262/multipage/copyright-and-software-license.html"
+        ],
+        "filename": "index.html"
+      },
+      "title": "ECMAScript® 2027 Language Specification",
+      "source": "spec",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://tc39.es/ecma262/multipage/"
+      ],
+      "crawled": "https://tc39.es/ecma262/multipage/",
+      "crawlCacheInfo": {
+        "lastModified": "Wed, 23 Dec 2026 07:55:29 GMT"
+      },
+      "date": "23 December 2026",
+      "links": "links/ecmascript.json",
+      "refs": "refs/ecmascript.json",
+      "dfns": "dfns/ecmascript.json",
+      "headings": "headings/ecmascript.json",
+      "ids": "ids/ecmascript.json",
+      "cddl": []
+    },
+    {
+      "url": "https://tc39.es/ecma402/",
+      "seriesComposition": "full",
+      "shortname": "ecma-402",
+      "series": {
+        "shortname": "ecma-402",
+        "currentSpecification": "ecma-402",
+        "title": "ECMAScript® 2027 Internationalization API Specification",
+        "shortTitle": "ECMAScript® 2027 Internationalization API",
+        "nightlyUrl": "https://tc39.es/ecma402/"
+      },
+      "tests": {
+        "repository": "https://github.com/tc39/test262",
+        "testPaths": [
+          "test/intl402"
+        ]
+      },
+      "organization": "Ecma International",
+      "groups": [
+        {
+          "name": "TC39",
+          "url": "https://tc39.es/"
+        }
+      ],
+      "nightly": {
+        "url": "https://tc39.es/ecma402/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "repository": "https://github.com/tc39/ecma402",
+        "sourcePath": "spec/index.html",
+        "filename": "index.html"
+      },
+      "title": "ECMAScript® 2027 Internationalization API Specification",
+      "source": "spec",
+      "shortTitle": "ECMAScript® 2027 Internationalization API",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://tc39.es/ecma402/"
+      ],
+      "crawled": "https://tc39.es/ecma402/",
+      "crawlCacheInfo": {
+        "lastModified": "Wed, 23 Dec 2026 15:07:11 GMT"
+      },
+      "date": "23 December 2026",
+      "links": "links/ecma-402.json",
+      "refs": "refs/ecma-402.json",
+      "dfns": "dfns/ecma-402.json",
+      "headings": "headings/ecma-402.json",
+      "ids": "ids/ecma-402.json",
+      "cddl": []
+    },
+    {
+      "url": "https://tc39.es/ecma426/",
+      "seriesComposition": "full",
+      "shortname": "ecma-426",
+      "series": {
+        "shortname": "ecma-426",
+        "currentSpecification": "ecma-426",
+        "title": "Source map format specification",
+        "shortTitle": "Source map format",
+        "nightlyUrl": "https://tc39.es/ecma426/"
+      },
+      "nightly": {
+        "url": "https://tc39.es/ecma426/",
+        "status": "Editor's Draft",
+        "sourcePath": "source-map-rev3.md",
+        "alternateUrls": [],
+        "repository": "https://github.com/tc39/ecma426",
+        "filename": "index.html"
+      },
+      "formerNames": [
+        "sourcemap"
+      ],
+      "organization": "Ecma International",
+      "groups": [
+        {
+          "name": "TC39",
+          "url": "https://tc39.es/"
+        }
+      ],
+      "title": "Source map format specification",
+      "source": "spec",
+      "shortTitle": "Source map format",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://tc39.es/ecma426/"
+      ],
+      "crawled": "https://tc39.es/ecma426/",
+      "crawlCacheInfo": {
+        "lastModified": "Fri, 18 Dec 2026 07:09:39 GMT"
+      },
+      "date": "18 December 2026",
+      "links": "links/ecma-426.json",
+      "refs": "refs/ecma-426.json",
+      "dfns": "dfns/ecma-426.json",
+      "headings": "headings/ecma-426.json",
+      "ids": "ids/ecma-426.json",
+      "cddl": []
+    },
+    {
+      "url": "https://url.spec.whatwg.org/",
+      "seriesComposition": "full",
+      "shortname": "url",
+      "series": {
+        "shortname": "url",
+        "currentSpecification": "url",
+        "title": "URL",
+        "shortTitle": "URL",
+        "nightlyUrl": "https://url.spec.whatwg.org/"
+      },
+      "organization": "WHATWG",
+      "groups": [
+        {
+          "name": "URL Workstream",
+          "url": "https://url.spec.whatwg.org/"
+        }
+      ],
+      "nightly": {
+        "url": "https://url.spec.whatwg.org/",
+        "status": "Living Standard",
+        "alternateUrls": [],
+        "repository": "https://github.com/whatwg/url",
+        "sourcePath": "url.bs",
+        "filename": "index.html"
+      },
+      "title": "URL Standard",
+      "source": "whatwg",
+      "shortTitle": "URL",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "tests": {
+        "repository": "https://github.com/web-platform-tests/wpt",
+        "testPaths": [
+          "url"
+        ]
+      },
+      "versions": [
+        "https://url.spec.whatwg.org/"
+      ],
+      "crawled": "https://url.spec.whatwg.org/",
+      "crawlCacheInfo": {
+        "lastModified": "Tue, 08 Dec 2026 12:35:41 GMT"
+      },
+      "generator": "bikeshed",
+      "date": "8 December 2026",
+      "revision": "a08ef586d5425254f5555838ab91ef80445b5843",
+      "algorithms": "algorithms/url.json",
+      "links": "links/url.json",
+      "refs": "refs/url.json",
+      "idl": "idl/url.idl",
+      "dfns": "dfns/url.json",
+      "headings": "headings/url.json",
+      "ids": "ids/url.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.rfc-editor.org/info/rfc9110/",
+      "seriesComposition": "full",
+      "shortname": "rfc9110",
+      "series": {
+        "shortname": "rfc9110",
+        "currentSpecification": "rfc9110",
+        "title": "HTTP Semantics",
+        "shortTitle": "HTTP Semantics",
+        "nightlyUrl": "https://httpwg.org/specs/rfc9110.html"
+      },
+      "organization": "IETF",
+      "groups": [
+        {
+          "name": "HTTP Working Group",
+          "url": "https://datatracker.ietf.org/wg/httpbis/"
+        }
+      ],
+      "nightly": {
+        "url": "https://httpwg.org/specs/rfc9110.html",
+        "status": "Internet Standard",
+        "alternateUrls": [
+          "https://datatracker.ietf.org/doc/html/rfc9110",
+          "https://tools.ietf.org/html/rfc9110"
+        ],
+        "repository": "https://github.com/httpwg/httpwg.github.io",
+        "sourcePath": "specs/rfc9110.xml",
+        "filename": "rfc9110.html"
+      },
+      "title": "RFC 9110 - HTTP Semantics",
+      "source": "ietf",
+      "shortTitle": "HTTP Semantics",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://www.rfc-editor.org/info/rfc9110/",
+        "https://httpwg.org/specs/rfc9110.html"
+      ],
+      "crawled": "https://httpwg.org/specs/rfc9110.html",
+      "crawlCacheInfo": {
+        "lastModified": "Thu, 12 Nov 2026 14:25:14 GMT"
+      },
+      "date": "12 November 2026",
+      "algorithms": "algorithms/rfc9110.json",
+      "links": "links/rfc9110.json",
+      "refs": "refs/rfc9110.json",
+      "dfns": "dfns/rfc9110.json",
+      "headings": "headings/rfc9110.json",
+      "ids": "ids/rfc9110.json",
+      "cddl": []
+    },
+    {
+      "url": "https://www.w3.org/TR/gpc/",
+      "seriesComposition": "full",
+      "shortname": "gpc",
+      "series": {
+        "shortname": "gpc",
+        "currentSpecification": "gpc",
+        "title": "Global Privacy Control (GPC)",
+        "shortTitle": "GPC",
+        "releaseUrl": "https://www.w3.org/TR/gpc/",
+        "nightlyUrl": "https://w3c.github.io/gpc/"
+      },
+      "formerNames": [
+        "gpc-spec"
+      ],
+      "organization": "W3C",
+      "groups": [
+        {
+          "name": "Privacy Working Group",
+          "url": "https://www.w3.org/groups/wg/privacy/"
+        }
+      ],
+      "release": {
+        "url": "https://www.w3.org/TR/gpc/",
+        "status": "Working Draft",
+        "filename": "Overview.html"
+      },
+      "nightly": {
+        "url": "https://w3c.github.io/gpc/",
+        "status": "Editor's Draft",
+        "alternateUrls": [],
+        "repository": "https://github.com/w3c/gpc",
+        "sourcePath": "index.html",
+        "filename": "index.html"
+      },
+      "title": "Global Privacy Control (GPC)",
+      "source": "w3c",
+      "shortTitle": "GPC",
+      "categories": [
+        "browser"
+      ],
+      "standing": "good",
+      "versions": [
+        "https://www.w3.org/TR/gpc/",
+        "https://w3c.github.io/gpc/"
+      ],
+      "crawled": "https://w3c.github.io/gpc/",
+      "crawlCacheInfo": {
+        "lastModified": "Thu, 17 Dec 2026 19:50:06 GMT"
+      },
+      "generator": "respec",
+      "date": "17 December 2026",
+      "algorithms": "algorithms/gpc.json",
+      "links": "links/gpc.json",
+      "refs": "refs/gpc.json",
+      "idl": "idl/gpc.idl",
+      "dfns": "dfns/gpc.json",
+      "headings": "headings/gpc.json",
+      "ids": "ids/gpc.json",
+      "cddl": []
+    }
+  ]
+}

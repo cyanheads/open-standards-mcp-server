@@ -1,0 +1,26 @@
+{
+    "status": "Retired",
+    "rec-track": true,
+    "uri": "https://www.w3.org/TR/2018/SPSD-html401-20180327/",
+    "date": "2018-03-27",
+    "informative": false,
+    "title": "HTML 4.01 Specification",
+    "shortlink": "https://www.w3.org/TR/html401/",
+    "_links": {
+        "self": {
+            "href": "https://api.w3.org/specifications/html401/versions/20180327"
+        },
+        "editors": {
+            "href": "https://api.w3.org/specifications/html401/versions/20180327/editors"
+        },
+        "deliverers": {
+            "href": "https://api.w3.org/specifications/html401/versions/20180327/deliverers"
+        },
+        "specification": {
+            "href": "https://api.w3.org/specifications/html401"
+        },
+        "predecessor-version": {
+            "href": "https://api.w3.org/specifications/html401/versions/20180327/predecessors"
+        }
+    }
+}

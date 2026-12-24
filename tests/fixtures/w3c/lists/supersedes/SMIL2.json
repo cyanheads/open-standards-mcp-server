@@ -1,0 +1,59 @@
+{
+    "page": 1,
+    "limit": 100,
+    "pages": 1,
+    "total": 1,
+    "_links": {
+        "up": {
+            "href": "https://api.w3.org/specifications/SMIL2"
+        },
+        "supersedes": [
+            {
+                "href": "https://api.w3.org/specifications/smil20",
+                "title": "Synchronized Multimedia Integration Language (SMIL 2.0) Specification"
+            }
+        ],
+        "self": {
+            "href": "https://api.w3.org/specifications/SMIL2/supersedes?embed=1&page=1&items=100"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications/SMIL2/supersedes?embed=1&page=1&items=100"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications/SMIL2/supersedes?embed=1&page=1&items=100"
+        }
+    },
+    "_embedded": {
+        "supersedes": [
+            {
+                "shortlink": "https://www.w3.org/TR/SMIL2/",
+                "description": "<p>This document specifies the second version of the Synchronized Multimedia Integration Language (SMIL, pronounced \"smile\"). SMIL 2.1 has the following design goals:</p> <ul> <li>Define an XML-based language that allows authors to write interactive multimedia presentations. Using SMIL, an author can describe the temporal behaviour of a multimedia presentation, associate hyperlinks with media objects and describe the layout of the presentation on a screen.</li> <li>Allow reusing of SMIL syntax and semantics in other XML-based languages, in particular those who need to represent timing and synchronization. For example, SMIL components are used for integrating timing into XHTML <span>[XHTML10]</span> and into SVG <span>[SVG]</span>.</li> <li>Extend the functionalities contained in the SMIL 2.0 [SMIL20] into new or revised SMIL 2.1 modules.</li> <li>Define new SMIL 2.1 Mobile Profiles incorporating features useful within the mobile industry.</li> </ul>",
+                "title": "Synchronized Multimedia Integration Language (SMIL 2.0) Specification",
+                "shortname": "smil20",
+                "series-version": "2.0",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/smil20"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/smil20/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/smil20/versions/19990803",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/smil20/versions/20050107",
+                        "title": "Recommendation"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/smil20/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/smil"
+                    }
+                }
+            }
+        ]
+    }
+}

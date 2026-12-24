@@ -1,0 +1,58 @@
+{
+    "page": 1,
+    "limit": 100,
+    "pages": 1,
+    "total": 1,
+    "_links": {
+        "up": {
+            "href": "https://api.w3.org/specifications/CSS2"
+        },
+        "supersedes": [
+            {
+                "href": "https://api.w3.org/specifications/WD-font",
+                "title": "Web Fonts"
+            }
+        ],
+        "self": {
+            "href": "https://api.w3.org/specifications/CSS2/supersedes?embed=1&page=1&items=100"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications/CSS2/supersedes?embed=1&page=1&items=100"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications/CSS2/supersedes?embed=1&page=1&items=100"
+        }
+    },
+    "_embedded": {
+        "supersedes": [
+            {
+                "shortlink": "https://www.w3.org/TR/WD-font/",
+                "description": "<p>This document presents a set of properties allowing font specification by a user agent as well as additional font decoration properties like font effects, emphasis, smoothing, etc... The font specification is very close to the similar section in CSS 2 [CSS2]. The font decoration properties are new to CSS3.</p>",
+                "title": "Web Fonts",
+                "shortname": "WD-font",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/WD-font"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/WD-font/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/WD-font/versions/19970721",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/WD-font/versions/19990902",
+                        "title": "Working Draft"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/WD-font/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/font"
+                    }
+                }
+            }
+        ]
+    }
+}

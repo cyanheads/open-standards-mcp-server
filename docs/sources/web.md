@@ -387,14 +387,14 @@ HTML is `xml2rfc`. Text is `pagetext`. Section ids, keywords, and definitions ar
 | `abstract` | `description`, tags stripped |
 | `group` | absent |
 | `series` | last segment of `_links.series.href` |
-| `version` | `series-version` (706 have one) |
+| `version` | `series-version` (706 have one). Where that is the number of a part, the version in the title, if any: `soap12-part1` is 1.2, `xmlschema11-1` is 1.1, `xmlschema-1` has none |
 | `published` | the date in `_links.latest-version.href` |
 | `currency.status` | `_links.latest-version.title` |
 | `url` | `shortlink`. Eight entries share one in pairs (`png-1` and `png-2`): the newer has it, and the older gets the page of its publications, `https://www.w3.org/standards/history/png-1/` |
 | `textUrl` | the short URL in the list, which gives a version's date and not its dated name; the dated URL once `detail()` or `versions()` has read it. The short URL is never read; see Fetch |
 | `indexable` | Recommendation, Statement, Candidate Recommendation Snapshot and Draft, Working Draft, First Public Working Draft: 733, or 730 without the three whose series is WHATWG's `html` or `dom` |
 
-`seriesDefault`: the highest `version` among Recommendations; with none, among Candidate Recommendations; with none, among the rest that aren't Retired. `wcag` gives `WCAG22` and `css-grid` gives `css-grid-2`. Webref's `currentSpecification` is not used: it names drafts (`webauthn-4`, `did-1.1`).
+`seriesDefault`: the highest `version` among Recommendations; with none, among Candidate Recommendations; with none, among the rest that aren't Retired. Of several parts it is Part 1. `wcag` gives `WCAG22` and `css-grid` gives `css-grid-2`. Webref's `currentSpecification` is not used: it names drafts (`webauthn-4`, `did-1.1`).
 
 ### Currency
 
@@ -416,7 +416,7 @@ HTML is `xml2rfc`. Text is `pagetext`. Section ids, keywords, and definitions ar
 1,386 of the 1,726 are current. The 41 superseded specifications are not.
 
 - `supersededBy`: the `supersedes` records, inverted. W3C states no successor for most Retired specifications, HTML 4.01 among them.
-- `newerInSeries`: entries of the same `series` with a higher `version`, compared number by number, that aren't Retired. A four-digit year is compared only with years: the `css` series mixes levels (`CSS2`, 2.1) with snapshots (`css-2026`). Drafts are listed and carry `status`.
+- `newerInSeries`: later entries of the same `series` that aren't Retired. Later is a higher `version`, compared number by number; where W3C gives none, the level that ends the short name (`css-transitions-1`, `pointerevents4`); and where one of the two has neither, a later date (PNG 1 and 2 before PNG 3, SPARQL 1.0 before 1.1). A part is compared only with the same part. A four-digit year is compared only with years: the `css` series mixes levels (`CSS2`, 2.1) with snapshots (`css-2026`). Drafts are listed and carry `status`.
 - A Retired document whose dated URL holds `SPSD-` calls itself a Superseded Recommendation (HTML 4.01). Use that as `status` once the version record has been read. Any other stays `Retired`.
 
 ### Fetch
@@ -425,7 +425,8 @@ HTML is `xml2rfc`. Text is `pagetext`. Section ids, keywords, and definitions ar
 - **Versions**: `/specifications/{shortname}/versions?embed=1`, newest first, with `date`, `status`, and `uri`. A date picks the newest version on or before it.
 - Background reads use the API and the dated `/TR/` URLs. Never add a query to `/TR/`.
 - **404** from the API: no such short name. From a dated URL: no such version.
-- **Several pages.** Specifications before about 2010 can be split, with the table of contents linking to files beside the entry page. HTML 4.01 has 31. Follow those links in order, same directory only, at most 100 pages. A single section is read from the page its table-of-contents link names, and `partial` is true. The first chapter and those on conformance, conventions, notation, or terminology are read with it. When these don't say how the keywords are to be read, every page is read, since that decides what is a requirement on each of them. HTML 4.01 prints no numbers, so § 17.6 is found by counting the lists of its contents.
+- **Several pages.** Specifications before about 2010 can be split, with the table of contents linking to files beside the entry page. HTML 4.01 has 31. Follow those links in order, same directory only, at most 100 pages. A link can have no extension: `refs` in SVG Tiny 1.2, `Tiny/feature` in Mobile SVG. A single section is read from the page its table-of-contents link names, and `partial` is true. The first chapter and those on conformance, conventions, notation, or terminology are read with it. When these don't say how the keywords are to be read, every page is read, since that decides what is a requirement on each of them. HTML 4.01 prints no numbers, so § 17.6 is found by counting the lists of its contents.
+- **A chapter that is something else** fails: a page that has none of the places its contents name on it, and no heading that they name.
 - **A page that was cut off** fails. One without `</html>` is whole when nothing but `body` is open at its end and the last place its contents name on it was read.
 
 ### Parse
@@ -435,13 +436,13 @@ Three profiles: `respec`, `bikeshed`, `xmlspec`. A page without a generator is c
 - **`respec`**: the anchor is the `section` id, else the heading's. `div.head` before the first section is `front`; headings inside it are paragraphs. An example is `informative`; its title is a paragraph before its code.
 - **`bikeshed`**: `.note`, `.example`, and `.issue` are informative, `.advisement` is a `note` that isn't. `dl.domintro` is informative.
 - **`label`**, in both: `example` on every block inside `.example`; `issue` on `.issue` and `.ednote`; `warning` on `.warning`, `.critical`, and `.advisement`. The printed word ("Example 3", "Warning") stays in the text.
-- **`xmlspec`**: anchors are `<a name>` inside the heading. XML 1.0 marks the word "Definition" and gives the term as the link's `title`, and XSLT 3.0 does so on an empty link. `span.verb` is a tagged keyword: XSLT 3.0 writes them in lowercase and shows them in capitals. The names above its productions ("Encoding Declaration") are paragraphs, so that § 4.3.3 keeps its text. `.illegal-example` in HTML 4.01 and CSS 2 is a `counter-example`, and `.annotation` in SVG 2 a note. A chapter that opens with its own contents takes the text after them. A single capital before a heading is a number only inside `div.back` ("D Expansion of Entity and Character References").
+- **`xmlspec`**: anchors are `<a name>` inside the heading. XML 1.0 marks the word "Definition" and gives the term as the link's `title`, and XSLT 3.0 does so on an empty link. `em.RFC2119` (OWL 2), `span.rfc2119` (XML Schema 1.1, the Character Model), and `span.verb` are tagged keywords too: XSLT 3.0 writes the last in lowercase and shows them in capitals. The names above its productions ("Encoding Declaration") are paragraphs, so that § 4.3.3 keeps its text. `.illegal-example` in HTML 4.01 and CSS 2 is a `counter-example`, and `.annotation` in SVG 2 a note. A chapter that opens with its own contents takes the text after them. A single capital before a heading is a number only inside `div.back` ("D Expansion of Entity and Character References").
 - **WCAG**: a success criterion is a section with number `1.4.11`. WCAG 2.0 has no heading element for them: `div.sc` is the section and its first `strong.sc-handle` the heading. WCAG 2.0 declares no keyword convention, so it has no `convention`. `profiles` is every level whose claim includes the criterion: `A` gives `A`, `AA`, `AAA`; `AA` gives `AA`, `AAA`. `conformanceLevel` is the `(Level AA)` in its first blocks: 61, 78, and 86 criteria in 2.0, 2.1, and 2.2. Criterion 4.1.1 in 2.2 has no level and is `withdrawn`. The page carries all of it, so no separate WCAG data file is read.
-- `legal` is the copyright paragraph of `front`. `attribution.statusText` is the status and date line, which the W3C licence requires.
+- `legal` is the copyright paragraph of `front`. `licence` is the W3C Software and Document License when that paragraph links it and not the document licence. 24 older specifications link both: their text is under the document licence, and the software beside it under the other. `attribution.statusText` is the status and date line, which the W3C licence requires.
 
 ### Keywords and definitions
 
-- **Convention**: found as for RFCs, usually under Conformance. One that begins "In this section" is not the document's (XSL 1.1 § 8). `caseRule` is `any` when the document says the words "do not appear in all uppercase letters", as CSS modules do.
+- **Convention**: found as for RFCs, usually under Conformance. One that begins "In this section" is not the document's (XSL 1.1 § 8). One can name a single keyword: 'The key word "must" in this document' (Progress Events). `caseRule` is `any` when the document says the words "do not appear in all uppercase letters", as CSS modules do.
 - **Tagged keywords**: `em.rfc2119` (226 in DID Core). Bikeshed tags none: match in text.
 - **Steps**: `algorithm` is true for ordered items inside `.algorithm` or `[data-algorithm]`, and for an ordered list introduced by a block that ends in a colon and says `step`, `steps`, `algorithm`, or `procedure`.
 - **Definitions**: webref, `https://raw.githubusercontent.com/w3c/webref/main/tr/index.json` (421 specifications, 374 with terms) and `ed/index.json` (775), then `{ed|tr}/dfns/{shortname}.json`. Each file is a part of the list `webref`, named by its path: `webref/ed/fetch`, `webref/tr/css-grid-2`. The list itself comes from both indexes and has no validator. W3C specs use `tr`: all 374 short names there are W3C's, and `w3cId()` gives their ids. WHATWG's 27 and `ecmascript` and `ecma-402` use `ed`. The other 167 files under `ed` are for documents the catalog doesn't hold and are not read. Order: WHATWG, Ecma, then W3C Recommendations. Each has `id`, `linkingText`, `localLinkingText`, `type`, `for`, `access`, `informative`, `heading`, and `definedIn`. It has no definition text: `text` is the block that holds the id, with the list after it when that block ends in a colon. All 148 ids of CSS Grid 2 are found in the page, each under the heading webref names. A specification webref doesn't cover uses `dfn` elements, and `<a id title>` with no `href` in `xmlspec`.

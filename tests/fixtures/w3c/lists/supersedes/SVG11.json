@@ -1,0 +1,59 @@
+{
+    "page": 1,
+    "limit": 100,
+    "pages": 1,
+    "total": 1,
+    "_links": {
+        "up": {
+            "href": "https://api.w3.org/specifications/SVG11"
+        },
+        "supersedes": [
+            {
+                "href": "https://api.w3.org/specifications/SVG",
+                "title": "Scalable Vector Graphics (SVG) 1.0 Specification"
+            }
+        ],
+        "self": {
+            "href": "https://api.w3.org/specifications/SVG11/supersedes?embed=1&page=1&items=100"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications/SVG11/supersedes?embed=1&page=1&items=100"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications/SVG11/supersedes?embed=1&page=1&items=100"
+        }
+    },
+    "_embedded": {
+        "supersedes": [
+            {
+                "shortlink": "https://www.w3.org/TR/SVG/",
+                "description": "<p>This specification defines the features and syntax for Scalable Vector Graphics (SVG), a language for describing  two-dimensional vector and mixed vector/raster graphics in XML.</p>",
+                "title": "Scalable Vector Graphics (SVG) 1.0 Specification",
+                "shortname": "SVG",
+                "series-version": "1.0",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/SVG"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/SVG/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/SVG/versions/19990211",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/SVG/versions/20010904",
+                        "title": "Recommendation"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/SVG/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/SVG"
+                    }
+                }
+            }
+        ]
+    }
+}

@@ -137,7 +137,10 @@ function passagesIn({ blocks }: ParsedSection): string[][] {
   return passages;
 }
 
-/** Whether a passage declares a convention for the document: it speaks of two keywords or more, a verb among them, and of how they are read. XSL 1.1 does so for its conformance section alone, and uses lowercase words in the others. */
+/** Progress Events names only one: "The key word "must" in this document is to be interpreted as described in RFC 2119." */
+const ONE_KEYWORD = /^the key ?word \W/i;
+
+/** Whether a passage declares a convention for the document: it speaks of its keywords, a verb among them, and of how they are read. XSL 1.1 does so for its conformance section alone, and uses lowercase words in the others. */
 function declares(passage: readonly string[]): boolean {
   if (!passage.some((text) => READING.test(text))) return false;
   if (passage.some((text) => /^in this section\b/i.test(text))) return false;
@@ -145,7 +148,8 @@ function declares(passage: readonly string[]): boolean {
   const keywords = new Set(
     passage.flatMap((text) => mentions(text).map((keyword) => keyword.text.toUpperCase())),
   );
-  return keywords.size > 1 && [...keywords].some((word) => /^(?:MUST|SHALL|SHOULD)/.test(word));
+  const isAbout = keywords.size > 1 || passage.some((text) => ONE_KEYWORD.test(text));
+  return isAbout && [...keywords].some((word) => /^(?:MUST|SHALL|SHOULD)/.test(word));
 }
 
 /** A sentence that gives lowercase keywords the same weight. */

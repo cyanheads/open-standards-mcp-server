@@ -1,0 +1,9 @@
+<h2><a name="solutionModifiers" id="solutionModifiers"></a>15 Solution Sequences and Modifiers</h2><p>Query patterns generate an unordered collection of solutions, each
+<a href="#defn_sparqlSolutionMapping">solution</a> being a partial function from variables to RDF terms. 
+These solutions are then treated as a sequence (a solution sequence), initially in no specific order; 
+any sequence modifiers are then applied to create another sequence. Finally, this 
+latter sequence is used to generate one of the results of a
+<a href="#QueryForms">SPARQL query form</a>.</p><p>A <span class="definedTerm">solution sequence modifier</span> is one of:</p><ul><li><a href="#modOrderBy">Order</a> modifier: put the solutions in order</li><li><a href="#modProjection">Projection</a> modifier: choose certain 
+  variables</li><li><a href="#modDistinct">Distinct</a> modifier: ensure solutions in the 
+  sequence are unique</li><li><a href="#modReduced">Reduced</a> modifier: permit elimination of some non-distinct solutions</li><li><a href="#modOffset">Offset</a> modifier: control where the solutions 
+  start from in the overall sequence of solutions</li><li><a href="#modResultLimit">Limit</a> modifier: restrict the number of solutions</li></ul><p>Modifiers are applied in the order given by the list above.</p><div class="div2">

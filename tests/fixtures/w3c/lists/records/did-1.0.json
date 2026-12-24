@@ -1,0 +1,27 @@
+{
+    "shortlink": "https://www.w3.org/TR/did-core/",
+    "description": "<p>This document specifies the DID syntax, a common data model, core properties, serialized representations, DID operations, and an explanation of the process of resolving DIDs to the resources that they represent.</p>",
+    "title": "Decentralized Identifiers (DIDs) v1.0",
+    "shortname": "did-1.0",
+    "editor-draft": "https://w3c.github.io/did/",
+    "series-version": "1.0",
+    "_links": {
+        "self": {
+            "href": "https://api.w3.org/specifications/did-1.0"
+        },
+        "version-history": {
+            "href": "https://api.w3.org/specifications/did-1.0/versions"
+        },
+        "first-version": {
+            "href": "https://api.w3.org/specifications/did-1.0/versions/20191107",
+            "title": "First Public Working Draft"
+        },
+        "latest-version": {
+            "href": "https://api.w3.org/specifications/did-1.0/versions/20220719",
+            "title": "Recommendation"
+        },
+        "series": {
+            "href": "https://api.w3.org/specification-series/did"
+        }
+    }
+}

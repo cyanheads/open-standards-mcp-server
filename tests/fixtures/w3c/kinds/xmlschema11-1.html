@@ -1,0 +1,64 @@
+<h4><a name="ch_xpath" id="ch_xpath" shape="rect"></a>G.1.4 Assertions and XPath</h4><div class="block">Assertions and rules for evaluation of XPaths<ol class="enumar"><li><div class="p">Support for check clauses to
+	implement some co-occurrence constraints has been added.  Each
+	complex type can carry a list of assertions, which are checked
+	when the complex type is used to validate an element
+	information item.</div></li><li><div class="p">The facility for assertions defined in the 
+	working draft of 31 August 2006 has been revised.
+	<ol class="enumla"><li><div class="p">The <code>report</code> element described in earlier
+	   drafts has been removed.  This involves no loss of functionality:
+	   the same effect can be obtained by wrapping the test expression 
+	   on an <a href="#element-assert" class="eltref" shape="rect">&lt;assert&gt;</a> element in a negation.</div></li><li><div class="p">The XPath subset defined for assertions has been
+	   
+	    eliminated.  (A somewhat smaller subset is now defined
+	    for conditional type assignment.)</div></li></ol>
+       </div></li><li><div class="p">Rules are defined for the evaluation of XPath expressions
+	(in assertions, in conditional type assignment, or in
+	identity-constraint definitions).  
+	<ol class="enumla"><li><div class="p">The static and dynamic contexts for XPath evaluation
+	   are explicitly specified.
+	  </div></li><li><div class="p">Rules are provided for constructing the <a href="#bib-xdm" shape="rect">[XDM]</a> data model instance against which the
+	   XPath expressions 
+           are to be evaluated.  Different
+	   rules apply in different situations:<ol class="enumlr"><li><div class="p">When assertions on a complex type are evaluated,
+	      only the subtree rooted in an element of that type is
+	      mapped into the data model instance.  References to
+	      ancestor elements or other nodes outside the subtree
+	      are not illegal but will not be effective.</div></li><li><div class="p">For conditional type assignment, neither the
+	      ancestors nor the children of the element in question
+	      are included; the conditions for type assignment are
+	      thus effectively restricted to the attributes of the
+	      element.</div></li><li><div class="p">For assertions on simple types, only the value
+	      is provided; the dynamic context includes no
+	      context item.</div></li></ol>
+	  </div></li></ol>
+       </div></li><li><div class="p">The conceptual overview now included in 
+	</div></div></div></div><div class="gitem"><div class="giLabel"><a name="key-deprecated" id="key-deprecated" shape="rect"></a>deprecated</div><div class="giDef"><div class="p">A feature or construct defined in this specification 
+	described as <b>deprecated</b> is retained in this
+	specification for compatibility with previous versions
+	of the specification, and but its use is not advisable and
+	schema authors <span class="rfc2119">should</span> avoid its use if possible.
+       </div><div class="p">       
+	Deprecation has no effect on the conformance of schemas
+	or schema documents which use deprecated features.
+	Since deprecated features are part of the specification,
+	processors <span class="rfc2119">must</span> support them, although some processors
+	<span class="rfc2119">may</span>
+ choose to issue warning messages when deprecated
+	features are encountered.
+       </div><div class="p">
+	Features deprecated in this version of this specification
+	may be removed entirely in future versions, if any.
+       </div></div></div><div class="gitem"><div class="giLabel">
+       <span class="termdef"><a name="dt-useroption" id="dt-useroption" title="" shape="rect">[Definition:]&#160;&#160;</a><b>user option</b></span>
+      </div><div class="giDef"><div class="p">A choice left under the control of the user of a processor,
+	rather than being fixed for all users or uses of the processor.	
+	</div><div class="p">Statements in this specification that "Processors
+	<span class="rfc2119">may</span> at user option" behave in a certain way mean that
+	processors <span class="rfc2119">may</span> provide mechanisms to allow users
+	(i.e. invokers of the processor) to enable or disable the
+	behavior indicated.  Processors which do not provide such
+	user-operable controls <span class="rfc2119">must not</span> behave in the way indicated.
+	Processors which do provide such 
+	user-operable controls <span class="rfc2119">must</span> make it possible for the user 
+	to disable the optional behavior.
+	</div><div class="note"><div class="p"><b>Note:</b> The normal expectation is that the default setting for

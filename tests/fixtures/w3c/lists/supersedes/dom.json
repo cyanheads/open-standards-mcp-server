@@ -1,0 +1,322 @@
+{
+    "page": 1,
+    "limit": 100,
+    "pages": 1,
+    "total": 9,
+    "_links": {
+        "up": {
+            "href": "https://api.w3.org/specifications/dom"
+        },
+        "supersedes": [
+            {
+                "href": "https://api.w3.org/specifications/DOM-Level-2-Core",
+                "title": "Document Object Model (DOM) Level 2 Core Specification"
+            },
+            {
+                "href": "https://api.w3.org/specifications/DOM-Level-2-Events",
+                "title": "Document Object Model (DOM) Level 2 Events Specification"
+            },
+            {
+                "href": "https://api.w3.org/specifications/DOM-Level-2-HTML",
+                "title": "Document Object Model (DOM) Level 2 HTML Specification"
+            },
+            {
+                "href": "https://api.w3.org/specifications/DOM-Level-2-Style",
+                "title": "Document Object Model (DOM) Level 2 Style Specification"
+            },
+            {
+                "href": "https://api.w3.org/specifications/DOM-Level-2-Traversal-Range",
+                "title": "Document Object Model (DOM) Level 2 Traversal and Range Specification"
+            },
+            {
+                "href": "https://api.w3.org/specifications/DOM-Level-2-Views",
+                "title": "Document Object Model (DOM) Level 2 Views Specification"
+            },
+            {
+                "href": "https://api.w3.org/specifications/ElementTraversal",
+                "title": "Element Traversal Specification"
+            },
+            {
+                "href": "https://api.w3.org/specifications/selectors-api",
+                "title": "Selectors API Level 1"
+            },
+            {
+                "href": "https://api.w3.org/specifications/dom40",
+                "title": "W3C DOM4"
+            }
+        ],
+        "self": {
+            "href": "https://api.w3.org/specifications/dom/supersedes?embed=1&page=1&items=100"
+        },
+        "first": {
+            "href": "https://api.w3.org/specifications/dom/supersedes?embed=1&page=1&items=100"
+        },
+        "last": {
+            "href": "https://api.w3.org/specifications/dom/supersedes?embed=1&page=1&items=100"
+        }
+    },
+    "_embedded": {
+        "supersedes": [
+            {
+                "shortlink": "https://www.w3.org/TR/DOM-Level-2-Core/",
+                "description": "<p> </p>",
+                "title": "Document Object Model (DOM) Level 2 Core Specification",
+                "shortname": "DOM-Level-2-Core",
+                "series-version": "2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Core"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Core/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Core/versions/19981228",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Core/versions/20201103",
+                        "title": "Retired"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Core/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/dom"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/DOM-Level-2-Events/",
+                "description": "<p> </p>",
+                "title": "Document Object Model (DOM) Level 2 Events Specification",
+                "shortname": "DOM-Level-2-Events",
+                "series-version": "2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Events"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Events/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Events/versions/20000927",
+                        "title": "Proposed Recommendation"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Events/versions/20201103",
+                        "title": "Retired"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Events/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/uievents"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/DOM-Level-2-HTML/",
+                "description": "<p> </p>",
+                "title": "Document Object Model (DOM) Level 2 HTML Specification",
+                "shortname": "DOM-Level-2-HTML",
+                "series-version": "2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-HTML"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-HTML/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-HTML/versions/20000927",
+                        "title": "Proposed Recommendation"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-HTML/versions/20201103",
+                        "title": "Retired"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-HTML/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/DOM-HTML"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/DOM-Level-2-Style/",
+                "description": "<p>This specification defines the Document Object Model Level 2 Style Sheets and Cascading Style Sheets (CSS), a platform- and language-neutral interface that allows programs and scripts to dynamically access and update the content and of style sheets documents.</p>",
+                "title": "Document Object Model (DOM) Level 2 Style Specification",
+                "shortname": "DOM-Level-2-Style",
+                "series-version": "2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Style"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Style/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Style/versions/20000927",
+                        "title": "Proposed Recommendation"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Style/versions/20201103",
+                        "title": "Retired"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Style/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/DOM-Style"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/DOM-Level-2-Traversal-Range/",
+                "description": "<p> </p>",
+                "title": "Document Object Model (DOM) Level 2 Traversal and Range Specification",
+                "shortname": "DOM-Level-2-Traversal-Range",
+                "series-version": "2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Traversal-Range"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Traversal-Range/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Traversal-Range/versions/20000927",
+                        "title": "Proposed Recommendation"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Traversal-Range/versions/20201103",
+                        "title": "Retired"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Traversal-Range/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/DOM-Traversal-Range"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/DOM-Level-2-Views/",
+                "description": "<p> </p>",
+                "title": "Document Object Model (DOM) Level 2 Views Specification",
+                "shortname": "DOM-Level-2-Views",
+                "series-version": "2",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Views"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Views/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Views/versions/20000927",
+                        "title": "Proposed Recommendation"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Views/versions/20201103",
+                        "title": "Retired"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/DOM-Level-2-Views/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/DOM-Views"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/ElementTraversal/",
+                "description": "<p> This specification defines the ElementTraversal interface, which allows script navigation of the elements of a DOM tree, excluding all other nodes in the DOM, such as text nodes. It also provides an attribute to expose the number of child elements of an element. It is intended to provide a more convenient alternative to existing DOM navigation interfaces, with a low implementation footprint. </p>",
+                "title": "Element Traversal Specification",
+                "shortname": "ElementTraversal",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/ElementTraversal"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/ElementTraversal/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/ElementTraversal/versions/20070727",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/ElementTraversal/versions/20201103",
+                        "title": "Retired"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/ElementTraversal/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/ElementTraversal"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/selectors-api/",
+                "description": "<p>Selectors, which are widely used in CSS, are patterns that match against elements in a tree structure [SELECT][CSS21]. The Selectors API specification defines methods for retrieving <code>Element</code> nodes from the <abbr>DOM</abbr> by matching against a group of selectors. It is often desirable to perform DOM operations on a specific set of elements in a document. These methods simplify the process of acquiring specific elements, especially compared with the more verbose techniques defined and used in the past.</p>",
+                "title": "Selectors API Level 1",
+                "shortname": "selectors-api",
+                "series-version": "1",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/selectors-api"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/selectors-api/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/selectors-api/versions/20060525",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/selectors-api/versions/20201103",
+                        "title": "Retired"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/selectors-api/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/selectors-api"
+                    }
+                }
+            },
+            {
+                "shortlink": "https://www.w3.org/TR/dom40/",
+                "description": "<p>This specification defines the Document Object Model (DOM), a platform-neutral model for events, aborting activities, and node trees, produced by W3C and WHATWG. It is a snapshot of the <a href='https://dom.spec.whatwg.org/'>WHATWG DOM Living Standard</a>.</p>",
+                "title": "W3C DOM4",
+                "shortname": "dom40",
+                "series-version": "4",
+                "_links": {
+                    "self": {
+                        "href": "https://api.w3.org/specifications/dom40"
+                    },
+                    "version-history": {
+                        "href": "https://api.w3.org/specifications/dom40/versions"
+                    },
+                    "first-version": {
+                        "href": "https://api.w3.org/specifications/dom40/versions/20101007",
+                        "title": "Working Draft"
+                    },
+                    "latest-version": {
+                        "href": "https://api.w3.org/specifications/dom40/versions/20201103",
+                        "title": "Retired"
+                    },
+                    "superseded-by": {
+                        "href": "https://api.w3.org/specifications/dom40/superseded"
+                    },
+                    "series": {
+                        "href": "https://api.w3.org/specification-series/dom"
+                    }
+                }
+            }
+        ]
+    }
+}

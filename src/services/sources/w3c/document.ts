@@ -41,7 +41,7 @@ interface SurveyedPage extends HtmlPage {
 /** `REC-xml-20081126` of `https://www.w3.org/TR/2008/REC-xml-20081126/`. */
 const datedName = (url: string) => /\/([^/]+)\/?(?:Overview\.html)?$/i.exec(url)?.[1] ?? '';
 
-/** The other pages of a specification, in the order of its contents: those beside its first page or in a directory under it. */
+/** The other pages of a specification, in the order of its contents: those beside its first page or in a directory under it. SVG Tiny 1.2 links `refs` without an extension. */
 function otherPages({ contents }: PageSurvey, first: string): string[] {
   const directory = first.replace(/[^/]*$/, '');
   const pages = contents
@@ -50,7 +50,9 @@ function otherPages({ contents }: PageSurvey, first: string): string[] {
       (url) =>
         url !== first &&
         url.startsWith(directory) &&
-        /^(?!(?:Overview|index)\.)[^?]+\.html?$/i.test(url.slice(directory.length)),
+        /^(?!(?:Overview|index)(?:\.|$))(?:[^?]+\.html?|(?:[^?]*\/)?[^?/.]+)$/i.test(
+          url.slice(directory.length),
+        ),
     );
   return [...new Set(pages)];
 }
@@ -94,6 +96,25 @@ function checkEnd(page: SurveyedPage, contents: readonly ContentsLink[], ids: Se
   const last = contents.findLast((link) => link.url === url && link.fragment)?.fragment;
   if (survey.end === 'outside' && (last === undefined || ids.has(last))) return;
   throw broken(url, `The page ${url} was cut off.`);
+}
+
+/** The words of a heading and of its line in the contents, which can have its number in one of them alone. */
+const isHeadingOf = (heading: string, title: string) =>
+  ` ${nameKey(heading)}`.endsWith(` ${nameKey(title)}`);
+
+/** Fails for a page that is something else, such as an error or a chapter of another document: it has none of the places that the contents name on it, and none of the headings. */
+function checkChapter(
+  { url }: SurveyedPage,
+  contents: readonly ContentsLink[],
+  sections: readonly ParsedSection[],
+): void {
+  const own = sections.filter((section) => section.url.split('#', 1)[0] === url);
+  const isNamed = contents.some(
+    ({ fragment = '', title, url: page }) =>
+      page === url &&
+      own.some(({ heading, ids = [] }) => isHeadingOf(heading, title) || ids.includes(fragment)),
+  );
+  if (!isNamed) throw broken(url, `The page ${url} has nothing that the contents name on it.`);
 }
 
 /** Fails unless the first page is the publication that was asked for. */
@@ -172,7 +193,10 @@ function sectionsOf(
       ...blocks.flatMap((block) => block.ids ?? []),
     ]),
   );
-  for (const page of pages) checkEnd(page, contents, ids);
+  for (const page of pages) {
+    checkEnd(page, contents, ids);
+    if (page !== first) checkChapter(page, contents, parsed.sections);
+  }
   const sections = settleChapters(parsed.sections, {
     areNumbersMarked: profile.numbersAreMarked ?? false,
     contents,
