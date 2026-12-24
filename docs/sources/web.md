@@ -64,7 +64,7 @@ A profile per markup family names each element as it opens: `skip`, `section`, `
 - **`table`**: rows by newline, cells by tab, whitespace in a cell collapsed. A cell covered by a `rowspan` or `colspan` is empty (82 row spans in ECMA-262). A nested table is flattened into its cell. The caption is a `paragraph` before the table. `headerRows` counts leading rows inside `thead`, or made only of `th`.
 - **`note`**: the paragraphs in a note. Lists, code, and tables in a note or an example keep their kind and take `informative: true`.
 - **Characters dropped from text**: U+200B, U+2060, U+FEFF, U+00AD, and C0 controls other than tab and newline (RFC 674 holds a NUL).
-- **Superscripts.** Flattening turns 2⁶² into 262. A `sup` that starts with a digit, a sign, or a one-letter variable, directly after a letter, digit, or closing bracket, is written `^x`, or `^(x)` when it holds anything besides letters and digits: `2^62-1`, `2^(-57)`. Subscripts are plain text. Every reader in the server uses this rule. The RFC Editor's own text of RFC 9000 prints `2^62-1`. ECMAScript pages use `**` (§ Ecma TC39). `®`, `th`, and `st` are flattened. These operators and their brackets are the only characters the parser adds.
+- **Superscripts.** Flattening turns 2⁶² into 262. A `sup` that starts with a digit, a sign, or a one-letter variable, directly after a letter, digit, or closing bracket, is written `^x`, or `^(x)` when it holds anything besides letters and digits: `2^62-1`, `2^(-57)`. Subscripts are plain text. Every reader in the server uses this rule. The RFC Editor's own text of RFC 9000 prints `2^62-1`. ECMAScript pages use `**` (§ Ecma TC39). `®`, `th`, and `st` are flattened. These operators and their brackets are the only characters the parser adds of its own. The words and brackets that GraphQL's style sheet prints are the publisher's (§ GraphQL).
 
 ### Sections
 
@@ -88,11 +88,11 @@ A profile per markup family names each element as it opens: `skip`, `section`, `
 
 ### Roles
 
-The heading, without its number, a trailing `.` or `:`, and a `(Non-Normative)` suffix, matched whole and without regard to case. First match wins. Subsections take the parent's role. Everything else is `body`, the abstract included.
+The heading, without its number, a trailing `.` or `:`, and a `(Non-Normative)` suffix, matched whole and without regard to case. First match wins. Subsections take the parent's role, except `toc`: "Appendices" is a list of them in one document and the heading over them in another (WebGPU § 26). Everything else is `body`, the abstract included.
 
 | Role | Headings |
 |:--|:--|
-| `toc` | `Table of Contents`, `Contents`, `Appendices`, `List of Figures`, `List of Tables`, each with `Short`, `Full`, `Detailed` in front |
+| `toc` | `Table of Contents`, `Contents`, `Appendices`, `List of Figures`, `List of Tables`, each with `Short`, `Full`, `Detailed`, `Abbreviated` in front |
 | `references` | `References`, `Bibliography`, `Citations`, `Literature`, optionally after `Normative`, `Informative`, `Non-Normative`, `Informational`, `Other`, `External`, `Additional`, `General`, `Cited`, `Selected` |
 | `acknowledgements` | `Acknowledg(e)ment(s)`, also with `and …` or `of …`; `Contributors`; `Credits`; `Participants …`; `Enabling funders` |
 | `boilerplate` | `Status of This Memo` or `Document`; `Copyright …`; `Full Copyright Statement`; `Licensing`; `Software License`; `Intellectual property …`; `Disclaimer of Validity`; `Author's`, `Authors'`, `Editors' Address(es)`; `Notices`; `Note to Readers`; `Foreword`; `IESG Note`; `Colophon`; `Expiration Date` |
@@ -119,11 +119,11 @@ One profile each. The family comes from the page's `<meta name="generator">`, th
 |:--|:--|:--|:--|:--|:--|
 | `xml2rfc` | generator `xml2rfc` + version number (`2.35.0`, `3.12.10`) | RFC 8650 and later, Internet-Drafts, JSON Schema 2020-12, newer OpenID | `section` | `a.section-number` | `span.bcp14` |
 | `pagetext` | `pre.newpage`, or a `.txt` file | RFC 1 to 8649, drafts with no HTML | heading span or line | the line | none |
-| `xml2rfc2` | generator `xml2rfc version 2` | JSON Schema draft-04 to 2019-09 | `h1` | heading text | none |
+| `xml2rfc2` | generator `xml2rfc version 2` | JSON Schema draft-04 to 2019-09, and 2020-12's first printing | `h1` | heading text | none |
 | `xml2rfc1` | generator `xml2rfc v1` | most OpenID pages, JSON Schema draft-01 | `h3` | heading text | none |
 | `respec` | generator `ReSpec` | W3C, OpenAPI | `section` | `bdi.secno`, `span.secno` | `em.rfc2119` |
 | `bikeshed` | generator `Bikeshed`; `html.spec.whatwg.org` | W3C, WHATWG | `h2` to `h6` | `span.secno` | none |
-| `xmlspec` | none of the others, on a W3C page | W3C before about 2010 | `h2` to `h5`, `div.sc` | heading text | `em.rfc2119` |
+| `xmlspec` | none of the others, on a W3C page | W3C before about 2010, SVG 2 | `h2` to `h5`, `div.sc` | heading text | `em.rfc2119` |
 | `ecmarkup` | `emu-clause`; Ecma hosts | Ecma | `emu-clause`, `emu-annex`, `emu-intro`; `section` in 5.1 and 6.0 | `span.secnum` | none |
 | `spec-md` | `.spec-secid` | GraphQL | `section` | `span.spec-secid` | none |
 
@@ -139,8 +139,9 @@ Everything else on a page is kept. An independent reading of each page's visible
 | `TOC` buttons; the tooltip inside `a.info`, which repeats a reference's title | `xml2rfc1`, `xml2rfc2` |
 | Self links, term panels (`.dfn-panel`), logo, links to Understanding and Quick Reference pages, screen-reader labels, example tabs and playground links | `respec`, `xmlspec` |
 | Self links, browser-support panels (`.mdn-anno`), page navigation | `bikeshed` |
+| Page navigation (`.navbar`, `.minitoc`, SVG's `.header`) | `xmlspec` |
 | Site menu, printed step numbers (`.list-marker`), hidden exponent signs | `ecmarkup` |
-| Site sidebar | `spec-md` |
+| Site menu and its button, the line "Written in Spec Markdown", the contents box of July 2015, which has no heading, and the label "Note", which the block's kind says | `spec-md` |
 | The fallback text inside an `object`, which a browser doesn't show | all |
 
 An image contributes its caption only.
@@ -373,7 +374,7 @@ HTML is `xml2rfc`. Text is `pagetext`. Section ids, keywords, and definitions ar
 | `version` | `series-version` (706 have one) |
 | `published` | the date in `_links.latest-version.href` |
 | `currency.status` | `_links.latest-version.title` |
-| `url` | `shortlink` |
+| `url` | `shortlink`. Eight entries share one in pairs (`png-1` and `png-2`): the newer has it, and the older gets the page of its publications, `https://www.w3.org/standards/history/png-1/` |
 | `textUrl` | the short URL in the list, which gives a version's date and not its dated name; the dated URL once `detail()` or `versions()` has read it. The short URL is never read; see Fetch |
 | `indexable` | Recommendation, Statement, Candidate Recommendation Snapshot and Draft, Working Draft, First Public Working Draft: 733, or 730 without the three whose series is WHATWG's `html` or `dom` |
 
@@ -408,22 +409,23 @@ HTML is `xml2rfc`. Text is `pagetext`. Section ids, keywords, and definitions ar
 - **Versions**: `/specifications/{shortname}/versions?embed=1`, newest first, with `date`, `status`, and `uri`. A date picks the newest version on or before it.
 - Background reads use the API and the dated `/TR/` URLs. Never add a query to `/TR/`.
 - **404** from the API: no such short name. From a dated URL: no such version.
-- **Several pages.** Specifications before about 2010 can be split, with the table of contents linking to files beside the entry page. HTML 4.01 has 31. Follow those links in order, same directory only, at most 100 pages. A single section is read from the page its table-of-contents link names, and `partial` is true.
+- **Several pages.** Specifications before about 2010 can be split, with the table of contents linking to files beside the entry page. HTML 4.01 has 31. Follow those links in order, same directory only, at most 100 pages. A single section is read from the page its table-of-contents link names, and `partial` is true. The first chapter and those on conformance, conventions, notation, or terminology are read with it. When these don't say how the keywords are to be read, every page is read, since that decides what is a requirement on each of them. HTML 4.01 prints no numbers, so § 17.6 is found by counting the lists of its contents.
+- **A page that was cut off** fails. One without `</html>` is whole when nothing but `body` is open at its end and the last place its contents name on it was read.
 
 ### Parse
 
-Three profiles: `respec`, `bikeshed`, `xmlspec`. A page without a generator is chosen by its markup: numbers marked with `.secno` and `section` elements, `respec`; marked numbers alone, `bikeshed`; `div.div1` or neither, `xmlspec`. `id` is the heading's or section's anchor (`grid-concepts`), since numbers change between versions; `number` is what the page prints.
+Three profiles: `respec`, `bikeshed`, `xmlspec`. A page without a generator is chosen by its markup: numbers marked with `.secno` and `section` elements, `respec`; marked numbers alone, `bikeshed`; `div.div1` or neither, `xmlspec`. `id` is the heading's or section's anchor (`grid-concepts`), since numbers change between versions; `number` is what the page prints. In a specification of several pages, a numbered section without an anchor, or whose anchor is on several pages, takes its number as `id`: SVG 1.1 has sixteen `#Introduction`.
 
 - **`respec`**: the anchor is the `section` id, else the heading's. `div.head` before the first section is `front`; headings inside it are paragraphs. An example is `informative`; its title is a paragraph before its code.
 - **`bikeshed`**: `.note`, `.example`, and `.issue` are informative, `.advisement` is a `note` that isn't. `dl.domintro` is informative.
 - **`label`**, in both: `example` on every block inside `.example`; `issue` on `.issue` and `.ednote`; `warning` on `.warning`, `.critical`, and `.advisement`. The printed word ("Example 3", "Warning") stays in the text.
-- **`xmlspec`**: anchors are `<a name>` inside the heading. XML 1.0 marks the word "Definition" and gives the term as the link's `title`. The names above its productions ("Encoding Declaration") are paragraphs, so that § 4.3.3 keeps its text. A single capital before a heading is a number only inside `div.back` ("D Expansion of Entity and Character References").
+- **`xmlspec`**: anchors are `<a name>` inside the heading. XML 1.0 marks the word "Definition" and gives the term as the link's `title`, and XSLT 3.0 does so on an empty link. `span.verb` is a tagged keyword: XSLT 3.0 writes them in lowercase and shows them in capitals. The names above its productions ("Encoding Declaration") are paragraphs, so that § 4.3.3 keeps its text. `.illegal-example` in HTML 4.01 and CSS 2 is a `counter-example`, and `.annotation` in SVG 2 a note. A chapter that opens with its own contents takes the text after them. A single capital before a heading is a number only inside `div.back` ("D Expansion of Entity and Character References").
 - **WCAG**: a success criterion is a section with number `1.4.11`. WCAG 2.0 has no heading element for them: `div.sc` is the section and its first `strong.sc-handle` the heading. WCAG 2.0 declares no keyword convention, so it has no `convention`. `profiles` is every level whose claim includes the criterion: `A` gives `A`, `AA`, `AAA`; `AA` gives `AA`, `AAA`. `conformanceLevel` is the `(Level AA)` in its first blocks: 61, 78, and 86 criteria in 2.0, 2.1, and 2.2. Criterion 4.1.1 in 2.2 has no level and is `withdrawn`. The page carries all of it, so no separate WCAG data file is read.
 - `legal` is the copyright paragraph of `front`. `attribution.statusText` is the status and date line, which the W3C licence requires.
 
 ### Keywords and definitions
 
-- **Convention**: found as for RFCs, usually under Conformance. `caseRule` is `any` when the document says the words "do not appear in all uppercase letters", as CSS modules do.
+- **Convention**: found as for RFCs, usually under Conformance. One that begins "In this section" is not the document's (XSL 1.1 § 8). `caseRule` is `any` when the document says the words "do not appear in all uppercase letters", as CSS modules do.
 - **Tagged keywords**: `em.rfc2119` (226 in DID Core). Bikeshed tags none: match in text.
 - **Steps**: `algorithm` is true for ordered items inside `.algorithm` or `[data-algorithm]`, and for an ordered list introduced by a block that ends in a colon and says `step`, `steps`, `algorithm`, or `procedure`.
 - **Definitions**: webref, `https://raw.githubusercontent.com/w3c/webref/main/tr/index.json` (421 specifications, 374 with terms) and `ed/index.json` (775), then `{ed|tr}/dfns/{shortname}.json`. Each file is a part of the list `webref`, named by its path: `webref/ed/fetch`, `webref/tr/css-grid-2`. The list itself comes from both indexes and has no validator. W3C specs use `tr`: all 374 short names there are W3C's, and `w3cId()` gives their ids. WHATWG's 27 and `ecmascript` and `ecma-402` use `ed`. The other 167 files under `ed` are for documents the catalog doesn't hold and are not read. Order: WHATWG, Ecma, then W3C Recommendations. Each has `id`, `linkingText`, `localLinkingText`, `type`, `for`, `access`, `informative`, `heading`, and `definedIn`. It has no definition text: `text` is the block that holds the id, with the list after it when that block ends in a colon. All 148 ids of CSS Grid 2 are found in the page, each under the heading webref names. A specification webref doesn't cover uses `dfn` elements, and `<a id title>` with no `href` in `xmlspec`.
@@ -647,22 +649,22 @@ Convention under § Version (BCP 14, `upper`). Tagged keywords: `em.rfc2119`, 39
 
 `GET https://json-schema.org/specification-links`. Daily. Links to `.html`, `.pdf`, and `.txt` under `/draft…`, grouped by the heading above them: 26 documents, 18 in HTML, 6 PDF, 2 text.
 
-`id` is `JSONSCHEMA-{CORE|VALIDATION|HYPERSCHEMA}-{release}`, release `2020-12`, `2019-09`, `draft-07`, and down to `draft-00`. The part comes from the file name: `validation`, `hyperschema` or `hyper-schema`, else core. `series` is the id without the release. PDF and text ones have no `textUrl`.
+`id` is `JSONSCHEMA-{CORE|VALIDATION|HYPERSCHEMA}-{release}`, release `2020-12`, `2019-09`, `draft-07`, and down to `draft-00`. The part comes from the file name: `validation`, `hyperschema` or `hyper-schema`, else core. `series` is the id without the release. PDF and text ones have no `textUrl` and are not `indexable`. The list prints no titles: `title` is `JSON Schema Core Draft 2020-12` until the document has been read, which gives its title, date, and abstract.
 
 ### Currency
 
 - The release of the first heading (2020-12) is current and is the `seriesDefault`. Every other one is not, with `editionInForce` and `newerInSeries` pointing at the same part of the current release and `supersededBy` empty. Hyper-Schema has none in 2020-12: its last, 2019-09, stays current and is its series' default.
 - **Group:** `JSONSCHEMA-2020-12` is the Core and Validation documents of that release, and so for each release that has both.
-- Documents under an "Obsolete Draft … Documents" heading are versions of the entry with the same release and part, not entries.
+- Documents under an "Obsolete Draft … Documents" heading are versions of the entry with the same release and part, not entries. The one in force has the release as its version, `2020-12`, and the others their file name, `draft-bhutton-json-schema-00`. An address of one leads to that version.
 - `status` is the release's own name, `Draft 7`. These are drafts by name only: `isDraft` is false for a published release.
 
 ### Fetch and parse
 
 Drop `.html` from the link: the site answers 308 to the address without it. **404**: no such document. Relative links on the list page start with `../`.
 
-`xml2rfc` for 2020-12, `xml2rfc2` for draft-04 to 2019-09, `xml2rfc1` for draft-01. In `xml2rfc2` every heading is `h1`, so level comes from the number. `id` is the number. Comments marked `[CREF5]` have their text in a tooltip and are left out.
+`xml2rfc` for 2020-12, `xml2rfc2` for draft-04 to 2019-09 and for 2020-12's first printing, `xml2rfc1` for draft-01. A page must print its own file name. In `xml2rfc2` every heading is `h1`, so level comes from the number. `id` is the number. Comments marked `[CREF5]` have their text in a tooltip and are left out.
 
-Convention § 2 (RFC 2119, `upper`). No keyword is tagged. Definitions: `definition` blocks and §§ 3 to 4.
+Convention § 2 (RFC 2119, `upper`). No keyword is tagged. Definitions: `definition` blocks and §§ 3 to 4. Under "Definitions" and "Core Terminology" a heading is a term and its first paragraph the definition, unless the heading names several.
 
 ## GraphQL
 
@@ -678,15 +680,18 @@ The newest release is current. Earlier ones are not: `editionInForce` is the new
 
 ### Fetch and parse
 
-`https://spec.graphql.org/{Month}{Year}/` and `/draft/`. **404**: no such release.
+`https://spec.graphql.org/{Month}{Year}/` and `/draft/`, with the final slash: the address without it answers 301. **404**: no such release.
 
-`spec-md`. A section is a `section`; `id` is its id (`sec-Names`), and the number is in `.spec-secid`. `h6` headings under `section.subsec` have no number and are sections. The contents list is a `nav` whose heading is `div.title`.
+`spec-md`. A section is a `section`; `id` is its id (`sec-Names`), and the number is in `.spec-secid`. `h6` headings under `section.subsec` have no number and are sections. Until 2018 these are paragraphs in bold ("Semantics"). The contents list is a `nav` whose heading is `div.title`.
 
-- `.spec-production` is `code`, one alternative per line. `.spec-algo` items are `algorithm` steps (421 in September 2026).
+- `.spec-production` is `code`, one alternative per line, the rows of a "one of" table included. The items of `.spec-algo` and `.spec-semantic` are `algorithm` steps (496 in September 2026).
+- **The style sheet prints words that carry meaning.** Without them, "any character but not a quote" reads as a character and then a quote. They are in the text as a browser shows them: `one of`, `but not … or …`, `[lookahead ≠ …]`, `[if not Const]`, the brackets and commas of parameters, and the colons after a name.
 - `.spec-note` is an informative note.
 - **`pre.spec-counter-example` shows what is invalid.** Its label, "Counter Example № 28", is the first link inside the `pre`. Emit it as its own informative paragraph before the code, as for examples, so the code is exact, and set `label: 'counter-example'` on both (§ Block Strings).
 
 ### Keywords and definitions
+
+The releases of 2015 and 2016 carry the 3-clause BSD text, and `licence` says so for them. `copyright` has both holders' lines.
 
 Convention: Appendix: Conformance. `caseRule` is `any`: "These key words may appear in lowercase and still retain their meaning". Steps have the requirement level of their algorithm. Definitions: `dfn` elements, 34 in September 2026 and 3 in October 2021, and the headings themselves.
 
@@ -749,12 +754,12 @@ For each page: sections, numbered and informative ones, blocks by kind, tagged k
 | OpenAPI 3.2.1 | 271 | 267 | 0 | 660 | 365 | 50 | 0 | 190 | 50 | 392 | 0 | 224,559 | 224,532 |
 | OpenAPI 3.1.1 | 213 | 209 | 0 | 450 | 259 | 44 | 0 | 194 | 50 | 299 | 0 | 158,558 | 158,031 |
 | OpenAPI 3.0.3 | 144 | 140 | 0 | 226 | 183 | 29 | 0 | 151 | 39 | 233 | 0 | 90,840 | 90,563 |
-| JSON Schema Core 2020-12 | 139 | 132 | 0 | 443 | 249 | 71 | 0 | 22 | 0 | 0 | 0 | 114,116 | 113,279 |
+| JSON Schema Core 2020-12 | 139 | 132 | 0 | 434 | 249 | 80 | 0 | 22 | 0 | 0 | 0 | 114,116 | 113,279 |
 | JSON Schema Validation 2020-12 | 76 | 69 | 0 | 188 | 141 | 56 | 0 | 3 | 0 | 0 | 0 | 43,951 | 43,468 |
-| JSON Schema Core draft-07 | 54 | 47 | 0 | 136 | 113 | 52 | 0 | 8 | 0 | 0 | 0 | 33,216 | 31,859 |
-| GraphQL October 2021 | 319 | 163 | 0 | 1,123 | 982 | 0 | 43 | 422 | 26 | 0 | 3 | 193,626 | 190,436 |
-| GraphQL September 2026 | 350 | 182 | 0 | 1,263 | 1,232 | 0 | 67 | 466 | 32 | 0 | 34 | 235,013 | 231,341 |
-| GraphQL draft | 350 | 182 | 0 | 1,264 | 1,233 | 0 | 67 | 466 | 32 | 0 | 35 | 235,245 | 231,573 |
+| JSON Schema Core draft-07 | 54 | 47 | 0 | 129 | 113 | 59 | 0 | 8 | 0 | 0 | 0 | 33,216 | 31,859 |
+| GraphQL October 2021 | 319 | 163 | 0 | 945 | 982 | 0 | 43 | 422 | 6 | 0 | 3 | 193,626 | 191,574 |
+| GraphQL September 2026 | 350 | 182 | 0 | 1,070 | 1,232 | 0 | 67 | 466 | 8 | 0 | 34 | 235,013 | 232,477 |
+| GraphQL draft | 350 | 182 | 0 | 1,071 | 1,233 | 0 | 67 | 466 | 8 | 0 | 35 | 235,245 | 232,709 |
 
 Checks beyond counts:
 

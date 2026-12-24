@@ -34,6 +34,8 @@ const LEFT_OUT: readonly string[] = [
   'playground',
   'logos',
   'screenreader',
+  // A link from a heading to itself.
+  'permalink',
 ];
 
 /** A class beginning `lang-` or `language-`. The class a highlighter adds is its guess, and it takes DID documents for CSS. */

@@ -509,7 +509,13 @@ export function urlGuesses({ url }: Extract<ReferenceTarget, { kind: 'url' }>): 
     return [
       {
         isSame: /json-(?:hyper-)?schema/.test(last),
-        target: { kind: 'id', body: 'json-schema', id },
+        target: {
+          kind: 'id',
+          body: 'json-schema',
+          id,
+          // A corrected printing takes the place of one with a lower number.
+          ...(/^draft-.+-\d\d$/.test(last) && { version: last }),
+        },
       },
     ];
   }

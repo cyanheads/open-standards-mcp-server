@@ -47,8 +47,6 @@ export type Meaning = Readonly<Traits> &
     | {
         readonly as:
           | 'block'
-          | 'inline'
-          | 'spaced'
           | 'skip'
           | 'section'
           | 'number'
@@ -66,6 +64,13 @@ export type Meaning = Readonly<Traits> &
           | 'br'
           | 'hr'
           | 'title';
+      }
+    /** Text that the publisher leaves to a style sheet: before and after the element's own, and between the elements in it. */
+    | {
+        readonly as: 'inline' | 'spaced';
+        readonly after?: string;
+        readonly before?: string;
+        readonly between?: string;
       }
     /** `term` is the term when the element's own text isn't it. */
     | { readonly as: 'dfn'; readonly term?: string }
@@ -495,12 +500,20 @@ interface OpenHeading {
 /** Called when the element closes. */
 type End = (() => void) | undefined;
 
+interface OpenElement {
+  between: string | undefined;
+  end: End;
+  /** An element was opened in it. */
+  hasElement: boolean;
+  outer: Surroundings;
+}
+
 class Reader implements HtmlVisitor {
   readonly #profile: Profile;
   readonly #sections: ParsedSection[] = [];
   /** How often each id has been asked for. */
   readonly #usedIds = new Map([['front', 1]]);
-  readonly #open: { end: End; outer: Surroundings }[] = [];
+  readonly #open: OpenElement[] = [];
   readonly #sectionElements: SectionElement[] = [];
   /** Kinds of inline element that are being read. One inside another of its kind adds nothing. */
   readonly #marks = new Set<string>();
@@ -551,9 +564,15 @@ class Reader implements HtmlVisitor {
     if (element.attributes.has('hidden')) return 'skip';
     const meaning = this.#profile.element(element, this.#block?.kind) ?? meaningInHtml(element);
     if (meaning.as === 'skip') return 'skip';
+    const around = this.#open.at(-1);
+    if (around?.between !== undefined) {
+      if (around.hasElement) this.text(around.between);
+      around.hasElement = true;
+    }
     const outer = this.#surroundings;
     this.#surroundings = this.#inside(outer, meaning);
-    this.#open.push({ end: this.#begin(element, meaning), outer });
+    const between = 'between' in meaning ? meaning.between : undefined;
+    this.#open.push({ between, end: this.#begin(element, meaning), hasElement: false, outer });
     return;
   }
 
@@ -774,7 +793,11 @@ class Reader implements HtmlVisitor {
       const { isCode = false, run } = this.#block ?? {};
       if (as === 'line' && isCode) run?.add(`\n${' '.repeat(meaning.indent)}`);
       else if (run?.endsWithSpace() === false) run.add(' ');
-      return undefined;
+    }
+    if (meaning.as === 'inline' || meaning.as === 'spaced') {
+      const { after, before } = meaning;
+      if (before !== undefined) this.text(before);
+      return after === undefined ? undefined : () => this.text(after);
     }
     if (as !== 'keyword' && as !== 'dfn') return undefined;
     if (this.#marks.has(as)) return undefined;
@@ -786,7 +809,8 @@ class Reader implements HtmlVisitor {
       const block = this.#block;
       if (block === undefined) return;
       const text = oneLine(block.run.since(block === outer ? start : 0));
-      if (text === '') return;
+      // XSLT 3.0 marks a term with an empty link that names it.
+      if (text === '' && !(meaning.as === 'dfn' && meaning.term)) return;
       if (as === 'keyword') block.keywords.push(text);
       else {
         const term = (meaning.as === 'dfn' && meaning.term) || text;
@@ -1008,13 +1032,15 @@ class Reader implements HtmlVisitor {
     up ??= around;
     const parent = up?.section;
     const waiting = printed.container ? this.#sectionElements.at(-1) : undefined;
+    // "Appendices" is a list of them, and also a heading over them.
+    const inherited = parent?.role === 'toc' ? 'body' : parent?.role;
     const section: ParsedSection = {
       id: this.#uniqueId(meaning.id || headingSlug(heading) || 'section'),
       heading,
       level: (parent?.level ?? 0) + 1,
       informative:
         waiting?.informative ?? markedInformative(printed.text) ?? parent?.informative ?? false,
-      role: meaning.role ?? sectionRole(heading) ?? parent?.role ?? 'body',
+      role: meaning.role ?? sectionRole(heading) ?? inherited ?? 'body',
       url: this.#link(anchor),
       blocks: waiting?.opening ?? [],
       ...(number !== undefined && { number }),

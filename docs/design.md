@@ -1365,8 +1365,8 @@ src/
     sources/
       source-adapter.ts             the contract
       registry.ts                   every adapter, once
-      shared/                       html-walk.ts  html-reader.ts  word-html.ts  page-text.ts  pdf-reader.ts
-                                    markdown-reader.ts
+      shared/                       html-walk.ts  html-reader.ts  html-pages.ts  word-html.ts  page-text.ts
+                                    pdf-reader.ts  markdown-reader.ts  github.ts  github-documents.ts
                                     pdf/ page-content.ts  text-lines.ts  font-text.ts  tagged-page.ts
                                     page-block.ts  furniture.ts  notes.ts  outline.ts  headings.ts
                                     section-number.ts  join-blocks.ts  hyphens.ts  lists.ts  list-marks.ts
@@ -1436,6 +1436,7 @@ tests/                              mirrors src/; excerpts of real pages in test
 - RFC definitions come only from terminology sections.
 - 34 of the 203 OASIS Standards are link only. The server reads the 169 with HTML on `docs.oasis-open.org`, and SAML 2.0's PDFs. No other OASIS PDF is read.
 - **Some PDFs hold wrong text.** FIPS 197's has no `i` after an `f`, so a search for "finite field" misses it there. Formula letters in FIPS 186-5 come through as U+FFFD, because the file names the wrong ones. Every passage from a PDF names its page.
+- A W3C page whose publisher leaves out `</html>`, and which was cut off exactly between two blocks of its last section, is read as whole.
 - NIST's lists name no replacement. Until a document's own page has been read, its `is_current` rests on the list, and the result says so.
 - `is_current` says that the publisher hasn't replaced, withdrawn, or retired a document, or issued a later edition in its place. It doesn't say that anyone still implements it.
 

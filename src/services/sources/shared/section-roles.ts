@@ -11,7 +11,7 @@ import type { SectionRole } from '../../../domain/model.js';
 const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
   [
     'toc',
-    /^(?:(?:short|full|detailed|brief|quick|expanded) )?(?:table of )?contents$|^list of (?:figures|tables)$|^appendices$/i,
+    /^(?:(?:short|full|detailed|brief|quick|expanded|abbreviated) )?(?:table of )?contents$|^list of (?:figures|tables)$|^appendices$/i,
   ],
   [
     'references',
@@ -36,9 +36,9 @@ const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
   ],
 ];
 
-/** What stands before the name of an appendix, with its mark: "Appendix A: Revision History", and "Appendix A. (Informative) Acknowledgments" in SARIF. */
+/** What stands before the name of an appendix, with its mark: "Appendix A: Revision History", "Appendix A. (Informative) Acknowledgments" in SARIF, and "Appendix: Copyright and Licensing" in GraphQL. */
 const PREFIX =
-  /^(?:(?:appendix|annex) [a-z](?: ?[.:–—-] ?| |$))?(?:\((non-?normative|informative|normative)\) ?)?/i;
+  /^(?:(?:appendix|annex)(?: [a-z](?: ?[.:–—-] ?| |$)|: ))?(?:\((non-?normative|informative|normative)\) ?)?/i;
 
 /** The longest heading that is one of these is far shorter. */
 const MAX_LENGTH = 120;

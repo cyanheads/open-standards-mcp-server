@@ -137,9 +137,10 @@ function passagesIn({ blocks }: ParsedSection): string[][] {
   return passages;
 }
 
-/** Whether a passage declares a convention: it speaks of two keywords or more, a verb among them, and of how they are read. */
+/** Whether a passage declares a convention for the document: it speaks of two keywords or more, a verb among them, and of how they are read. XSL 1.1 does so for its conformance section alone, and uses lowercase words in the others. */
 function declares(passage: readonly string[]): boolean {
   if (!passage.some((text) => READING.test(text))) return false;
+  if (passage.some((text) => /^in this section\b/i.test(text))) return false;
   if (passage.some((text) => DISCLAIMER.test(text))) return false;
   const keywords = new Set(
     passage.flatMap((text) => mentions(text).map((keyword) => keyword.text.toUpperCase())),
@@ -216,6 +217,17 @@ function copyrightIn({ text }: Block): string | undefined {
   return line.slice(first[0], isReserved ? second[1] : first[1]);
 }
 
+/** The first copyright line of a section, and those in the paragraphs right after it: GraphQL has one for each of its two holders. */
+function copyrightFrom(blocks: readonly Block[]): string {
+  const lines: string[] = [];
+  for (const block of blocks) {
+    const line = copyrightIn(block);
+    if (line === undefined) break;
+    lines.push(line);
+  }
+  return lines.join(' ');
+}
+
 const TERMS_HEADING =
   /\bcopyright\b|\blicen[cs](?:e|ing)\b|^notices?\b|^intellectual property rights\b/i;
 
@@ -240,7 +252,7 @@ export function documentNotices(sections: readonly ParsedSection[]): DocumentNot
     const at = blocks.findIndex((block) => copyrightIn(block) !== undefined);
     const holder = blocks[at];
     if (holder) {
-      copyright ??= copyrightIn(holder);
+      copyright ??= copyrightFrom(blocks.slice(at));
       paragraph ??= holder.text;
     }
     const isUnderOne = parent !== undefined && legalIds.has(parent);

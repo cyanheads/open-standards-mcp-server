@@ -145,6 +145,9 @@ function versionStyle(entry: CatalogEntry): 'named' | 'revision' | 'commit' | un
 const datedByFirst = ({ body }: CatalogEntry) =>
   body === 'mcp' || body === 'cloudevents' || body === 'oci';
 
+/** `draft-bhutton-json-schema-00`, a printing that a corrected one replaced within its release. */
+const PRINTING = /^draft-.+-\d\d$/;
+
 /** One entry at a version. Undefined when it can't have such a version. */
 function atVersion(entry: CatalogEntry, version: string): ResolvedReference | undefined {
   if (isOwnVersion(entry, version)) return found([entry]);
@@ -176,6 +179,12 @@ function atVersion(entry: CatalogEntry, version: string): ResolvedReference | un
     (entry.body === 'oasis' && /^[a-z]+\d*$/.test(version)) ||
     (entry.body === 'openid' && /^(?:final|id\d+|errata\d+|\d{2})$/.test(version));
   if (isStage) return byName();
+  // A printing by its file name. The one in force is the entry itself, which has that name as an alias.
+  if (entry.body === 'json-schema' && PRINTING.test(version)) {
+    return entry.aliases.some((alias) => alias.toLowerCase() === version)
+      ? found([entry])
+      : byName();
+  }
   // The revision is the first number, and the text shows the rest.
   if (entry.body === 'nist' && /^\d+\./.test(version) && entry.version === version.split('.')[0]) {
     return found([entry], { needs: { kind: 'text', version } });
