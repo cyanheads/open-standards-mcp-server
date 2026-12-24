@@ -496,6 +496,22 @@ describe('a cell over several fields', () => {
     expect(read(rules, texts)).toEqual([['Over both columns | ', 'c | d', 'e | f']]);
   });
 
+  it('has a text whole that goes over the place of a border', () => {
+    const { across, down } = frame();
+    const [left, middle, right] = down;
+    if (!left || !middle || !right) throw new Error('A table has three lines down.');
+    // The blanks of this font are so narrow that two pieces as close as that are one word.
+    const widths = Array.from({ length: 128 }, (_, code) => (code === 32 ? 80 : 500));
+    const narrow = { isBold: false, isMono: false, isOrnament: false, widths };
+    const styles = new Map([...STYLES, ['narrow', narrow] as const]);
+    const text = run('ab cd', 187.5, 685, { font: 'narrow', width: 24.96 });
+    const texts = [text, ...inCells([[], ['c', 'd'], ['e', 'f']])];
+    const read = (first: Rule) =>
+      findRuledTables({ across, down: [left, first, right] }, texts, styles).map(shown);
+    expect(read({ ...middle, end: 680 })).toEqual([['ab cd | ', 'c | d', 'e | f']]);
+    expect(read(middle)).toEqual([['ab | cd', 'c | d', 'e | f']]);
+  });
+
   it('has its text in the first row', () => {
     // No border below the first cell of the second row.
     const { across, down } = frame();
@@ -789,11 +805,11 @@ describe('a table that goes on from the page before', () => {
       ['e', 'f'],
     ]),
   );
-  const rest = (given: Fields = {}) => {
+  const rest = (given: Fields = {}, text = 'the rest') => {
     const fields = { ys: [700, 680], ...given };
     return findRuledTables(
       frame(fields),
-      inCells([['', 'the rest']], fields).map((each) => ({ ...each, font: 'bold' })),
+      inCells([['', text]], fields).map((each) => ({ ...each, font: 'bold' })),
       STYLES,
       above ? [above] : [],
     );
@@ -806,6 +822,10 @@ describe('a table that goes on from the page before', () => {
     expect(
       find(frame({ ys: [700, 680] }), inCells([['', 'the rest']], { ys: [700, 680] })),
     ).toEqual([]);
+  });
+
+  it('has some text', () => {
+    expect(rest({}, '')).toEqual([]);
   });
 
   it('has the same columns', () => {

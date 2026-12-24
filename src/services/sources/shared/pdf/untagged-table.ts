@@ -157,8 +157,7 @@ function headerOf(rows: readonly PageRow[], first: number): PageRow | undefined 
 /** Makes one row of the first two, when each column has a text in one of them alone: names of two lines begin above those of one. */
 function withOneHeader({ headerRows, rows }: Pick<GridTable, 'headerRows' | 'rows'>) {
   const [upper = [], lower = [], ...others] = rows;
-  const isOne =
-    headerRows > 1 && upper.every((lines, i) => lines.length === 0 || lower[i]?.length === 0);
+  const isOne = upper.every((lines, i) => lines.length === 0 || lower[i]?.length === 0);
   return isOne
     ? {
         headerRows: headerRows - 1,
@@ -189,8 +188,7 @@ function findGrid(rows: readonly PageRow[], first: number, styles: FontStyles) {
   }
   const body = rows.slice(first, end).filter((row) => row !== header);
   const borders = gaps.map((strips) => borderIn(strips, body));
-  const printed = gridOf(rows.slice(first, end), borders, styles);
-  const grid = header === rows[first] ? printed : withOneHeader(printed);
+  const grid = withOneHeader(gridOf(rows.slice(first, end), borders, styles));
   // The boxes of a drawing have names side by side, too, with one text at a time below them.
   const filled = grid.rows[grid.headerRows]?.filter((lines) => lines.length > 0) ?? [];
   return filled.length > 1 ? ({ kind: 'grid', first, end, ...grid } as const) : undefined;

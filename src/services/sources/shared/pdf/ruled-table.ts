@@ -234,8 +234,8 @@ function readGrid(
     const row = height - 1 - fieldAt(ys, middleOf(run));
     let rest = run;
     let column = fieldAt(xs, x);
-    const last = run.start + run.width - NEAR;
-    for (let next = column + 1; next < width && (xs[next] ?? 0) < last; next++) {
+    const end = run.start + run.width;
+    for (let next = column + 1; next < width && (xs[next] ?? 0) < end; next++) {
       const field = row * width + next;
       if (owners[field] === owners[field - 1]) continue;
       const parts = divideAt(rest, xs[next] ?? 0, styles.get(run.font));

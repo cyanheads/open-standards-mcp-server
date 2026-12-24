@@ -289,8 +289,7 @@ export function withoutFurniture(pages: readonly PageRows[]): PageRows[] {
       places.set(place, (places.get(place) ?? 0) + 1);
     }
   }
-  const isInPlace = (row: PageRow) =>
-    (places.get(placeOf(row)) ?? 0) >= Math.max(LEAST_PAGES, pages.length * SAME_PLACE);
+  const isInPlace = (row: PageRow) => (places.get(placeOf(row)) ?? 0) >= pages.length * SAME_PLACE;
   return pages.map((page) => ({
     ...page,
     rows: page.rows.flatMap((row) =>

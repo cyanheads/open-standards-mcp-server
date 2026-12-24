@@ -141,7 +141,7 @@ export async function readPageRules(page: PDFPageProxy): Promise<PageRules> {
         // The ends of a border can be cut at an angle, where it meets the next one. An area with three corners is part of an arrow.
         const [first] = points;
         const last = points.at(-1);
-        const isClosed = points.length > 1 && first?.x === last?.x && first?.y === last?.y;
+        const isClosed = first?.x === last?.x && first?.y === last?.y;
         if (points.length - (isClosed ? 1 : 0) >= 4) add(...cornersOf(points));
       }
     }

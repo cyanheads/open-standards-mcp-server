@@ -33,7 +33,7 @@ export function divideAt(
   const { size, start, text } = run;
   const end = start + run.width;
   const whole = widths && widthOf(text, size, widths);
-  if (whole === undefined || Math.abs(run.width - whole) > size) return undefined;
+  if (whole === undefined || run.width - whole > size) return undefined;
   for (const { index } of text.matchAll(/(?<=\S)\s(?=\S)/g)) {
     const parts = [text.slice(0, index), text.slice(index + 1)] as const;
     const [before = 0, behind = 0] = parts.map((part) => widthOf(part, size, widths ?? []));

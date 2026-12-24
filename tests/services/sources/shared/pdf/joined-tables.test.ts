@@ -235,6 +235,15 @@ describe('a table that begins with the names of the one before it', () => {
     });
   });
 
+  it('can have names in two rows', () => {
+    const part = (name: string) =>
+      table([['Attribute', 'Value'], NAMES, [name, 'x']], { headerRows: 2 });
+    expect(joined([part('a')], [part('b')]).flat()).toEqual([
+      { headerRows: 2, rows: ['0: Attribute | Value', '1: Name | Use', '2: a | x'], rowsInTree: 3 },
+      { headerRows: 0, rows: ['3: b | x'], rowsInTree: 3 },
+    ]);
+  });
+
   it('goes on with the row that the page break divides', () => {
     const [, [below]] = joined(
       [table([NAMES, ['id', 'an address that']], { headerRows: 1 })],

@@ -356,10 +356,37 @@ describe('a bold row of names', () => {
     ];
     expect(find(names(12))).toMatchObject({ first: 0, headerRows: 1 });
     expect(shown(find(names(12)))).toEqual(['Name | Default / Value', 'id | none']);
-    // What stands apart, is larger, or is not bold belongs to the text above.
-    for (const rows of [names(16), names(12, { size: 14 }), names(12, { font: 'f1' })]) {
+    // What stands apart, is of another size, or is not bold belongs to the text above.
+    for (const rows of [
+      names(16),
+      names(12, { size: 14 }),
+      names(12, { size: 10 }),
+      names(12, { font: 'f1' }),
+    ]) {
       expect(find(rows)).toBeUndefined();
     }
+  });
+
+  it('has none of the text above it, though that has a gap, too', () => {
+    const names = row(
+      [
+        ['Name', 72],
+        ['Use', 200],
+        ['Type', 330],
+      ],
+      600,
+      { font: 'bold' },
+    );
+    const text = row(
+      [
+        ['These are', 72],
+        ['all', 230],
+      ],
+      612,
+    );
+    const rows = [text, names, ...inColumns([['id', 'required', 'ID']])];
+    expect(find(rows)).toBeUndefined();
+    expect(shown(find(rows, 1))).toEqual(['Name | Use | Type', 'id | required | ID']);
   });
 
   it('is a row of its own by its font when the next stands close', () => {
@@ -587,6 +614,21 @@ describe('the cells of a table with names', () => {
     };
     expect(read(15.5)).toEqual(['Name | Use', 'id | the name / of the element']);
     expect(read(15.7)).toEqual(['Name | Use', 'id | the name', ' | of the element']);
+  });
+
+  it('go on where their bold font ends', () => {
+    const rows = [
+      NAMES,
+      ...inColumns([['id', '']]),
+      row([['Required', 200]], 580, { font: 'bold' }),
+      row([['in every topic', 200]], 566),
+      ...inColumns([['class', 'optional']], { top: 566 }),
+    ];
+    expect(shown(find(rows))).toEqual([
+      'Name | Use',
+      'id | Required / in every topic',
+      'class | optional',
+    ]);
   });
 
   it('are in one row when they begin at about one height', () => {
