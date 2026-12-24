@@ -59,7 +59,7 @@ The first search after installation can take half a minute, and searches cover l
 ### `standards_search_sections` <sub>tool</sub>
 
 - `query` is required: words, or phrases in double quotes. Word forms match, and the first 16 words count. Narrow it with `bodies` (publishers) or `documents` (up to 100 citations, of which the first 25 are searched, and read live when they aren't stored)
-- 10 sections a page, up to 500 with `limit`. Each result has a `passage`, a `url`, `is_current`, and `matched`: `all_words`, or `some_words` with the `missing_words`. `include_superseded` adds documents that are no longer current
+- 10 sections a page, up to 500 with `limit`. Each result has a `passage`, a `url`, `is_current`, and `matched`: `all_words`, or `some_words` with the `missing_words`. `include_superseded` adds documents that are no longer current. Internet-Drafts, W3C Notes, OASIS Committee Specifications, and some other drafts and older editions are searched only when `documents` names them
 - The first page carries `coverage` and `not_searched`. Fails as `invalid_input`, `invalid_cursor`, or `source_unavailable`
 
 ---
@@ -67,7 +67,7 @@ The first search after installation can take half a minute, and searches cover l
 ### `standards_search_documents` <sub>tool</sub>
 
 - At least one of `query`, `bodies`, `statuses`, `group`, `published_after`, or `published_before`. Searches titles, abstracts, and keywords, and needs no index
-- 20 documents a page, up to 1,000. Each row has the publisher's `status`, `is_current`, `is_draft`, and `text`: `indexed`, `live` (read when a call asks), or `link_only`. `include_drafts: false` leaves out drafts, and `sort` takes `relevance` or `newest`
+- 20 documents a page, up to 1,000. Each row has the publisher's `status`, `is_current`, `is_draft`, and `text`: `indexed`, `live` (read when a call asks), or `link_only`. `include_drafts: false` leaves out drafts, and expired, replaced, or withdrawn Internet-Drafts are listed only when `statuses` names them. `sort` takes `relevance` or `newest`
 - Fails as `invalid_input`, `invalid_cursor`, or `source_unavailable`
 
 ---
