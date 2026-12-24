@@ -1,0 +1,458 @@
+# Document sources
+
+How the server lists, dates, fetches, and parses NIST, OASIS, and CommonMark. Each body's section is complete on its own; the parts they share come first. The Model Context Protocol, CloudEvents, and OCI are in [`markdown.md`](markdown.md).
+
+Types are the ones in [`../design.md`](../design.md) § Shared Model. HTML pages go through the machine in [`web.md`](web.md) § HTML parser; this file gives each publisher's profile for it.
+
+## Shared rules
+
+### Lists
+
+- A parsed list replaces the cached one only when it passes its row check, given per body. Otherwise the cached list stays, with its own `checkedAt`, and the failure is logged once per refresh.
+- A failed refresh serves the cached list. With no cached list, the body is unavailable: retryable, and the error names the source.
+- Refresh is weekly for NIST and OASIS, daily for CommonMark.
+
+### Text
+
+- Decode by the charset the page declares. Every OASIS export made with Word that was checked declares `windows-1252`, and none of them is valid UTF-8.
+- Runs of whitespace, `&nbsp;` included, become one space, except in `code`.
+- Superscripts follow the rule in [`web.md`](web.md) § From tags to blocks: `2<sup>128</sup>` is `2^128`.
+- Table text is tab-separated cells and newline-separated rows.
+- Section ids that repeat take `~2`, `~3` in document order.
+- Dates are read from the text the publisher prints, never from a timestamp.
+
+### Fetching
+
+- One pacer per host. `csrc.nist.gov` publishes `Crawl-delay: 10` and `www.oasis-open.org` publishes `Crawl-delay: 5`; background reads keep to both. A read a caller is waiting for goes ahead of the background queue.
+- A body shorter than its `Content-Length` is a failed read, even with status 200. `nvlpubs.nist.gov` can stall part-way through a file and accepts ranges, so the retry resumes with `Range`.
+- `www.oasis-open.org/committees/download.php` and `csrc.nist.gov/publications/search` are disallowed by those sites' `robots.txt`. The server requests neither.
+
+### How shared fields are filled
+
+| Field | PDF | OSCAL | OASIS HTML |
+|:------|:----|:------|:-----------|
+| `depth` | nested `L` tags | nested item parts | enclosing `ul` and `ol`. For Word paragraphs, an item with a larger left margin than the open one is a level deeper, and one with an earlier item's margin returns to its level |
+| `marker` | the `Lbl` text, unless it is a bullet | the item's label, `a.` or `(1)` | the number or letter before the spacer |
+| `headerRows` | leading rows made only of `TH` | — | leading rows inside `thead`, made only of `th`, or in which every cell is bold (148 of 150 tables in STIX 2.1) |
+| `terms` | the first cell of a definition row | — | `dt` or `p.Definitionterm` |
+| `page` | the page of the file, from 1 | never | never |
+
+`text` never holds the marker. A definition's `text` is the term, a newline, and the description. `authors` is absent except for NIST, whose publication page lists them in `pub-author-{n}`.
+
+### Attribution
+
+| Body | Licence | Address |
+|:-----|:--------|:--------|
+| NIST | No US copyright; NIST asks for a credit line | `https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications` |
+| OASIS | OASIS copyright notice: copies in whole or in part, with the notice and unmodified | the document's own `Notices` section |
+| CommonMark | CC BY-SA 4.0 | `https://creativecommons.org/licenses/by-sa/4.0/` |
+
+`copyright` is the line starting "Copyright ©" in OASIS Notices. NIST and CommonMark documents have none.
+
+## PDF text
+
+NIST publishes FIPS and most SP 800 documents only as PDF, and SAML 2.0 is PDF only.
+
+### Library
+
+`unpdf` 3, called directly. The framework's `pdfParser.extractText` returns one string per page: no outline, font size, position, or tag. `getDocumentProxy` from the same package gives all of them.
+
+| Need | Call |
+|:-----|:-----|
+| Outline with page and height | `getOutline()`, `getDestination()`, `getPageIndex()` |
+| Text with position, size, and tag | `page.getTextContent({ includeMarkedContent: true })` |
+| Tag tree | `page.getStructTree()` |
+| Font names | open with `fontExtraProperties: true`, run `page.getOperatorList()`, then `page.commonObjs.get(fontName).name` |
+
+Pages are read one at a time, so the adapter checks the caller's signal between pages. The slowest page measured took 238 ms of CPU and the median page 4 to 7 ms.
+
+| Document | Pages | CPU Node / Bun | Peak memory Node / Bun |
+|:---------|--:|--:|--:|
+| FIPS 186-5 | 86 | 0.82 / 0.73 s | 119 / 107 MB |
+| SP 800-207 | 59 | 0.62 / 0.58 s | 102 / 91 MB |
+| SP 800-38D | 39 | 0.44 / 0.43 s | 95 / 86 MB |
+| SP 800-61r3 | 48 | 0.61 / 0.63 s | 111 / 91 MB |
+| SAML Core 2.0 | 86 | 0.60 / 0.59 s | 121 / 74 MB |
+| SP 800-34r1 | 149 | 0.84 / 0.87 s | 128 / 110 MB |
+| SP 800-53r5 | 492 | 3.52 / 3.33 s | 260 / 237 MB |
+
+Limits: 25 MB and 1,000 pages per file, one PDF parse at a time. Past either, the document is link only and the result says which limit it met.
+
+### Tagged PDFs (NIST)
+
+All 16 NIST PDFs checked, from 2001 to 2025, are tagged on every page: the file itself says which text is a heading, list item, table cell, footnote, or page furniture. Read the tag tree, not the layout.
+
+1. Each text item sits in a marked-content run. A run whose id is in the page's tag tree belongs to that tag. A run tagged `Artifact` is a running header, footer, page number, or decoration, and is dropped. Text in neither is kept and joined to the block before it: SP 800-207 has a footnote mark and the words ") hosting the enterprise resource." there.
+2. Blocks come out in tag-tree order.
+
+| Tag | Block |
+|:----|:------|
+| `P`, `Caption`, `BibEntry`, `BlockQuote`, `Figure` | `paragraph`; a figure gives the labels inside it |
+| `LI` | `list_item`, label and body joined; nested lists follow as their own items |
+| `Note` | `note`, `informative: true` |
+| `Table` | `table`, one row per `TR` |
+| `TOCI` | `list_item` in the `contents` section, role `toc` |
+| `H`, `H1`…`H9` | a heading |
+| `P` holding other block tags | a container: each child is its own block (FIPS 203, Algorithm 1) |
+
+3. **Tables across pages.** `getStructTree()` returns the whole table on every page it touches, with empty cells for the other pages. Drop rows that are empty on this page. A table that starts a page continues the one before it when both trees have the same row count.
+4. **Paragraphs across pages.** Join when the first does not end in `. : ; ? ! )` or a closing quote and the second starts with a lowercase letter, a digit, or an opening bracket. FIPS 186-5 has 16.
+5. **Line ends.** Lines join with a space. After a line-end hyphen: drop it when the tag's `alt` is U+00AD (FIPS 203). Otherwise join without the hyphen if the unbroken word occurs more often in the document than the hyphenated one, and keep the hyphen in every other case.
+6. **Superscripts** are items under 85% of the block's main size whose baseline is raised by more than 15% of it.
+7. **Symbol fonts.** Code points U+F020 to U+F0FF in a font named `Symbol` map through Adobe's Symbol encoding (FIPS 180-4 has 466: U+F0C5 is ⊕, U+F0D9 is ∧). U+F8E6 to U+F8FE are bracket pieces and map to U+239B and following. Look up the font name only on pages that hold such a character.
+
+### Sections from an outline
+
+An outline of five or more entries gives the sections. Find each entry's heading on the page it points to, by the first rule that fits. Compare text with everything but letters and digits removed.
+
+1. One block equals the title.
+2. Consecutive blocks joined equal it. Word often tags the number as a list label and the title as the heading: 35 of the 41 entries in SP 800-38D.
+3. A block equals the title with a number in front (FIPS 140-2 "Physical Security", printed "4.5 Physical Security").
+4. The title is only inside a table cell: not a section (7 entries in FIPS 140-2).
+5. A paragraph starts with the title: the section starts there and the paragraph keeps its text (FIPS 140-3 "1. Name of Standard").
+6. A heading block within 60 points below the target height.
+
+The heading is the matched block's text. When that has fewer letters than the outline title, use the title: FIPS 197 prints "Definitions", and its text layer holds "Defnitions".
+
+| Document | Outline entries | Matched on the right page |
+|:---------|--:|--:|
+| FIPS 186-5 | 86 | 86 |
+| SP 800-207 | 69 | 68; the other is the document title |
+| SP 800-38D | 41 | 41 |
+| SP 800-61r3 | 15 | 15 |
+| SP 800-53r5 | 358 | 356; the others are the document title and PS-1 |
+| SP 800-34r1 | 79 | 79 |
+| SP 800-88r2 | 54 | 54 |
+
+**No outline** (FIPS 180-4, 200, 202): a section starts at each heading-tagged block after the last contents entry, and at each block whose text equals a contents entry with its leader dots and page number removed. FIPS 200 tags only four of its seven headings; the contents supply "4 Security Control Selection", tagged as a paragraph, and two appendices.
+
+### Untagged PDFs (SAML 2.0)
+
+Rules are under [OASIS](#saml-20).
+
+### What the reader is told
+
+Every passage from a PDF carries its page and this notice: "Text extracted from the publisher's PDF. Formulas, tables, and special characters can differ from the printed page; check page N." A block that still holds U+FFFD or a private-use character says so. FIPS 186-5 § 2.1 "Bias" is one: the formula's text layer is unreadable in the file.
+
+## NIST
+
+### Catalog
+
+Two requests: `csrc.nist.gov/publications/fips` and `/publications/sp800`. Neither sends `ETag` or `Last-Modified`.
+
+Rows are in `table#publications-results-table`; `data-total-records` states how many. Cells carry ids ending in the row number.
+
+| Field | Source |
+|:------|:-------|
+| `title`, `url` | `pub-title-link-{n}`: text and `href` |
+| `published` | `pub-release-date-{n}`, `M/DD/YYYY` |
+| status | `pub-status-{n}`: `Final` or `Draft` |
+| stage | the bracketed words in `pub-full-display-sm-{n}` |
+| `aliases` | `pub-full-display-sm-{n}` without the stage, with and without "NIST", and `Rev. 5` also as `r5` and `Revision 5` |
+
+Row check: rows parsed equal `data-total-records`, with at least 10 FIPS and 200 SP 800. On 2026-12-23 there were 13 and 232.
+
+**`id` and `series` come from the `href`, not the number column.** Three rows are all numbered `800-73-5` and two `800-38A`.
+
+| Path part | `id` | In `series` |
+|:----------|:-----|:--|
+| `/pubs/fips/186-5/` | `FIPS186-5` | `FIPS186` |
+| `/pubs/sp/800/53/` | `SP800-53` | yes |
+| one letter, `/63/b/` | `SP800-63B` | yes |
+| `pt1`, `v2` | `SP800-57pt1`, `SP800-160v2` | yes |
+| a bare number after those, `/63/b/4/` | `SP800-63B-4` | no |
+| `r5`, `ver2` | `SP800-53r5`, `SP800-45ver2` | no |
+| `sup` | `SP800-38A-sup` | yes |
+| `upd1` | nothing: the entry is the newest update | no |
+| `final`, `final-(1)` | nothing | no |
+| any other last part | `-ipd`, `-fpd`, `-2prd` | no |
+
+**`version`** is the revision number that ends the id: `5` for `SP800-53r5` and `FIPS186-5`, `2` for `SP800-45ver2`, `4` for `SP800-63B-4`. A first edition has none. An update shows in `published`, which is its date, and not in `version`. The version of the text that was read is the catalog's `metadata.version` for OSCAL (`5.2.0`), and otherwise the entry's `version`, or its `published` date when it has none.
+
+**Groups.** A number with parts or volumes and no document of its own is a group of them, each at its series default: `SP800-57` is Parts 1, 2, and 3.
+
+This gives 245 distinct ids in 212 series. `indexable` is true for the 208 finals and false for the 37 drafts.
+
+Two OSCAL publications are not in either list and are fixed entries: `CSF2.0` and `AIRMF1.0`.
+
+### Publication page
+
+The page behind `url` holds what the list lacks. Read it when a caller asks about the document and when the index reaches it. Fields by element id:
+
+| Element | Field |
+|:--------|:------|
+| `pub-local-download-link` | `textUrl`: the first whose `href` ends in `.pdf`, resolved against the page. FIPS 186-5 lists an errata spreadsheet under the same id |
+| `pub-withdrawn-date` | `withdrawnOn` |
+| `pub-superseded-by-{n}` | the replacement, as a path |
+| `pub-supersedes-{n}` | what this one replaced |
+| `pub-detail-abstract-all`, `pub-keyword-{n}` | `abstract`, `keywords` |
+| `pub-release-date` | the printed date, with its "includes updates as of" note |
+
+The PDF address can't be built from the number: older documents are under `/nistpubs/Legacy/SP/` with other file names. A page with no PDF link is link only (SP 800-38D Rev. 1, second preliminary draft).
+
+### Currency
+
+| Source value | `isCurrent` | `isDraft` | `status` |
+|:-------------|:--|:--|:--|
+| list `Final` | true | false | `Final` |
+| list `Draft` | true | true | the stage words |
+| page has `pub-superseded-by` and no withdrawal date | false | as listed | `Final` |
+| page has `pub-withdrawn-date` | false | as listed | `Withdrawn` |
+
+Stages in the lists: Final 208, Initial Public Draft 22, Initial Preliminary Draft 7, Initial Working Draft 4, Final Public Draft 2, 2nd Public Draft 1, 2nd Preliminary Draft 1.
+
+- The lists alone give 245 current documents, 37 of them drafts. They state no supersession. The publication page is the adapter's `detail()`. Until it has been read, `supersededBy` is empty and the result says the page was not read.
+- **Superseded without being withdrawn.** FIPS 140-2 is listed as Final. Its page names FIPS 140-3 as its replacement and gives no withdrawal date. So `loadList` reads the page of every final that has a later final in its series, 5 today, before it returns the list.
+- `newerInSeries` holds later finals of the same series, for 5 rows (FIPS 140-2, SP 800-126 Rev. 1, 2, and 3, and SP 800-126A), and later drafts. 28 rows have only a later draft.
+- `seriesDefault` is the newest final of a series, or its newest draft when it has no final.
+- `publisherNote` is `pub-planning-note` on the page. FIPS 186-5's says that known errors will be corrected in a later update.
+
+**Withdrawn documents** are in neither list. Build the page address from the printed number with the table above, ending in `/final`. That address exists for 428 of 434 distinct printed numbers of final documents. On a 404, try `/upd1/final`, then `/upd2/final`; after that the reference is `not_found`.
+
+**Follow the chain of updates.** `/final` is the first printing, and each update withdraws the one before it under the same name. `/pubs/sp/800/53/r4/final` says "Withdrawn on May 07, 2013. Superseded by SP 800-53 Rev. 4". Follow `pub-superseded-by` while the target has the same id: that last update is the document the citation means, so SP 800-53 Rev. 4 was withdrawn on September 23, 2021. Keep following for `supersededBy`: Rev. 5, whose own first printing leads to `/r5/upd1/final`.
+
+### Text sources
+
+| Document | `textUrl` |
+|:---------|:----------|
+| SP 800-53 r4 and r5, 800-171 r3, 800-172 r3, 800-218, CSF 2.0, AI RMF 1.0 | OSCAL catalog |
+| SP 800-63-4, 63A-4, 63B-4, 63C-4 | `pages.nist.gov/800-63-4/sp800-63.html`, `sp800-63a.html`, `sp800-63b.html`, `sp800-63c.html` |
+| everything else | the PDF |
+
+A 404 on a PDF or catalog makes the document link only. PDFs send `ETag` and `Last-Modified`; use both. A section's link is the PDF with `#page={n}`. A control's is the publication page, since the catalog is a data file and no page has an address for each control.
+
+### PDF documents
+
+Read them as in [PDF text](#pdf-text). Further rules:
+
+- **Number:** leading digits and dots, `Appendix X`, or `X.1`. A space can be missing ("1.1Security Level 1") or extra ("4. 11 Mitigation of Other Attacks", § 4.11 of FIPS 140-2). With a number, `level` is its depth; without one, the outline's.
+- **Front matter:** text before the first section is one section with id and role `front`. A section that starts before the last contents entry also has role `front`. A FIPS opens with an announcement numbered 1 to 14, so FIPS 140-3 has two sections 1. The body keeps the number as its id and the announcement takes the `~2` form.
+- **Informative:** "(Informative)" in the heading, or alone in the first paragraph (FIPS 186-5 Appendix C). Subsections inherit it.
+- **Definitions:** a two-column table under a heading with glossary, definitions, terms, acronyms, abbreviations, or symbols becomes one `definition` per row. A row with an empty first cell continues the row above. Lists set as alternating paragraphs (SP 800-61r3 Appendix A) stay paragraphs; the glossary export covers them.
+
+**Keywords.** FIPS and the cryptographic SPs use lowercase "shall": `caseRule: 'any'`. FIPS 186-5 § 2.1 defines it: "Shall: Used to indicate a requirement of this standard." Documents that define no keyword, such as SP 800-207, have no `convention`.
+
+### OSCAL catalogs
+
+`raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/…/json/…_catalog.json`, one request per document, with `ETag`. The JSON body is up to 10.4 MB; parsing it and building sections takes about 50 ms of CPU.
+
+| Part of the file | Becomes |
+|:-----------------|:--------|
+| `groups[]` | level 1 section: `ac`, "Access Control" |
+| `controls[]`, nested | a section each: `ac-2`, `ac-2.3` |
+| `props[]` `label` with no `class` | `number`: `AC-2(3)` |
+| part `statement` and its `item` parts | blocks: `list_item` with its label ("a.", "(1)"), else `paragraph`. The part id (`ac-2_smt.a`) goes in `ids`. It is no fragment of the publication page, so it is not the `anchor` |
+| part `guidance`, `example` | `paragraph`, `informative: true`, split at blank lines |
+| parts whose name starts with `assessment` or `objective`, and `objects` | sections of SP 800-53A, not of SP 800-53 |
+
+- **Ids in 171 and 172** drop the prefix: `SP_800_171_03.01.13` is `03.01.13`.
+- **Parameters.** `{{ insert: param, ac-02.03_odp.01 }}` renders as the publication prints it: `[Assignment: organization-defined time period]`. A choice renders as `[Selection (one or more): organization-level; system-level]`, and a choice can hold parameters. Add "organization-defined" only when the label lacks it. 1,823 of the 1,920 rendered statement items of Rev. 5 occur word for word in the PDF; the rest differ in the parameter's label or hold a link.
+- **Links in prose.** `[AC-16a](#ac-16_smt.a)` is written `AC-16a`. 171 blocks of Rev. 5 have one.
+- **Withdrawn controls.** `status` is `withdrawn` in some catalogs and `Withdrawn` in Rev. 4. The replacement is a link whose `rel` is `incorporated-into` or `moved-to` in 800-53, and `incorporated_into`, `moved_to`, or `addressed_by` elsewhere. The target can be a control, a statement item (`#ac-2_smt.k` is AC-2 k), or a bare id (`03.13.08`). It goes in `replacedBy`. Some name none: CP-10(3) and SC-19 in Rev. 5.
+- **Baselines.** `…_LOW-`, `_MODERATE-`, `_HIGH-`, and `_PRIVACY-baseline_profile.json` list control ids under `imports[].include-controls[].with-ids`. Put them in `profiles`. Read the version from `metadata.version`: the title of the HIGH profile says 5.1.1 and its version is 5.2.0.
+- **Requirements:** each `statement` part and each of its items with text of its own is one, basis `control`, with the part id as its `requirementId`.
+- Chapters and appendices outside the catalog come from the PDF, read only when a caller names one or the index reaches the document.
+
+| Catalog | Sections | Controls | Withdrawn (with a target) | Blocks | Informative blocks |
+|:--------|--:|--:|--:|--:|--:|
+| 800-53 r5 (5.2.0) | 1,216 | 1,196 | 182 (180) | 3,043 | 1,121 |
+| 800-53 r4 | 940 | 922 | 96 (96) | 2,281 | 695 |
+| 800-171 r3 | 147 | 130 | 33 (27) | 378 | 97 |
+| 800-172 r3 | 132 | 115 | 12 (8) | 1,093 | 106 |
+| CSF 2.0 (subcategories) | 225 | 185 | 91 (87) | 576 | 363 |
+| 800-218 (tasks) | 65 | 42 | 0 | 263 | 198 |
+| AI RMF 1.0 (subcategories) | 95 | 72 | 0 | 1,039 | 369 |
+
+Baselines: Rev. 5 low 149, moderate 287, high 370, privacy 96; Rev. 4 low 124, moderate 261. Every id is in its catalog and none is withdrawn. All 922 Rev. 4 ids exist in Rev. 5.
+
+### SP 800-63-4 pages
+
+One request per volume. `Last-Modified` only. Checked on 63B.
+
+- **Numbers are not in the page.** Each heading has `data-section="3"`, the chapter; the printed number comes from counting. An `h1` is the chapter, and each `h2` to `h4` counts within its parent. 146 of the 147 cross-references whose link text gives a number agree with the count. The other is `#export`, printed as "Sec. 3.2.13" and counted as 3.2.12.
+- `id` is the number, `anchor` the heading's own id. `Abstract`, `Keywords`, `Preface`, and `References` have no `data-section` and take slugs.
+- `blockquote` and `div.footnotes` are `note`, `informative: true`.
+- "Document Structure" (§ 1.2) says which chapters are normative: "Section 1 introduces the document. This section is informative." Set `informative` from those sentences.
+- **Keywords** count in capitals only (§ 1.1 Notations), with NEED NOT, CAN, and CANNOT added.
+- Left out: site menu, single-page switch, heading link icons, footnote return links.
+
+### Glossary
+
+`csrc.nist.gov/csrc/media/glossary/glossary-export.zip`, 0.8 MB, with `ETag`. Read the single member ending in `.json`, up to 32 MB unpacked. It starts with a byte order mark, which `JSON.parse` rejects.
+
+9,149 terms: 3,898 with definitions, 6,456 with an expansion in `abbrSyn`. 7,779 definitions with 11,002 sources; 1,177 terms have more than one distinct text.
+
+| Field | Source |
+|:------|:-------|
+| `term` | `term`, tags removed (`<em>X\|Y</em>`) |
+| `text` | `definitions[].text`, HTML converted by the text rules. 86 have markup |
+| `definedFor` | a source's `underTerm`, without "under" |
+| document | `sources[].text`, one definition row per source |
+
+- Source names come in two styles: `NIST SP 800-160 Vol. 1 Rev. 1` and `NIST SP 800-160v1r1`, plus `Rev.1` with no space. Resolve both to the catalog id.
+- `note` can be ` [Superseded]` (1,732), ` [<p>Superseded</p>]` (369), or ` [Withdrawn]` (174). It fills `sourceStatus`, and the row is not current, whatever the catalog says.
+- About a third of the sources are neither FIPS nor SP 800 (NISTIR, CNSSI) and have no catalog entry. Keep the definition, with the printed name in `source` and the source's own link as `url`.
+
+## OASIS
+
+### Catalog
+
+One request: `www.oasis-open.org/standards/`, 1.7 MB. `Last-Modified` is the time of the request, so it can't be used to skip a read.
+
+Each entry is a `<details>`.
+
+| Field | Source |
+|:------|:-------|
+| title | `data-title` |
+| `published` | `time.standard__date`, "Approved: 07 Mar 2019" |
+| type | class `standard_type-…` |
+| `group` | class `project_committee-…`; absent on 43 |
+| `abstract` | `.standard__description` |
+| files | links in `.standard__grid--links` and `.standard__grid--cite-as` |
+
+Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. On 2026-12-23 there were 451 and 203.
+
+**An entry is an approval, not a document.** MQTT 5.0 has three, one per stage; OData 4.01 is one entry with two parts. Build catalog entries from the files:
+
+1. Take links to `.html`, `.htm`, and `.pdf` on `docs.oasis-open.org` and `docs.oasis-open-projects.org`. Read `http:` and `//` addresses as `https:`. Below the stage folder, skip folders named for schemas, examples, documentation, or models. Above it such a name is part of the title: `/tag/model/v1.0/os/` is the Test Assertions Model.
+2. Remove the stage from the file name: `mqtt-v5.0-os` gives `mqtt-v5.0`. Stages are `os`, `cosNN`, `csNN`, `cs-NN`, `csprdNN`, `csdNN`, `psNN`, `psdNN`. The folder names it when the file doesn't.
+3. `…-errata01-os-complete` is the standard with its errata merged: remove `-errata01` too. `…-errata01-os` without `complete` is the errata list, a document of its own.
+4. `id` is the result in capitals without the `v`: `MQTT-5.0`, `ODATA-4.01-PART1-PROTOCOL`. `series` is the id without its version.
+5. Files with the same id are versions of one entry. HTML is preferred to PDF.
+
+**PDFs that are read: SAML 2.0's eight, and no others.** Of the 203 OASIS Standards, 172 link HTML, 22 only a PDF, and 9 neither. HTML is read from `docs.oasis-open.org` and `docs.oasis-open-projects.org`, which hold it for 169. The other 34 are link only.
+
+`seriesDefault` is the highest version that is an OASIS Standard, or the highest of any type when none is.
+
+451 approvals give 795 files and 514 documents: 306 from an OASIS Standard, 207 from a committee or project specification, 1 untyped. HTML exists for 472. `indexable` is true for the 266 OASIS Standard documents with HTML. 32 approvals link no usable file and stay link only.
+
+`aliases` are the title, the name in brackets in "Cite as" (`mqtt-v5.0`, on 309 entries), and the file name.
+
+### Currency
+
+| Class | `status` | Entries | `isDraft` |
+|:------|:---------|--:|:--|
+| `standard_type-oasis-standard` | OASIS Standard | 203 | false |
+| `standard_type-oasis-committee-project-specification` | the stage printed above the file links, "Committee Specification 02" | 243 | false |
+| `standard_type-tech-memo` | Technical Memorandum | 4 | false |
+| none | empty | 1 | false |
+
+- The current version of an entry is the highest errata with the text merged in, then the OASIS Standard, then the highest stage number.
+- `isDraft` is true only for a file at a draft stage: `csd`, `csprd`, `psd`, `cnd`, `wd`. A committee specification is finished work that is not an OASIS Standard, and `status` says so.
+- `isCurrent` is always true: OASIS publishes no supersession and no withdrawal. `meaning` in the `statuses` topic says so.
+- `newerInSeries` lists higher versions in the same series. 67 documents have one: MQTT 3.1.1 has MQTT 5.0.
+- An errata list goes in `updatedBy` when no merged text exists.
+- The words "OASIS Standard:" above the file links are on every entry, committee specifications included. Read the type from the class.
+- "Latest version" can point at another version: TAXII 2.1 gives the address of TAXII 2.0. Never take the version from it.
+
+### Fetch
+
+- Current text: the dated address of the current version. Named version: the file of that stage. Every document is one page, so a section is read by parsing the page.
+- `https://docs.oasis-open.org/{committee}/{spec}/{version}/` lists the stage folders and gives versions the standards list omits.
+- `ETag` is absent on HTML files; use `Last-Modified`.
+- 404 means that stage was never published there: try the version folder, then report the entry as link only.
+- Links use the dated address and the page's own anchor.
+
+### HTML exports
+
+Two families: Word exports (MQTT, STIX, SARIF, OData, XACML, SAML errata), and generated pages (CSAF by pandoc, AMQP from XML). One profile reads both.
+
+| Markup | Meaning |
+|:-------|:--------|
+| `h1`…`h6` | heading |
+| `p.AppendixHeading1`, `2`, `3` | heading of that level. Word exports often set appendix headings as paragraphs: 12 at level 1 in SARIF |
+| a heading starting "Figure 2.1" or "Table 2.1" | `paragraph`. MQTT 3.1.1 sets 56 captions as `h5` |
+| `p.MsoToc1`…`5`, `p.MsoTableofFigures` | `contents` section, role `toc` |
+| a paragraph before section 1 that ends in a page number and otherwise equals a heading | the same. STIX has 311 |
+| `p.Code`, `Codesmall`, `SourceCode`, `WW-PlainText`, `Example`, `Examplesmall`, `pre` | `code`. Consecutive ones are one block, a line each |
+| a paragraph whose text is all in Consolas or Courier | `code`, the same way. STIX has no code class |
+| `li`, `p.MsoListParagraph…`, `p.MsoListBullet`, `p.List1` | `list_item` |
+| a short marker followed by a `font:7.0pt "Times New Roman"` spacer | `list_item`. Bullet glyphs are removed, numbers and letters kept |
+| `p.Note`, `blockquote` | `note`, `informative: true` |
+| `p.Definitionterm` with `p.Definition`, `dt` with `dd` | `definition` |
+| `a.toc` holding "←" | left out |
+
+- **Number and parent.** The number is in the heading text, AMQP included ("2.1.1 Conceptual Model"). The parent is the section with the number one level shorter, not the enclosing heading level.
+- **`anchor`** is the first anchor in the heading. Anchors change between editions, so `id` is always the printed number. 17 XACML headings have none; their link is the parent's.
+- **`informative`:** "(non-normative)" or "(Informative)" in the heading, or a first sentence that says so. Subsections inherit it.
+- **`role`:** sections before number 1 are `front`; Notices are `boilerplate`; references, acknowledgements, and revision history by heading, with their subsections.
+- **Keywords:** `convention` is the paragraph starting "The key words". Capitals only.
+- **Left out:** bullet glyphs and AMQP's back links. Nothing else: the characters kept equal the characters visible on all nine pages.
+
+### MQTT
+
+- A requirement is highlighted (`background:yellow`) and followed by its id in brackets: `[MQTT-3.1.0-2]`. The highlighted text is the statement when it contains a keyword. Otherwise the statement is the sentence holding the id: 10 of the 250 ids in MQTT 5.0 have no highlight, and MQTT-3.1.3-5 has a highlight broken into pieces.
+- 30 paragraphs of MQTT 5.0 hold two or three ids, and one paragraph of MQTT 3.1.1 holds four.
+- **Appendix B repeats the requirements, and not always in the same words.** Of 240 highlighted statements in the body, 187 match their appendix sentence. For MQTT-3.1.2-9 the body requires the "Will Payload" field and the appendix the "Will Message" field. The appendix heading says "(non-normative)". It has role `back-index` and sets no `requirementId`. MQTT-3.2.2-8 and MQTT-4.2.0-1 exist only there; a lookup of either answers from the appendix and says so.
+- "**Non-normative comment**" and "**Non-normative example**" are indented bold paragraphs. That paragraph and the indented ones after it are `note`, `informative: true`, up to a heading or a paragraph with no left margin.
+
+### SAML 2.0
+
+The list entry links a ZIP and the errata, not the documents. They are fixed entries, each at `https://docs.oasis-open.org/security/saml/v2.0/saml-{part}-2.0-os.pdf`: `core`, `bindings`, `profiles`, `metadata`, `authn-context`, `conformance`, `sec-consider`, `glossary`. `id` is `SAML-CORE-2.0` and so on, `status` and `published` are those of the "SAML v2.0" approval, and `updatedBy` names the approved errata. The group `SAML-2.0` holds all eight.
+
+The PDFs have no tags and no outline. Checked on Core:
+
+1. Group text items into lines by baseline, then sort each line by position.
+2. Drop the footer: lines under 9 points in the bottom 60 points of the page.
+3. Lines are numbered in the left margin through the whole document, 1 to 3595 in Core. Remove a leading number of up to four digits that is under 9 points and continues the count, and keep it in the block's `ids`: `line-401`. It is no fragment, so it is not the `anchor`; the link is `#page={n}`. The errata cite these numbers.
+4. A heading is a bold line of 12 points or more that starts with a number or "Appendix A". A bold line of that size right after it continues the title.
+5. A new block starts where the gap to the line above is over 1.3 times the text size, or where the font changes to or from Courier. Courier lines are `code`, indented by their position.
+6. Lines ending in leader dots and a number are contents.
+
+The characters kept equal the page text minus footers and line numbers.
+
+**Approved errata** (`sstc-saml-approved-errata-2.0.html`): 85 items, one section each, "E1: Relay State for HTTP Redirect". The text names the document and place, "Change [SAMLBind] Section 3.4.3 at lines 551-553". `p.Erratatext-original` holds the old wording and `p.Erratatext-new` the new. Each item is an `Erratum` of the document named in the brackets, status `verified`.
+
+## CommonMark
+
+### Catalog and currency
+
+`spec.commonmark.org/`: links named by version with a date, "0.31.2 (2024-01-28)", newest first, back to 0.5. Row check: at least 20; there are 27. `id` is `COMMONMARK-0.31.2`, `series` `COMMONMARK`. The first is current and is the `seriesDefault`. Its status is what the list prints beside it, "Latest version". The rest are listed under "All versions": their status is "Version", with `editionInForce` set to the newest, which is also in `newerInSeries`. `supersededBy` is empty. Only the newest is `indexable`. There are no drafts and no withdrawals.
+
+### Fetch
+
+`/{version}/` for the text, `/{version}/spec.json` for the examples, `/{version}/changes.html` for a rendered comparison with the version before. All send `ETag` and `Last-Modified`. A 404 means there is no such version.
+
+### Parse
+
+- `h1` to `h4` are sections, with the number in the text and the anchor on the heading. The page title is not a section.
+- `div.example#example-42` holds one numbered example: a `paragraph` "Example 42" with that anchor, then two `code` blocks, Markdown and HTML.
+- **`→` stands for a tab** in the page's examples. `spec.json` has the real characters; 13 of its 652 examples use one. Show the page's text and take an example's exact input from `spec.json`.
+- `a.definition` marks a defined term: 88.
+- Left out: the "Try It" link on each example.
+
+**Keywords:** none, so there is no `convention`. Requirements are stated as definitions, and the examples are the testable part.
+
+## Counts to check against
+
+A keyword block is a block outside notes and code, in a normative body section, with at least one keyword in the case the document uses.
+
+| Document | Sections | Blocks | Paragraph | List item | Definition | Note | Code | Table | Keyword blocks |
+|:---------|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| FIPS 186-5 | 88 | 1,307 | 951 | 250 | 91 | 11 | 0 | 4 | 189 |
+| SP 800-207 | 70 | 381 | 229 | 143 | 0 | 5 | 0 | 4 | 134 |
+| SP 800-38D | 43 | 483 | 325 | 112 | 42 | 2 | 0 | 2 | 73 |
+| SP 800-61r3 | 17 | 259 | 191 | 65 | 0 | 0 | 0 | 3 | 27 |
+| SP 800-63B-4 | 146 | 960 | 472 | 291 | 171 | 19 | 2 | 5 | 256 |
+| MQTT 5.0 | 296 | 1,818 | 962 | 621 | 0 | 175 | 1 | 59 | 255 |
+| MQTT 3.1.1 | 167 | 1,036 | 537 | 369 | 0 | 60 | 12 | 58 | 144 |
+| STIX 2.1, contents lines counted as paragraphs | 313 | 2,150 | 1,656 | 186 | 0 | 0 | 158 | 150 | 292 |
+| SARIF 2.1.0 | 549 | 2,979 | 1,227 | 920 | 91 | 560 | 177 | 4 | 777 |
+| CSAF 2.0 | 318 | 2,380 | 881 | 966 | 0 | 197 | 333 | 3 | 266 |
+| OData 4.01 Part 1 | 215 | 1,608 | 972 | 505 | 0 | 0 | 127 | 4 | 550 |
+| XACML 3.0 | 239 | 2,200 | 1,467 | 558 | 43 | 24 | 91 | 17 | 367 |
+| AMQP 1.0 Transport | 70 | 377 | 212 | 16 | 43 | 0 | 0 | 106 | 103 |
+| SAML errata | 92 | 741 | 575 | 154 | 0 | 2 | 10 | 0 | 148 |
+| SAML Core 2.0 | 161 | 1,307 | 869 | 327 | 0 | 0 | 111 | 0 | 259 |
+| CommonMark 0.31.2 | 46 | 2,823 | 1,310 | 154 | 0 | 0 | 1,359 | 0 | 0 |
+
+NIST PDF rows count lowercase keywords, "may", "required", and "recommended" included. Contents lines are list items, except in STIX.
+
+## Decisions
+
+- **PDF structure comes from the file's tags.** Every NIST PDF checked has them, and they separate page furniture from text without guessing at positions.
+- **`unpdf` directly, not the framework's wrapper.** The wrapper returns text only and would add `pdf-lib`.
+- **Controls from OSCAL, printed the way the publication prints them.** The placeholders read as in the PDF, so a quotation matches it.
+- **SP 800-53A gets the assessment parts.** They ship in the same file and are another publication; under SP 800-53 they would repeat every statement.
+- **OASIS documents are built from file names.** The list has one entry per approval, and titles vary between stages of the same document.
+- **MQTT requirements come from the body.** The appendix that lists them is marked non-normative and its wording differs in places.

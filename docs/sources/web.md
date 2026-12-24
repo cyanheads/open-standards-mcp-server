@@ -1,0 +1,760 @@
+# Web sources
+
+How the server lists, dates, fetches, and parses IETF RFCs, IETF Internet-Drafts, W3C, WHATWG, Ecma TC39, OpenID, OpenAPI, JSON Schema, and GraphQL. Types and field names are those of `docs/design.md` § Shared Model. Each body has its own section; the rules they share come first.
+
+Counts were taken on 2026-12-23 and move daily.
+
+## HTML parser
+
+**Every HTML page in the server is read with the `Tokenizer` of `htmlparser2` 12, driven by one stack machine of the server's own.** No DOM, and no regular expressions over markup.
+
+| Reader | CPU, ECMA-262 17.0 (8.3 MB, 189,427 tags) | Peak memory | CPU, WebAuthn 3 (2.7 MB, 25,995 tags) | Peak memory |
+|:--|--:|--:|--:|--:|
+| **htmlparser2 `Tokenizer`**, Node / Bun | 164 / 246 ms | 82 / 103 MB | 65 / 92 ms | 64 / 45 MB |
+| htmlparser2 `Parser`, Node / Bun | 211 / 319 ms | 85 / 108 MB | 77 / 155 ms | 65 / 58 MB |
+| parse5 `Tokenizer`, Node / Bun | 336 / 318 ms | 86 / 87 MB | 182 / 214 ms | 70 / 55 MB |
+| parse5-sax-parser, Node / Bun | 384 / 399 ms | 97 / 95 MB | 212 / 271 ms | 77 / 60 MB |
+| parse5 tree, Node / Bun | 712 / 708 ms | 248 / 240 MB | 322 / 396 ms | 115 / 94 MB |
+
+Memory is the whole process. On 88 pages from every body, OASIS and NIST included, the tokenizer gives the same tags, attributes, and text as parse5, the WHATWG-conforming one, once line endings are folded.
+
+A whole parse into sections and blocks:
+
+| Page | CPU, Node / Bun | Peak memory, Node / Bun |
+|:--|--:|--:|
+| HTML review draft, one page (12.9 MB) | 1,032 / 889 ms | 181 / 158 MB |
+| ECMA-262 17.0, one page (8.3 MB) | 561 / 938 ms | 124 / 108 MB |
+| WebAuthn 3 (2.7 MB) | 262 / 248 ms | 73 / 65 MB |
+| RFC 9110 (1.2 MB) | 131 / 183 ms | 67 / 57 MB |
+
+### Before the tokenizer
+
+1. **Decode.** Strict UTF-8 first. If that fails, the charset in `Content-Type`, then the one in a `<meta>` in the first 1,024 bytes, then Windows-1252.
+2. Drop a leading U+FEFF. Replace CR LF and CR with LF. The tokenizer doesn't do this.
+3. `new Tokenizer({ decodeEntities: true }, callbacks)`. It lowercases nothing: lowercase tag and attribute names in the callback. The first of two attributes with one name wins. Keep attributes in a `Map`.
+
+### The stack
+
+- **One frame per open element**, holding tag, class, id, and what the profile made of it. Void elements get no frame. In HTML `<a/>` and `<td/>` are opening tags: `/` closes an element only inside `svg` and `math`.
+- **At most 256 frames.** Deeper elements get no frame; their text goes to the block that is open. The deepest page read so far reaches 28.
+- **Implied end tags.** Real pages rely on them: the DOM Standard omits 2,909 `</li>`.
+
+| Opening | Closes the nearest open | Search stops at |
+|:--|:--|:--|
+| `li` | `li` | `ul` `ol` `menu` `dir` |
+| `dt`, `dd` | `dt` `dd` | `dl` |
+| `td`, `th` | `td` `th` | `tr` `table` |
+| `tr` | `tr` | `table` |
+| `thead` `tbody` `tfoot` | `thead` `tbody` `tfoot` `tr` | `table` |
+| `body` | `head` | — |
+| any block element | `p` | a cell, list item, or sectioning element |
+
+- **A close tag** pops to its match. It is ignored when no such element is open (keep a count per tag name), when an inline tag would have to cross a block element, and when `li`, `dt`, `dd`, or `p` would have to cross a list or a table.
+
+### From tags to blocks
+
+A profile per markup family names each element as it opens: `skip`, `section`, `heading`, `number`, `keyword`, `term`, `block`, `list item`, `dt`, `dd`, `table`, `preformatted`, or inline. The machine does the rest.
+
+- Text opens a block when none is open. A block element, on opening and on closing, ends the block before it.
+- **`list_item`**: the first text in an `li`. A second paragraph in the same `li` is a `paragraph` with the item's `depth`. `depth` counts enclosing lists.
+- **`definition`**: a `dt` and the first text of its `dd`. `text` is complete on its own: the term, a newline, the description. `terms` holds every `dt`. Several `dt` in a row share one block, one per line; 28 blocks in the pages below have them (WebAuthn § 4: "Authentication", "Authentication Ceremony"). Later blocks of the `dd` stand alone. The kind describes shape only. Which ones are definitions of terms is decided by section (§ Definitions under each body).
+- **`dl` with class `switch`** (Bikeshed) holds the branches of an algorithm. Each `dt` and `dd` pair is one `list_item`.
+- **`code`**: a `pre`. Line breaks and indentation stay, tabs become 8 spaces, trailing spaces go. Everywhere else a run of whitespace is one space, and `<br>` is a newline.
+- **`table`**: rows by newline, cells by tab, whitespace in a cell collapsed. A cell covered by a `rowspan` or `colspan` is empty (82 row spans in ECMA-262). A nested table is flattened into its cell. The caption is a `paragraph` before the table. `headerRows` counts leading rows inside `thead`, or made only of `th`.
+- **`note`**: the paragraphs in a note. Lists, code, and tables in a note or an example keep their kind and take `informative: true`.
+- **Characters dropped from text**: U+200B, U+2060, U+FEFF, U+00AD, and C0 controls other than tab and newline (RFC 674 holds a NUL).
+- **Superscripts.** Flattening turns 2⁶² into 262. A `sup` that starts with a digit, a sign, or a one-letter variable, directly after a letter, digit, or closing bracket, is written `^x`, or `^(x)` when it holds anything besides letters and digits: `2^62-1`, `2^(-57)`. Subscripts are plain text. Every reader in the server uses this rule. The RFC Editor's own text of RFC 9000 prints `2^62-1`. ECMAScript pages use `**` (§ Ecma TC39). `®`, `th`, and `st` are flattened. These operators and their brackets are the only characters the parser adds.
+
+### Sections
+
+1. A **section element** (`section`, `emu-clause`, `emu-annex`, `emu-intro`, a success-criterion `div`) becomes a section when its first heading arrives. Its parent is the nearest enclosing element that already is one. When it closes, later text belongs to the parent.
+2. A **heading with no waiting section element** opens a section by its level (`h2` to `h6`) inside the nearest one that has a heading.
+3. Text before the first heading goes to a section with id `front`, role `front`, and the document title as its heading. There is one per document.
+4. **Number**: the text of the number element, with `Success Criterion`, `Guideline`, `Appendix`, `Annex`, `§`, and a trailing `.` or `:` removed. With no number element, the heading is matched against `N(.N)*` and `Appendix X`. `heading` never contains the number.
+5. **Every `id` in the text is kept**: on its block, or on its section when it sits on a heading. A cited URL fragment is often a term's id, not a heading's (`#cors-preflight-request`), and resolves through this map. Ids starting `ref-for-`, `_ref_`, `iref-`, `issue-container-`, or `h-note` are skipped.
+
+### How shared fields are filled
+
+| Field | Holds |
+|:--|:--|
+| `ids` | every id in that text, so a URL fragment finds its block. In a paged RFC, the first block on each page has `page-12` |
+| `marker` | the number or letter of a list item as the publisher shows it (`4.`, `b.`, `iii.`), never part of `text`. Bullets are dropped. "Step 4.b" is cited, and HTML prints the number outside the text |
+| `defines` | terms the author marked, with `dfn` or a like element, in any kind of block |
+| `terms` | every `dt` of a definition block |
+| `label` | what an informative block is. A counter-example shows invalid syntax |
+
+### Roles
+
+The heading, without its number, a trailing `.` or `:`, and a `(Non-Normative)` suffix, matched whole and without regard to case. First match wins. Subsections take the parent's role. Everything else is `body`, the abstract included.
+
+| Role | Headings |
+|:--|:--|
+| `toc` | `Table of Contents`, `Contents`, `Appendices`, `List of Figures`, `List of Tables`, each with `Short`, `Full`, `Detailed` in front |
+| `references` | `References`, `Bibliography`, `Citations`, `Literature`, optionally after `Normative`, `Informative`, `Non-Normative`, `Informational`, `Other`, `External`, `Additional`, `General`, `Cited`, `Selected` |
+| `acknowledgements` | `Acknowledg(e)ment(s)`, also with `and …` or `of …`; `Contributors`; `Credits`; `Participants …`; `Enabling funders` |
+| `boilerplate` | `Status of This Memo` or `Document`; `Copyright …`; `Full Copyright Statement`; `Licensing`; `Software License`; `Intellectual property …`; `Disclaimer of Validity`; `Author's`, `Authors'`, `Editors' Address(es)`; `Notices`; `Note to Readers`; `Foreword`; `IESG Note`; `Colophon`; `Expiration Date` |
+| `back-index` | `Index`; `Index of …`; `Terms defined by …`; `Terms defined in …`; `Property Index`; `IDL Index` |
+| `changes` | `Changes`, `Differences`, `Modifications`, `Additions`, `Corrections and Clarifications`, alone or followed by `since`, `from`, `between`, `in`, `to`, `made`, `introduced`, `for`, `that introduce`; `Change Log`; `Revision History`; `Errata`; `Comparison with …`; `New Features in …` |
+
+The match is on the whole heading because a prefix match is wrong on real documents: OpenAPI § 4.23 "Reference Object", WCAG 3.2.5 "Change on Request", HTML § 15.3.8 "Tables", JSON Schema § 9.4.2 "References to Possible Non-Schemas".
+
+### Informative
+
+`informative` is true when any of these holds, and false otherwise:
+
+- the family marks the element (`section.informative` in ReSpec, a top-level `emu-annex` without `normative`);
+- the heading ends in `(Non-Normative)` or `(Informative)`;
+- one of the section's first three blocks begins "This section is non-normative", "not normative", or "informative" (also `appendix`, `annex`, `guideline`, and "and all its subsections").
+
+Subsections inherit it. `section.normative` and "This section is normative" end it.
+
+### Markup families
+
+One profile each. The family comes from the page's `<meta name="generator">`, then from its elements, not from the publisher: OpenID uses two and JSON Schema three.
+
+| Profile | Recognised by | Used by | Section opens at | Number in | Tagged keyword |
+|:--|:--|:--|:--|:--|:--|
+| `xml2rfc3` | generator `xml2rfc` + version number (`2.35.0`, `3.12.10`) | RFC 8650 and later, Internet-Drafts, JSON Schema 2020-12, newer OpenID | `section` | `a.section-number` | `span.bcp14` |
+| `pagetext` | `pre.newpage`, or a `.txt` file | RFC 1 to 8649, drafts with no HTML | heading span or line | the line | none |
+| `xml2rfc2` | generator `xml2rfc version 2` | JSON Schema draft-04 to 2019-09 | `h1` | heading text | none |
+| `xml2rfc1` | generator `xml2rfc v1` | most OpenID pages, JSON Schema draft-01 | `h3` | heading text | none |
+| `respec` | generator `ReSpec` | W3C, OpenAPI | `section` | `bdi.secno`, `span.secno` | `em.rfc2119` |
+| `bikeshed` | generator `Bikeshed`; `html.spec.whatwg.org` | W3C, WHATWG | `h2` to `h6` | `span.secno` | none |
+| `xmlspec` | none of the others, on a W3C page | W3C before about 2010 | `h2` to `h5`, `div.sc` | heading text | `em.rfc2119` |
+| `ecmarkup` | `emu-clause`; Ecma hosts | Ecma | `emu-clause`, `emu-annex`, `emu-intro`; `section` in 5.1 and 6.0 | `span.secnum` | none |
+| `spec-md` | `.spec-secid` | GraphQL | `section` | `span.spec-secid` | none |
+
+### Left out of the text
+
+Everything else on a page is kept. An independent reading of each page's visible text differs from the parse only by the document title, which is `title`, and by these:
+
+| Left out | Where |
+|:--|:--|
+| `head`, `script`, `style`, `template`, `noscript`, `svg`, form controls, elements with `hidden` | all |
+| Pilcrow links, running header and footer (`table.ears`), back-to-top link, the `Email:` line of an author's address | `xml2rfc3` |
+| Page headers and footers | `pagetext` |
+| `TOC` buttons; the tooltip inside `a.info`, which repeats a reference's title | `xml2rfc1`, `xml2rfc2` |
+| Self links, term panels (`.dfn-panel`), logo, links to Understanding and Quick Reference pages, screen-reader labels, example tabs and playground links | `respec`, `xmlspec` |
+| Self links, browser-support panels (`.mdn-anno`), page navigation | `bikeshed` |
+| Site menu, printed step numbers (`.list-marker`), hidden exponent signs | `ecmarkup` |
+| Site sidebar | `spec-md` |
+
+An image contributes its caption only.
+
+## Shared fetch rules
+
+- **Redirects are followed and the final URL is compared with the one asked for.** A different host or short name is not the document. `www.w3.org/TR/did-core/` lands on `/TR/did/`, `/TR/dom40/` on `dom.spec.whatwg.org`, `/TR/html/` on `html.spec.whatwg.org`.
+- **A list that fails to refresh leaves the previous one in service** with its old `readAt`. A list that parses to fewer than 90% of the previous entries counts as a failed refresh, until the third in a row, which is accepted. With no list ever read, calls for that body fail as retryable and name the source.
+- **`If-None-Match` or `If-Modified-Since`** where the table says so. Every other source is fetched whole and compared by hash.
+
+| List | Validator | Size |
+|:--|:--|--:|
+| `rfc-index.json` | ETag, 304 confirmed | 3.2 MB gzipped |
+| `errata.json` | ETag | 12.2 MB |
+| `all_id2.txt` | Last-Modified, 304 confirmed | 10.7 MB |
+| W3C API | none: `Last-Modified` is the time of the request | 3.0 MB |
+| webref files | ETag | 1.6 MB, 0.9 MB |
+| WHATWG specs, `spec.graphql.org` | Last-Modified, 304 confirmed | |
+| `tc39.es` | none usable: two edge servers give one file different dates and ETags | |
+
+### Attribution
+
+| Body | Licence | Address |
+|:--|:--|:--|
+| IETF | IETF Trust Legal Provisions | `https://trustee.ietf.org/license-info` |
+| W3C | W3C Document License, or the one the copyright paragraph links: CSS Grid 2 links the software licence | `https://www.w3.org/copyright/document-license/` |
+| WHATWG | CC BY 4.0 | `https://creativecommons.org/licenses/by/4.0/` |
+| Ecma | Ecma's copyright notice | the document's own `#sec-copyright-and-software-license` |
+| OpenID | OpenID Foundation copyright licence | the document's own `Notices` section |
+| OpenAPI | Apache-2.0 | `https://www.apache.org/licenses/LICENSE-2.0.html` |
+| JSON Schema | BSD 3-Clause | `https://github.com/json-schema-org/json-schema-spec/blob/main/LICENSE` |
+| GraphQL | OWFa 1.0 | `https://www.openwebfoundation.org/the-agreements/the-owf-1-0-agreements-granted-claims/owfa-1-0` |
+
+`copyright` is the first line of the document that starts "Copyright" or "©", with its year and holder. `authors` comes from the RFC index and the draft list, and is absent for every other body here.
+
+### robots.txt
+
+A **background read** is one no caller is waiting for: filling the index, refreshing a list. A **caller read** answers a call. Background reads keep to each host's `robots.txt`, crawl delay included. A caller read goes ahead of the background queue.
+
+| Host | Rule | What the server does |
+|:--|:--|:--|
+| `*.spec.whatwg.org` | disallows `/commit-snapshots/` and `/review-drafts/`; `fetch` also `/branch-snapshots/` | background reads never touch them. One snapshot that a caller names, or that a comparison needs for a date the caller gave, is a caller read |
+| `262.ecma-international.org` | `Crawl-delay: 10` | background reads are at least 10 seconds apart |
+| `www.rfc-editor.org` | disallows `/rfc/authors/`, `/rfc/rerendered/`, `/rfc/v3test/` | uses none of them |
+| `datatracker.ietf.org` | disallows `/doc/pdf/` | not used |
+| `www.ietf.org` | disallows `/admin/`, `/search/` | not used |
+| `www.w3.org` | disallows `/TR/?` queries and `/WAI/drafts/` | not used; `/TR/{shortname}/` and the dated URLs are allowed |
+| `openid.net`, `spec.openapis.org`, `json-schema.org` | nothing the server uses | |
+| `api.w3.org`, `tc39.es`, `spec.graphql.org`, `raw.githubusercontent.com`, `api.github.com` | no `robots.txt` | |
+
+## IETF RFCs
+
+### Catalog
+
+`GET https://www.rfc-editor.org/api/v1/rfc-index.json` → `{ createdOn, index: [...] }`, 9,886 records. Daily.
+
+| Field | From |
+|:--|:--|
+| `id` | `RFC` + `number`, one to five digits, never padded |
+| `aliases` | `RFC 9110`, `rfc9110` |
+| groups | from `subseries`: `STD97`, `BCP14`, `FYI36`, each with every RFC that names it. Not aliases, since a set is not one document |
+| `title`, `abstract` | as given, whitespace collapsed; 707 abstracts are empty and stay absent |
+| `keywords` | without empty strings (two records hold one) |
+| `authors` | `authors[].titlepage_name`; nothing else from that object is stored |
+| `group` | `group.acronym`, absent when `none` (2,233) |
+| `published` | `YYYY-MM` before 2002-05, `YYYY-MM-DD` from then on. Every record up to April 2002 has day `01`, which stands for an unknown day |
+| `url` | `https://www.rfc-editor.org/rfc/rfc{n}.html` |
+| `textUrl` | the same, when `formats` holds `html`; absent for RFC 8, 9, 51, 418, 500, 530, and 598, which are scans |
+| `indexable` | `textUrl` is present |
+
+A subseries number is a set: 370 of them name 453 RFCs, 46 name more than one (BCP 14 is RFC 2119 and RFC 8174). Nine subseries numbers in the XML index hold no RFC.
+
+**Never issued.** `rfc-index.xml` lists 189 numbers in `rfc-not-issued-entry`. Read it weekly for that list, `ietf-never-issued`. A number below the highest that is in neither index (32 now, such as 10106) is assigned and not yet published.
+
+**Fallback.** If the JSON index fails to load, `rfc-index.xml` gives the same RFCs with month-only dates and uppercase statuses.
+
+**Errata.** `GET https://www.rfc-editor.org/errata.json`, 8,305 records, daily. Fields: `errata_id`, `doc-id`, `errata_status_code` (Verified 3,863; Held for Document Update 2,489; Rejected 1,199; Reported 754), `errata_type_code`, `section`, `orig_text`, `correct_text`, `notes`. Texts use CR LF. `submitter_name` is not stored.
+
+`section` is free text. Take the first match, from the start of the string, of an optional `In`, an optional `Section`, `Sections`, `Sec.`, `§`, `Appendix`, or `App.`, and then `N(.N)*` or `X(.N)*`. That places 7,389 errata; 100 of those name further sections, and each is a place. The other 916 (`GLOBAL`, empty, `Abstract`, `Page 89`) stay on the document. On 80 RFCs from 1969 to 2018, 1,006 of 1,011 section numbers placed this way exist in the parsed document.
+
+### Currency
+
+`status.name` is lowercase in the index; print it in title case.
+
+| Status | RFCs | Not obsoleted | `isCurrent` when not obsoleted |
+|:--|--:|--:|:--|
+| Proposed Standard | 4,458 | 3,841 | true |
+| Informational | 3,016 | 2,795 | true |
+| Unknown | 887 | 722 | true: nobody classified it, nothing replaced it |
+| Experimental | 561 | 459 | true |
+| Historic | 353 | 197 | **false** |
+| Best Current Practice | 340 | 281 | true |
+| Draft Standard | 138 | 76 | true |
+| Internet Standard | 133 | 126 | true |
+
+- `isCurrent` is false when `obsoleted_by` is non-empty or the status is Historic: 1,389 and 197, leaving 8,300 current.
+- `supersededBy`: follow `obsoleted_by` to the RFCs that nothing obsoletes, visiting each number once. RFC 2616 ends at 9110, 9111, and 9112. The longest chain has 32 steps.
+- `updatedBy`: the record's own `updated_by`, 1,250 RFCs and 2,177 links. 265 links come from an RFC that is itself obsoleted; those carry `status`. RFC 5280 has nine, of which 8398 and 8399 are obsoleted.
+- `newerInSeries` is always empty. `isDraft` is false. `withdrawnOn` is never set.
+
+### Fetch
+
+`GET https://www.rfc-editor.org/rfc/rfc{n}.html`, allowed for background reads. RFC text never changes, so a parsed RFC is refreshed only when the parser changes. A **404** has the body `404 - Not found` in three cases that look the same: never issued, beyond the highest number, and not available as HTML. The index tells them apart, so an RFC is requested only when the index lists it with HTML.
+
+### Parse: RFC 8650 and later (`xml2rfc3`)
+
+- **Section**: `section` with id `section-15.6.4` or `appendix-B.3`. `id` is `15.6.4`, `B.3`; `anchor` is the element's id. Unnumbered ones take the rest of the id, or the heading in lowercase with hyphens: `abstract`, `status-of-this-memo`, `acknowledgements`.
+- **Block anchor**: the innermost id starting `section-` or `appendix-` (`section-15.6.4-1`).
+- `aside` is a note. `#internal-metadata` is the `front` section. `h1#rfcnum` is dropped and `h1#title` is the title.
+- `#section-boilerplate.*` is `boilerplate`. `#section-note.*` takes its role from its heading.
+
+### Parse: RFC 1 to 8649 and plain text (`pagetext`)
+
+The page is one `pre` per printed page, plain text inside, with headings in `span.h1` to `span.h6`. A `.txt` file is the same with form feeds between pages and no spans. The unit is the line.
+
+1. **Page header**: on every page but the first, the unbroken run of at most three lines at the top, when one of them is in `span.grey` or appears, digits ignored, at the top of another page. **Page footer**: the last line, when it is grey or contains `[Page n]`, roman numerals included.
+2. **Title**: `span.h1` with no anchor. Several are joined.
+3. **Heading**, in this order:
+   - a heading span whose number follows the last accepted one, or which stands alone between blank lines and starts with a capital;
+   - a heading span with no anchor and no number: the rest of the heading before it;
+   - a line underlined with dashes of about its own length (RFC 768);
+   - `Appendix X`, `Appendix X.N`, or `Annex X`, standing alone;
+   - a numbered line of at most 70 characters, standing alone, not ending in `.`, `,`, `:`, or `;`, not starting in lowercase, whose number follows. In `rfc9110.txt` the rules together find 293 of the 302 numbered sections with the HTML page's number and heading; the nine missed include § 4.2.1, "http URI Scheme". In RFC 1122 this one finds 108 of 113;
+   - an unnumbered line from a closed list (the role names above, `Abstract`, `Introduction`, `Discussion`, `Security Considerations`, `IANA Considerations`, `Preface`), standing alone at or left of the body's indentation or centred.
+
+   *Follows*: a first child, or one more than an open number at any level (up to three more below the top level). Digits and letters count separately, because numbered sections can resume after the appendices (RFC 5322 § 7). Inside a table of contents, lines that end in a page number are skipped.
+4. **Run-in heading**: text after the span on the same line starts the section's first paragraph (RFC 2119 § 1, "MUST").
+5. **Anchor**: the span's id. A section without one links to the page it starts on, `#page-12`.
+6. **Blocks** are separated by blank lines. In order of test:
+   - `list_item`: starts with `o`, `*`, `-`, `+`, `N.`, `(x)`, `x)`, or `[ref]`, and the rest is filled. Items with no blank line between them split at each marker of the same kind and indentation;
+   - `definition`: a term on its own line, or followed by two or more spaces, with the remaining lines at one deeper indentation and filled;
+   - `paragraph`: lines after the first share one indentation, are filled, and draw nothing;
+   - `code`: everything else, layout kept. Tables drawn in text are `code`.
+
+   *Filled*: the next line's first word would not have fitted within 63 columns, on all lines or on three for every one that fails.
+7. **Paragraph across a page break**: joined when the last line is at least 35 characters long, the next page's first line has the same indentation and no list marker, and either the last line doesn't end a sentence or the next begins in lowercase.
+8. **Joining lines**: with a space, but with nothing after a hyphen that follows a letter or digit: "application-" + "level" is "application-level". The space stays when the next word is exactly `and`, `or`, `nor`, or `to` (RFC 7540 § 6.8, "security- or privacy-sensitive"); "up-" + "to-date" has none (RFC 5545).
+9. **Author addresses**: in a section of that name, drop a line that has a non-space character on both sides of an `@`.
+
+`legal` is the `Copyright Notice` and `Full Copyright Statement` sections.
+
+### Keywords and definitions
+
+- **Convention**: the first block outside references that names RFC 2119, RFC 8174, or BCP 14 together with "key words" or "interpreted as". `caseRule` is `upper` when it cites RFC 8174 or says "in all capitals", and `upper` for RFC 2119 alone, whose authors wrote them in capitals. RFC 791, 1035, and 3986 declare none.
+- **Tagged keywords**: `span.bcp14`, in RFC 8650 and later. 445 in RFC 9110, 511 in RFC 9846. Earlier RFCs match in text, outside `code`.
+- **Definitions**: `definition` blocks in sections whose heading contains `Terminology`, `Definitions`, `Terms`, `Glossary`, or `Conventions`. RFC 2616 § 1.3 yields its terms this way; RFC 5280 yields none.
+
+### Traps
+
+| Rule | Example |
+|:--|:--|
+| A heading span is not always a heading | RFC 768 marks "28 Aug 1980" as section 28; RFC 1035 § 4.2 marks "25 (SMTP). If this bit" as section 25 |
+| A wrapped heading has two spans, the second with no anchor | RFC 6749 § 10.16, "… Resource Owner in Implicit" + "Flow" |
+| Old RFCs have headings with no span | RFC 959: 8 spans, 47 numbered sections; RFC 1123: 8 and 149 |
+| A page header can sit outside the grey span | RFC 791 page 11, "Internet Protocol" |
+| Five-digit numbers | RFC 10107 |
+| One obsoleted RFC, several successors | RFC 2616 |
+| Superscripts change numbers when flattened | RFC 9846 § 5.2, `2^14` |
+
+## IETF Internet-Drafts
+
+### Catalog
+
+`GET https://www.ietf.org/id/all_id2.txt`, tab-separated, `#` lines are comments, 17 columns, 45,151 rows. Daily. Read columns by position and ignore any past the seventeenth.
+
+| Field | From |
+|:--|:--|
+| `id` | column 0 without its `-NN` |
+| `aliases` | column 0 itself |
+| `version` | `NN` |
+| `title` | column 13 |
+| `authors` | column 14, names only: cut each entry at `<` |
+| `group` | column 7 |
+| `adopted` | the name starts `draft-ietf-`, `draft-irtf-`, or `draft-iab-` (897, 36, and 5 active) |
+| `published` | column 6 (malformed in 19 rows: absent) |
+| `url` | `https://datatracker.ietf.org/doc/{name}/` |
+| `textUrl` | as under Fetch |
+| `indexable` | false |
+
+The list holds no abstract. `https://datatracker.ietf.org/doc/{name}/doc.json` has it, with `expires`, and `rev_history`, whose entries can carry an earlier name of the same draft. Reading it is this adapter's `detail()`.
+
+### Currency
+
+| Column 2 | Rows | `isCurrent` | `isDraft` | Relations |
+|:--|--:|:--|:--|:--|
+| Active | 4,178 | true | true | |
+| Expired | 25,572 | false | true | |
+| RFC | 8,416 | false | false | `supersededBy`: the RFC in column 4, or the end of its chain |
+| Replaced | 6,932 | false | true | `supersededBy`: follow column 5 to a draft that isn't Replaced, then to its RFC. 3,897 end at an RFC, 1,474 at an active draft, 1,555 at an expired one |
+| Withdrawn by Submitter, Withdrawn by IETF | 29, 23 | false | true | |
+| empty | 1 | row skipped | | |
+
+`expiresOn` is column 6 plus 185 days, only for an Active draft whose column 3 starts `I-D Exists`, and only while that date is ahead. The IESG and the RFC Editor suspend expiry: 44 of the 72 active drafts older than 185 days are in `RFC Ed Queue`. `doc.json` gives the exact date and wins when it was read.
+
+### Fetch
+
+Drafts aren't indexed, so every read of one is a caller read. `https://www.ietf.org/archive/id/{name}-{NN}.html`, for any revision. An active draft's column 12 says whether HTML exists (3,796 of 4,178). For others ask for `.html` first, and on **404** for `.txt`. A 404 on both means the revision doesn't exist. The error page is a 78 KB HTML document, so test the status, never the body.
+
+### Parse
+
+HTML is `xml2rfc3`. Text is `pagetext`. Section ids, keywords, and definitions are as for RFCs.
+
+### Traps
+
+| Rule | Example |
+|:--|:--|
+| Early revisions have no HTML | `draft-ietf-httpapi-idempotency-key-header-00` is text only, `-07` has HTML |
+| The state `Active` outlives the expiry date | `draft-accilent-at-sign-00`, dated 2010-07-30 |
+| A draft can change its name | the draft above began as `draft-idempotency-header` |
+
+## W3C
+
+### Catalog
+
+1. `GET https://api.w3.org/specifications?items=1000&page={n}&embed=1`, two pages, 1,726 records. Daily.
+2. `GET https://api.w3.org/specifications/{shortname}/supersedes?embed=1` for the records that have `_links.supersedes` (39). Weekly, as the list `w3c-superseded`, which needs `w3c` first. **These name 41 specifications that the list leaves out**, such as `dom40`, `selectors-api`, and `vocab-dcat-2`. Add each as an entry; its own record is at `/specifications/{shortname}`.
+
+| Field | From |
+|:--|:--|
+| `id` | `shortname` |
+| `aliases` | the last path segment of `shortlink` when it differs (`did-core` for `did-1.0`); `title`; for WCAG, `WCAG 2.2` |
+| `title` | with entities decoded |
+| `abstract` | `description`, tags stripped |
+| `group` | absent |
+| `series` | last segment of `_links.series.href` |
+| `version` | `series-version` (706 have one) |
+| `published` | the date in `_links.latest-version.href` |
+| `currency.status` | `_links.latest-version.title` |
+| `url` | `shortlink` |
+| `textUrl` | the dated URL; see Fetch |
+| `indexable` | Recommendation, Statement, Candidate Recommendation Snapshot and Draft, Working Draft, First Public Working Draft: 733, or 731 without the two whose text is WHATWG's (`html`, `dom`) |
+
+`seriesDefault`: the highest `version` among Recommendations; with none, among Candidate Recommendations; with none, among the rest that aren't Retired. `wcag` gives `WCAG22` and `css-grid` gives `css-grid-2`. Webref's `currentSpecification` is not used: it names drafts (`webauthn-4`, `did-1.1`).
+
+### Currency
+
+| Status | Entries | `isCurrent` | `isDraft` |
+|:--|--:|:--|:--|
+| Note | 531 | true | false |
+| Retired | 336 | **false** | false |
+| Recommendation | 318 | true | false |
+| Working Draft | 265 | true | true |
+| Draft Note | 118 | true | true |
+| Candidate Recommendation Draft | 69 | true | true |
+| First Public Working Draft | 52 | true | true |
+| Candidate Recommendation Snapshot | 26 | true | true |
+| Draft Registry | 8 | true | true |
+| Statement | 3 | true | false |
+
+**W3C's `html` and `dom` series are WHATWG's.** `/TR/html/`, `/TR/html52/`, and `/TR/dom/` redirect to the WHATWG specs. Every entry in them takes `series` `whatwg-html` or `whatwg-dom`, with `editionInForce` and `newerInSeries` set to the WHATWG entry, which is the `seriesDefault`. The list `whatwg` is therefore needed first.
+
+1,388 of the 1,726 are current. The 41 superseded specifications are not.
+
+- `supersededBy`: the `supersedes` records, inverted. W3C states no successor for most Retired specifications, HTML 4.01 among them.
+- `newerInSeries`: entries of the same `series` with a higher `version`, compared number by number, that aren't Retired. A four-digit year is compared only with years: the `css` series mixes levels (`CSS2`, 2.1) with snapshots (`css-2026`). Drafts are listed and carry `status`.
+- A Retired document whose dated URL holds `SPSD-` calls itself a Superseded Recommendation (HTML 4.01). Use that as `status` once the version record has been read. Any other stays `Retired`.
+
+### Fetch
+
+- **Current**: `GET {_links.latest-version.href}` returns `uri`, the dated URL. Fetch that. It never redirects and never changes status. The short URL can move to another version of the series.
+- **Versions**: `/specifications/{shortname}/versions?embed=1`, newest first, with `date`, `status`, and `uri`. A date picks the newest version on or before it.
+- Background reads use the API and the dated `/TR/` URLs. Never add a query to `/TR/`.
+- **404** from the API: no such short name. From a dated URL: no such version.
+- **Several pages.** Specifications before about 2010 can be split, with the table of contents linking to files beside the entry page. HTML 4.01 has 31. Follow those links in order, same directory only, at most 100 pages. A single section is read from the page its table-of-contents link names, and `partial` is true.
+
+### Parse
+
+Three profiles: `respec`, `bikeshed`, `xmlspec`. `id` is the heading's or section's anchor (`grid-concepts`), since numbers change between versions; `number` is what the page prints.
+
+- **`respec`**: the anchor is the `section` id, else the heading's. `div.head` before the first section is `front`; headings inside it are paragraphs. An example is `informative`; its title is a paragraph before its code.
+- **`bikeshed`**: `.note`, `.example`, and `.issue` are informative, `.advisement` is a `note` that isn't. `dl.domintro` is informative.
+- **`label`**, in both: `example` on every block inside `.example`; `issue` on `.issue` and `.ednote`; `warning` on `.warning`, `.critical`, and `.advisement`. The printed word ("Example 3", "Warning") stays in the text.
+- **`xmlspec`**: anchors are `<a name>` inside the heading. A single capital before a heading is a number only inside `div.back` ("D Expansion of Entity and Character References").
+- **WCAG**: a success criterion is a section with number `1.4.11`. WCAG 2.0 has no heading element for them: `div.sc` is the section and its first `strong.sc-handle` the heading. WCAG 2.0 declares no keyword convention, so it has no `convention`. `profiles` is every level whose claim includes the criterion: `A` gives `A`, `AA`, `AAA`; `AA` gives `AA`, `AAA`. `conformanceLevel` is the `(Level AA)` in its first blocks: 61, 78, and 86 criteria in 2.0, 2.1, and 2.2. Criterion 4.1.1 in 2.2 has no level and is `withdrawn`. The page carries all of it, so no separate WCAG data file is read.
+- `legal` is the copyright paragraph of `front`. `attribution.statusText` is the status and date line, which the W3C licence requires.
+
+### Keywords and definitions
+
+- **Convention**: found as for RFCs, usually under Conformance. `caseRule` is `any` when the document says the words "do not appear in all uppercase letters", as CSS modules do.
+- **Tagged keywords**: `em.rfc2119` (226 in DID Core). Bikeshed tags none: match in text.
+- **Steps**: `algorithm` is true for ordered items inside `.algorithm` or `[data-algorithm]`, and for an ordered list introduced by a block that ends in a colon and says `step`, `steps`, `algorithm`, or `procedure`.
+- **Definitions**: webref, `https://raw.githubusercontent.com/w3c/webref/main/tr/index.json` (421 specifications, 374 with terms) and `ed/index.json` (775), then `{ed|tr}/dfns/{shortname}.json`. Each file is a part of the list `webref`. W3C specs use `tr`: all 374 short names there are W3C ids. WHATWG's 27 and `ecmascript` and `ecma-402` use `ed`. The other 167 files under `ed` are for documents the catalog doesn't hold and are not read. Order: WHATWG, Ecma, then W3C Recommendations. Each has `id`, `linkingText`, `localLinkingText`, `type`, `for`, `access`, `informative`, `heading`, and `definedIn`. It has no definition text: `text` is the block that holds the id, with the list after it when that block ends in a colon. All 148 ids of CSS Grid 2 are found in the page, each under the heading webref names. A specification webref doesn't cover uses `dfn` elements, and `<a id title>` with no `href` in `xmlspec`.
+
+### Traps
+
+| Rule | Example |
+|:--|:--|
+| One specification, two short names | API `did-1.0`, page `/TR/did-core/` |
+| The short URL is not the document | `/TR/dom40/` lands on `dom.spec.whatwg.org` |
+| The list omits superseded specifications | `vocab-dcat-2` |
+| Nothing supersedes an old version that W3C keeps | WCAG 2.0: `newerInSeries`, not `supersededBy` |
+| A webref `type` can be `constructor`: key lookups with a `Map` | Fetch has 111 |
+| A term defined more than once in one block keeps every id | WebAuthn § 4 |
+| "Change on Request" is a criterion, not a change log | WCAG 3.2.5 |
+
+## WHATWG
+
+### Catalog
+
+The entries of webref's `ed/index.json` whose `organization` is `WHATWG`: 27. Daily.
+
+| Field | From |
+|:--|:--|
+| `id` | `whatwg-` + `shortname` |
+| `aliases` | `shortTitle`, `title`, `{shortname}.spec.whatwg.org` |
+| `published`, `version` | `date`; `revision`, a commit |
+| `url`, `textUrl` | `url` |
+| `indexable` | true |
+
+`revision` is absent for `html`: read the commit from the `commit-snapshots/{sha}` link on its first page. `bluetooth-scanning` is a second page on Bluetooth's host.
+
+### Currency
+
+One status, `Living Standard`: current, not a draft. A commit snapshot or Review Draft is read as a version of the entry, with `isCurrent: false`.
+
+### Fetch
+
+| What | URL | 404 means |
+|:--|:--|:--|
+| Now | `https://{spec}.spec.whatwg.org/` | no such spec |
+| A commit | `/commit-snapshots/{40-hex sha}/` | no such commit; short hashes don't work |
+| A Review Draft | `/review-drafts/{YYYY-MM}/` | none that month |
+| A date | `https://api.github.com/repos/whatwg/{spec}/commits?until={ISO time}&per_page=1`, then the commit | an empty array: before the first commit |
+
+Match a date on `commit.committer.date`; the author date can be earlier.
+
+**Stated changes** between two versions are the commits between them: `/commits?sha={newer}&since={time of the older}&per_page=100`, one request. `title` is the first line of the message and `text` the rest. With 100 back, `more` is `https://github.com/whatwg/{spec}/compare/{older}...{newer}`.
+
+**Commit snapshots and Review Drafts are caller reads only**, one at a time, for a version the caller named or a date a comparison was given. The index and the refresh read living text and nothing under `/commit-snapshots/`, `/review-drafts/`, or `/branch-snapshots/`.
+
+**The HTML Standard is read from `https://html.spec.whatwg.org/multipage/`.** The first page's table of contents links 57 pages in order. For one section, `/multipage/fragment-links.json` maps an id to its page: 73,591 ids, 61 pages. Read that page and set `partial`. The index reads every page of the multipage copy in order as one document. A page name that doesn't exist is a 404. Snapshots of HTML are one page of about 13 MB.
+
+### Parse
+
+`bikeshed`. The HTML Standard is made with another generator that writes the same classes. Differences there: `</p>` is omitted, support panels are `div.mdn-anno`, the previous and next links are in `nav`, and algorithms are marked `data-algorithm`.
+
+`id` is the heading id. `.warning` and `.critical` are informative notes, labelled as under W3C § Parse. All 83 headings that webref lists for Fetch, apart from the title and contents, match by id, title, and number.
+
+`legal` is the `Intellectual property rights` section.
+
+### Keywords and definitions
+
+- **Convention**: a WHATWG spec that says nothing uses the Infra Standard's, which applies to "any document that uses this standard". Quote Infra § Conformance and § Algorithm conformance and link there. `caseRule` is `any`.
+- **Steps** are requirements without a keyword: `algorithm`, by the W3C rule. Fetch marks 1,182 ordered items and HTML 10,327. Items the markup leaves unmarked stay unmarked.
+- **Definitions**: webref `ed/dfns/{shortname}.json`. All 545 ids of Fetch are found in the page, each under the named heading. `localLinkingText` and `access: private` mark terms used only inside the spec.
+
+### Traps
+
+| Rule | Example |
+|:--|:--|
+| A term's id and a heading's id differ by a suffix | Fetch `#cors-preflight-fetch` is § 4.8, `#cors-preflight-fetch-0` the term in it |
+| Optional end tags are left out | DOM, 2,909 `li` |
+| A cited fragment can be on any page | `the-form-element` → `forms.html` |
+
+## Ecma TC39
+
+### Catalog
+
+There is no list of editions. The server holds the known ones, ECMA-262 5.1 to 17 (2026) and ECMA-402 up to 13 (2026), and once a day asks for the next: `https://262.ecma-international.org/{n+1}.0/` and `https://402.ecma-international.org/{n+1}.0/`. A 200 adds an edition.
+
+| Field | Value |
+|:--|:--|
+| `id` | `ECMA262-2026`, `ECMA402-2026`, `ECMA262-draft`, `ECMA402-draft` |
+| `aliases` | `ES2026`, `ES17`, `ECMAScript 2026`, `ECMA-262 17th edition` |
+| `series` | `ECMA262`, `ECMA402`; `seriesDefault` is the latest edition |
+| `published` | the month in the title line, "ECMA-262, 17th edition, June 2026" |
+| `textUrl` | `https://262.ecma-international.org/17.0/`; `https://402.ecma-international.org/13.0/` |
+| `indexable` | the latest edition of each |
+
+The year of an edition is 2009 + n from the sixth on.
+
+### Currency
+
+| Entry | `status` | `isCurrent` | `isDraft` |
+|:--|:--|:--|:--|
+| Latest edition | `Ecma Standard` | true | false |
+| Earlier edition | `Ecma Standard` | false | false |
+| `tc39.es` | `Draft` | true | true |
+
+An earlier edition has `editionInForce` set to the latest edition, which is also in its `newerInSeries`. `supersededBy` stays empty. The draft is in the latest edition's `newerInSeries`. The bare host serves the latest edition, so never use it as a versioned URL.
+
+### Fetch
+
+An edition is one page: 8.3 MB for the seventeenth. The draft is `https://tc39.es/ecma262/multipage/`, whose menu links 38 pages as `{page}.html#{clause id}`; that menu is the map from clause to page. `https://tc39.es/ecma402/` is one page. Editions have no multipage copy (404). A 404 on an edition: not published.
+
+Background reads of `262.ecma-international.org`, the daily check for a new edition included, are at least 10 seconds apart. A caller read of an edition goes ahead of them.
+
+### Parse
+
+`ecmarkup`. A section is an `emu-clause`, `emu-annex`, or `emu-intro`, and `section` in 5.1 and 6.0. `id` is its id (`sec-array.prototype.flat`), `number` the `secnum` text. A second heading in the same clause is a paragraph ("Syntax").
+
+- `emu-alg` steps are `list_item` with `algorithm: true` and `depth`. `marker` cycles `1.`, `a.`, `i.` by nesting, from `start` when given. Computed numbers match 14,162 of the 14,221 the seventeenth edition prints. Three are in table cells, and the others are steps with a `nested-*` class, which starts the cycle deeper.
+- A block of `emu-grammar` or `emu-production` is `code`, one right-hand side per line. Inside a paragraph or a step it is text.
+- `emu-note` is an informative note.
+- `emu-annex` without `normative` is informative. A nested annex inherits.
+- `legal` is `Copyright & Software License`. Ecma requires the full notice to be viewable.
+
+### Keywords and definitions
+
+No convention is declared, and no keyword is tagged. The text uses lowercase `must` and `shall`, and its algorithm steps are the requirements. `convention` is absent. "Normative Optional" and "Legacy" are printed above a clause and stay as its first paragraph. Definitions are webref `ecmascript` and `ecma-402`, matched to the draft; an edition uses its own `dfn` elements (388).
+
+### Traps
+
+| Rule | Example |
+|:--|:--|
+| Attributes have no quotes on `tc39.es` | `<emu-clause id=sec-array.prototype.flat …>` |
+| Editions print step numbers and exponent signs in hidden spans, the draft doesn't | the edition has `2<span aria-hidden="true">**</span><sup>53</sup>`. Skip the span and write `**` in both, so the two compare equal |
+| Annex B is normative and its subclauses carry no attribute | § B.1 |
+| A clause can hold text after its subclauses | ECMA-402, 64 blocks |
+
+## OpenID
+
+### Catalog
+
+`GET https://openid.net/developers/specs/`. Daily. Every link to `/specs/*.html`, once each: 89 pages. The `h4` above a link says what it is.
+
+**An entry is a numbered specification, 63 in all.** Its `id` is the file name without `.html` and without a trailing `-final`, `-ID3`, `-errata1`, or `-03`. The pages that share it are its versions.
+
+| Field | From |
+|:--|:--|
+| `title` | the link text of the page chosen as latest |
+| `series` | the id without `-1_0` |
+| `version` | the number, `1.0` |
+| `textUrl` | the page with no suffix when it is listed under Final or Errata; else `-final`; else the highest `-errata`, `-ID`, or number |
+| `published` | the page's own date line; absent until it is read |
+| `indexable` | true, except Obsolete |
+
+`seriesDefault`: the highest number under Final or Errata; with none, the highest Implementer's Draft; with none, the highest of the rest.
+
+Aliases for common names: `OIDC Core`, `OIDC Discovery`, `FAPI 2.0`.
+
+### Currency
+
+| Heading on the list | `isCurrent` | `isDraft` | `status` |
+|:--|:--|:--|:--|
+| Final Specifications | true | false | `Final` |
+| Errata Corrections | true | false | `Final, incorporating errata` |
+| Implementer's Drafts | true | true | `Implementer's Draft` |
+| Obsolete Drafts | false | false | `Obsolete` |
+
+A page listed under several headings takes the first of Errata, Final, Implementer's, Obsolete. A `-final` page beside an errata set is an earlier version of the same entry. `newerInSeries` compares numbers within `series`.
+
+### Fetch
+
+`https://openid.net/specs/{file}.html`, allowed for background reads. The page with no suffix changes when an errata set is approved; `openid-connect-core-1_0-errata2.html` is the same page fixed in place. **404** is a 125 KB HTML page: no such file.
+
+### Parse
+
+- **`xml2rfc1`** (OpenID Connect Core, Discovery, Registration): `h3` headings holding number and title, after `<a name="rfc.section.3.1.3.2">` and often a named anchor. `id` is the number. `anchor` is the last named one, else `rfc.section.…`. Layout tables (`summary="layout"`) are not tables.
+- **`xml2rfc3`** (FAPI 2.0 and other newer ones): as for RFCs. `section-note-*` sections are body text: FAPI 2.0's "Notational conventions" is one.
+- `legal` is the `Notices` section.
+
+### Keywords and definitions
+
+Convention: as for RFCs, or, for specifications in ISO style, a block with "shall" and "ISO Directive". FAPI 2.0 is the example: `caseRule` is `any`, 114 lowercase keywords to one capital. No keyword is tagged. Definitions: `definition` blocks under `Terminology` (Core § 1.2).
+
+### Traps
+
+| Rule | Example |
+|:--|:--|
+| A reference link repeats the reference in a hidden tooltip | Core: 18,766 characters |
+| The two Core pages are one specification | `openid-connect-core-1_0.html` incorporates errata set 2, `…-final.html` is the 2014 text |
+
+## OpenAPI
+
+### Catalog
+
+`GET https://spec.openapis.org/oas/`, `/arazzo/`, and `/overlay/`. Daily. Links to `v{x.y.z}.html`, and `v2.0`: 11 releases of OpenAPI, 3 of Arazzo, 3 of Overlay. Ignore links under `/schema`, `/meta`, and `/dialect`. Arazzo and Overlay share the host, the licence, and the parser.
+
+`id` is `OPENAPI-3.1.1`, `ARAZZO-1.1.0`, `OVERLAY-1.2.0`; `series` the part before the version; `seriesDefault` the highest; aliases `OAS 3.1.1`, `OpenAPI 3.1` for the newest patch. All are `indexable`.
+
+### Currency
+
+| Entry | `isCurrent` | Relations |
+|:--|:--|:--|
+| Newest patch of its minor version (2.0, 3.0.4, 3.1.2, 3.2.1) | true | `newerInSeries`: the newest patch of each later minor |
+| Earlier patch (3.1.1) | false | `editionInForce`: that newest patch, also in `newerInSeries` with the newest patch of each later minor. `supersededBy` is empty |
+
+`status` is `Published`. `isDraft` is false.
+
+### Fetch and parse
+
+`https://spec.openapis.org/{family}/v{x.y.z}.html`. `latest.html` is the same page as the highest version and is not used. **404**: no such version.
+
+`respec`. `id` is the section id, `number` is printed. Every "Fixed Fields" heading has its own id. The Reference Object section is body text. The version's licence line is in § Version, and the copyright line in `front`.
+
+Convention under § Version (BCP 14, `upper`). Tagged keywords: `em.rfc2119`, 392 in 3.2.1. Definitions: § Definitions where a version has one (3.0.3 § 3). 3.2.1 has none.
+
+## JSON Schema
+
+### Catalog
+
+`GET https://json-schema.org/specification-links`. Daily. Links to `.html`, `.pdf`, and `.txt` under `/draft…`, grouped by the heading above them: 26 documents, 18 in HTML, 6 PDF, 2 text.
+
+`id` is `JSONSCHEMA-{CORE|VALIDATION|HYPERSCHEMA}-{release}`, release `2020-12`, `2019-09`, `draft-07`, and down to `draft-00`. The part comes from the file name: `validation`, `hyperschema` or `hyper-schema`, else core. `series` is the id without the release. PDF and text ones have no `textUrl`.
+
+### Currency
+
+- The release of the first heading (2020-12) is current and is the `seriesDefault`. Every other one is not, with `editionInForce` and `newerInSeries` pointing at the same part of the current release and `supersededBy` empty. Hyper-Schema has none in 2020-12: its last, 2019-09, stays current and is its series' default.
+- **Group:** `JSONSCHEMA-2020-12` is the Core and Validation documents of that release, and so for each release that has both.
+- Documents under an "Obsolete Draft … Documents" heading are versions of the entry with the same release and part, not entries.
+- `status` is the release's own name, `Draft 7`. These are drafts by name only: `isDraft` is false for a published release.
+
+### Fetch and parse
+
+Drop `.html` from the link: the site answers 308 to the address without it. **404**: no such document. Relative links on the list page start with `../`.
+
+`xml2rfc3` for 2020-12, `xml2rfc2` for draft-04 to 2019-09, `xml2rfc1` for draft-01. In `xml2rfc2` every heading is `h1`, so level comes from the number. `id` is the number. Comments marked `[CREF5]` have their text in a tooltip and are left out.
+
+Convention § 2 (RFC 2119, `upper`). No keyword is tagged. Definitions: `definition` blocks and §§ 3 to 4.
+
+## GraphQL
+
+### Catalog
+
+`GET https://spec.graphql.org/`. Daily. Links `./{Month}{Year}` with a date beside each (8 releases, July 2015 to September 2026), and `./draft`.
+
+`id` is `GRAPHQL-2026-09` and `GRAPHQL-draft`; aliases `GraphQL September 2026`, `September2026`; `series` `GRAPHQL`; `seriesDefault` the newest release; `published` the date given. All are `indexable`.
+
+### Currency
+
+The newest release is current. Earlier ones are not: `editionInForce` is the newest, which is also in `newerInSeries`, and `supersededBy` is empty. The draft is current and a draft, and is in the newest release's `newerInSeries`. `status` is `Release` or `Working Draft`.
+
+### Fetch and parse
+
+`https://spec.graphql.org/{Month}{Year}/` and `/draft/`. **404**: no such release.
+
+`spec-md`. A section is a `section`; `id` is its id (`sec-Names`), and the number is in `.spec-secid`. `h6` headings under `section.subsec` have no number and are sections. The contents list is a `nav` whose heading is `div.title`.
+
+- `.spec-production` is `code`, one alternative per line. `.spec-algo` items are `algorithm` steps (421 in September 2026).
+- `.spec-note` is an informative note.
+- **`pre.spec-counter-example` shows what is invalid.** Its label, "Counter Example № 28", is the first link inside the `pre`. Emit it as its own informative paragraph before the code, as for examples, so the code is exact, and set `label: 'counter-example'` on both (§ Block Strings).
+
+### Keywords and definitions
+
+Convention: Appendix: Conformance. `caseRule` is `any`: "These key words may appear in lowercase and still retain their meaning". Steps have the requirement level of their algorithm. Definitions: `dfn` elements, 34 in September 2026 and 3 in October 2021, and the headings themselves.
+
+## Counts to check against
+
+For each page: sections, numbered and informative ones, blocks by kind, tagged keywords, and terms marked with `dfn`. *Visible* and *Kept* are characters other than whitespace on the page and in sections and blocks. The gap is the title and the items under § Left out of the text. Living pages (WHATWG, `tc39.es`, drafts) were read on 2026-12-23.
+
+| Page | Sections | Numbered | Informative | paragraph | list_item | definition | note | code | table | Keywords | Terms | Visible | Kept |
+|:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| RFC 1 | 6 | 2 | 0 | 71 | 12 | 0 | 0 | 6 | 0 | 0 | 0 | 12,752 | 12,336 |
+| RFC 768 | 9 | 0 | 0 | 16 | 2 | 3 | 0 | 4 | 0 | 0 | 0 | 3,700 | 3,574 |
+| RFC 791 | 19 | 16 | 0 | 282 | 18 | 40 | 0 | 47 | 0 | 0 | 0 | 59,918 | 57,801 |
+| RFC 959 | 50 | 47 | 0 | 425 | 13 | 7 | 0 | 73 | 0 | 0 | 0 | 90,245 | 86,151 |
+| RFC 1035 | 74 | 71 | 0 | 245 | 75 | 58 | 0 | 121 | 0 | 0 | 0 | 82,951 | 78,945 |
+| RFC 1149 | 5 | 0 | 0 | 11 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 2,314 | 2,241 |
+| RFC 2119 | 12 | 9 | 0 | 14 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 3,455 | 3,302 |
+| RFC 2616 | 262 | 256 | 0 | 981 | 214 | 64 | 0 | 172 | 0 | 0 | 0 | 316,683 | 306,254 |
+| RFC 3986 | 84 | 74 | 0 | 236 | 48 | 5 | 0 | 113 | 0 | 0 | 0 | 103,182 | 98,772 |
+| RFC 5280 | 117 | 110 | 0 | 555 | 262 | 0 | 0 | 352 | 0 | 0 | 0 | 253,636 | 242,159 |
+| RFC 6749 | 125 | 119 | 0 | 354 | 163 | 98 | 0 | 55 | 0 | 0 | 0 | 120,374 | 116,381 |
+| RFC 7230 | 107 | 100 | 0 | 517 | 69 | 4 | 0 | 97 | 0 | 0 | 0 | 157,199 | 149,778 |
+| RFC 7231 | 157 | 150 | 0 | 563 | 108 | 14 | 0 | 87 | 0 | 0 | 0 | 177,332 | 169,301 |
+| RFC 8174 | 11 | 5 | 0 | 18 | 8 | 0 | 0 | 4 | 0 | 0 | 0 | 4,343 | 4,117 |
+| RFC 8446 | 140 | 133 | 0 | 626 | 240 | 8 | 0 | 269 | 0 | 0 | 0 | 242,632 | 234,600 |
+| RFC 8650 | 33 | 26 | 10 | 115 | 42 | 35 | 0 | 19 | 5 | 26 | 0 | 31,826 | 31,434 |
+| RFC 9000 | 218 | 211 | 0 | 1,055 | 372 | 205 | 8 | 49 | 7 | 556 | 0 | 306,134 | 304,637 |
+| RFC 9110 | 310 | 302 | 0 | 1,210 | 518 | 574 | 33 | 161 | 12 | 445 | 0 | 378,365 | 376,158 |
+| RFC 9111 | 75 | 67 | 0 | 255 | 148 | 74 | 5 | 12 | 2 | 114 | 0 | 64,559 | 64,024 |
+| RFC 9112 | 82 | 74 | 0 | 279 | 112 | 155 | 3 | 38 | 3 | 149 | 0 | 84,046 | 83,448 |
+| RFC 9293 | 90 | 83 | 0 | 523 | 339 | 245 | 0 | 19 | 8 | 152 | 0 | 167,027 | 165,968 |
+| RFC 9700 | 85 | 78 | 0 | 273 | 166 | 62 | 0 | 12 | 0 | 124 | 0 | 97,103 | 96,519 |
+| RFC 9846 | 144 | 137 | 0 | 526 | 302 | 247 | 0 | 89 | 5 | 511 | 0 | 252,419 | 251,411 |
+| RFC 10107 | 20 | 13 | 0 | 34 | 18 | 15 | 0 | 0 | 0 | 0 | 0 | 8,809 | 8,672 |
+| draft-ietf-httpapi-idempotency-key-header-07 | 30 | 22 | 0 | 77 | 78 | 18 | 0 | 9 | 0 | 38 | 0 | 17,555 | 17,230 |
+| …-key-header-00.txt | 28 | 22 | 0 | 78 | 53 | 0 | 0 | 16 | 0 | 0 | 0 | 16,589 | 16,589 |
+| draft-ietf-tls-rfc4346-bis-00.txt | 79 | 72 | 0 | 444 | 88 | 165 | 0 | 238 | 0 | 0 | 0 | 171,481 | 162,005 |
+| /TR/WCAG20 | 99 | 80 | 8 | 161 | 164 | 97 | 132 | 0 | 0 | 0 | 0 | 78,293 | 75,936 |
+| /TR/WCAG21 | 131 | 117 | 14 | 342 | 428 | 166 | 296 | 0 | 0 | 7 | 96 | 121,709 | 107,471 |
+| /TR/WCAG22 | 142 | 128 | 16 | 377 | 441 | 183 | 328 | 0 | 0 | 7 | 101 | 131,073 | 114,976 |
+| /TR/did-core | 120 | 104 | 40 | 387 | 239 | 165 | 47 | 48 | 10 | 226 | 70 | 194,209 | 178,101 |
+| /TR/json-ld11 | 130 | 122 | 89 | 839 | 341 | 245 | 114 | 358 | 88 | 212 | 100 | 308,046 | 302,571 |
+| /TR/wai-aria-1.2 | 258 | 106 | 20 | 961 | 908 | 239 | 180 | 37 | 167 | 453 | 90 | 356,054 | 342,457 |
+| /TR/trace-context-1 | 59 | 55 | 11 | 153 | 122 | 18 | 0 | 16 | 0 | 95 | 1 | 39,374 | 39,223 |
+| /TR/activitypub | 71 | 67 | 15 | 197 | 102 | 45 | 30 | 17 | 0 | 134 | 0 | 59,052 | 59,040 |
+| /TR/css-grid-2 | 112 | 92 | 15 | 382 | 716 | 99 | 91 | 73 | 14 | 0 | 147 | 158,721 | 158,696 |
+| /TR/webauthn-3 | 230 | 219 | 49 | 747 | 2,116 | 471 | 124 | 111 | 17 | 0 | 465 | 513,826 | 510,025 |
+| /TR/xml | 107 | 67 | 10 | 323 | 98 | 56 | 20 | 39 | 39 | 193 | 69 | 104,484 | 104,438 |
+| /TR/html401 | 7 | 0 | 0 | 11 | 413 | 8 | 0 | 0 | 0 | 0 | 0 | 12,449 | 12,344 |
+| Infra | 52 | 40 | 0 | 336 | 623 | 30 | 42 | 0 | 2 | 0 | 210 | 70,438 | 70,433 |
+| URL | 46 | 33 | 0 | 213 | 1,041 | 28 | 71 | 13 | 9 | 0 | 232 | 90,208 | 90,094 |
+| Fetch | 85 | 62 | 1 | 510 | 2,502 | 229 | 215 | 43 | 7 | 0 | 541 | 244,976 | 244,749 |
+| DOM | 94 | 82 | 0 | 704 | 2,979 | 249 | 134 | 58 | 2 | 0 | 1,067 | 277,866 | 276,636 |
+| HTML `forms.html` | 14 | 13 | 9 | 117 | 88 | 39 | 7 | 24 | 1 | 0 | 41 | 45,166 | 39,505 |
+| ECMA-262 17.0 | 2,267 | 2,260 | 27 | 3,950 | 15,410 | 0 | 1,613 | 1,716 | 103 | 0 | 388 | 1,801,997 | 1,691,487 |
+| ECMA-262 draft, `indexed-collections.html` | 158 | 158 | 0 | 229 | 1,719 | 0 | 174 | 0 | 2 | 0 | 24 | 205,317 | 121,128 |
+| ECMA-402 draft | 384 | 380 | 10 | 583 | 3,036 | 0 | 131 | 9 | 35 | 0 | 83 | 339,045 | 322,264 |
+| openid-connect-core-1_0 | 189 | 185 | 0 | 451 | 370 | 212 | 0 | 59 | 11 | 0 | 0 | 219,750 | 199,650 |
+| openid-connect-core-1_0-final | 187 | 183 | 0 | 443 | 356 | 202 | 0 | 59 | 11 | 0 | 0 | 210,863 | 190,913 |
+| fapi-security-profile-2_0-final | 53 | 46 | 0 | 129 | 185 | 37 | 0 | 0 | 1 | 0 | 0 | 44,234 | 43,815 |
+| OpenAPI 3.2.1 | 271 | 267 | 0 | 660 | 365 | 50 | 0 | 190 | 50 | 392 | 0 | 224,559 | 224,532 |
+| OpenAPI 3.1.1 | 213 | 209 | 0 | 450 | 259 | 44 | 0 | 194 | 50 | 299 | 0 | 158,558 | 158,031 |
+| OpenAPI 3.0.3 | 144 | 140 | 0 | 226 | 183 | 29 | 0 | 151 | 39 | 233 | 0 | 90,840 | 90,563 |
+| JSON Schema Core 2020-12 | 139 | 132 | 0 | 443 | 249 | 71 | 0 | 22 | 0 | 0 | 0 | 114,116 | 113,279 |
+| JSON Schema Validation 2020-12 | 76 | 69 | 0 | 188 | 141 | 56 | 0 | 3 | 0 | 0 | 0 | 43,951 | 43,468 |
+| JSON Schema Core draft-07 | 54 | 47 | 0 | 131 | 113 | 40 | 0 | 8 | 2 | 0 | 0 | 33,216 | 31,859 |
+| GraphQL October 2021 | 319 | 163 | 0 | 1,123 | 982 | 0 | 43 | 422 | 26 | 0 | 3 | 193,626 | 190,436 |
+| GraphQL September 2026 | 350 | 182 | 0 | 1,263 | 1,232 | 0 | 67 | 466 | 32 | 0 | 34 | 235,013 | 231,341 |
+| GraphQL draft | 350 | 182 | 0 | 1,264 | 1,233 | 0 | 67 | 466 | 32 | 0 | 35 | 235,245 | 231,573 |
+
+Checks beyond counts:
+
+- Fetch: 545 of 545 webref ids found, each under the heading webref names. CSS Grid 2: 148 of 148.
+- Errata: 1,006 of 1,011 cited sections found in 80 RFCs from 1969 to 2018.
+- ECMA-262 17.0: 14,162 computed step numbers equal the printed ones.
+
+## Decisions
+
+| Decision | Why |
+|:--|:--|
+| One tokenizer and one stack machine for all HTML | It agrees with parse5 on every page tried at half the CPU, and a tree of the largest page costs three times the memory |
+| Profiles by generator, not by publisher | OpenID and JSON Schema switched tools between versions |
+| Read RFC HTML, not XML or text | HTML covers all but seven RFCs, XML 1,422. XML names appendices differently and holds cross-references as attributes |
+| Read W3C documents from dated URLs | Short URLs move to another version or another publisher |
+| Superscripts take `^`, or `**` in ECMAScript | Without a mark the number is wrong, and both forms are the publishers' own |
+| A term and its description share one block's text | Each block reads correctly alone |
+| A failed classification between `paragraph` and `code` only changes line breaks | Every character of a paged RFC's lines is kept in either |
+| Arazzo and Overlay are listed under OpenAPI | Same host, licence, and markup |
