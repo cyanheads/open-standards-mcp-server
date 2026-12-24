@@ -29,8 +29,8 @@ const MONTH_DAY_YEAR = new RegExp(`^${MONTH} (\\d{1,2}),? (\\d{4})$`, 'i');
 const monthNumber = (name: string) =>
   String(MONTHS.findIndex((month) => month.startsWith(name.slice(0, 3).toLowerCase())) + 1);
 
-/** `YYYY`, `YYYY-MM`, or `YYYY-MM-DD` for a date in numbers or with the month's English name. Undefined for text that isn't a date, and for one that doesn't exist, such as 30 February. */
-export function isoDate(text: string): string | undefined {
+/** `YYYY`, `YYYY-MM`, or `YYYY-MM-DD` for a date in numbers or with the month's English name. Undefined for text that isn't a date, for one that doesn't exist, such as 30 February, and for a year before `earliest`: no standard here is older than 1960, and four digits in a citation are often a number. */
+export function isoDate(text: string, earliest = 1960): string | undefined {
   const iso = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(text);
   const monthYear = MONTH_YEAR.exec(text);
   const dayMonthYear = DAY_MONTH_YEAR.exec(text);
@@ -44,7 +44,7 @@ export function isoDate(text: string): string | undefined {
         : monthDayYear
           ? [monthDayYear[3], monthNumber(monthDayYear[1] ?? ''), monthDayYear[2]]
           : [];
-  if (year === undefined || +year < 1960 || +year > 2100) return undefined;
+  if (year === undefined || +year < earliest || +year > 2100) return undefined;
   if (month === undefined) return year;
   if (+month < 1 || +month > 12) return undefined;
   const yearMonth = `${year}-${month.padStart(2, '0')}`;

@@ -206,7 +206,9 @@ function coverageNotices(coverage: readonly BodyCoverage[]): string[] {
   return [
     ...open.slice(0, MOST_NAMED).map(coverageSentence),
     ...(others > 0
-      ? [`${others} more publishers were not searched whole; coverage has the counts.`]
+      ? [
+          `${others} more ${others === 1 ? 'publisher was' : 'publishers were'} not searched whole; coverage has the counts.`,
+        ]
       : []),
     ...(canRead ? ['Name a document in documents to have it searched now.'] : []),
   ];

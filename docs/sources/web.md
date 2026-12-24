@@ -202,7 +202,7 @@ A **background read** is one no caller is waiting for: filling the index, refres
 |:--|:--|
 | `id` | `RFC` + `number`, one to five digits, never padded |
 | `aliases` | `RFC 9110`, `rfc9110` |
-| groups | from `subseries`: `STD97`, `BCP14`, `FYI36`, each with every RFC that names it. Not aliases, since a set is not one document |
+| groups | from `subseries`: `STD97`, `BCP14`, `FYI36`, each with every RFC that names it. Not aliases, since a set is not one document. A search for "STD 97" finds them through `keywords`, which get the number as `STD97` and `STD 97` |
 | `title`, `abstract` | as given, whitespace collapsed; 707 abstracts are empty and stay absent |
 | `keywords` | without empty strings (two records hold one) |
 | `authors` | `authors[].titlepage_name`; nothing else from that object is stored |

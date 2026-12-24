@@ -297,7 +297,7 @@ export class DocumentSearch {
 function dateOf(text: string | undefined): string | undefined {
   const written = text === undefined ? '' : normaliseText(text);
   if (written === '') return;
-  const date = isoDate(written);
+  const date = isoDate(written, 1);
   if (date === undefined) {
     throw validationError(`"${written}" is not a date. Write it as YYYY, YYYY-MM, or YYYY-MM-DD.`, {
       reason: 'invalid_input',

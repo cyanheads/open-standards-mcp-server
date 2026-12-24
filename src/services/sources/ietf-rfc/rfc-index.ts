@@ -81,7 +81,9 @@ function toEntry(rfc: IndexedRfc): ListedEntry {
   const url = `https://www.rfc-editor.org/rfc/rfc${number}.html`;
   const abstract = oneLine(rfc.abstract);
   const authors = rfc.authors.map(oneLine).filter(Boolean);
-  const keywords = rfc.keywords.map(oneLine).filter(Boolean);
+  // Whoever searches for "STD 97" or "BCP14" means the documents that have the number.
+  const numbers = rfc.subseries.flatMap((id) => [id, id.replace(/(?<=\D)(?=\d)/, ' ')]);
+  const keywords = [...rfc.keywords.map(oneLine).filter(Boolean), ...numbers];
   return {
     id: rfcId(number),
     body: 'ietf',

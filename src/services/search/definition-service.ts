@@ -35,6 +35,7 @@ import {
   given,
   type NotSearched,
   nothingSearched,
+  readWhole,
   SearchReads,
   within,
 } from './search-reads.js';
@@ -125,7 +126,8 @@ interface Row extends Pick<DefinitionResult, 'page' | 'stepsFollow'> {
 
 /** What is known after the lists and the named documents have been read. */
 interface Prepared {
-  coverage: () => BodyCoverage[];
+  /** `readNow`: how many documents the call has read, by publisher. Named ones are counted already. */
+  coverage: (readNow: ReadonlyMap<BodyId, number>) => BodyCoverage[];
   notSearched: NotSearched[];
   scope: DefinitionScope;
   start: WalkStart;
@@ -188,12 +190,14 @@ export class DefinitionService {
       : await this.#loadLists(bodies, index, call);
     throwIfCancelled(call);
     // The named documents have all been opened by now.
-    if (!names) await this.#readWords(term, index, limit, call);
+    const readNow = names
+      ? new Map<BodyId, number>()
+      : await this.#readWords(term, index, limit, call);
     throwIfCancelled(call);
 
     const { notSearched, scope, start, unread } = prepared;
     return database.read(() => {
-      const coverage = prepared.coverage();
+      const coverage = prepared.coverage(readNow);
       const page = this.#page(term, scope, { limit }, start, args);
       const isEmpty = page.total === 0 && coverage.every(({ indexed }) => indexed === 0);
       if (isEmpty && !this.#hasTerms(names ? coverage.map(({ body }) => body) : bodies)) {
@@ -227,7 +231,7 @@ export class DefinitionService {
       catalog.load({ gives: 'entries', ...some }, call),
     ]);
     return {
-      coverage: () => this.#withTerms(this.#reads.coverage(bodies, new Map())),
+      coverage: (readNow) => this.#withTerms(this.#reads.coverage(bodies, readNow)),
       notSearched: [],
       scope,
       start: { counts: [] },
@@ -253,13 +257,13 @@ export class DefinitionService {
     };
   }
 
-  /** Reads documents whose words the first page lacks. What can't be read in time goes to the fill, and its rows come without words. */
+  /** Reads documents whose words the first page lacks, and returns how many, by publisher. What can't be read in time goes to the fill, and its rows come without words. */
   async #readWords(
     term: string,
     scope: DefinitionScope,
     limit: number,
     call: CallScope,
-  ): Promise<void> {
+  ): Promise<ReadonlyMap<BodyId, number>> {
     const { catalog, definitions, documents, fill, library } = this.#options;
     const now = this.#clock.now();
     const { definitions: found } = definitions.find(term, scope, { limit });
@@ -284,6 +288,7 @@ export class DefinitionService {
       return isLate ? [outcome.entry] : [];
     });
     if (late.length > 0) fill.want(late);
+    return readWhole(outcomes);
   }
 
   #page(

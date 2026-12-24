@@ -27,7 +27,7 @@ function read(value: unknown, standard: number): unknown {
 /**
  * The `limit` field. It takes any whole number from 1 up, however large: `clampLimit()` deals with the cap. `rows` names what a page is counted in.
  *
- * The cap is advertised as a maximum only where the operator has a larger value refused. That is read when the schema is listed and not here, since the configuration isn't parsed yet at import.
+ * The cap is advertised as a maximum only where the operator has a larger value refused.
  */
 export const limitInput = ({ cap, standard }: PageSize, rows: string) =>
   z
@@ -45,9 +45,7 @@ export const limitInput = ({ cap, standard }: PageSize, rows: string) =>
     .meta({
       description: `The most ${rows} to return. ${standard} unless given, and ${cap} at most.`,
       type: 'integer',
-      get maximum() {
-        return getServerConfig().clampLimits ? undefined : cap;
-      },
+      ...(!getServerConfig().clampLimits && { maximum: cap }),
     });
 
 const clamped = createCounter(

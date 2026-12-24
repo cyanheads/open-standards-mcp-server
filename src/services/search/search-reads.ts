@@ -245,21 +245,17 @@ export class SearchReads {
     const rowids = search.unread(query, index, { limit: MOST_UNNAMED, now: clock.now() });
     const requests = [...catalog.entries(rowids).values()].map((entry) => ({ entry }));
     const outcomes = await library.openMany(requests, within(scope, clock, UNNAMED_MS));
-    const readNow = new Map<BodyId, number>();
     const notSearched: NotSearched[] = [];
     const late: CatalogEntry[] = [];
     for (const outcome of outcomes) {
+      if (isWhole(outcome)) continue;
       const { entry } = outcome;
-      if (outcome.state === 'open' && outcome.stored && !outcome.document.partial) {
-        readNow.set(entry.body, (readNow.get(entry.body) ?? 0) + 1);
-        continue;
-      }
       const not = missOf(outcome, entry.id);
       notSearched.push(not);
       if (isWanted(not)) late.push(entry);
     }
     if (late.length > 0) fill.want(late);
-    return { notSearched, readNow };
+    return { notSearched, readNow: readWhole(outcomes) };
   }
 
   /** How much of each publisher the index holds at this moment. Call it in one `read()` with the query it is for. */
@@ -330,6 +326,16 @@ export class SearchReads {
     }
     return { missed, wanted: [...wanted.values()] };
   }
+}
+
+/** Whether a document that the index lacked is now whole in the store. */
+const isWhole = (outcome: OpenOutcome): boolean =>
+  outcome.state === 'open' && outcome.stored !== undefined && !outcome.document.partial;
+
+/** How many of the documents a call has asked for are now whole in the store, by publisher. */
+export function readWhole(outcomes: readonly OpenOutcome[]): ReadonlyMap<BodyId, number> {
+  const read = Map.groupBy(outcomes.filter(isWhole), ({ entry }) => entry.body);
+  return new Map([...read].map(([body, own]) => [body, own.length]));
 }
 
 /** Counts of a call's own documents, by publisher. */
