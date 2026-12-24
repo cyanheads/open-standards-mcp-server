@@ -239,7 +239,7 @@ Read them as in [PDF text](#pdf-text). Further rules:
 - **Informative:** "(Informative)" in the heading, or alone in the first paragraph (FIPS 186-5 Appendix C). Subsections inherit it.
 - **Definitions:** a two-column table under a heading with glossary, definitions, terms, acronyms, abbreviations, or symbols becomes one `definition` per row. A row with an empty first cell continues the row above. Lists set as alternating paragraphs (SP 800-61r3 Appendix A) stay paragraphs; the glossary export covers them.
 
-**Keywords.** FIPS and the cryptographic SPs use lowercase "shall": `caseRule: 'any'`. FIPS 186-5 § 2.1 defines it: "Shall: Used to indicate a requirement of this standard." Documents that define no keyword, such as SP 800-207, have no `convention`.
+**Keywords.** FIPS and the cryptographic SPs use lowercase "shall". FIPS 186-5 § 2.1 defines "Shall" and "Should" and gives them no case, so its `caseRule` is `any`, and in lowercase only the words it defines count: its "may" and "required" are prose. Documents that define no keyword, such as SP 800-207 and SP 800-38D, have no `convention`, and every lowercase keyword in them counts.
 
 ### OSCAL catalogs
 
@@ -443,11 +443,11 @@ The characters kept equal the page text minus footers and line numbers.
 
 ## Counts to check against
 
-A keyword block is a block outside notes and code, in a normative body section, with at least one keyword in the case the document uses.
+A keyword block is a block outside notes and code, in a normative body section, with at least one keyword that the document counts.
 
 | Document | Sections | Blocks | Paragraph | List item | Definition | Note | Code | Table | Keyword blocks |
 |:---------|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| FIPS 186-5 | 88 | 1,311 | 632 | 567 | 91 | 17 | 0 | 4 | 189 |
+| FIPS 186-5 | 88 | 1,311 | 632 | 567 | 91 | 17 | 0 | 4 | 123 |
 | SP 800-207 | 70 | 378 | 227 | 138 | 0 | 9 | 0 | 4 | 133 |
 | SP 800-38D | 43 | 491 | 333 | 112 | 42 | 2 | 0 | 2 | 73 |
 | SP 800-61r3 | 17 | 258 | 191 | 64 | 0 | 0 | 0 | 3 | 27 |
@@ -464,7 +464,7 @@ A keyword block is a block outside notes and code, in a normative body section, 
 | SAML Core 2.0 | 161 | 1,307 | 869 | 327 | 0 | 0 | 111 | 0 | 259 |
 | CommonMark 0.31.2 | 46 | 2,823 | 1,310 | 154 | 0 | 0 | 1,359 | 0 | 0 |
 
-NIST PDF rows count lowercase keywords, "may", "required", and "recommended" included. Contents lines are list items.
+In the NIST PDFs that is any lowercase keyword, "may", "required", and "recommended" included, but only "shall" and "should" in FIPS 186-5. Contents lines are list items.
 
 ## Decisions
 
