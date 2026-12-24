@@ -62,9 +62,9 @@ const SAID_OF =
 /** The end of the text before one that is negated from a distance: "is not generally". */
 const NEGATED = /\b(?:never|no longer|not)\s+(?:\p{L}+ly\s+|always\s+)?$/iu;
 
-/** Whether one stands by itself, as in a table cell or the "Required." that opens a description. */
+/** Whether one stands by itself, as in a table cell or the "Required." that opens a description. Asterisks around it are Markdown's, and one after a space isn't: AMQP has fields of the type `optional *`. */
 const isAlone = (before: string, after: string) =>
-  /(?:^|[.!?:;|([\n\t])[ *]*$/.test(before) && /^[ *]*(?:$|[.:;,|)\]\n\t])/.test(after);
+  /(?:^|[.!?:;|([\n\t]) *\**$/.test(before) && /^\** *(?:$|[.:;,|)\]\n\t])/.test(after);
 
 /** Every requirement keyword in a text, in order and in any case. `keywordRule()` says which of them a document counts. */
 export function findKeywords(text: string): KeywordMatch[] {

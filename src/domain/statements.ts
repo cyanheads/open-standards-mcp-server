@@ -98,7 +98,7 @@ interface Level {
   rank: number;
 }
 
-/** Sections whose text is about the document. A rule can stand in `front` and `changes`, so those are listed. */
+/** Sections whose text is about the document. A rule can stand in `changes`, and in `front` when that isn't a title page. */
 const SURROUNDING: ReadonlySet<SectionRole> = new Set([
   'toc',
   'references',
@@ -238,12 +238,15 @@ class Extraction {
   readonly #sections: ReadonlyMap<string, ParsedSection>;
   readonly #isCounted: (keyword: KeywordMatch) => boolean;
   readonly #hasCriteria: boolean;
+  /** A document with a table of contents opens with a title page. RFC 680 has neither, and rules above its first heading. */
+  readonly #hasTitlePage: boolean;
 
   constructor(document: ParsedDocument) {
     this.#document = document;
     this.#sections = new Map(document.sections.map((section) => [section.id, section]));
     this.#isCounted = keywordRule(document.convention);
     this.#hasCriteria = document.sections.some((s) => s.conformanceLevel !== undefined);
+    this.#hasTitlePage = document.sections.some(({ role }) => role === 'toc');
   }
 
   readonly #find: KeywordFinder = (text) => findKeywords(text).filter(this.#isCounted);
@@ -283,6 +286,7 @@ class Extraction {
     const isExample = block.label === 'example' || block.label === 'counter-example';
     if (section.informative || block.informative || isExample) return 'informative_text';
     if (SURROUNDING.has(section.role)) return 'surrounding_text';
+    if (section.role === 'front' && this.#hasTitlePage) return 'surrounding_text';
     return block.kind === 'code' ? 'code_blocks' : undefined;
   }
 
