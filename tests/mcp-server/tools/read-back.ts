@@ -262,7 +262,9 @@ export async function refusal<T extends AnyToolDefinition>(
   const { reason, recovery, retryable } = data;
   const read = readBack(text)
     .parts.flatMap(({ fences, head, items }) => [head, ...items, ...fences.map((it) => it.text)])
-    .join('\n');
+    .join('\n')
+    // Ids and versions to be copied are code spans in the text.
+    .replace(/[‹›]/g, '');
   expect(read).toContain(message);
   if (recovery?.hint !== undefined) expect(read).toContain(recovery.hint);
   return {

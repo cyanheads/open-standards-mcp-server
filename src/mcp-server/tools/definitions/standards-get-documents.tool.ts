@@ -465,6 +465,7 @@ const hasSuccessor = ({ currency }: DocumentCard) =>
 const referenceLines = (row: ReferenceRow, documents: readonly DocumentRow[]): string => {
   const { section } = row;
   const isUnchecked =
+    row.is_current === false &&
     section !== undefined &&
     section.current_sections === undefined &&
     documents.some((document) => document.id === section.document && hasSuccessor(document));

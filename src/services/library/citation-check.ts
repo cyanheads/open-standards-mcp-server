@@ -175,11 +175,12 @@ export async function checkCitations(
     }),
   );
   const targets = targetsOf(answers);
-  for (const target of [...targets.values()].slice(0, texts)) {
+  const whole = firstTargets(answers, targets, texts);
+  for (const target of whole) {
     target.needsText = true;
     delete target.request.addresses;
   }
-  const { checked, readsLeft } = await readTargets([...targets.values()], texts, services, scope);
+  const { checked, readsLeft } = await readTargets([...targets.values()], whole, services, scope);
   const checkedOf = (target: Target | undefined) => (target ? checked.get(target) : undefined);
   const results = references.map((reference, i) =>
     resultOf(reference, answers[i], (entry, answer) =>
@@ -224,10 +225,32 @@ function targetsOf(answers: readonly CatalogAnswer[]): Map<string, Target> {
   return targets;
 }
 
+/** The targets of the first `count` documents of the answer. The members of a group whose section is cited count as one, since those without that section are left out of it. */
+function firstTargets(
+  answers: readonly CatalogAnswer[],
+  targets: ReadonlyMap<string, Target>,
+  count: number,
+): Set<Target> {
+  const first = new Set<Target>();
+  let places = 0;
+  for (const answer of answers) {
+    if (answer.outcome !== 'found') continue;
+    const own = answer.entries.flatMap((entry) => {
+      const target = targets.get(keyOf(entry, answer));
+      return target && !first.has(target) ? [target] : [];
+    });
+    const some = answer.locator ? own : own.slice(0, count - places);
+    if (places >= count || some.length === 0) continue;
+    for (const target of some) first.add(target);
+    places += answer.locator ? 1 : some.length;
+  }
+  return first;
+}
+
 /** Reads what the targets need, and answers their addresses. A text is let go once it has been asked, except those that are wanted whole and those whose sections have to be looked for elsewhere. */
 async function readTargets(
   targets: readonly Target[],
-  texts: number,
+  whole: ReadonlySet<Target>,
   { catalog, library }: Services,
   scope: CallScope,
 ): Promise<{ checked: Map<Target, Checked>; readsLeft: number }> {
@@ -277,7 +300,7 @@ async function readTargets(
       const stored = version ? library.stored({ entry, version }) : library.latest(entry);
       if (stored) result.document.stored = stored;
     }
-    if (targets.indexOf(target) >= texts && !needsLater(result)) delete result.document.text;
+    if (!whole.has(target) && !needsLater(result)) delete result.document.text;
     checked.set(target, result);
     opened.delete(target);
   };
