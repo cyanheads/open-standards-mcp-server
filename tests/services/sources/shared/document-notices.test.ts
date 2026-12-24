@@ -10,6 +10,7 @@ import {
   documentNotices,
   keywordConvention,
 } from '../../../../src/services/sources/shared/document-notices.js';
+import { expectCostRatio } from '../../../helpers/cpu-cost.js';
 
 type Content = string | Block;
 
@@ -1003,25 +1004,22 @@ describe('documentNotices', () => {
     ],
     ['copyright\n', '', '© 2026 Ecma International', 'copyright'],
   ] as const)(
-    'takes twice the time for twice the text, made of %j',
+    'takes four times the time for four times the text, made of %j',
     (piece, before, after, found) => {
-      /** The least CPU time of five runs in milliseconds. A run on a busy machine takes more, and never less. */
-      const timed = (length: number) => {
+      const [small = [], large = []] = [50_000, 200_000].map((length) => {
         const text = `${before}${piece.repeat(Math.ceil(length / piece.length))}${after}`;
         const sections = [title([text])];
-        const costs = Array.from({ length: 5 }, () => {
-          const start = process.cpuUsage();
-          const { convention, copyright } = documentNotices(sections);
-          const { system, user } = process.cpuUsage(start);
-          expect(convention?.quote === text).toBe(found === 'convention');
-          expect(copyright).toBe(found === 'copyright' ? after : undefined);
-          return (system + user) / 1000;
-        });
-        return Math.min(...costs);
-      };
-      timed(1000);
-      const [half, whole] = [timed(100_000), timed(200_000)];
-      expect(whole).toBeLessThan(half * 3 + 10);
+        const { convention, copyright } = documentNotices(sections);
+        expect(convention?.quote === text).toBe(found === 'convention');
+        expect(copyright).toBe(found === 'copyright' ? after : undefined);
+        return sections;
+      });
+      // Sixteen times where it grows with the square.
+      expectCostRatio(
+        9,
+        () => documentNotices(small),
+        () => documentNotices(large),
+      );
     },
   );
 });

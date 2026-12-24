@@ -6,6 +6,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { readPagedHtml, readPagedText } from '../../src/services/sources/shared/page-text.js';
+import { expectCostRatio } from '../helpers/cpu-cost.js';
 import { documentWords, printedText, printedWords } from '../helpers/printed-page.js';
 
 const source = { title: 'Listed title', url: 'https://example.org/doc' };
@@ -284,17 +285,6 @@ describe('lines of any kind', () => {
   });
 });
 
-/** The document, and the least CPU time of three runs in milliseconds. A run on a busy machine takes more, and never less. */
-function readTimed(text: string) {
-  const runs = Array.from({ length: 3 }, () => {
-    const before = process.cpuUsage();
-    const document = readPagedText(text, source);
-    const { system, user } = process.cpuUsage(before);
-    return { cost: (system + user) / 1000, document };
-  });
-  return runs.reduce((least, run) => (run.cost < least.cost ? run : least));
-}
-
 describe('the cost of a document', () => {
   const repeated = (text: string, times: number) => text.repeat(times);
   const LINE = '   some words in a line of text that is about as long as a line of-\n';
@@ -350,26 +340,26 @@ describe('the cost of a document', () => {
       (size) => [1, size],
     ],
   ])('grows with its length: %s', (_, small, make, expected) => {
-    const costs = [small, 4 * small].map((size) => {
-      const {
-        cost,
-        document: { sections },
-      } = readTimed(make(size));
+    const [short = '', long = ''] = [small, 4 * small].map((size) => {
+      const text = make(size);
+      const { sections } = readPagedText(text, source);
       const [first] = sections[0]?.blocks ?? [];
       const outcome = [
         sections.length,
         sections[0]?.blocks.length,
         first?.kind,
-        sections[0]?.blocks.reduce((sum, { text }) => sum + text.length, 0),
+        sections[0]?.blocks.reduce((sum, block) => sum + block.text.length, 0),
       ];
       const wanted = expected(size);
       expect(outcome.slice(0, wanted.length)).toEqual(wanted);
-      return cost;
+      return text;
     });
     // Four times the length costs four times as much, and sixteen times as much when it grows with the square.
-    const [once = 0, fourfold = 0] = costs;
-    expect(once).toBeGreaterThan(0);
-    expect(fourfold / once).toBeLessThan(9);
+    expectCostRatio(
+      9,
+      () => readPagedText(short, source),
+      () => readPagedText(long, source),
+    );
   });
 
   it('leaves room on the stack for a page of 120,000 lines', () => {

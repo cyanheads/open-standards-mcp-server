@@ -12,6 +12,7 @@ import {
   readUntaggedPages,
   type UntaggedPage,
 } from '../../src/services/sources/shared/pdf/untagged-page.js';
+import { expectCostRatio } from '../helpers/cpu-cost.js';
 import { run } from '../helpers/pdf-blocks.js';
 import { drawn, STYLES } from '../helpers/pdf-rows.js';
 import { textOf } from '../helpers/untagged-pages.js';
@@ -139,17 +140,6 @@ describe('a page without tags', () => {
 });
 
 describe('the cost of a page', () => {
-  /** The number of blocks, and the least CPU time of three runs in milliseconds. A run on a busy machine takes more, and never less. */
-  function readTimed(runs: readonly TextRun[], layout: PdfLayout) {
-    const all = Array.from({ length: 3 }, () => {
-      const before = process.cpuUsage();
-      const { length } = read(runs, layout, -1e7);
-      const { system, user } = process.cpuUsage(before);
-      return { cost: (system + user) / 1000, count: length };
-    });
-    return all.reduce((least, each) => (each.cost < least.cost ? each : least));
-  }
-
   const [FULL = ''] = TEXTS;
   /** `count` rows, 14 points apart. */
   const rows = (count: number, row: (baseline: number, i: number) => readonly TextRun[]) =>
@@ -163,10 +153,18 @@ describe('the cost of a page', () => {
     blocks: (rows: number) => number,
     layout: PdfLayout = {},
   ) => {
-    const [small, large] = [size, size * 4].map((count) => readTimed(rows(count, row), layout));
-    expect([small?.count, large?.count]).toEqual([blocks(size), blocks(size * 4)]);
+    const [small = [], large = []] = [size, size * 4].map((count) => rows(count, row));
+    const blocksOf = (runs: readonly TextRun[]) => read(runs, layout, -1e7);
+    expect([small, large].map((runs) => blocksOf(runs).length)).toEqual([
+      blocks(size),
+      blocks(size * 4),
+    ]);
     // Four times the rows take four times as long, and sixteen times when each looks at all the others.
-    expect(large?.cost).toBeLessThan((small?.cost ?? 0) * 8 + 20);
+    expectCostRatio(
+      9,
+      () => blocksOf(small),
+      () => blocksOf(large),
+    );
   };
 
   it.each<
@@ -193,15 +191,14 @@ describe('the cost of a page', () => {
   });
 
   it('grows with its dots: a line that is not of a contents list', () => {
-    const timed = (count: number) => {
-      const before = process.cpuUsage();
-      expect(CONTENTS_LINE.test(`Title ${'.'.repeat(count)} and more`)).toBe(false);
-      const { system, user } = process.cpuUsage(before);
-      return (system + user) / 1000;
-    };
-    timed(100);
-    const [small, large] = [timed(20_000), timed(80_000)];
-    expect(large).toBeLessThan(small * 8 + 20);
+    const line = (count: number) => `Title ${'.'.repeat(count)} and more`;
+    const [small, large] = [line(20_000), line(80_000)];
+    expect([small, large].map((text) => CONTENTS_LINE.test(text))).toEqual([false, false]);
+    expectCostRatio(
+      9,
+      () => CONTENTS_LINE.test(small),
+      () => CONTENTS_LINE.test(large),
+    );
   });
 
   // A drawing costs what its own rows do, and not what the whole page does.

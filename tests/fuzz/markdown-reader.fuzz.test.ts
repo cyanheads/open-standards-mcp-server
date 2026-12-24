@@ -7,6 +7,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { readMarkdown } from '../../src/services/sources/shared/markdown-reader.js';
 import { readTypes } from '../../src/services/sources/shared/typescript-types.js';
+import { expectCostRatio } from '../helpers/cpu-cost.js';
 
 const markdown = (text: string) =>
   readMarkdown([{ id: 'p', isMdx: true, url: '', text: `# T\n\n${text}` }], 'github');
@@ -26,19 +27,13 @@ const lettersIn = (sections: ReturnType<typeof markdown>): number =>
     .join('')
     .split('q').length - 1;
 
-/** The CPU time of one call, in microseconds. */
-function cost(work: () => unknown): number {
-  const start = process.cpuUsage();
-  work();
-  const { system, user } = process.cpuUsage(start);
-  return user + system;
-}
-
 /** Eight times the input takes about 8 to 18 times as long in linear time, and over 40 in quadratic. */
 function expectLinear(read: (count: number) => unknown, size: number): void {
-  read(size);
-  const best = (count: number) => Math.min(...[1, 2, 3].map(() => cost(() => read(count))));
-  expect(best(size * 8) / Math.max(best(size), 200)).toBeLessThan(32);
+  expectCostRatio(
+    28,
+    () => read(size),
+    () => read(size * 8),
+  );
 }
 
 describe('the cost of a page', () => {

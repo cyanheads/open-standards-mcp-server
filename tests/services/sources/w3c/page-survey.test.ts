@@ -9,6 +9,7 @@ import { bikeshed } from '../../../../src/services/sources/shared/profiles/bikes
 import { respec } from '../../../../src/services/sources/shared/profiles/respec.js';
 import { xmlspec } from '../../../../src/services/sources/shared/profiles/xmlspec.js';
 import { surveyPage } from '../../../../src/services/sources/w3c/page-survey.js';
+import { expectCostRatio } from '../../../helpers/cpu-cost.js';
 import { fixtureText } from '../../../helpers/fixtures.js';
 import { replaced } from '../../../helpers/nist-site.js';
 
@@ -394,18 +395,17 @@ describe('the table of contents', () => {
   });
 
   it('is read in time that grows with its length, in one line of many anchors too', () => {
-    const cost = (anchors: number) => {
-      const html = `<p class="toc">${'<a name="x">Words of a line. </a>'.repeat(anchors)}<a href="#end">End</a></p>`;
-      const runs = Array.from({ length: 4 }, () => {
-        const before = process.cpuUsage();
-        expect(survey(html).contents).toHaveLength(1);
-        const { system, user } = process.cpuUsage(before);
-        return system + user;
-      });
-      return Math.min(...runs);
-    };
+    const [small = '', large = ''] = [5_000, 40_000].map(
+      (anchors) =>
+        `<p class="toc">${'<a name="x">Words of a line. </a>'.repeat(anchors)}<a href="#end">End</a></p>`,
+    );
+    for (const html of [small, large]) expect(survey(html).contents).toHaveLength(1);
     // Eight times the anchors take 64 times as long when each looks at the whole line before it.
-    expect(cost(40_000) / cost(5_000)).toBeLessThan(18);
+    expectCostRatio(
+      28,
+      () => survey(small),
+      () => survey(large),
+    );
   });
 
   it('can be lines of a paragraph with the number before the link', () => {

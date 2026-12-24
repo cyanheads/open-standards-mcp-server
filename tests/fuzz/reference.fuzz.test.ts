@@ -9,6 +9,7 @@ import type { Locator, ReferenceTarget } from '../../src/domain/model.js';
 import { parseReference } from '../../src/domain/reference/parse.js';
 import { resolveReference } from '../../src/domain/reference/resolve.js';
 import { normaliseText } from '../../src/domain/text.js';
+import { expectCostRatio } from '../helpers/cpu-cost.js';
 import { catalog } from '../helpers/small-catalog.js';
 
 const split = (text: string) => {
@@ -196,19 +197,6 @@ describe('an address', () => {
 });
 
 describe('the cost of a citation', () => {
-  /** The least CPU time of each piece of work, in microseconds. They take turns, so that a warm-up or a busy moment is not one's alone. */
-  function costs(...works: (() => void)[]): number[] {
-    const rounds = Array.from({ length: 12 }, () =>
-      works.map((work) => {
-        const start = process.cpuUsage();
-        for (let i = 0; i < 40; i++) work();
-        const { user, system } = process.cpuUsage(start);
-        return user + system;
-      }),
-    );
-    return works.map((_, i) => Math.min(...rounds.map((round) => round[i] ?? Infinity)));
-  }
-
   // Four times the text takes 4 to 5 times as long in linear time, and 8 for the words when each of them is tried.
   it.each([
     ['names', 'word ', undefined],
@@ -223,10 +211,10 @@ describe('the cost of a citation', () => {
       const [first] = citation?.mentions ?? [];
       expect(first?.target.kind === 'id' ? first.target.id : undefined).toBe(mentioned);
     }
-    const [short = 0, long = 0] = costs(
+    expectCostRatio(
+      6.5,
       () => parseReference(text(125)),
       () => parseReference(text(500)),
     );
-    expect(long / short).toBeLessThan(6.5);
   });
 });

@@ -9,6 +9,7 @@ import {
   type Profile,
   readHtml,
 } from '../../src/services/sources/shared/html-reader.js';
+import { expectCostRatio } from '../helpers/cpu-cost.js';
 
 const profile: Profile = {
   element: ({ tag }) => (tag === 'b' ? { as: 'keyword' } : undefined),
@@ -24,14 +25,6 @@ function lettersIn(html: string): number {
   const { sections } = readHtml([{ html: `<h2>1. X</h2>${html}`, url: '' }], profile);
   const texts = sections.flatMap(({ blocks, heading }) => [heading, ...blocks.map((b) => b.text)]);
   return texts.join('').split('a').length - 1;
-}
-
-/** The CPU time of one call, in microseconds. */
-function cost(work: () => unknown): number {
-  const start = process.cpuUsage();
-  work();
-  const { system, user } = process.cpuUsage(start);
-  return user + system;
 }
 
 describe('the cost of a page', () => {
@@ -66,18 +59,10 @@ describe('the cost of a page', () => {
     ] as const) {
       expect(lettersIn(page)).toBe(count);
     }
-    let [least, most] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
-    for (let round = 0; round < 5; round++) {
-      for (let i = 0; i < 4; i++)
-        least = Math.min(
-          least,
-          cost(() => lettersIn(small)),
-        );
-      most = Math.min(
-        most,
-        cost(() => lettersIn(large)),
-      );
-    }
-    expect(most).toBeLessThan(28 * least);
+    expectCostRatio(
+      28,
+      () => lettersIn(small),
+      () => lettersIn(large),
+    );
   });
 });

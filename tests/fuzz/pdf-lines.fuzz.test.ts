@@ -10,6 +10,7 @@ import {
   placeOnLines,
   type TextRun,
 } from '../../src/services/sources/shared/pdf/text-lines.js';
+import { expectCostRatio } from '../helpers/cpu-cost.js';
 import { run } from '../helpers/pdf-blocks.js';
 
 const WORDS = ['the', 'key', 'of', 'modulo', 'n', '=', '≤', '(x', 'y)', '⊕', '17', 'A', 'B.', '∧'];
@@ -86,17 +87,6 @@ describe('the lines of a block', () => {
   });
 });
 
-/** The number of lines, and the least CPU time of three runs in milliseconds. A run on a busy machine takes more, and never less. */
-function readTimed(runs: readonly TextRun[]) {
-  const all = Array.from({ length: 3 }, () => {
-    const before = process.cpuUsage();
-    const lines = linesOf(runs, 12);
-    const { system, user } = process.cpuUsage(before);
-    return { cost: (system + user) / 1000, count: lines.length };
-  });
-  return all.reduce((least, each) => (each.cost < least.cost ? each : least));
-}
-
 describe('the cost of a page', () => {
   const pieces = (count: number, place: (i: number) => [start: number, baseline: number]) =>
     Array.from({ length: count }, (_, i) => run('xxxx', ...place(i)));
@@ -108,12 +98,18 @@ describe('the cost of a page', () => {
     ['pieces that lie over each other', 8_000, (i) => [100 - (i % 2) * 50, 700], (n) => n / 2],
     ['lines of two pieces, the second drawn after them all', 8_000, late, (n) => (n * 3) / 4],
   ])('grows with its pieces: %s', (_, size, place, atLeast) => {
-    const read = (count: number) => readTimed(pieces(count, (i) => place(i, count)));
-    const [small, large] = [read(size), read(size * 4)];
-    expect(small.count).toBeGreaterThanOrEqual(Math.floor(atLeast(size)));
-    expect(large.count).toBeGreaterThanOrEqual(Math.floor(atLeast(size * 4)));
+    const [small = [], large = []] = [size, size * 4].map((count) =>
+      pieces(count, (i) => place(i, count)),
+    );
+    for (const all of [small, large]) {
+      expect(linesOf(all, 12).length).toBeGreaterThanOrEqual(Math.floor(atLeast(all.length)));
+    }
     // Four times the pieces take four times as long, and sixteen times when each looks at all the others.
-    expect(large.cost).toBeLessThan(small.cost * 8 + 20);
+    expectCostRatio(
+      9,
+      () => linesOf(small, 12),
+      () => linesOf(large, 12),
+    );
   });
 
   it('looks for no gap in a line of very many pieces', () => {

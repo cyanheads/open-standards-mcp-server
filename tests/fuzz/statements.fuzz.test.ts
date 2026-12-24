@@ -23,6 +23,7 @@ import type {
 } from '../../src/domain/model.js';
 import { splitSentences } from '../../src/domain/sentences.js';
 import { extractStatements, type NotListedReason } from '../../src/domain/statements.js';
+import { expectCostRatio } from '../helpers/cpu-cost.js';
 
 const section = (id: string, more: Partial<ParsedSection> = {}): ParsedSection => ({
   id,
@@ -420,35 +421,14 @@ describe('addresses', () => {
 });
 
 describe('cost', () => {
-  /** The CPU time of one call, in microseconds. */
-  function cost(work: () => unknown): number {
-    const start = process.cpuUsage();
-    work();
-    const { user, system } = process.cpuUsage(start);
-    return user + system;
-  }
-  /** Eight times the input takes 8 to 18 times as long in linear time, since memory costs too, and over 40 in quadratic. The least of several rounds counts. The two sizes take turns, so that a slower core or a busy machine meets both. */
-  function expectLinear<T>(
-    size: number,
-    make: (size: number) => T,
-    scan: (input: T) => unknown,
-    rounds = 6,
-  ) {
+  /** Eight times the input takes 8 to 18 times as long in linear time, since memory costs too, and over 40 in quadratic. */
+  function expectLinear<T>(size: number, make: (size: number) => T, scan: (input: T) => unknown) {
     const [small, large] = [make(size), make(8 * size)];
-    scan(large);
-    let [least, most] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
-    for (let round = 0; round < rounds; round++) {
-      for (let i = 0; i < 4; i++)
-        least = Math.min(
-          least,
-          cost(() => scan(small)),
-        );
-      most = Math.min(
-        most,
-        cost(() => scan(large)),
-      );
-    }
-    expect(most).toBeLessThan(28 * least);
+    expectCostRatio(
+      28,
+      () => scan(small),
+      () => scan(large),
+    );
   }
   /** Counts how often the scan reads a field of an item, which time alone shows only through the noise of memory: ten times the items are read ten times as often. */
   function expectReadInProportion<T extends object>(
@@ -550,12 +530,12 @@ describe('cost', () => {
 
     // Eight times the text takes about eight times as long. It takes over 40 where each keyword is compared with every struck part.
     it('follows its length beside struck parts', () => {
-      expectLinear(1_000, struck, extractStatements, 3);
+      expectLinear(1_000, struck, extractStatements);
     });
 
     // The same for the parts that the publisher numbered.
     it('follows its length beside numbered parts', () => {
-      expectLinear(1_000, numbered, extractStatements, 3);
+      expectLinear(1_000, numbered, extractStatements);
     });
   });
 
