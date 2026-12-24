@@ -9,9 +9,9 @@ import type { FoundHeading } from './headings.js';
 import { hyphenRule } from './hyphens.js';
 import { joinBlocks, LineEnds } from './join-blocks.js';
 import { placeItems } from './lists.js';
-import type { PageBlock, TextBlock } from './page-block.js';
+import type { PageBlock, TableBlock, TextBlock } from './page-block.js';
 import { type NumberedHeading, readHeading } from './section-number.js';
-import { type HyphenRule, joinLines } from './text-lines.js';
+import { type HyphenRule, joinLines, type TextLine } from './text-lines.js';
 
 /** A section before its blocks are text. */
 interface Draft extends NumberedHeading {
@@ -43,6 +43,8 @@ function cutSections(
     page: blocks[0]?.page ?? 1,
     role: 'front',
   };
+  /** How many levels deeper than their numbers the last numbered heading was. An outline can put everything a level lower, under the title. */
+  let extra = 0;
   const drafts = headings.map(({ end, first, level, page, title }, i): Draft => {
     const printed = blocks
       .slice(first, end)
@@ -53,13 +55,14 @@ function cutSections(
       .replace(/\s+/g, ' ');
     const named = readHeading(title ?? printed);
     const ids = blocks.slice(first, end).flatMap((block) => block.ids ?? []);
+    const depth = named.number?.split('.').length;
+    if (depth !== undefined) extra = Math.max(0, level - depth);
     return {
       ...named,
       ...(ids.length > 0 && { ids }),
       blocks: blocks.slice(end, headings[i + 1]?.first),
       isBeforeContents: first < lastContents,
-      // A number says how deep its section is. An outline can put everything a level lower, under the title.
-      level: named.number === undefined ? level : named.number.split('.').length,
+      level: depth ?? Math.max(1, level - extra),
       page,
     };
   });
@@ -139,11 +142,27 @@ function codeText({ lines }: TextBlock): string {
     .join('\n');
 }
 
+const SOFT_HYPHEN = String.fromCodePoint(0xad);
+
+/** The rows of a table, each whole: FIPS 197 has a row for every printed line of its glossary, and words go on from one to the next. */
+function wholeRows(rows: TableBlock['rows']): TextLine[][][] {
+  const whole: TextLine[][][] = [];
+  for (const { cells } of rows) {
+    const above = whole.at(-1);
+    const isRest = cells.every(
+      (lines, i) => lines.length === 0 || above?.[i]?.at(-1)?.text.trimEnd().endsWith(SOFT_HYPHEN),
+    );
+    if (above && isRest) for (const [i, lines] of cells.entries()) above[i]?.push(...lines);
+    else whole.push(cells.map((lines) => [...lines]));
+  }
+  return whole;
+}
+
 function toBlock(block: PageBlock, hyphens: HyphenRule): Block | undefined {
   const { ids, page } = block;
   if (block.kind === 'table') {
-    const text = block.rows
-      .map(({ cells }) => cells.map((lines) => joinLines(lines, hyphens)).join('\t'))
+    const text = wholeRows(block.rows)
+      .map((cells) => cells.map((lines) => joinLines(lines, hyphens)).join('\t'))
       .join('\n');
     return { kind: 'table', headerRows: block.headerRows, page, text, ...(ids && { ids }) };
   }

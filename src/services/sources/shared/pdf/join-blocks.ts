@@ -71,7 +71,7 @@ function goesOn(first: TextBlock, second: TextBlock, ends: LineEnds): boolean {
   const drop = last.baseline - next.baseline;
   if (isOnSamePage && Math.abs(drop) <= next.size * 0.6) {
     const isBeside = Math.abs(next.start - last.end) <= next.size * 2;
-    return second.kind !== 'list_item' && isBeside && /^\s*\p{Ll}/u.test(next.text);
+    return second.kind !== 'list_item' && isBeside && /^\s*[\p{Ll}([]/u.test(next.text);
   }
 
   // A formula on a line of its own can begin with a lowercase letter, too, but it is short and stands apart from the column of the text.

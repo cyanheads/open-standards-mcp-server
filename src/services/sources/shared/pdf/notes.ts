@@ -42,9 +42,9 @@ function asNote(block: PageBlock): (TextBlock & { marker: string }) | undefined 
   return { ...block, kind: 'note', lines: [line, ...others], marker: mark.number };
 }
 
-/** A bracket, a year, `800-53`, or `FIPS 198`. */
+/** A bracket, a year, `800-53`, `800-38A`, or `FIPS 198`. */
 const EITHER =
-  /[)\]]$|[\p{L}-][\p{L}\d.-]*\d$|(?<!\d)(?:19|20)\d\d$|\b(?:Appendix|FIPS|Figure|Part|PUB|RFC|Section|SP|Table) [\d.-]*\d$/u;
+  /[)\]]$|[\p{L}-][\p{L}\d.-]*\d\p{L}?$|(?<!\d)(?:19|20)\d\d$|\b(?:Appendix|FIPS|Figure|Part|PUB|RFC|Section|SP|Table) [\d.-]*\d$/u;
 
 /**
  * What stands before a raised number says what it is. After a word or the end of a sentence it is a mark, and after a plain number it is an exponent. A closing bracket and the number of a document can have either, and so can a single letter when the raised number is as high as few exponents are.

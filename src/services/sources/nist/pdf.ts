@@ -13,12 +13,17 @@ const DEFINES = /\b(?:glossary|definitions|terms|acronyms|abbreviations|symbols)
 const COLUMN_NAME =
   /^(?:terms?|acronyms?|abbreviations?|symbols?|definitions?|meanings?|descriptions?|expansions?)$/i;
 
-/** The rows of a table that has two columns throughout. Undefined for any other. */
+/** The rows of a table that has text in two columns throughout, whatever others are empty from top to bottom. Undefined for any other. */
 function pairsIn({ kind, text }: Block): [term: string, meaning: string][] | undefined {
   if (kind !== 'table') return undefined;
   const pairs: [string, string][] = [];
-  for (const row of text.split('\n')) {
-    const [term, meaning, ...more] = row.split('\t');
+  const rows = text.split('\n').map((row) => row.split('\t'));
+  const used = new Set(
+    rows.flatMap((cells) => cells.flatMap((cell, i) => (cell.trim() ? [i] : []))),
+  );
+  const isTwoWide = rows.every((cells) => cells.length === 2);
+  for (const row of rows) {
+    const [term, meaning, ...more] = isTwoWide ? row : row.filter((_, i) => used.has(i));
     if (term === undefined || meaning === undefined || more.length > 0) return undefined;
     pairs.push([term.trim(), meaning.trim()]);
   }

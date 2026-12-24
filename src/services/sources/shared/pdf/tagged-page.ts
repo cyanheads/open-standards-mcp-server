@@ -4,8 +4,9 @@
  */
 
 import { numberOf, readMark } from './list-marks.js';
+import { splitItems } from './lists.js';
 import type { PageBlock, TextBlock } from './page-block.js';
-import { linesOf, type TextLine, type TextRun } from './text-lines.js';
+import { linesOf, mainSize, placeOnLines, type TextLine, type TextRun } from './text-lines.js';
 
 /** A piece of a page's text, or the beginning or end of a marked-content run around some. */
 export type PageItem =
@@ -53,6 +54,11 @@ const isItemPart = (child: TagNode | TagContent) =>
 
 const SOFT_HYPHEN = String.fromCodePoint(0xad);
 
+/** Pieces of text in no tag that are looked up on the lines of a page. A page of FIPS 180-4's formulas has up to 124. */
+const MOST_LOOSE = 500;
+/** Pieces of text on a page whose lines they are looked up on. A page of FIPS 205 has up to 1,355. */
+const MOST_PLACED = 20_000;
+
 /** A cell spans at most this many columns, whatever the file says. */
 const MOST_COLUMNS = 256;
 
@@ -86,7 +92,7 @@ class TaggedPage {
     this.#visit(root, { kind: 'paragraph' });
   }
 
-  /** Gives every piece of text to the tag it belongs to. Text that is in no tag and is no artifact goes with the text drawn before it. */
+  /** Gives every piece of text to the tag it belongs to. Text that is in no tag and is no artifact goes into the line it stands on, or else with the text drawn before it. */
   #collect(items: readonly PageItem[], root: TagNode): void {
     const known = new Map<string, { isSoftHyphen: boolean }>();
     const note = (node: TagNode, isInSoftHyphen: boolean) => {
@@ -101,6 +107,8 @@ class TaggedPage {
     const open: { id?: string; tag?: string }[] = [];
     const before: TextRun[] = [];
     let last = before;
+    /** The text in no tag, by the text drawn before it. */
+    const loose = new Map<TextRun[], TextRun[]>();
     /** The artifact that the text read now is in. */
     let artifact: { runs: TextRun[]; owner: object } | undefined;
     for (const item of items) {
@@ -124,10 +132,24 @@ class TaggedPage {
           this.#runs.set(id, last);
         }
         const isSoft = id !== undefined && known.get(id)?.isSoftHyphen && item.run.text === '-';
-        last.push(isSoft ? { ...item.run, text: SOFT_HYPHEN } : item.run);
+        const run = isSoft ? { ...item.run, text: SOFT_HYPHEN } : item.run;
+        if (id !== undefined) last.push(run);
+        else loose.set(last, [...(loose.get(last) ?? []), run]);
       }
     }
+    this.#placeLoose(loose);
     this.#emit(before, { kind: 'paragraph' });
+  }
+
+  #placeLoose(loose: ReadonlyMap<TextRun[], TextRun[]>): void {
+    const texts = [...this.#runs.values()];
+    const count = (each: Iterable<TextRun[]>) =>
+      [...each].reduce((sum, runs) => sum + runs.length, 0);
+    const isKnown = count(loose.values()) <= MOST_LOOSE && count(texts) <= MOST_PLACED;
+    const size = isKnown ? mainSize(texts.flat()) : 0;
+    for (const [before, runs] of loose) {
+      for (const run of isKnown ? placeOnLines(runs, texts, size) : runs) before.push(run);
+    }
   }
 
   /** The text of a node, whatever is in it. */
@@ -275,7 +297,7 @@ class TaggedPage {
 
   #pushLines(block: Omit<TextBlock, 'lines' | 'page' | 'lastPage'>, lines: TextLine[]): void {
     if (lines.length === 0) return;
-    this.blocks.push({ ...block, lines, page: this.#page, lastPage: this.#page });
+    this.blocks.push(...splitItems({ ...block, lines, page: this.#page, lastPage: this.#page }));
   }
 
   /**
@@ -284,14 +306,17 @@ class TaggedPage {
    * A cell that a span covers is empty.
    */
   #table(node: TagNode, context: Context): void {
-    const rows: { cells: TagNode[]; isHeader: boolean }[] = [];
+    const rows: { cells: { node: TagNode; runs: TextRun[] }[]; isHeader: boolean }[] = [];
     const others: TagNode[] = [];
     const findRows = (parent: TagNode) => {
       for (const child of parent.children) {
         if (!isNode(child)) continue;
         if (child.role === 'TR') {
           const cells = child.children.filter(isNode);
-          rows.push({ cells, isHeader: cells.length > 0 && cells.every((c) => c.role === 'TH') });
+          rows.push({
+            cells: cells.map((cell) => ({ node: cell, runs: this.#take(cell) })),
+            isHeader: cells.length > 0 && cells.every(({ role }) => role === 'TH'),
+          });
         } else if (/^T(?:Head|Body|Foot)$/.test(child.role)) findRows(child);
         else others.push(child);
       }
@@ -299,6 +324,9 @@ class TaggedPage {
     findRows(node);
     for (const other of others) this.#visit(other, context);
 
+    // "2^128" alone in a cell has more characters in the exponent than in the base.
+    const size = mainSize(rows.flatMap(({ cells }) => cells.flatMap(({ runs }) => runs)));
+    const hasSize = (run: TextRun) => /\S/.test(run.text) && Math.abs(run.size - size) < 0.1;
     /** For each column, how many more rows a cell above covers. */
     const covered: number[] = [];
     const kept: { index: number; cells: TextLine[][] }[] = [];
@@ -310,10 +338,10 @@ class TaggedPage {
           texts.push([]);
         }
       };
-      for (const cell of cells) {
+      for (const { node: cell, runs } of cells) {
         skipCovered();
         const width = Math.min(cell.colSpan ?? 1, MOST_COLUMNS);
-        const lines = linesOf(this.#take(cell));
+        const lines = linesOf(runs, runs.some(hasSize) ? size : undefined);
         for (let i = 0; i < width; i++) {
           covered[texts.length] = (cell.rowSpan ?? 1) - 1;
           texts.push(i === 0 ? lines : []);

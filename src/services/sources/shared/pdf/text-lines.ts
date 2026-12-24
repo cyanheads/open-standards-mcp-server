@@ -78,8 +78,8 @@ export function readRun({ fontName, str, transform, width }: TextItem): TextRun 
 
 const visible = (text: string) => text.replace(/\s+/g, '').length;
 
-/** The size that most characters have. */
-function mainSize(runs: readonly TextRun[]): number {
+/** The size that most characters have, to a tenth of a point. */
+export function mainSize(runs: readonly TextRun[]): number {
   const characters = new Map<number, number>();
   for (const { size, text } of runs) {
     const rounded = Math.round(size * 10) / 10;
@@ -99,7 +99,48 @@ const SAME_LINE = 0.6;
 /** A gap as wide as this between two pieces of text is a space. The narrowest space of the fonts seen is a fifth of the size. */
 const SPACE = 0.18;
 
+/** How far apart the baselines of two parts of a line can be. */
+const SAME_BASELINE = 0.1;
+/** How far a piece of text goes back to the left when it is out of order, and how far two pieces of a line can lie over each other. */
+const BACK = 0.5;
+
 const FOOTNOTE_MARK = /^\d{1,3}(?:\s*,\s*\d{1,3})*$/;
+
+/** A text that grows piece by piece. No step looks at more of it than its end. */
+class GrowingText {
+  length = 0;
+  readonly #pieces: string[] = [];
+
+  add(piece: string): void {
+    if (piece === '') return;
+    this.#pieces.push(piece);
+    this.length += piece.length;
+  }
+
+  /** Its last two characters, without the white space after them. */
+  lastTwo(): string {
+    let end = '';
+    for (let i = this.#pieces.length - 1; i >= 0 && end.length < 2; i--) {
+      end = (this.#pieces[i] + end).trimEnd();
+    }
+    return end.slice(-2);
+  }
+
+  /** Takes off the white space at its end. */
+  trimEnd(): void {
+    for (let last = this.#pieces.pop(); last !== undefined; last = this.#pieces.pop()) {
+      this.length -= last.length;
+      const kept = last.trimEnd();
+      if (kept === '') continue;
+      this.add(kept);
+      return;
+    }
+  }
+
+  toString(): string {
+    return this.#pieces.join('');
+  }
+}
 
 /** The text of pieces that stand on one line. */
 function writeLine(
@@ -108,103 +149,257 @@ function writeLine(
   size: number,
 ): Pick<TextLine, 'raised' | 'text'> {
   const raised: RaisedNumber[] = [];
-  let text = '';
+  const text = new GrowingText();
   let pending = '';
   let end: number | undefined;
+  /** The last character written. */
+  let last = '';
   const settle = () => {
     if (pending === '') return;
     // An exponent can stand after a thin space, and after a letter that couldn't be read: "k -1" is k^(-1).
-    const base = text.trimEnd();
-    const power = superscript(base.slice(-2).replace(UNREADABLE, 'x'), pending);
+    const power = superscript(text.lastTwo().replace(UNREADABLE, 'x'), pending);
     const isPower = power.startsWith('^');
-    if (isPower) text = base;
+    if (isPower) text.trimEnd();
     const start = text.length;
-    text += isPower ? power + (/\s$/.test(pending) ? ' ' : '') : pending;
+    const written = isPower ? power : pending;
+    text.add(isPower && /\s$/.test(pending) ? `${power} ` : written);
     const number = pending.trim();
     // The space after a footnote's mark is the sentence's.
-    if (FOOTNOTE_MARK.test(number)) raised.push({ start, end: text.trimEnd().length, number });
+    if (FOOTNOTE_MARK.test(number)) {
+      raised.push({ start, end: start + written.trimEnd().length, number });
+    }
     pending = '';
   };
   for (const run of runs) {
-    const before = pending || text;
     const hasGap = end !== undefined && run.start - end > size * SPACE;
-    const space = hasGap && !/\s$/.test(before) && !/^\s/.test(run.text) ? ' ' : '';
+    const space = hasGap && !/\s/.test(last) && !/^\s/.test(run.text) ? ' ' : '';
     const isRaised =
       run.size < size * SMALL &&
       run.baseline - baseline > size * RAISED &&
-      (text !== '' || FOOTNOTE_MARK.test(run.text.trim()));
+      (text.length > 0 || FOOTNOTE_MARK.test(run.text.trim()));
     if (isRaised && /\S/.test(run.text)) pending += (pending === '' ? '' : space) + run.text;
     else {
       settle();
-      text += space + run.text;
+      text.add(space + run.text);
     }
+    last = run.text.at(-1) ?? last;
     end = run.start + run.width;
   }
   settle();
-  return { text, ...(raised.length > 0 && { raised }) };
+  return { text: text.toString(), ...(raised.length > 0 && { raised }) };
+}
+
+/** The pieces of text that stand on one line. */
+interface Row {
+  baseline: number;
+  /** The baseline is that of text in the main size. */
+  isSettled: boolean;
+  runs: TextRun[];
+}
+
+/** Rows in the order they are drawn. A piece that stands above or below the row before it, or goes back to the left, starts a new one, unless it is small enough to be an index or an exponent. */
+function rowsOf(runs: readonly TextRun[], size: number): Row[] {
+  const rows: Row[] = [];
+  let end = 0;
+  for (const run of runs) {
+    let row = rows.at(-1);
+    if (!/\S/.test(run.text)) {
+      row?.runs.push(run);
+      continue;
+    }
+    const isSmall = run.size < size * SMALL;
+    const isOnRow =
+      row !== undefined &&
+      Math.abs(run.baseline - row.baseline) <= size * SAME_LINE &&
+      (isSmall || run.start >= end - size * 4);
+    if (row === undefined || !isOnRow) {
+      row = { baseline: run.baseline, isSettled: !isSmall, runs: [] };
+      rows.push(row);
+      end = run.start;
+    } else if (!row.isSettled && !isSmall) {
+      row.baseline = run.baseline;
+      row.isSettled = true;
+    }
+    row.runs.push(run);
+    end = Math.max(end, run.start + run.width);
+  }
+  return rows;
+}
+
+const isVisible = ({ text }: TextRun) => /\S/.test(text);
+
+/** How far to the right pieces of text go. */
+const endOf = (runs: readonly TextRun[]) =>
+  runs.reduce((end, run) => Math.max(end, run.start + run.width), -Infinity);
+
+/** Whether a line is drawn out of order. A formula can be drawn sign by sign, all brackets first, with one blank as wide as the whole of it. */
+function isScrambled(runs: readonly TextRun[], size: number): boolean {
+  return runs
+    .filter(isVisible)
+    .some((run, i, all) => run.start < (all[i - 1]?.start ?? -Infinity) - size * BACK);
+}
+
+/** The pieces of a line from left to right, with the blanks that stand in a gap. Undefined when that is no order of them, since some lie over others. */
+function leftToRight(runs: readonly TextRun[], size: number): TextRun[] | undefined {
+  const blanks = runs
+    .filter((run) => !isVisible(run) && run.width <= size)
+    .sort((a, b) => a.start - b.start);
+  let next = 0;
+  const sorted: TextRun[] = [];
+  let end = -Infinity;
+  for (const run of runs.filter(isVisible).sort((a, b) => a.start - b.start)) {
+    const isSmall = run.size < size * SMALL;
+    if (!isSmall && run.start < end - size * BACK) return undefined;
+    const last = sorted.at(-1);
+    const gap = last && run.start - last.start - last.width;
+    while (last && (blanks[next]?.start ?? Infinity) <= last.start) next++;
+    const blank = blanks[next];
+    const isBetween = blank !== undefined && blank.start < run.start;
+    if (isBetween && gap !== undefined && gap > size * SAME_BASELINE) sorted.push(blank);
+    sorted.push(run);
+    if (!isSmall) end = run.start + run.width;
+  }
+  return sorted;
+}
+
+/** Whether a small number is all there is in a row. */
+const isLoneMark = ({ isSettled, runs }: Pick<Row, 'isSettled' | 'runs'>): boolean =>
+  !isSettled &&
+  FOOTNOTE_MARK.test(
+    runs
+      .map(({ text }) => text)
+      .join('')
+      .trim(),
+  );
+
+/** Whether two whole words of two rows touch: labels in two boxes of a drawing, and not one line. */
+function doWordsTouch(runs: readonly TextRun[], a: Row, size: number): boolean {
+  return runs.some((run, i) => {
+    const next = runs[i + 1];
+    return (
+      next !== undefined &&
+      a.runs.includes(run) !== a.runs.includes(next) &&
+      /\p{L}{3}$/u.test(run.text) &&
+      /^\p{L}{3}/u.test(next.text) &&
+      next.start - run.start - run.width <= size * SPACE
+    );
+  });
+}
+
+/** Pieces of a line that is put in order. A line has fewer letters. */
+const MOST_PIECES = 300;
+
+/** Joins two rows that are one line, of which the file draws a later part first. */
+function joinRows(a: Row, b: Row, size: number): Row | undefined {
+  const reach = a.isSettled === b.isSettled ? SAME_BASELINE : SAME_LINE;
+  if (Math.abs(a.baseline - b.baseline) > size * reach) return undefined;
+  if (a.runs.length + b.runs.length > MOST_PIECES) return undefined;
+  // The mark of a footnote stays apart, which is what shows it to be one.
+  if (isLoneMark(a) || isLoneMark(b)) return undefined;
+  const runs = [...a.runs, ...b.runs];
+  const sorted = leftToRight(runs, size);
+  if (sorted === undefined || doWordsTouch(sorted, a, size)) return undefined;
+  const { baseline } = a.isSettled ? a : b;
+  return { baseline, isSettled: a.isSettled || b.isSettled, runs };
+}
+
+/** Whether a row fills a gap in another one, so that it is a part of it, and neither a line of a second column nor a label of a drawing. */
+function fillsGap(row: Row, other: Row, size: number): boolean {
+  if (!row.isSettled || !other.isSettled) return false;
+  if (Math.abs(row.baseline - other.baseline) > size * SAME_BASELINE) return false;
+  if (row.runs.length + other.runs.length > MOST_PIECES) return false;
+  const pieces = row.runs.filter(isVisible);
+  const start = Math.min(...pieces.map((run) => run.start));
+  const around = other.runs.filter(isVisible);
+  const before = around.filter((run) => run.start < start);
+  const after = around.filter((run) => run.start > start).map((run) => run.start);
+  if (before.length === 0 || after.length === 0) return false;
+  return Math.min(...after) - endOf(before) <= endOf(pieces) - start + size * 2;
+}
+
+/** Lines that a sign can be drawn after, and still belong to the first of them. */
+const MOST_LATE = 40;
+
+/** The rows of a text, each of them whole. */
+function wholeRows(runs: readonly TextRun[], size: number): Row[] {
+  const rows: Row[] = [];
+  for (const row of rowsOf(runs, size)) {
+    let at = rows.length - 1;
+    const last = rows[at];
+    let joined = last && joinRows(last, row, size);
+    const first = Math.max(0, rows.length - MOST_LATE);
+    while (joined === undefined && --at >= first) {
+      const other = rows[at];
+      if (other && fillsGap(row, other, size)) joined = joinRows(other, row, size);
+    }
+    if (joined) rows[at] = joined;
+    else rows.push(row);
+  }
+  return rows;
 }
 
 /**
- * The lines of one block, in the order the page draws them. Text that stands above or below the line before it starts a new one, unless it is small enough to be an index or an exponent.
+ * Puts text that has no place of its own into the lines it stands on: the file of FIPS 180-4 has "Ch(x, y, z)" in no tag, and "= (4.2)" of the same line in one.
+ *
+ * `size` is that of the page's text.
+ *
+ * @param texts The texts that have a place. Pieces are added to them.
+ * @returns What stands on no line of theirs.
+ */
+export function placeOnLines(
+  loose: readonly TextRun[],
+  texts: Iterable<TextRun[]>,
+  size: number,
+): TextRun[] {
+  const rows = wholeRows(loose, size);
+  const placed = new Set<Row>();
+  for (const text of texts) {
+    for (const row of rows) {
+      if (placed.has(row)) continue;
+      const at = text.findLastIndex(
+        (run) =>
+          /\S/.test(run.text) && Math.abs(run.baseline - row.baseline) <= size * SAME_BASELINE,
+      );
+      const line = text.filter(({ baseline }) => baseline === text[at]?.baseline);
+      if (at === -1 || leftToRight([...line, ...row.runs], size) === undefined) continue;
+      text.splice(at + 1, 0, ...row.runs);
+      placed.add(row);
+    }
+  }
+  return rows.flatMap((row) => (placed.has(row) ? [] : row.runs));
+}
+
+/**
+ * The lines of one block, in the order the page draws them, each from left to right.
  *
  * `size` is that of the text around it, for a block too short to show its own.
  */
 export function linesOf(runs: readonly TextRun[], size = mainSize(runs)): TextLine[] {
-  const lines: TextLine[] = [];
-  let open: TextRun[] = [];
-  let baseline = 0;
-  let end = 0;
-  /** The baseline is that of text in the main size. */
-  let isSettled = false;
-  const close = (next?: TextRun) => {
-    const [first] = open;
-    if (first !== undefined) {
-      const { text, ...written } = writeLine(open, baseline, size);
-      const number = text.trim();
-      // A file can draw the mark of a footnote after the whole line it stands in.
-      const isMark =
-        lines.length > 0 &&
-        FOOTNOTE_MARK.test(number) &&
-        open.every((run) => run.size < size * SMALL || !/\S/.test(run.text));
-      const raised = isMark ? [{ start: 0, end: text.length, number }] : written.raised;
-      const last = open.findLast((run) => /\S/.test(run.text));
-      const tight = next?.isAddress === true && last?.isAddress === true;
-      lines.push({
+  const rows = wholeRows(runs, size);
+  return rows.flatMap(({ baseline, isSettled, runs: drawn }, i): TextLine[] => {
+    const inOrder = (isScrambled(drawn, size) && leftToRight(drawn, size)) || drawn;
+    const [first] = inOrder;
+    if (first === undefined) return [];
+    const { text, ...written } = writeLine(inOrder, baseline, size);
+    // A file can draw the mark of a footnote after the whole line it stands in.
+    const isMark = i > 0 && isLoneMark({ isSettled, runs: drawn });
+    const raised = isMark ? [{ start: 0, end: text.length, number: text.trim() }] : written.raised;
+    const visible = inOrder.filter(isVisible);
+    const last = visible.at(-1);
+    const next = rows[i + 1]?.runs[0];
+    const tight = next?.isAddress === true && last?.isAddress === true;
+    return [
+      {
         baseline,
-        end,
+        end: endOf(visible),
         size,
         start: first.start,
         text,
         ...(raised && { raised }),
         ...(tight && { tight }),
-      });
-    }
-    open = [];
-  };
-  for (const run of runs) {
-    if (!/\S/.test(run.text)) {
-      if (open.length > 0) open.push(run);
-      continue;
-    }
-    const isSmall = run.size < size * SMALL;
-    const isOnLine =
-      open.length > 0 &&
-      Math.abs(run.baseline - baseline) <= size * SAME_LINE &&
-      (isSmall || run.start >= end - size * 4);
-    if (!isOnLine) {
-      close(run);
-      baseline = run.baseline;
-      end = run.start;
-      isSettled = !isSmall;
-    } else if (!isSettled && !isSmall) {
-      baseline = run.baseline;
-      isSettled = true;
-    }
-    open.push(run);
-    end = Math.max(end, run.start + run.width);
-  }
-  close();
-  return lines;
+      },
+    ];
+  });
 }
 
 /** Whether a document writes a word that a line's end divides with its hyphen or without. */

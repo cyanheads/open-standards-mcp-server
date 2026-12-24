@@ -339,8 +339,9 @@ class HeadingFinder {
         if (listed.has(joined.folded.replace(LABEL, ''))) end = joined.end;
       }
       const isTagged =
-        text.kind === 'heading' &&
-        (listed.size < FEWEST_ENTRIES || readHeading(printed(text)).number !== undefined);
+        (text.kind === 'heading' &&
+          (listed.size < FEWEST_ENTRIES || readHeading(printed(text)).number !== undefined)) ||
+        (this.#takesUsualParts && isUsualPart(text));
       if (end === undefined && !isTagged) continue;
       const { heading, number } = readHeading(printed(text));
       if (number !== undefined) {

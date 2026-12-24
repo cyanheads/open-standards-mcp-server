@@ -78,6 +78,63 @@ From `https://www.w3.org/TR/did-core/`, `https://www.w3.org/TR/json-ld11/`, and 
 | `json-ld11.html` | Parts of §§ 3 and 3.1, with the address of the playground cut short, and a warning from § 4.1.5 | An example with tabs; a warning |
 | `wai-aria-1.2.html` | One paragraph of § 3 | Keywords marked twice |
 
+## `w3c/pages/`: W3C specifications of several pages
+
+From the dated addresses below `https://www.w3.org/TR/`, a directory for each. Copyright © W3C. Licence: [W3C Document License](https://www.w3.org/copyright/document-license/), and for SVG 2 the [W3C Software and Document Licence](https://www.w3.org/copyright/software-license/). Whole lines and whole elements are cut out, the style sheets of SVG 2 and MathML 3 and every editor's address among them. `Overview.html` is the first page, and its contents name the chapters that are here, but for HTML 4.01.
+
+| Directory | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `xhtml11/` | `2018/SPSD-xhtml11-20180327/` | All nine pages, the long ones cut | Quick and full contents that both link each chapter; links to the pages around each |
+| `html401/` | `2018/SPSD-html401-20180327/` | The contents with the sections of chapters 1, 4, and 17, and parts of those three | Numbers that only the lists count; one fragment on two pages; an illegal example |
+| `svg11/` | `2011/REC-SVG11-20110816/` | Chapters 1, 3, and 21, and appendices D, G, and Q | `#Introduction` on three pages; text after a chapter's own contents; a copy in one page |
+| `svg2/` | `2026/CR-SVG2-20261006/` | Chapters 1 and 2, and appendix K | "Chapter 2: Conformance Criteria"; a decision of the working group beside the text |
+| `mathml3/` | `2014/REC-MathML3-20140410/` | Chapters 1 and 4, and appendices A and C | "A Parsing MathML"; contents in lines; no keyword convention |
+
+## `w3c/lists/`: answers of W3C's API, and pages of single publications
+
+From `https://api.w3.org/specifications` and the addresses below it, and for `pages/` from the dated addresses below `https://www.w3.org/TR/`. Copyright © W3C. Licence: [W3C Document License](https://www.w3.org/copyright/document-license/). Whole records are cut out, in the layout of the answers, and `tests/helpers/w3c-api.ts` puts them at their addresses. The addresses of editors and authors are left out of the pages.
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `specifications-1.json`, `specifications-2.json` | `?items=1000&page={n}&embed=1` | 27 and 14 of 1,726 specifications, without the links that repeat their names | All ten statuses; levels and years in one series; pairs with one short address; a later version that was retired; a short name that begins with "w3c-"; markup, entities, and a no-break space |
+| `supersedes/{short name}.json` | `/{short name}/supersedes?embed=1` | Whole | One, two, and nine older specifications; one that two others name; one with the short address of a newer; descriptions without words |
+| `superseded/selectors-api.json`, `superseded/WCAG20.json` | `/{short name}/superseded?embed=1` | Whole | The newer specification of an older one; a list without rows |
+| `records/selectors-api.json`, `records/did-1.0.json` | `/{short name}` | Whole | A retired specification; one whose address has another short name |
+| `versions/WCAG22.json` | `/WCAG22/versions?embed=1` | Whole | Ten publications of six statuses |
+| `versions/html5.json` | `/html5/versions?embed=1` | 4 of 20 publications | A superseded Recommendation; statuses of W3C's earlier process |
+| `versions/{short name}-{date}.json` | `/{short name}/versions/{date}` | Whole | Dated names that begin with `SPSD`, `OBSL`, `DISC`, and `REC` |
+| `pages/progress-events.html` | `2020/SPSD-progress-events-20200602/` | Without § 4 and most of the acknowledgments | A Recommendation that was superseded; a page that ends without `</html>` |
+| `pages/P3P.html` | `2018/OBSL-P3P-20180830/` | The title page, the contents, and parts of §§ 1 to 1.3 | A Recommendation that was made obsolete; a notice that links two licences |
+
+## `whatwg/`: WHATWG's standards and the list of them
+
+From the addresses below. The standards: copyright © WHATWG (Apple, Google, Mozilla, Microsoft), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `scanning.html`: copyright © 2026 the Contributors to the Web Bluetooth Specification, [W3C Community Contributor License Agreement](https://www.w3.org/community/about/agreements/cla/). `index.json`: MIT. `tests/helpers/whatwg-site.ts` puts the pages of the HTML Standard at their addresses, and gives the pages that aren't here the headings that the contents place on them. No commit snapshot is here, since WHATWG asks crawlers to leave them alone: the tests change the commit and the date of the living page.
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `index.json` | webref's `ed/index.json` | All 27 of WHATWG's rows and 2 of other publishers, one to a line | Both statuses; a standard without a commit; a second page on one host |
+| `url.html` | `https://url.spec.whatwg.org/` | The title page, the contents, and parts of §§ 1, 1.1, 3, 3.7, 4, 4.7, 4.8 and the back matter | The cases of a switch; tables with spans and with paragraphs in a cell; an older id of a term |
+| `fetch.html` | `https://fetch.spec.whatwg.org/` | The same, and parts of §§ 2.2.3, 3.3.4, 3.6.1, 4.6, 4.8, 4.10 and "Background reading" | Nested steps; an open issue that is a step; a term and a section with one name; a grammar; sections that are informative |
+| `infra.html` | `https://infra.spec.whatwg.org/` | §§ 2.1, 3.1, and 4.3 | What the keywords mean in every WHATWG standard; powers |
+| `dom.html` | `https://dom.spec.whatwg.org/` | Parts of §§ 2.1, 4.2.10.1, and 9 | An interface and its notes for developers; code that names its language; a critical note |
+| `scanning.html` | `https://bluetooth.spec.whatwg.org/scanning.html` | Parts of §§ 1, 3, 4.3, 5.1, and the conformance section | A draft of a W3C group; a note among steps; a convention of its own. The addresses of its mailing list are left out |
+| `html/index.html` | `https://html.spec.whatwg.org/multipage/` | Whole, with 66 lines of the contents: the first of each page and those around them | A title page in the markup of another generator |
+| `html/forms.html`, `html/form-control-infrastructure.html`, `html/acknowledgements.html` | The same address, by name | Parts of §§ 4.10 to 4.10.3 and 4.10.18.3, and the copyright notice | Pages that begin below the top; ids of links; end tags that are left out; panels on browser support |
+| `html/fragment-links.json` | The same address | 9 of 73,591 ids | The page of a term |
+| `html/review-draft-2026-07.html` | `https://html.spec.whatwg.org/review-drafts/2026-07/` | The title page, 5 lines of the contents, §§ 1 to 1.3, and the copyright notice | A Review Draft |
+| `url-commits.json` | `https://api.github.com/repos/whatwg/url/commits?per_page=30` | 10 of 30 commits, without signatures, e-mail addresses, and most links of their authors | A commit made four days after it was written; one without a body |
+
+## `webref/`: the terms that specifications mark
+
+From `https://raw.githubusercontent.com/w3c/webref/main/`, at the same paths. Licence: MIT. Whole elements are cut out, in the layout of the files.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `ed/index.json`, `tr/index.json` | 9 of 775 and 13 of 421 specifications, without the options and the statistics of the crawl | Every publisher and status that is read, and some that aren't; specifications without terms |
+| `ed/dfns/fetch.json` | 10 of 545 terms | One word defined five times; private terms; a constructor; an id with a question mark |
+| `ed/dfns/css-grid-2.json` | 7 of 148 terms | Shorter names that only the specification uses; terms of several properties |
+| `tr/dfns/WCAG22.json` | 3 of 101 terms | Plurals and other forms of one name |
+
 ## `nist/`: pages cut from PDFs
 
 From `https://nvlpubs.nist.gov/nistpubs/`, in `FIPS/`, `SpecialPublications/`, and `Legacy/SP/`. Works of the US government, without copyright in the United States: [NIST's statement](https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications).
@@ -243,3 +300,66 @@ From <https://github.com/cloudevents/spec>, at `71ff3fe` for `main` and at the t
 | `adapters/` | `cloudevents/adapters/` on `main` | The README with 2 of its 5 links, and parts of those two pages | Links that begin with `./` |
 | `proprietary-specs.md` | `cloudevents/proprietary-specs.md` on `main` | Whole | A document without versions |
 | `RELEASE_NOTES.md`, `RELEASE_NOTES.cesql.md` | `cloudevents/` and `cesql/` on `main` | Some lines of each release | "v1.0.0" for the release tagged `ce@v1.0` |
+
+## `oci/`: the three repositories of the Open Container Initiative
+
+From <https://github.com/opencontainers>: `image-spec` at `v1.1.1`, `distribution-spec` at `v1.1.1`, `v1.0.1`, and on `main`, and `runtime-spec` at `v1.3.0`. Licence: Apache-2.0. Whole lines are cut out. `tests/helpers/oci-repositories.ts` puts them at their addresses, with the files of `github/` and `markdown/` that complete each specification.
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `image-releases.json`, `distribution-releases.json` | `https://api.github.com/repos/opencontainers/{repo}/releases` | All 25 and all 15 releases, without their authors, files, and reactions | A candidate that isn't marked; two tags for one candidate; notes with pictures |
+| `runtime-releases.json` | The same | The 7 releases and 3 of the 14 candidates. The notes of 1.2.1 end before the list of contributors, which has their e-mail addresses | Notes with headings and lists; a day of publication after the day of the tag; empty notes |
+| `image/` | OCI Image 1.1.1 | Parts of `config.md` and `descriptor.md` | Terms as headings; a property and its requirement as two paragraphs; a line of an item at the margin; a grammar |
+| `distribution/` | OCI Distribution 1.1.1 | About a quarter of `spec.md`; the two files about extensions, whole | Raised references; a list of definitions; the end of a tag that was closed before; a list with `1.` before each item; code four spaces in; front matter |
+| `distribution-1.0.1/` | OCI Distribution 1.0.1 | Parts of `spec.md` and `detail.md`; `content-negotiation.md`, whole | A release without extensions; two files without titles; an `h6` below an `h4`; a quote |
+| `distribution-main/` | OCI Distribution on `main`, December 2026 | Parts of `spec.md` and `extensions/README.md` | Extensions that no release has |
+| `runtime/` | OCI Runtime 1.3.0 | `bundle.md` and `runtime-linux.md`, whole; parts of the other 11 files below its main file, the glossary aside | Second names of headings and of list items; printed numbers; a table without outer bars, with three footnotes; a paragraph after a nested list |
+
+## `openid/`: OpenID's list and pages of its specifications
+
+From `https://openid.net/developers/specs/` and `https://openid.net/specs/{file}.html`. Copyright © The OpenID Foundation. Licence: the one in the section "Notices" of each specification. Whole lines are cut out. The style sheets, the site's menus, and every e-mail address are left out.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `specs.html` | The headings and the lists under them, without the boxes around them, the documents of other bodies, and the active drafts | All 89 pages under every heading that gives a status; links into a page; links that say only "Implementer’s Draft" |
+| `core.html` | OpenID Connect Core: the title page and parts of §§ 1, 3, 19, B, and C, with one author | xml2rfc 1.37: reference tooltips, layout tables, a caption in a table of its own, errata set 2 |
+| `openid-authentication-1_1.html` | The title page and parts of §§ 1 to 4, A, and 6 | xml2rfc 1.30: the title in a span; a date without a day |
+| `openid-caep-specification-1_0.html` | The title page and parts of §§ 1 to 4, A, and B, with one author | xml2rfc "version 3.9.0", which has the markup of version 2; an empty term; a list in a description |
+| `fapi-security-profile-2_0-final.html` | The title page, the conventions, and parts of §§ 5.3.2.1 and B | xml2rfc 3.16.0; lowercase keywords in the style of ISO |
+| `fapi-grant-management.html` | Whole | A page that only names the new address of its specification |
+| `versions/core-*.html`, `versions/backchannel*.html` | The title page, the first paragraph, and the copyright line | Errata sets and the final text; a page that is errata set 1 where the list says "Second Errata" |
+| `versions/ida-*.html` | The same, of OpenID Connect for Identity Assurance | Errata set 1, the final text, and four Implementer's Drafts |
+| `versions/ssf-final.html` | The same, of the Shared Signals Framework | A text that stands at two addresses |
+| `versions/sse-framework-id1.html` | The same, of a draft that the list only cites | A title that the list doesn't have |
+| `error-404.html` | The title and the message | The page for an address that isn't there, which names another generator |
+
+## `jsonschema/`: JSON Schema's list of releases and its specifications
+
+From `https://json-schema.org/specification-links` and the addresses it gives, such as `https://json-schema.org/draft-07/draft-handrews-json-schema-01`. `core-2020-12.html`, `validation-2020-12.html`, and `core-draft-07.html` are from the short addresses that lead to the same printings, such as `/draft/2020-12/json-schema-core`. Copyright © JSON Schema Specification Authors, and © IETF Trust and the persons identified as the document authors. Licence: BSD 3-Clause. Whole lines are cut out, and in `links.html` and `error-404.html`, whose lines are too long for that, whole elements. The style sheets, the site's menus, and the authors' addresses are left out, e-mail in the form the site encodes it included.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `links.html` | The table of all versions, and each release without its notes and without the schemas of 2019-09 | All 26 documents, in HTML, PDF, and text; printings that a corrected one replaced; no Hyper-Schema in 2020-12; links to schemas, to places in a document, and to another specification |
+| `core-2020-12.html` | The title page and parts of §§ 1, 2, 4, 15, and G | xml2rfc 3.12.2; terms as headings; a heading for several terms; an editor's comment in the text; the names of other documents after the title page |
+| `validation-2020-12.html` | The title page and parts of §§ 1, 2, 6, and C | The document beside Core |
+| `validation-2020-12-00.html` | The title page and parts of §§ 1, 2, 6, and C | xml2rfc "version 2.30.0"; the printing before the corrected one |
+| `hyperschema-2019-09.html` | The title page and the first lines of §§ 1 and 2 | xml2rfc "version 2.20.1"; a release that is still in force for Hyper-Schema |
+| `core-draft-07.html` | The title page and parts of §§ 1, 2, 4, 7, 8, 12, 13, A, and B | xml2rfc "version 2.5.1"; comments in tooltips; sections with names of their own; a list of descriptions in another; contents three deep |
+| `core-draft-04.html` | The title page and parts of §§ 1 to 4 | A date that is only a year; "Core terminology"; lists in a list |
+| `validation-draft-04.html` | The title page and §§ 5.5.6 and 5.5.7 | A keyword named `definitions` |
+| `core-draft-01.html` | The title page and parts of §§ 1 to 4, 9, and A | xml2rfc 1.35: the file name in the title; no names for sections but those the tool made; code in boxes |
+| `error-404.html` | The title and the message | The page for an address that isn't there |
+
+## `oasis/list/`: OASIS's list of what it has approved, and the folders of its document server
+
+From `https://www.oasis-open.org/standards/`, whole rows of the page, and from `https://docs.oasis-open.org/`. Copyright © OASIS Open. All Rights Reserved. `tests/helpers/oasis-list.ts` makes a page of the usual length of them.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `stages.html` | 8 rows | A Committee Specification with and without its number, a Project Specification, and a memorandum; a row without a type, a committee, or a description; a citation with the wrong number; a version in the title alone |
+| `series.html` | 9 rows | MQTT at four approvals; TAXII 2.1, whose "Latest version" is 2.0; a standard with a later Committee Specification |
+| `files.html` | 11 rows | Parts; an edition with all of them; pages of contents with the text in a PDF; schemas, namespaces, and marked changes; a file renamed between stages |
+| `parts.html` | 4 rows | Citations without labels; a file of another standard; three sets of corrections |
+| `errata.html` | 11 rows, that of OpenDocument 1.4 without Parts 3 and 4 | Corrections as a list, merged in, for all the parts, and of a standard whose text is elsewhere |
+| `links.html` | 9 rows | Approvals without a file that is read |
+| `folders.json` | What the server answers for 30 folders, by path. WebCGM's have the lines of its documents, and OData's leaves out its drafts | Stages side by side and one folder up; files renamed between stages; folders that are no stage; a list of corrections with the name of a stage |

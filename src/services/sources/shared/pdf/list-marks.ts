@@ -10,6 +10,14 @@ const BULLET = new RegExp(
   `^(?:[•●▪■◦○□➢➤✓❖§*·–—-]|o(?=\\s|$)|[${String.fromCodePoint(0xe000)}-${String.fromCodePoint(0xf8ff)}]|${String.fromCodePoint(0xfffd)})(?:\\s+|$)`,
   'u',
 );
+/** A mark that stands before an item and nowhere else. A dash or an asterisk can begin a line of running text, too. */
+const ONLY_BULLET = new RegExp(
+  `^\\s*(?:[•●▪■◦○□➢➤✓❖${String.fromCodePoint(0xe000)}-${String.fromCodePoint(0xf8ff)}](?:\\s|$)|o\\s+\\S)`,
+  'u',
+);
+/** Whether a line can only be the first of a list item. */
+export const beginsItem = ({ text }: TextLine): boolean => ONLY_BULLET.test(text);
+
 /** `1.`, `a)`, `(iii)`, `[12]`. */
 const ORDINAL = /^(?:\(?(?:\d{1,3}|[a-z]|[ivxl]{1,6})[.)]|\[[^\]\s]{1,12}\])(?=\s|$)/i;
 
