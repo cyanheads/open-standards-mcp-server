@@ -699,6 +699,21 @@ describe('the topics of a document', () => {
     },
   );
 
+  it('are without the marks around what an erratum of DITA 1.3 changed', async () => {
+    const pages = site(DITA_13);
+    const address = addressOf(DITA_13, 'introduction/terminology');
+    const page = replaced(
+      topicPage(DITA_13, 'introduction/terminology'),
+      '<h1 class="title topictitle1" id="ariaid-title1">1.2 Terminology</h1>',
+      '\u25ba\n  <h1 class="title topictitle1" id="ariaid-title1">1.2 <span style="color:red;" class="ph">\u25baTermi\u25c4</span>nology</h1>',
+    );
+    pages[address] = html(page);
+    const wanted = { addresses: [number('1.2')] };
+    const plain = await read(DITA_13, wanted);
+    const marked = await read(DITA_13, { ...wanted, pages });
+    expect(marked.document.sections).toStrictEqual(plain.document.sections);
+  });
+
   it('are no part of the title page, whatever its headings', async () => {
     const contents = replaced(contentsPage(DITA_12), '>Notices</p>', '>Conventions</p>');
     const { document } = await read(DITA_12, { pages: site(DITA_12, contents) });

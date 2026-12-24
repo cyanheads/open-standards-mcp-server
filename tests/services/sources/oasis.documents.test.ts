@@ -424,6 +424,12 @@ describe('a document that can’t be read', () => {
     if (body === undefined) throw new Error('The page has no body.');
     expect((await documentOf('MQTT-3.1.1', { [MQTT]: { body } })).version).toBe('errata01');
   });
+
+  it('is a sheet, such as the data dictionary of EML', async () => {
+    const sheet = `<html xmlns:x="urn:schemas-microsoft-com:office:excel">\r\n\r\n<head>\r\n<meta name=ProgId content=Excel.Sheet>\r\n<meta name=Generator content="Microsoft Excel 12">\r\n</head><body><table><tr><td>Abstentions</td></tr></table></body></html>`;
+    const { result } = await read('MQTT-3.1.1', { [MQTT]: fromWord(sheet) });
+    expect(result).toStrictEqual({ state: 'unreadable', why: 'no_text' });
+  });
 });
 
 /** The page up to its contents, with this many paragraphs on its title page. It has 13 blocks more, of which 10 are contents. */
@@ -461,14 +467,14 @@ describe('a page that only leads to others', () => {
   });
 });
 
-/** The page with some of its headings set as paragraphs, so that their sections aren't there. */
+/** The page with some of its headings set as paragraphs that nothing links to, so that their sections aren't there. */
 function withoutHeadings(page: string, numbers: readonly string[]): string {
   let text = page;
   for (const number of numbers) {
     const heading = new RegExp(
-      `<h([1-6])[^>]*>((?:<a[^>]*>|</a>|\\s)*)${number.replaceAll('.', '\\.')} ([\\s\\S]*?)</h\\1>`,
+      `<h([1-6])[^>]*>(?:<a[^>]*>|</a>|\\s)*${number.replaceAll('.', '\\.')} ([\\s\\S]*?)</h\\1>`,
     );
-    const rest = text.replace(heading, `<p class=MsoNormal>$2${number} $3</p>`);
+    const rest = text.replace(heading, `<p class=MsoNormal>${number} $2</p>`);
     if (rest === text) throw new Error(`The page has no heading ${number}.`);
     text = rest;
   }
@@ -554,6 +560,40 @@ describe('the sections that a page’s own contents name', () => {
       broken(
         DOCBOOK,
         'The text of DOCBOOK-4.5-SPEC lists 5 numbered sections, and 2 of them were not found below that list.',
+      ),
+    );
+  });
+
+  // OpenDocument 1.2 has the contents of its three parts below its own.
+  it('are not those of other files that the contents go on to', async () => {
+    const withLines = (page: string, lines: string) => {
+      const figures = page.lastIndexOf('<div ', page.indexOf('>Table of Figures and Tables<'));
+      return page.slice(0, figures) + lines + page.slice(figures);
+    };
+    const part = (file: string) =>
+      Array.from(
+        { length: 9 },
+        (_, i) => `<p class=MsoToc1><a href="${file}#_Toc${i}">${i + 2}.4 Part of ${i}</a></p>`,
+      ).join('\r\n\r\n');
+    const elsewhere = withLines(lacking(['1.5.1', '1.5.2']), part('mqtt-part2.html'));
+    const { sections } = await documentOf('MQTT-3.1.1', { [MQTT]: fromWord(elsewhere) });
+    expect(sections.find(({ role }) => role === 'toc')?.blocks).toHaveLength(8 + 9);
+    // The file can link to itself by its name.
+    for (const file of ['', MQTT.slice(MQTT.lastIndexOf('/') + 1)]) {
+      const own = withLines(lacking(['1.5.1', '1.5.2']), part(file));
+      await expect(read('MQTT-3.1.1', { [MQTT]: fromWord(own) })).rejects.toMatchObject(
+        broken(
+          MQTT,
+          'The text of MQTT-3.1.1 lists 17 numbered sections, and 11 of them were not found below that list.',
+        ),
+      );
+    }
+    // Its own sections count all the same.
+    const both = withLines(lacking(['1.5.1', '1.5.2', '1.6']), part('mqtt-part2.html'));
+    await expect(read('MQTT-3.1.1', { [MQTT]: fromWord(both) })).rejects.toMatchObject(
+      broken(
+        MQTT,
+        'The text of MQTT-3.1.1 lists 8 numbered sections, and 3 of them were not found below that list.',
       ),
     );
   });

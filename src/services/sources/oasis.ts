@@ -19,8 +19,8 @@ import { loadOasisList } from './oasis/list.js';
 import { isPdf, readOasisPdf } from './oasis/pdf.js';
 import { isSamlPart, loadSamlErrata, readSaml } from './oasis/saml.js';
 import { documentNotices } from './shared/document-notices.js';
-import { type HtmlDocument, visibleText } from './shared/html-reader.js';
-import { decodeHtml, walkHtml } from './shared/html-walk.js';
+import { type HtmlDocument, type HtmlPage, visibleText } from './shared/html-reader.js';
+import { decodeHtml, type HtmlElement, walkHtml } from './shared/html-walk.js';
 import type { ReadRequest, ReadResult, SourceAdapter, SourceIo } from './source-adapter.js';
 
 const broken = (url: string, message: string) =>
@@ -196,23 +196,63 @@ function isIndex(sections: readonly ParsedSection[]): boolean {
   );
 }
 
+/** A sheet, such as the data dictionary of EML 5.0: 240,000 cells and no heading. */
+const EXCEL = /<meta\b[^<>]*\bcontent="?microsoft excel\b/i;
+
 /** A line of a table of contents that names a section by its number: "4.3.1 Overview". */
 const NUMBERED_LINE =
   /^(?:(?:appendix|annex)\s+)?((?:\d{1,3}|[A-Z]\.\d{1,3})(?:\.\d{1,3})*)[.:]?\s+\S/i;
 
 /** Fails when the outline lacks more than a quarter of the numbered sections that the page's own contents name. Then its headings are in markup that this reader takes for text, and a section would be said not to exist. Fewer can be the publisher's: it misprints a number here and there, and CAP 1.2 has 8 of 47 as rows of a table. */
-function checkOutline(sections: readonly ParsedSection[], { id }: CatalogEntry, url: string): void {
-  const printed = sections
+function checkOutline(
+  sections: readonly ParsedSection[],
+  { id }: CatalogEntry,
+  { html, url }: { html?: string; url: string },
+): void {
+  const lines = sections
     .filter(({ heading, role }) => role === 'toc' && !/\b(?:figures|tables)\b/i.test(heading))
     .flatMap(({ blocks }) => blocks)
-    .flatMap(({ marker = '', text }) => NUMBERED_LINE.exec(`${marker} ${text}`.trim())?.[1] ?? []);
+    .map(({ marker = '', text }) => `${marker} ${text}`.trim());
   const numbers = new Set(sections.map(({ number }) => number));
-  const missing = printed.filter((number) => !numbers.has(number));
-  if (missing.length * 4 <= printed.length) return;
+  const compare = (some: readonly string[]) => {
+    const printed = some.flatMap((line) => NUMBERED_LINE.exec(line)?.[1] ?? []);
+    const missing = printed.filter((number) => !numbers.has(number)).length;
+    return { isWhole: missing * 4 <= printed.length, missing, printed: printed.length };
+  };
+  if (compare(lines).isWhole) return;
+  const elsewhere = html === undefined ? undefined : linksElsewhere({ html, url });
+  const { isWhole, missing, printed } = compare(
+    lines.filter((line) => !elsewhere?.has(nameKey(line))),
+  );
+  if (isWhole) return;
   throw broken(
     url,
-    `The text of ${id} lists ${printed.length} numbered sections, and ${missing.length} of them were not found below that list.`,
+    `The text of ${id} lists ${printed} numbered sections, and ${missing} of them were not found below that list.`,
   );
+}
+
+/** The words of the links to places in other files. The contents of OpenDocument 1.2 go on with those of its three parts, each a document of its own. */
+function linksElsewhere({ html, url }: HtmlPage): Set<string> {
+  const words = new Set<string>();
+  const own = url.slice(url.lastIndexOf('/') + 1);
+  let link: { element: HtmlElement; text: string } | undefined;
+  walkHtml(html, {
+    open(element) {
+      const href = element.tag === 'a' ? element.attributes.get('href') : undefined;
+      if (href && !href.startsWith('#') && !href.startsWith(`${own}#`))
+        link = { element, text: '' };
+      return;
+    },
+    close(element) {
+      if (link?.element !== element) return;
+      words.add(nameKey(link.text));
+      link = undefined;
+    },
+    text(text) {
+      if (link) link.text += text;
+    },
+  });
+  return words;
 }
 
 /** Reads a document from its PDF. */
@@ -236,7 +276,7 @@ async function readFile(
   const { sections, stamp } = file;
   const stage = stageAt(url);
   checkPage(file, entry, { stage, url });
-  checkOutline(sections, entry, url);
+  checkOutline(sections, entry, { url });
   const status = isLatest ? entry.currency.status : (stageStatus(stage) ?? stage);
   return {
     state: 'read',
@@ -282,6 +322,7 @@ async function read(
     return { state: 'unreadable', why: 'no_text' };
   }
   const page = { html: decodeHtml(answer.body, answer.contentType), url };
+  if (EXCEL.test(page.html.slice(0, 1000))) return { state: 'unreadable', why: 'no_text' };
   const document = readOasisHtml(page);
   const stage = stageAt(url);
   if (!document.complete) throw broken(url, `The page of ${entry.id} was cut off.`);
@@ -289,7 +330,7 @@ async function read(
   const lines = topicLines(page);
   if (lines.length === 0) {
     if (isIndex(document.sections)) return { state: 'unreadable', why: 'no_text' };
-    checkOutline(document.sections, entry, url);
+    checkOutline(document.sections, entry, page);
   }
   const { partial, sections } =
     lines.length > 0

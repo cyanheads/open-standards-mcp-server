@@ -382,10 +382,10 @@ Of the 203 OASIS Standards, 176 have text. Most of the other 27 are ZIP files or
 
 ### Fetch
 
-- Current text: the dated address of the current version. Named version: the file of that stage. A document is one page, except DITA's. A page with more contents than text and no numbered section leads to other pages, and gives `no_text`.
-- **DITA** 1.1 to 1.3 is a page for each topic, up to 982, behind one with the contents. A caller gets the topics asked for with those below them, or the page with the contents, and `partial` is set. The background fill reads the whole, in up to nine minutes. DITA 1.1 prints the numbers of its topics in the contents only.
+- Current text: the dated address of the current version. Named version: the file of that stage. A document is one page, except DITA's. A page with more contents than text and no numbered section leads to other pages, and gives `no_text`. So does a sheet from Excel: EML 5.0's data dictionary has 240,000 cells and no heading.
+- **DITA** 1.1 to 1.3 is a page for each topic, up to 982, behind one with the contents. A caller gets the topics asked for with those below them, or the page with the contents, and `partial` is set. The background fill reads the whole, in up to nine minutes. DITA 1.1 prints the numbers of its topics in the contents only. DITA 1.3 puts red marks, `►` and `◄`, around what its errata changed, inside of sentences and headings. They are left out, as the contents leave them out, so that a changed sentence can be found and compared.
 - `https://docs.oasis-open.org/{committee}/{spec}/{version}/` lists the stage folders and gives versions the standards list omits. The stages before corrections were merged are one folder up: `/v3.1.1/os/` beside `/v3.1.1/errata01/os/`. The listing of a stage's folder says what its file is called, since names changed between stages: `ws-trust-1.4-spec-os.html` became `ws-trust-1.4-errata01-os-complete.html`. A stage without a page isn't a version.
-- A page whose text lacks more than a quarter of the numbered sections that its own contents name fails, since its headings were not recognised. TOSCA 2.0 and WSRP 2.0 misprint one number each, and CAP 1.2 has 8 of 47 as rows of its data dictionary.
+- A page whose text lacks more than a quarter of the numbered sections that its own contents name fails, since its headings were not recognised. TOSCA 2.0 and WSRP 2.0 misprint one number each, and CAP 1.2 has 8 of 47 as rows of its data dictionary. A line that links to another file doesn't count: the contents of OpenDocument 1.2 go on with those of its three parts, each a document of its own.
 - `ETag` is absent on HTML files; use `Last-Modified`.
 - 404 means that stage was never published there: try the version folder, then report the entry as link only.
 - Links use the dated address and the page's own anchor.
@@ -398,6 +398,7 @@ Four families, told apart by the page's markup. A word processor's export (Word,
 |:-------|:--------|
 | `h1`…`h6` | heading |
 | `p.AppendixHeading1`, `2`, `3` | heading of that level. Word exports often set appendix headings as paragraphs: 12 at level 1 in SARIF |
+| a paragraph that a line of the contents links to, with the same number and words | heading. BIAS 1.0 sets 83 of its 168 numbered headings as bold text without a class |
 | a heading starting "Figure 2.1" or "Table 2.1" | `paragraph`. MQTT 3.1.1 sets 56 captions as `h5` |
 | `p.MsoToc1`…`5`, `p.MsoTableofFigures` | `contents` section, role `toc` |
 | a paragraph before section 1 that ends in a page number and otherwise equals a heading | the same. STIX has 311 |

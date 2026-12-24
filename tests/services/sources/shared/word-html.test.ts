@@ -118,6 +118,50 @@ describe('headings and contents', () => {
   });
 });
 
+describe('a heading set as bold text without a class', () => {
+  const entry = (level: number, id: string, line: string) =>
+    `<p class=MsoToc${level}><a href="#${id}">${line}<span style='display:none'>. </span><span style='display:none'>16</span></a></p>`;
+  const contents = `<p class=MsoNormal><b>Table of Contents</b></p>${entry(1, 'a', `3${GAP}Data dictionary`)}${entry(2, 'b', '3.1 Conventions')}${entry(3, 'c', '3.1.1 BaseBIRType')}`;
+  const bold = (id: string, words: string) =>
+    `<p class=MsoNormal><a name="${id}"></a><b><span lang=X-NONE>${words}</span></b></p>`;
+
+  it('is one when a line of the contents with its number and words links to it', () => {
+    const { sections } = read(
+      word(
+        `${contents}<h1><a name="a"></a>3${GAP}Data dictionary</h1>${bold('b', '3.1 Conventions')}<p class=MsoNormal>One.</p>${bold('c', '3.1.1  BaseBIRType')}<p class=MsoNormal>Two.</p>`,
+      ),
+    );
+    expect(
+      sections
+        .slice(1)
+        .map(({ anchor, blocks, heading, id, level, parent }) => [
+          id,
+          heading,
+          level,
+          parent,
+          anchor,
+          blocks.map(({ text }) => text),
+        ]),
+    ).toEqual([
+      ['3', 'Data dictionary', 1, none, 'a', []],
+      ['3.1', 'Conventions', 2, '3', 'b', ['One.']],
+      ['3.1.1', 'BaseBIRType', 3, '3.1', 'c', ['Two.']],
+    ]);
+  });
+
+  it.each([
+    ['other words', bold('b', '3.1 Conventions of this table')],
+    ['another number', bold('b', '3.2 Conventions')],
+    ['another anchor', bold('z', '3.1 Conventions')],
+  ])('is a paragraph with %s', (_, paragraph) => {
+    const { sections } = read(
+      word(`${contents}<h1><a name="a"></a>3${GAP}Data dictionary</h1>${paragraph}`),
+    );
+    expect(sections.map(({ id }) => id)).toEqual(['table-of-contents', '3']);
+    expect(sections[1]?.blocks).toHaveLength(1);
+  });
+});
+
 describe('lists', () => {
   it('nests the items by their margins, and leaves out the bullets', () => {
     expect(

@@ -94,6 +94,9 @@ function topicsAt(addresses: readonly Locator[], lines: readonly TopicLine[]): S
   return chosen;
 }
 
+/** Red marks around the text that an erratum of DITA 1.3 changed. They stand inside of words, sentences, and headings, and the contents print the headings without them. */
+const CHANGE_MARK = /[►◄]/g;
+
 /** The last lines of a page in DITA 1.1 and 1.2, which nothing in the markup sets apart. */
 const FOOT = /^Return to main page\.$|^OASIS DITA Version 1\.\d\b[^\n]*\n?Copyright ©[^\n]*$/;
 
@@ -163,6 +166,7 @@ export async function readTopics(
       first,
       contents,
       profile: dita,
+      rewrite: (html) => html.replace(CHANGE_MARK, ''),
       pageOfIds: () => Promise.resolve(new Map()),
       check({ html, url }, { complete }) {
         // Every page links back: "Return to main page."

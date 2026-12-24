@@ -83,6 +83,8 @@ export interface PageSet {
   /** The page of each id in the text, terms included. It is asked for when the contents don't name an id. */
   pageOfIds(): Promise<ReadonlyMap<string, string>>;
   profile: Profile;
+  /** What the reader gets of a page. Absent: the page as sent. */
+  rewrite?(html: string): string;
 }
 
 const broken = (url: string, message: string) =>
@@ -181,16 +183,17 @@ export async function readPageSet(
   addresses: readonly Locator[],
   io: SourceIo,
 ): Promise<{ partial: boolean; sections: ParsedSection[] }> {
-  const { contents, first, profile } = set;
+  const { contents, first, profile, rewrite = (html: string) => html } = set;
+  const read = ({ html, url }: HtmlPage) => readHtml([{ html: rewrite(html), url }], profile);
   const all = [...new Set(contents.map(({ page }) => page))].filter((page) => page !== first.url);
   const holding = addresses.length === 0 ? undefined : await pagesWith(addresses, set);
   const wanted = holding ? all.filter((page) => holding.has(page)) : all;
-  const documents = [readHtml([first], profile)];
+  const documents = [read(first)];
   for (let i = 0; i < wanted.length; i += PAGES_AT_ONCE) {
     const next = wanted.slice(i, i + PAGES_AT_ONCE);
     for (const page of await Promise.all(next.map((url) => fetchPage(url, io)))) {
       await turn(undefined, { signal: io.signal });
-      const document = readHtml([page], profile);
+      const document = read(page);
       checkContents(page, document, contents);
       set.check(page, document);
       documents.push(document);

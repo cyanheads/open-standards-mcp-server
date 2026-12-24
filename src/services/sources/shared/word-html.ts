@@ -330,6 +330,8 @@ class Line {
 
 interface Paragraph {
   className: string;
+  /** The anchors in it. */
+  ids: string[];
   /** All of its text is bold. */
   isBold: boolean;
   /** White space in it counts: it is a `pre`. */
@@ -337,11 +339,11 @@ interface Paragraph {
   /** All of its text is in a typewriter font. The font of spaces counts when there is nothing else. */
   isMono: boolean;
   line: Line;
-  /** It links to a place on this page. */
-  links: boolean;
   margin: number;
   /** Printed before a list item. Empty for a bullet. */
   marker?: string;
+  /** The place on this page that its first link leads to. */
+  target?: string;
   text: string;
 }
 
@@ -378,6 +380,8 @@ class Rewriter implements HtmlVisitor {
   #heading: string | undefined;
   /** The numbers that the contents give each heading, in order, by its words. */
   readonly #listed = new Map<string, string[]>();
+  /** The numbered headings that the contents link to, by the anchor. */
+  readonly #targets = new Map<string, string>();
   #isOpenDocument = false;
   #isOpenOffice = false;
   /** Where the items of the open lists begin in the output. OpenDocument's filter prints the number of an item as text. */
@@ -544,9 +548,8 @@ class Rewriter implements HtmlVisitor {
       line?.point('<br>');
       if (this.#paragraph) this.#paragraph.text += '\n';
     }
-    if (tag === 'a' && attributes.get('href')?.startsWith('#') && this.#paragraph) {
-      this.#paragraph.links = true;
-    }
+    const href = tag === 'a' ? attributes.get('href') : undefined;
+    if (href?.startsWith('#') && this.#paragraph) this.#paragraph.target ??= href.slice(1);
     if (line === undefined) return undefined;
     const [start, end] =
       tag === 'sup' ? ['<sup>', '</sup>'] : (MARKED_WORDS.get(classOf(element)) ?? []);
@@ -663,8 +666,10 @@ class Rewriter implements HtmlVisitor {
 
   #keepId(element: HtmlElement): void {
     if (element.id === undefined) return;
-    if (this.#paragraph) this.#paragraph.line.point(idTag(element.id));
-    else this.#out.push(idTag(element.id));
+    if (this.#paragraph) {
+      this.#paragraph.line.point(idTag(element.id));
+      this.#paragraph.ids.push(element.id);
+    } else this.#out.push(idTag(element.id));
   }
 
   #startParagraph(className: string, margin: number, isExact: boolean): void {
@@ -673,8 +678,8 @@ class Rewriter implements HtmlVisitor {
       isBold: true,
       isExact,
       isMono: true,
+      ids: [],
       line: new Line(),
-      links: false,
       margin,
       text: '',
     };
@@ -712,10 +717,13 @@ class Rewriter implements HtmlVisitor {
       return;
     }
     if (this.#beginsPart(paragraph, text)) return;
-    const isEntry = CONTENTS_LINE.test(className) || paragraph.links || /\s\d{1,4}$/.test(text);
+    const { target } = paragraph;
+    const isEntry =
+      CONTENTS_LINE.test(className) || target !== undefined || /\s\d{1,4}$/.test(text);
     if (this.#isInContents && isEntry) {
       this.#out.push(`<li>${line.take()}</li>`);
       const [, number, words = ''] = CONTENTS_ENTRY.exec(text) ?? [];
+      if (target && number) this.#targets.set(target, headingKey(`${number} ${words}`));
       const listed = this.#listed.get(headingKey(words));
       if (listed && number) listed.push(number);
       else if (number) this.#listed.set(headingKey(words), [number]);
@@ -756,10 +764,13 @@ class Rewriter implements HtmlVisitor {
   }
 
   /** Writes a paragraph that is a heading, or the document's title. */
-  #beginsPart({ className, isBold, line }: Paragraph, text: string): boolean {
+  #beginsPart({ className, ids, isBold, line }: Paragraph, text: string): boolean {
     // OpenOffice gives a title no class. It is the first text of the page.
     const isTitle = className === 'MsoTitle' || (this.#isOpenOffice && !this.#hasTitle);
-    const level = HEADING_CLASS.exec(className)?.[1];
+    const key = headingKey(text);
+    // BIAS sets half of its headings as bold text, without a class. The number says how deep one is.
+    const isListed = ids.some((id) => this.#targets.get(id) === key);
+    const level = HEADING_CLASS.exec(className)?.[1] ?? (isListed ? '2' : undefined);
     const isContents =
       CONTENTS_HEADING.test(text) && this.#isTitlePage && (isBold || className === 'Notices');
     const isNotices = /^notices$/i.test(text) && this.#isTitlePage && isBold;
@@ -880,7 +891,7 @@ class Rewriter implements HtmlVisitor {
 /**
  * The page with elements in place of Word's styles.
  *
- * - `h1.word-title`, `h1.word-contents`, and `h1` to `h6` for headings that are set as paragraphs.
+ * - `h1.word-title`, `h1.word-contents`, and `h1` to `h6` for headings that are set as paragraphs: by their class, or since a line of the contents with the same number and words links to them.
  * - `ul`, and `dl.word-list` with each printed number as its `dt`, nested by left margin.
  * - `pre` for lines in a typewriter font. A blank line in another font ends it.
  * - `dl` for terms and their definitions, `blockquote` for notes, `th` for a row in bold.
