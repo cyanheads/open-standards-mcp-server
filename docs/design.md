@@ -1278,13 +1278,16 @@ export interface SourceIo extends CallScope { http: HostClient }
 
   | Lane | Starts | Order |
   |:-----|:-------|:------|
-  | `call`: a caller is waiting | Up to 4 a second and 4 at once, through one `createPacer` per host | First come, first served, ahead of everything in the other lane |
+  | `call`: a caller is waiting | As soon as the host has room | First come, first served, ahead of every `fill` request that hasn't started |
   | `fill`: background | One at a time. The next starts once the host's `Crawl-delay` has passed since its last request in either lane | Only while no call is waiting for that host |
 
-  `createPacer` is a plain queue, so background requests wait in the client's own queue and enter the pacer one at a time. The delays are constants, taken from each host's `robots.txt`: `csrc.nist.gov` 10 s, `262.ecma-international.org` 10 s, `www.oasis-open.org` 5 s. The other hosts publish none and get 0.5 s.
+  One `HostQueue` per host picks the next request when one can start, not when it joins. A host has room for 4 requests at once and 4 a second, counted over both lanes. The delays are constants, taken from each host's `robots.txt`: `csrc.nist.gov`, `262.ecma-international.org`, and `402.ecma-international.org` 10 s, `www.oasis-open.org` 5 s. The other hosts publish none and get 0.5 s.
 - **A `fill` request for a disallowed path is refused** by the client from the same table, whatever asked for it.
-- `fetchWithTimeout` with a 20-second limit inside `withRetry`: two retries, on network errors, 408, 429, and 5xx, honouring `Retry-After`. The caller's remaining budget is `deadlineMs`.
-- Bodies are read through a counter that stops at the size limit. A body shorter than its `Content-Length` is a failed read, whatever its status, and the retry resumes with `Range` where the source document says the host accepts it.
+- `fetch` with 20 seconds from sending to the end of the body, inside `withRetry`: two retries, on network errors, 408, 429, 500, 502, 503, and 504. The caller's remaining budget is `deadlineMs`. (`fetchWithTimeout` throws on 304 and follows redirects to any host.)
+- **`Retry-After` holds the whole host.** Up to 30 seconds is waited out. Anything longer, and a used-up GitHub quota, closes the host until then, for a day at most: requests fail at once and say when it opens.
+- **Only hosts in the client's table are read,** and a redirect to any other is a failure. A new source needs a row there.
+- Bodies are read through a counter that stops at the size limit. A body shorter than its `Content-Length` is a failed read, whatever its status, when it was sent uncompressed. A download is asked for uncompressed, may take all the time the call has left, and resumes with `Range` when the host gives a validator that proves the file is the same. Then 20 seconds of silence part-way also ends the attempt.
+- A cut inside a compressed, chunked body is the one failure Node doesn't report, so an adapter's own checks on rows and headings have to catch it.
 - Every address comes from the catalog or an adapter's constants, never from a caller.
 
 ## Config
@@ -1341,7 +1344,7 @@ src/
     reference/
       parse.ts  patterns.ts  urls.ts  versions.ts  names.ts  resolve.ts
   services/
-    http/host-client.ts
+    http/{host-client,host-queue,decode-text}.ts
     store/
       database.ts  schema.ts  lease.ts
       catalog-store.ts  document-store.ts  search-store.ts  definition-store.ts

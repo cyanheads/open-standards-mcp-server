@@ -23,8 +23,8 @@ Types are the ones in [`../design.md`](../design.md) § Shared Model. HTML pages
 
 ### Fetching
 
-- One pacer per host. `csrc.nist.gov` publishes `Crawl-delay: 10` and `www.oasis-open.org` publishes `Crawl-delay: 5`; background reads keep to both. A read a caller is waiting for goes ahead of the background queue.
-- A body shorter than its `Content-Length` is a failed read, even with status 200. `nvlpubs.nist.gov` can stall part-way through a file and accepts ranges, so the retry resumes with `Range`.
+- One queue per host. `csrc.nist.gov` publishes `Crawl-delay: 10` and `www.oasis-open.org` publishes `Crawl-delay: 5`; background reads keep to both. A read a caller is waiting for goes ahead of the background queue.
+- A body shorter than its `Content-Length` is a failed read, even with status 200, when it was sent uncompressed. `nvlpubs.nist.gov` can stall part-way through a file and accepts ranges, so the retry resumes with `Range`.
 - `www.oasis-open.org/committees/download.php` and `csrc.nist.gov/publications/search` are disallowed by those sites' `robots.txt`. The server requests neither.
 
 ### How shared fields are filled

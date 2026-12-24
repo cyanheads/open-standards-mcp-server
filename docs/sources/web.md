@@ -183,7 +183,7 @@ A **background read** is one no caller is waiting for: filling the index, refres
 | Host | Rule | What the server does |
 |:--|:--|:--|
 | `*.spec.whatwg.org` | disallows `/commit-snapshots/` and `/review-drafts/`; `fetch` also `/branch-snapshots/` | background reads never touch them. One snapshot that a caller names, or that a comparison needs for a date the caller gave, is a caller read |
-| `262.ecma-international.org` | `Crawl-delay: 10` | background reads are at least 10 seconds apart |
+| `262.ecma-international.org`, `402.ecma-international.org` | `Crawl-delay: 10` | background reads are at least 10 seconds apart |
 | `www.rfc-editor.org` | disallows `/rfc/authors/`, `/rfc/rerendered/`, `/rfc/v3test/` | uses none of them |
 | `datatracker.ietf.org` | disallows `/doc/pdf/` | not used |
 | `www.ietf.org` | disallows `/admin/`, `/search/` | not used |

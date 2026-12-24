@@ -22,7 +22,7 @@ import type {
 export interface HttpRequest {
   /** The `Accept` header, when the host answers it with another format: `application/vnd.github.sha`. */
   accept?: string;
-  /** For a file that can outlast the usual 20 seconds, such as a PDF. An attempt may take all the time the call has left, and a retry asks only for the missing bytes. */
+  /** For a file that can outlast the usual 20 seconds, such as a PDF. An attempt may take all the time the call has left, and a retry asks only for the missing bytes. Where it can, 20 seconds of silence part-way ends an attempt too. */
   download?: boolean;
   /** Statuses that are an answer here, such as 404. They come back as `status`. Any other status outside 2xx throws. */
   expect?: readonly number[];

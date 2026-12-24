@@ -4,6 +4,7 @@
  */
 
 import { Tokenizer } from 'htmlparser2';
+import { decodeText } from '../../http/decode-text.js';
 
 /** Deeper elements are not reported. Their text is. */
 const MAX_DEPTH = 256;
@@ -333,28 +334,10 @@ export function walkHtml(html: string, visitor: HtmlVisitor): boolean {
   return isEnded;
 }
 
-/** A `TextDecoder` for a charset's name, or undefined for a name that isn't one. */
-function decoderFor(label: string | undefined): TextDecoder | undefined {
-  if (label === undefined) return;
-  try {
-    return new TextDecoder(label);
-  } catch {
-    // The encoding standard has no such name.
-    return;
-  }
-}
-
-/** The text of a page read as bytes. Strict UTF-8 comes first, then the charset in `Content-Type`, then the one in a `meta` tag in the first 1,024 bytes, then Windows-1252. */
+/** The text of a page read as bytes: strict UTF-8, then the charset in `Content-Type`, then the one in a `meta` tag in the first 1,024 bytes, then Windows-1252. */
 export function decodeHtml(bytes: Uint8Array, contentType = ''): string {
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    const start = new TextDecoder('windows-1252').decode(bytes.subarray(0, 1024));
-    const named = (text: string) => /charset\s*=\s*["']?([\w.:-]+)/i.exec(text)?.[1];
-    const decoder =
-      decoderFor(named(contentType)) ?? decoderFor(named(start)) ?? new TextDecoder('windows-1252');
-    return decoder.decode(bytes);
-  }
+  const start = new TextDecoder('windows-1252').decode(bytes.subarray(0, 1024));
+  return decodeText(bytes, [contentType, start]);
 }
 
 /** The tool that made a page, from its `<meta name="generator">`: `xml2rfc 3.12.10`, `ReSpec 35.4.1`. Undefined when the page names none. */
