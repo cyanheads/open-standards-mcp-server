@@ -1,0 +1,180 @@
+                                                                               GUIDE TO COMPUTER SECURITY LOG MANAGEMENT
+
+
+
+2.       Introduction to Computer Security Log Management
+
+A log is a record of the events occurring within an organization’s systems and networks. Logs are
+composed of log entries; each entry contains information related to a specific event that has occurred
+within a system or network. Originally, logs were used primarily for troubleshooting problems, but logs
+now serve many functions within most organizations, such as optimizing system and network
+performance, recording the actions of users, and providing data useful for investigating malicious activity.
+Logs have evolved to contain information related to many different types of events occurring within
+networks and systems. Within an organization, many logs contain records related to computer security;
+common examples of these computer security logs are audit logs that track user authentication attempts
+and security device logs that record possible attacks. This guide addresses only those logs that typically
+contain computer security-related information.1
+
+Because of the widespread deployment of networked servers, workstations, and other computing devices,
+and the ever-increasing number of threats against networks and systems, the number, volume, and variety
+of computer security logs has increased greatly. This has created the need for computer security log
+management, which is the process for generating, transmitting, storing, analyzing, and disposing of
+computer security log data. This section of the document discusses the needs and challenges in computer
+security log management. Section 2.1 explains the basics of computer security logs. Section 2.2
+discusses the laws, regulations, and operational needs involved with log management. Section 2.3
+explains the most common log management challenges, and Section 2.4 offers high-level
+recommendations for meeting them.
+
+2.1      The Basics of Computer Security Logs
+
+Logs can contain a wide variety of information on the events occurring within systems and networks.2
+This section describes the following categories of logs of particular interest:
+
+       Security software logs primarily contain computer security-related information. Section 2.1.1
+        describes them.
+       Operating system logs (described in Section 2.1.2) and application logs (described in Section
+        2.1.3) typically contain a variety of information, including computer security-related data.
+Under different sets of circumstances, many logs created within an organization could have some
+relevance to computer security. For example, logs from network devices such as switches and wireless
+access points, and from programs such as network monitoring software, might record data that could be of
+use in computer security or other information technology (IT) initiatives, such as operations and audits, as
+well as in demonstrating compliance with regulations. However, for computer security these logs are
+generally used on an as-needed basis as supplementary sources of information. This document focuses on
+the types of logs that are most often deemed to be important by organizations in terms of computer
+security. Organizations should consider the value of each potential source of computer security log data
+when designing and implementing a log management infrastructure.
+
+Most of the sources of the log entries run continuously, so they generate entries on an ongoing basis.
+However, some sources run periodically, so they generate entries in batches, often at regular intervals.
+
+1
+      For the remainder of this document, the terms “log” and “computer security log” are interchangeable, except where
+      otherwise noted.
+2
+      If the logs contain personally identifiable information—information that could be used to identify individuals, such as social
+      security numbers—the organization should ensure that the privacy of the log information is properly protected. The people
+      responsible for privacy for an organization should be consulted as part of log management planning.
+
+
+                                                                2-1
+                                                                          GUIDE TO COMPUTER SECURITY LOG MANAGEMENT
+
+
+
+each type of situation, certain logs are typically the most likely to contain detailed information on the
+activity in question. Other logs typically contain less detailed information, and are often only helpful for
+correlating events recorded in the primary log types. For example, an intrusion detection system could
+record malicious commands issued to a server from an external host; this would be a primary source of
+attack information. An incident handler could then review a firewall log to look for other connection
+attempts from the same source IP address; this would be a secondary source of attack information.
+
+Administrators using logs should also be mindful of the trustworthiness of each log source. Log sources
+that are not properly secured, including insecure transport mechanisms, are more susceptible to log
+configuration changes and log alteration. Of course, administrators should be particularly cautious about
+the accuracy of logs from hosts that have been attacked successfully; it is usually prudent to examine
+other logs as well.
+
+2.2     The Need for Log Management
+
+Log management can benefit an organization in many ways. It helps to ensure that computer security
+records are stored in sufficient detail for an appropriate period of time. Routine log reviews and analysis
+are beneficial for identifying security incidents, policy violations, fraudulent activity, and operational
+problems shortly after they have occurred, and for providing information useful for resolving such
+problems. Logs can also be useful for performing auditing and forensic analysis, supporting the
+organization’s internal investigations, establishing baselines, and identifying operational trends and long-
+term problems.
+
+Besides the inherent benefits of log management, a number of laws and regulations further compel
+organizations to store and review certain logs. The following is a listing of key regulations, standards,
+and guidelines that help define organizations’ needs for log management:
+
+       Federal Information Security Management Act of 2002 (FISMA). FISMA emphasizes the
+        need for each Federal agency to develop, document, and implement an organization-wide
+        program to provide information security for the information systems that support its operations
+        and assets. NIST SP 800-53, Recommended Security Controls for Federal Information Systems,
+        was developed in support of FISMA.11 NIST SP 800-53 is the primary source of recommended
+        security controls for Federal agencies. It describes several controls related to log management,
+        including the generation, review, protection, and retention of audit records, as well as the actions
+        to be taken because of audit failure.
+       Gramm-Leach-Bliley Act (GLBA).12 GLBA requires financial institutions to protect their
+        customers’ information against security threats. Log management can be helpful in identifying
+        possible security violations and resolving them effectively.
+       Health Insurance Portability and Accountability Act of 1996 (HIPAA). HIPAA includes
+        security standards for certain health information. NIST SP 800-66, An Introductory Resource
+        Guide for Implementing the Health Insurance Portability and Accountability Act (HIPAA)
+        Security Rule, lists HIPAA-related log management needs. 13 For example, Section 4.1 of NIST
+        SP 800-66 describes the need to perform regular reviews of audit logs and access reports. Also,
+
+
+
+11
+      Copies of FISMA and NIST SP 800-53 are available at http://csrc nist.gov/sec-cert/ca-library html.
+12
+      More information on GLBA is available at http://www.ftc.gov/privacy/privacyinitiatives/glbact html. A copy of GLBA can
+      be downloaded from http://www ftc.gov/privacy/privacyinitiatives/financial rule lr html.
+13
+      HIPAA is available for download from http://www hhs.gov/ocr/hipaa/. NIST SP 800-66 is located at
+      http://csrc nist.gov/publications/nistpubs/.
+
+
+                                                             2-7
+GUIDE TO COMPUTER SECURITY LOG MANAGEMENT
+
+
+
+          Section 4.22 specifies that documentation of actions and activities need to be retained for at least
+          six years.
+       Sarbanes-Oxley Act (SOX) of 2002.14 Although SOX applies primarily to financial and
+        accounting practices, it also encompasses the information technology (IT) functions that support
+        these practices. SOX can be supported by reviewing logs regularly to look for signs of security
+        violations, including exploitation, as well as retaining logs and records of log reviews for future
+        review by auditors.
+       Payment Card Industry Data Security Standard (PCI DSS). PCI DSS applies to
+        organizations that “store, process or transmit cardholder data” for credit cards. One of the
+        requirements of PCI DSS is to “track…all access to network resources and cardholder data”.15
+2.3     The Challenges in Log Management
+
+Most organizations face similar log management-related challenges, which have the same underlying
+problem: effectively balancing a limited amount of log management resources with an ever-increasing
+supply of log data. This section discusses the most common types of challenges, divided into three
+groups. First, there are several potential problems with the initial generation of logs because of their
+variety and prevalence. Second, the confidentiality, integrity, and availability of generated logs could be
+breached inadvertently or intentionally. Finally, the people responsible for performing log analysis are
+often inadequately prepared and supported. Sections 2.3.1 through 2.3.3 discuss each of these three
+categories of log challenges.
+
+2.3.1     Log Generation and Storage
+
+In a typical organization, many hosts’ OSs, security software, and other applications generate and store
+logs. This complicates log management in the following ways:
+
+       Many Log Sources. Logs are located on many hosts throughout the organization, necessitating
+        log management to be performed throughout the organization. Also, a single log source can
+        generate multiple logs—for example, an application storing authentication attempts in one log
+        and network activity in another log.
+       Inconsistent Log Content. Each log source records certain pieces of information in its log
+        entries, such as host IP addresses and usernames. For efficiency, log sources often record only
+        the pieces of information that they consider most important. This can make it difficult to link
+        events recorded by different log sources because they may not have any common values recorded
+        (e.g., source 1 records the source IP address but not the username, and source 2 records the
+        username but not the source IP address). Each type of log source may also represent values
+        differently; these differences may be slight, such as one date being in MMDDYYYY format and
+        another being in MM-DD-YYYY format, or they may be much more complex, such as use of the
+        File Transfer Protocol (FTP) being identified by name in one log (“FTP”) and by port number in
+        another log (21). This further complicates the process of linking events recorded by different log
+        sources.16
+
+
+14
+      More information on SOX, and a copy of SOX itself, can be found at http://www.sec.gov/about/laws.shtml.
+15
+      This information is from the PCI DSS, which is available at
+      http://usa.visa.com/download/business/accepting visa/ops risk management/cisp PCI Data Security Standard.pdf.
+16
+      There are some standards for log content, such as Web server logs. However, for most log sources there are no logging
+      standards available. One current standards effort is the Intrusion Detection Message Exchange Format (IDMEF); the latest
+      Internet-Draft for IDMEF is available at http://www.ietf.org/internet-drafts/draft-ietf-idwg-idmef-xml-16.txt.
+
+
+                                                              2-8
+

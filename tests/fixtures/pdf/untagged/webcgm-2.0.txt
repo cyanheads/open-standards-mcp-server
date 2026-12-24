@@ -1,0 +1,250 @@
+Up to cover page
+
+
+WebCGM 2.0 — Expanded Table of Contents
+
+
+
+Contents
+    ● Abstract
+    ● Editors
+
+    ● Contributors
+
+    ● 1. Introduction to WebCGM
+
+           ❍ 1.1 Terminology
+
+           ❍ 1.2 Normative references
+
+           ❍ 1.3 Non-normative references
+
+           ❍ 1.4 About WebCGM
+
+           ❍ 1.5 The WebCGM profile and profile rules
+
+           ❍ 1.6 WebCGM requirements
+
+           ❍ 1.7 WebCGM and other profiles
+
+           ❍ 1.8 Editions and releases of WebCGM
+
+           ❍ 1.9 Roadmap to this specification
+
+           ❍ 1.10 Document sources and registration authority
+
+    ● 2. WebCGM Concepts
+
+           ❍ 2.1 The structure of a WebCGM
+
+           ❍ 2.2 Picture content and usage
+
+           ❍ 2.3 Intelligence — Objects, Layers, Hyperlinks, Metadata
+
+           ❍ 2.4 Encodings
+
+           ❍ 2.5 Graphical Content of WebCGM
+
+           ❍ 2.6 WebCGM XML Companion File (XCF)
+
+           ❍ 2.7 WebCGM Document Object Model (DOM)
+
+    ● 3. WebCGM Intelligent Content
+
+           ❍ 3.1 Addressing objects
+
+           ❍ 3.2 Application Structure and APS Attribute Descriptions
+
+           ❍ 3.3 Content Model
+
+           ❍ 3.4 WebCGM and the object element
+
+    ● 4. WebCGM XML Companion File (XCF)
+
+           ❍ 4.1 Introduction & examples
+
+           ❍ 4.2 Content and structure of the XCF
+
+                   ■ 4.2.1 Structure overview
+
+                   ■ 4.2.2 Extending the XML Companion File
+
+
+    webcgm-v2.0.pdf                                                                  1 January 2007
+    Copyright © 2007 OASIS Open, and W3C® (MIT, ERCIM, Keio). All Rights Reserved.    Page 5 of 206
+      precisely by the generator of the metafile.
+    ● Fill attributes control the appearance of the interior of filled primitives. One attribute controls the
+      overall style of the filled-area interior - solid color, hatch, bitmap-style pattern, empty, and hollow. In
+      the case of hatch interior, the style can either be one of a handful of predefined, or can be precisely
+      defined in the metafile. The pattern can be defined as a small "raster tile" of two or more colors.
+    ● The related Edge attributes control the appearance of edges of filled areas, and are for the most
+
+      part identical to Line attributes.
+    ● The appearance of graphical text can be controlled by the CGM attributes of font and character set
+
+      (which corresponds to character encoding in the proper terminology of Character Model for the
+      World Wide Web 1.0: Fundamentals [CHARMOD], see later), text size, orientation, inter-character
+      spacing, expansion-compression of nominal character aspect ratios - the important aspects
+      needed for precise control in modern graphical text presentation. The orientation attribute actually
+      give control not just of rotation, but skewness and aspect distortion, i.e., it is equivalent to a local
+      transformation on text elements.
+    ● WebCGM 2.0 also supports the Generalized Text Path capability (text on arbitrary, curved paths),
+
+      with the style (Generalized Text Path Mode) limited to 'axis-tangential'.
+    ● WebCGM clipping support includes:
+
+            ❍ rectangular regions;
+
+            ❍ arbitrary complex clip regions (Protection Region, similar to Closed Figure), with Protection
+
+                Region Indicator restricted to 'clip'.
+
+The following attribute and control features of CGM:1999 are excluded from WebCGM 2.0.
+
+    ● The use of the bundled attributes model of CGM Version 1 is prohibited, which eliminates all of the
+      Version 1 bundle index elements, the ASF elements, and the bundle-table setting elements of
+      Version 2.
+    ● The use of the CGM Version 2 Segment functionality is prohibited, and its dozen or so associated
+
+      elements may not occur in valid WebCGM metafiles.
+    ● The Geometric Pattern fill capability is prohibited.
+
+    ● Shielding functionality is excluded, i.e., Protection Region with mode (Protection Region Indicator)
+
+      'shield'.
+
+
+2.5.3 Color and transparency
+The normal behavior of CGM:1999 viewers is to render later occurring primitives completely opaquely on
+top of earlier primitives. Two notions of transparency are supported in WebCGM 2.0:
+
+    ● First, a WebCGM picture can be placed with transparent background via the TRANSPARENT
+      parameter of the OBJECT tag.
+    ● Second, per-element and per-pixel translucency (on a continuum between fully opaque and fully
+
+      transparent) can be defined via an alpha-transparency Escape element specified in the ISO
+      Register of Graphical Items.
+
+The full range of standard CGM:1999 color models is limited in WebCGM. The default RGB model is
+included, as well as the models: RGB-alpha; the colorimetric RGB space of the Web, sRGB; and sRGB-
+alpha. The latter three are registered in the ISO Register of Graphical Items.
+    webcgm-v2.0.pdf                                                                               1 January 2007
+    Copyright © 2007 OASIS Open, and W3C® (MIT, ERCIM, Keio). All Rights Reserved.                Page 30 of 206
+ <!ENTITY % webcgmEXT "" >
+ <!ENTITY % webcgmAttEXT "" >
+ <!ELEMENT webcgm ( (layer | grobject | para | subpara | bindById | bindByName %webcgmEXT;)* ) >
+ <!ATTLIST webcgm id        ID    #IMPLIED
+                   version CDATA #FIXED '2.0'
+                   filename CDATA #IMPLIED
+                   xmlns    CDATA #FIXED "http://www.cgmopen.org/schema/webcgm/"
+                   background-color CDATA #IMPLIED
+                   pictureVisibility    ( on | off) #IMPLIED
+                   %styleProperties;
+                   %webcgmAttEXT;
+ >
+
+
+
+Attribute definitions:
+
+id="xml:id"
+Standard XML attribute for assigning a unique identifier to an element. Refer to Extensible Markup Language (XML) 1.0, 3rd
+Edition [XML10].
+version="CDATA"
+Represents the version of the WebCGM specification. The value is 2.0 for this specification. Every conforming XCF must identify
+its version, either by including this attribute on the webcgm element, or by including a DOCTYPE pointing to this WebCGM XCF's
+DTD, or both (recommended). An industry-specific profile derived from this WebCGM XCF specification must not use this attribute
+to identify its version, and should define and require use of a namespace attribute to identify its profile version. For example, if
+ASD includes in its S1000D version 2.3 an XCF derived from WebCGM 2.0, the webcgm tag might look like this:
+
+<webcgm version="2.0" asd:s1000d-version="2.3" xmlns:asd="http://example.org/asd/" ...>
+
+filename="CDATA"
+Represents the filename of the corresponding WebCGM file. 'filename' is a descriptive attribute.
+xmlns[:prefix]="CDATA"
+Standard XML attribute whose value defines the "resource-name" for identifying an XML namespace. Refer to Namespaces in
+XML. The 'xmlns' attribute without prefix identifies the (default) WebCGM namespace, and (with prefix) must be used to identify
+the foreign namespace(s) of any application-specific metadata that are used in the XCF instance. Note that the value given in the
+DTD snippet, and the attribute type (#FIXED), apply only to the unprefixed, default WebCGM namespace.
+
+
+         EXAMPLES:
+
+         <webcgm version="2.0" xmlns="http://www.cgmopen.org/schema/webcgm/"
+                               xmlns:asd="http://example.org/asd/" ...>
+
+
+         <xcf:webcgm version="2.0" xmlns:asd="http://example.org/asd/"
+                                    ...>
+
+         In the first example, the WebCGM namespace is declared as the default namespace for the webcgm element
+         and its contents, and content in the 'asd' namespace would use the "asd:" prefix. As the DTD shows, the second
+         example is also valid because the namespace IRI defaults properly for the xmlns attribute without prefix. It is
+         recommended, however, that the xmlns attribute declaring the default (WebCGM) namespace always be
+         included.
+
+
+background-color="CDATA"
+background-color is a Style Property for setting the background color of the Picture (root node of WebCGM object tree).
+pictureVisibility="on|off"
+Defines the visibility for the picture that corresponds to the webcgm element of this XCF. This is similar to the 'visibility' APS
+      webcgm-v2.0.pdf                                                                                                 1 January 2007
+      Copyright © 2007 OASIS Open, and W3C® (MIT, ERCIM, Keio). All Rights Reserved.                                  Page 73 of 206
+Attribute that can be applied to metafile Application Structures, except it applies to the picture (on which the 'visibility' APS
+Attribute is not allowed by CGM rules.) The effect is the same as the invocation of the setPictureVisibility method on the
+WebCGMPicture interface of the DOM. .
+styleProperties
+the styleProperties entity collectively defines those Style Properties that apply at both the Picture level and the object/APS level.
+webcgmEXT
+the webcgmEXT entity is a mechanism for adding additional child content (i.e., metadata) on the root node.
+webcgmAttEXT
+the webcgmAttEXT entity is a mechanism for adding additional attributes (i.e., metadata) on the root node.
+
+
+4.3.4 The 'layer' element
+The 'layer' element of an XML companion file represents a CGM Application Structure of type 'layer'. The corresponding 'layer' is
+identifiable given its assigned 'apsid' attribute value.
+
+
+<!ENTITY % layerEXT "EMPTY" >
+<!ENTITY % layerAttEXT ""   >
+<!ELEMENT layer %layerEXT; >
+<!ATTLIST layer apsid         ID                                   #REQUIRED
+                layerdesc     CDATA                                #IMPLIED
+                visibility    ( on | off                          | inherit) #IMPLIED
+                interactivity ( on | off                          | inherit) #IMPLIED
+                %styleProperties;
+                %layerAttEXT;
+>
+
+
+
+Attribute definitions:
+apsid="xml:id"
+The unique identifier of the Application Structure for the given WebCGM file.
+layerdesc="CDATA"
+Value of the 'layerdesc' Application Structure attribute for the associated APS.
+visibility="on|off|inherit"
+Value of the 'visibility' Application Structure attribute for the associated APS.
+interactivity="on|off|inherit"
+Value of the 'interactivity' Application Structure attribute for the associated APS.
+styleProperties
+the styleProperties entity collectively defines those Style Properties that apply at both the Picture level and the object/APS level.
+layerEXT
+the layerEXT entity is a mechanism for adding additional child content (i.e., metadata) on the 'layer'.
+layerAttEXT
+the layerAttEXT entity is a mechanism for adding additional attributes (i.e., metadata) on the 'layer'.
+
+See also the 'layer' functional description in Section 3.
+
+
+4.3.5 The 'grobject' element
+The 'grobject' element of an XML companion file represents a CGM Application Structure of type 'grobject'. The corresponding
+grobject' is identifiable given its assigned 'apsid' attribute value.
+
+
+
+
+      webcgm-v2.0.pdf                                                                                                1 January 2007
+      Copyright © 2007 OASIS Open, and W3C® (MIT, ERCIM, Keio). All Rights Reserved.                                 Page 74 of 206
+

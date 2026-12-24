@@ -1,0 +1,204 @@
+Table of Contents
+1. INTRODUCTION ...................................................................................................................................................5
+    1.1 PURPOSE ..............................................................................................................................................................5
+    1.2 HISTORY ..............................................................................................................................................................5
+    1.3 STRUCTURE OF THE EDXL DISTRIBUTION ELEMENT...........................................................................................6
+       1.3.1 <EDXLDistribution>..................................................................................................................................6
+       1.3.2 <targetArea> ..............................................................................................................................................6
+       1.3.3 <contentObject>.........................................................................................................................................6
+    1.4 APPLICATIONS OF THE EDXL DISTRIBUTION ELEMENT ......................................................................................6
+    1.5 TERMINOLOGY .....................................................................................................................................................6
+    1.6 NORMATIVE REFERENCES....................................................................................................................................7
+    1.7 NON-NORMATIVE REFERENCES ...........................................................................................................................7
+2. DESIGN PRINCIPLES AND CONCEPTS (NON-NORMATIVE)....................................................................8
+    2.1 DESIGN PHILOSOPHY ...........................................................................................................................................8
+    2.2 REQUIREMENTS FOR DESIGN ...............................................................................................................................8
+    2.3 EXAMPLE USAGE SCENARIOS ..............................................................................................................................9
+       2.3.1 Distribution of Emergency Message/s or Alerts Based on Geographic Delivery Area and Incident Type .9
+       2.3.2 Encapsulation and Distribution of One or More Emergency Messages or Alerts or Notifications ............9
+       2.3.3 Distribution of Resource Messages or Reports ...........................................................................................9
+       2.3.4 Distribution of Well-Formed XML Messages..............................................................................................9
+3. EDXLDISTRIBUTION ELEMENT STRUCTURE (NORMATIVE)..............................................................10
+    3.1 DOCUMENT OBJECT MODEL ..............................................................................................................................10
+    3.2 DATA DICTIONARY ............................................................................................................................................11
+       3.2.1 EDXLDistribution Element and Sub-elements ..........................................................................................11
+       3.2.2 targetArea Element and Sub-elements ......................................................................................................18
+       3.2.3 contentObject Element and Sub-elements .................................................................................................21
+       3.2.4 nonXMLContent Element and Sub-elements .............................................................................................26
+       3.2.5 xmlContent Element and Sub-elements .....................................................................................................28
+       3.2.6 List and Associated Value(s) .....................................................................................................................30
+       3.2.7 Explicit Addressing ...................................................................................................................................31
+APPENDIX A. XML SCHEMA FOR THE EDXLDISTRIBUTION ELEMENT ..............................................32
+APPENDIX B. EDXL-DE EXAMPLES..................................................................................................................35
+    B.1 EDXL-DE WITH CAP PAYLOAD ......................................................................................................................35
+    B.2 EDXL-DE WITH MULTIPLE ENCRYPTED PAYLOADS .......................................................................................36
+APPENDIX C. ACKNOWLEDGMENTS...............................................................................................................41
+    C.1 OASIS EMERGENCY MANAGEMENT TECHNICAL COMMITTEE: ........................................................................41
+APPENDIX D. REVISION HISTORY....................................................................................................................42
+
+
+
+
+EDXL-DE 1.0 OASIS Standard                                                                                                                                      1 May 2006
+Copyright © OASIS Open 2006. All Rights Reserved.                                                                                                               Page 4 of 42
+ 1   1. Introduction
+ 2   1.1 Purpose
+ 3   The primary purpose of the Distribution Element is to facilitate the routing of any properly formatted XML
+ 4   emergency message to recipients. The Distribution Element may be thought of as a "container". It
+ 5   provides the information to route "payload" message sets (such as Alerts or Resource Messages), by
+ 6   including key routing information such as distribution type, geography, incident, and sender/recipient IDs.
+
+ 7   1.2 History
+ 8   The Disaster Management eGov Initiative of the Department of Homeland Security (DHS) determined in
+ 9   2004 to launch a project to develop interagency emergency data communications standards. It called
+10   together a group of national emergency response practitioner leaders and sought their guidance on
+11   requirements for such standards. In June, 2004 the first such meeting identified the need for a common
+12   distribution element for all emergency messages. Subsequent meetings of a Standards Working Group
+13   developed detailed requirements and a draft specification for such a distribution element (DE).
+
+14   During the same period the DM Initiative was forming a partnership with industry members of the
+15   Emergency Interoperability Consortium (EIC) to cooperate in the development of emergency standards.
+16   EIC had been a leading sponsor of the Common Alerting Protocol (CAP). Both organizations desired to
+17   develop an expanded family of data formats for exchanging operational information beyond warning.
+
+18   EIC members participated in the development of the DE, and in the broader design of the design of a
+19   process for the development of additional standards. This was named Emergency Data Exchange
+20   Language (EDXL).
+
+21   The goal of the EDXL project is to facilitate emergency information sharing and data exchange across the
+22   local, state, tribal, national and non-governmental organizations of different professions that provide
+23   emergency response and management services. EDXL will accomplish this goal by focusing on the
+24   standardization of specific messages (messaging interfaces) to facilitate emergency communication and
+25   coordination particularly when more than one profession is involved. It is not just an "emergency
+26   management" domain exercise.
+
+27   It is a national effort including a diverse and representative group of local, state and federal emergency
+28   response organizations and professionals, following a multi-step process. Just as a data-focused effort
+29   targets shared data elements, the EDXL process looks for shared message needs, which are common
+30   across a broad number of organizations. The objective is to rapidly deliver implementable standard
+31   messages, in an incremental fashion, directly to emergency response agencies in the trenches, providing
+32   seamless communication and coordination supporting each particular process. The effort first addresses
+33   the most urgent needs and proceeds to subsequent message sets in a prioritized fashion. The goal is to
+34   incrementally develop and deliver standards.
+
+35   EDXL is intended as a suite of emergency data message types including resource queries and requests,
+36   situation status, message routing instructions and the like, needed in the context of cross-disciplinary,
+37   cross-jurisdictional communications related to emergency response.
+
+38   The priorities and requirements are created by the DM EDXL Standards Working Group (SWG) which is a
+39   formalized group of emergency response practitioners, technical experts, and industry.
+
+
+
+
+     EDXL-DE 1.0 OASIS Standard                                                                        1 May 2006
+     Copyright © OASIS Open 2006. All Rights Reserved.                                                 Page 5 of 42
+ 1   2. Design Principles and Concepts (non-normative)
+ 2   2.1 Design Philosophy
+ 3   Below are some of the guiding principles of the Distribution Element:
+
+ 4        •    Provide an Open Container Model to enable dissemination of one or more emergency messages
+ 5        •    Provide flexible mechanisms to inform message routing and/or processing decisions
+ 6        •    Enable dissemination of messages based on geographic delivery area
+ 7        •    Use and re-use of data content and models developed by other initiatives
+ 8        •    Business process-driven specific messaging needs across emergency professions
+ 9        •    Supporting everyday events and incident preparedness, as well as disasters
+10        •    Facilitate emergency information sharing and data exchange across the local, state, tribal,
+11             national and non-governmental organizations of different professions that provide emergency
+12             response and management services
+13        •    Multi-use format - One message schema supports multiple message types (e.g., alert / update /
+14             cancellations / acknowledgments / error messages) in various applications (actual / exercise / test
+15             / system message.)
+
+16   2.2 Requirements for Design
+17   The Distribution Element specification should:
+
+18        1. Define a single compound XML structure (or an equivalent single structure if transcoded into
+19            another format) including the required and optional elements defined below.
+20        2. Specify a desired geographic delivery area, expressed in geospatial coordinates or using
+21            political/administrative codes
+22        3. Allow the ability to encapsulate a payload or set of payloads
+23        4. Take a modular approach to the enumerations of element values which may evolve over time,
+24            e.g. by referring to a separate schema for those enumerations.
+25        5. Specify unique distribution and sender identifiers
+26        6. Specify the date and time the distribution was sent
+27        7. Specify the actionability of the distribution message (e.g., real-world, test, exercise)
+28        8. Specify the functional type of the distribution message (e.g., report, request, update, cancellation,
+29            etc.)
+30        9. Specify that the following elements may be present in a valid payload:
+31                 a. A specification of the format of the distribution message (e.g., the URI of an XML Schema
+32                      for the message)
+33                 b. The functional role and/or type of the sender of the distribution message
+34                 c. One or more functional role and/or type of desired recipients of the distribution message
+35                 d. A reference to one or more previous distribution messages
+36                 e. One or more types of response activity involved
+37                 f. A reference to the type of incident
+38                 g. One or more characterization of the etiology of the subject event or incident (e.g.,
+39                      terrorism, natural, under investigation, etc.)
+40                 h. The incident name or other identifier of one or more event or incident
+41                 i. A reference to one or more response types.
+42                 j. One or more specific recipient addresses (as a URI)
+43                 k. Specify an assertion of the confidentiality level of the combined payloads.
+44        10. In addition, the Content Object element contained within the Distribution Element SHOULD:
+45                 a. Allow the encapsulation of one or more payloads in each of the Content Object elements.
+46                 b. Specify the functional role and/or type of the sender of each payload
+47                 c. Specify one or more functional roles and/or types of desired recipients of each payload
+
+     EDXL-DE 1.0 OASIS Standard                                                                         1 May 2006
+     Copyright © OASIS Open 2006. All Rights Reserved.                                                  Page 8 of 42
+ 1               d. Specify an assertion of the confidentiality level of each payload.
+ 2        11. Provide or refer to specific lists (enumerations) of values and their definitions for:
+ 3               a. Types of incidents
+ 4               b. Types of hazards and/or events
+ 5               c. Types of agencies
+ 6               d. Types of response activity
+ 7               e. The functional role and/or type of the sender
+ 8               f. The functional roles and/or types of desired recipients
+ 9               g. The incident name or other identifier of one or more event or incident.
+
+10   2.3 Example Usage Scenarios
+11   Note: The following examples of use scenarios were used as a basis for design and review of the EDXL
+12   Distribution Element Message format. These scenarios are non-normative and not intended to be
+13   exhaustive or to reflect actual practices.
+
+14   2.3.1 Distribution of Emergency Message/s or Alerts Based on Geographic
+15   Delivery Area and Incident Type
+
+16   The terror alert level has been raised to RED. Credible intelligence indicates that terrorist groups in the
+17   Mid-Atlantic region are seeking to conduct an attack in the next 48 hours. The Department of Homeland
+18   Security sends an emergency alert message, and using the Distribution Element, distributes it to all
+19   emergency agencies in the specified area.
+
+20   2.3.2 Encapsulation and Distribution of One or More Emergency Messages or
+21   Alerts or Notifications
+
+22   A Radiological sensor triggered at a prominent Tunnel toll booth. Radiation alarm levels indicates
+23   possible dirty bomb. Authorities decide to send multiple messages to a number of jurisdictions. They send
+24   an EDXL Distribution Element with two encapsulated CAP messages. The first one notifies the area
+25   where the sensor has been triggered. The second one is an alert to emergency response agencies that
+26   the state Emergency Operation Center (EOC) has been activated, and requests the agencies to be on
+27   alert.
+
+28   2.3.3 Distribution of Resource Messages or Reports
+
+29   The Local EOC has a need for additional resource/support, but is unsure what specifically to request. A
+30   free-form request for information and resource availability is prepared, and is sent to the state EOC and
+31   other organizations (person to person) using the Distribution Element. The Local EOC receives an
+32   acknowledgment message from the State EOC, as well as a request for Information on additional details
+33   of the requested resource. Both of these messages are contained within a single Distribution Element.
+
+34   2.3.4 Distribution of Well-Formed XML Messages
+
+35   A huge crash, involving a car and a HAZMAT truck, occurs at a busy junction on an inter-state freeway.
+36   Separate automatic notifications of both the car crash and the HAZMAT carrier are sent using the
+37   Vehicular Emergency Data Set (VEDS), contained in the Distribution Element. The Transportation
+38   Management Center (TMC) shares information (related to the above incident) with the adjacent TMC,
+39   using the IEEE 1512 Incident Management Message Set. These set of messages are exchanged using
+40   the EDXL Distribution Element.
+
+
+
+
+     EDXL-DE 1.0 OASIS Standard                                                                          1 May 2006
+     Copyright © OASIS Open 2006. All Rights Reserved.                                                   Page 9 of 42
+

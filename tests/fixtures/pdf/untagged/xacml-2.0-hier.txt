@@ -1,0 +1,156 @@
+29   Table of Contents
+30   1 Introduction............................................................................................................... ...............................3
+31      1.1 Terminology........................................................................................... ...........................................4
+32      1.2 Notation................................................................................................................. ...........................5
+33   2 Representing the identity of a node..................................................................................... ....................6
+34      2.1 Nodes in XML documents........................................................................................................ ........6
+35      2.2 Nodes in resources that are not XML documents......................................................................... ...6
+36   3 Requesting access to a node............................................................................................................. .....8
+37      3.1 Nodes in an XML document............................................................................................. ................8
+38      3.2 Nodes in a resource that is not an XML document............................................................. .............9
+39   4 Stating policies that apply to nodes............................................................................................. ..........11
+40      4.1 Policies applying to nodes in any hierarchical resource..................................................... ............11
+41      4.2 Policies applying only to nodes in XML documents......................................................... ..............11
+42      4.3 Policies applying only to nodes in non-XML resources............................................................... ...11
+43   5 New DataType.......................................................................................................... .............................13
+44      5.1 xpath-expression....................................................................................................... .....................13
+45   6 New attribute identifiers.......................................................................................................... ...............14
+46      6.1 document-id.......................................................................................... ..........................................14
+47      6.2 resource-parent........................................................................................................ ......................14
+48      6.3 resource-ancestor......................................................................................................................... .14
+49      6.4 resource-ancestor-or-self........................................................................................................ .......14
+50   7 New profile identifiers..................................................................................................................... .......15
+51   8 References................................................................................................................................ ............16
+52   A. Acknowledgments............................................................................................................... ..................17
+53   B. Notices.................................................................................................................................... ..............18
+54
+
+
+
+
+     access_control-xacml-2.0-hier-profile-spec-os                                                                                              1 February 2005
+     Copyright © OASIS Open 2004-2005. All Rights Reserved.                                                                                        Page 2 of 18
+173   2        Representing the identity of a node
+174   {Normative}
+175   In order for XACML policies to apply consistently to nodes in a hierarchical resource, it is necessary
+176   for the nodes in that resource to be represented in a consistent way. If a policy refers to a node using
+177   one representation, but a request refers to the node using a different representation, then the policy will
+178   not apply, and security may be compromised.
+179   The following sections describe RECOMMENDED representations for nodes in hierarchical
+180   resources. Alternative representations of nodes in a given resource are permitted so long as all
+181   Policy Administration Points and all Policy Enforcement Points that deal with that resource have
+182   contracted to use the alternative representation.
+
+183   2.1        Nodes in XML documents
+184   {Normative, but optional}
+185   The following URI SHALL be used as the identifier for the functionality specified in this Section of this
+186   Profile: urn:oasis:names:tc:xacml:2.0:profile:hierarchical:xml-node-id.
+187   The identity of a node in a resource that is represented as an XML document instance SHALL be an
+188   XPath expression that evaluates to exactly that one node in the copy of the resource that is contained in
+189   the <ResourceContent> element of the <Resource> element of the <Request>.
+
+190   2.2        Nodes in resources that are not XML documents
+191   {Normative, but optional}
+192   The following URI SHALL be used as the identifier for the functionality specified in this Section of this
+193   Profile: urn:oasis:names:tc:xacml:2.0:profile:hierarchical:non-xml-node-id.
+194   The identity of a node in a hierarchical resource that is not represented as an XML document instance
+195   SHALL be represented as a URI that conforms to [RFC2396]. Such URIs are of the following form.
+196            <scheme> “:” <authority> “/” <pathname>
+197   File system resources SHALL use the “file:” scheme. If no standard <scheme> for the resource
+198   type is specified in [RFC2396] or in a related standard for a registered URI scheme, then the URI SHALL
+199   use the “file:” scheme.
+200   The <pathname> portion of the URI SHALL be of the form
+201            <root name> [ “/” <node name> ]*
+202   The sequence of <root name> and <node name> values SHALL correspond to the individual
+203   hierarchical component names of ancestors of the represented node along the path from a <root>
+204   node to the represented node.
+205   The following canonicalization SHALL be used.
+206   ·   The encoding of the URI SHALL be UTF8.
+207   ·   Case-insensitive portions of the URI SHALL be lower case.
+208   ·   Escaping of characters SHALL conform to [RFC2396].
+209   ·   The <authority> portion of the URI SHALL be specified and SHALL be the standard authority
+210       representation for the given resource type. Where the <authority> could be specified using either
+211       a Domain Name Service (DNS) [RFC1034] name or a numeric IPv4 or IPv6 address, the DNS name
+212       SHALL be used.
+
+
+
+      access_control-xacml-2.0-hier-profile-spec-os                                                1 February 2005
+      Copyright © OASIS Open 2004-2005. All Rights Reserved.                                          Page 6 of 18
+417   6        New attribute identifiers
+418   {Normative, but optional}
+
+419   6.1        document-id
+420   The following identifier indicates the identity of the XML document that represents the hierarchy of which
+421   the requested resource is a part, and of which a copy is present in the <ResourceContent> element.
+422   Whenever access to a node in a resource represented as an XML document is requested, one or more
+423   instances of an attribute with this AttributeId MAY be provided in the <Resource> element of the
+424   request context. The DataType of these attributes SHALL be
+425   “urn:oasis:names:tc:xacml:1.0:data-type:anyURI”.
+426            urn:oasis:names:tc:xacml:2.0:resource:document-id
+
+427   6.2        resource-parent
+428   The following identifier indicates one normative identity of one parent node in the tree or forest of which
+429   the requested node is a part. Whenever access to a node in a hierarchical resource is requested,
+430   one instance of an attribute with this AttributeId SHALL be provided in the <Resource> element of
+431   the request context for each normative representation of each node that is a parent of the requested
+432   node.
+433            urn:oasis:names:tc:xacml:2.0:resource:resource-parent
+
+434   6.3         resource-ancestor
+435   The following identifier indicates one normative identity of one ancestor node in the tree or forest of
+436   which the requested node is a part. Whenever access to a node in a hierarchical resource is
+437   requested, one instance of an attribute with this AttributeId SHALL be provided in the <Resource>
+438   element of the request context for each normative representation of each node that is an ancestor of
+439   the requested node.
+440            urn:oasis:names:tc:xacml:2.0:resource:resource-ancestor
+
+441   6.4        resource-ancestor-or-self
+442   The following identifier indicates one normative identity of one ancestor node in the tree or forest of
+443   which the requested node is a part, or one normative identity of the requested node itself. Whenever
+444   access to a node in a hierarchical resource is requested, one instance of an attribute with this
+445   AttributeId SHALL be provided in the <Resource> element of the request context for each
+446   normative representation of each node that is an ancestor of the requested node, and for each
+447   normative representation of the requested node itself.
+448            urn:oasis:names:tc:xacml:2.0:resource:resource-ancestor-or-self
+
+
+
+
+      access_control-xacml-2.0-hier-profile-spec-os                                                1 February 2005
+      Copyright © OASIS Open 2004-2005. All Rights Reserved.                                         Page 14 of 18
+449   7        New profile identifiers
+450   {normative}
+451   The following URI values SHALL be used as identifiers for the functionality specified in various Sections
+452   of this Profile:
+453   Section 2.1: Nodes in XML documents
+454           urn:oasis:names:tc:xacml:2.0:profile:hierarchical:xml-node-id
+455   Section 2.2: Nodes in resources that are not XML documents
+456            urn:oasis:names:tc:xacml:2.0:profile:hierarchical:non-xml-node-id
+457   Section 3.1: Nodes in an XML document
+458            urn:oasis:names:tc:xacml:2.0:profile:hierarchical:xml-node-req
+459            Support for the “resource-parent”, “resource-ancestor”, and “resource-ancestor-
+460            or-self” attributes is optional within this Section, so these have separate identifiers:
+461            urn:oasis:names:tc:xacml:2.0:profile:hierarchical:xml-node-
+462            req:resource-parent
+463            urn:oasis:names:tc:xacml:2.0:profile:hierarchical:xml-node-
+464            req:resource-ancestor
+465            urn:oasis:names:tc:xacml:2.0:profile:hierarchical:xml-node-
+466            req:resource-ancestor-or-self
+467   Section 3.2: Nodes in a resource that is not an XML document
+468            urn:oasis:names:tc:xacml:2.0:profile:hierarchical:non-xml-node-req
+469            Support for the “resource-parent”, “resource-ancestor”, and “resource-ancestor-
+470            or-self” attributes is optional within this Section, so these have separate identifiers:
+471            urn:oasis:names:tc:xacml:2.0:profile:hierarchical:non-xml-node-
+472            req:resource-parent
+473            urn:oasis:names:tc:xacml:2.0:profile:hierarchical:non-xml-node-
+474            req:resource-ancestor
+475            urn:oasis:names:tc:xacml:2.0:profile:hierarchical:non-xml-node-
+476            req:resource-ancestor-or-self
+
+
+
+
+      access_control-xacml-2.0-hier-profile-spec-os                                                1 February 2005
+      Copyright © OASIS Open 2004-2005. All Rights Reserved.                                         Page 15 of 18
+

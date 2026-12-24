@@ -51,6 +51,21 @@ function numberColumn(pages: readonly PageRows[]): number | undefined {
   return count > rows.length * LEAST_NUMBERED ? column : undefined;
 }
 
+/** Reads a small number that stands before a program's line. Beside a blank line it is the whole row, and beside one of a letter or two most of it, so that its size and place have to be known from the others. */
+function programNumbers(pages: readonly PageRows[]) {
+  const placeOf = ({ end, size }: { end: number; size: number }) =>
+    `${Math.round(size * 2)} ${Math.round(end)}`;
+  const places = new Set<string>();
+  for (const row of pages.flatMap(({ rows }) => rows)) {
+    const found = numberOf(row);
+    if (found && found.size < row.size * SMALL_NUMBER) places.add(placeOf(found));
+  }
+  return (row: PageRow) => {
+    const found = numberOf(row);
+    return found && places.has(placeOf(found)) ? found : undefined;
+  };
+}
+
 /** OASIS's template numbers the lines in the left margin, most often through the whole document. A drawing and a table have no numbers. */
 export const OASIS_LAYOUT: PdfLayout = {
   hasPlainPrograms: true,
@@ -62,11 +77,8 @@ export const OASIS_LAYOUT: PdfLayout = {
     const column = numberColumn(pages);
     if (column === undefined) {
       // AMQP numbers the lines of its programs alone, in half the size of their letters.
-      return (row) => {
-        const found = numberOf(row);
-        const isSmall = found !== undefined && found.size < row.size * SMALL_NUMBER;
-        return { ids: [], runs: isSmall ? found.own : row.runs };
-      };
+      const read = programNumbers(pages);
+      return (row) => ({ ids: [], runs: read(row)?.own ?? row.runs });
     }
     const inColumn = (row: PageRow) => {
       const found = numberOf(row);
@@ -199,8 +211,7 @@ export async function readOasisPdf(
   });
   if (reading.state === 'unreadable') return reading;
   if (!hasWords(reading.sections)) return { state: 'unreadable', why: 'no_text' };
-  const sections = withDefinitions(withFront(reading.sections));
-  const title = sections
+  const title = reading.sections
     .slice(0, 3)
     .flatMap(({ blocks, heading, role }) => [
       ...(role === 'front' ? [] : [heading]),
@@ -208,5 +219,6 @@ export async function readOasisPdf(
     ])
     .slice(0, 4)
     .join(' ');
+  const sections = withDefinitions(withFront(reading.sections));
   return { state: 'text', sections, stamp: answer.stamp, title, url: answer.url };
 }

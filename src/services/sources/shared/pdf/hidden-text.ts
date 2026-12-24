@@ -17,8 +17,9 @@ export async function hasOnlyHiddenText(page: PDFPageProxy): Promise<boolean> {
   let mode: unknown;
   let hasText = false;
   for (const [i, operator] of fnArray.entries()) {
-    if (operator === OPS.save) saved.push(mode);
-    else if (operator === OPS.restore) mode = saved.pop();
+    // A drawing that stands in a page leaves the page's own mode as it was.
+    if (operator === OPS.save || operator === OPS.paintFormXObjectBegin) saved.push(mode);
+    else if (operator === OPS.restore || operator === OPS.paintFormXObjectEnd) mode = saved.pop();
     else if (operator === OPS.setTextRenderingMode) [mode] = argsArray[i] ?? [];
     else if (operator === OPS.showText) {
       if (mode !== INVISIBLE) return false;

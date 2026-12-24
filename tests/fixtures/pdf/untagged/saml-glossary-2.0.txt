@@ -1,0 +1,182 @@
+ 63   1       Glossary
+ 64   This normative document defines terms used throughout the OASIS Security Assertion Markup Language
+ 65   (SAML) specifications and related documents.
+ 66   Some definitions are derived directly from external sources (referenced in an appendix), some definitions
+ 67   based on external sources have been substantively modified to fit the SAML context, and some are newly
+ 68   developed for SAML. Please refer to the external sources for definitions of terms not explicitly defined
+ 69   here.
+ 70   Some definitions have multiple senses provided. They are denoted by (a), (b), and so on. References to
+ 71   terms defined elsewhere in this glossary are italicized.
+ 72   Following are the defined terms used in the SAML specifications and related documents.
+ 73
+
+ 74            Term                                                          Definition
+ 75
+
+ 76    Access                                       To interact with a system entity in order to manipulate, use, gain
+ 77                                                 knowledge of, and/or obtain a representation of some or all of a
+ 78                                                 system entity’s resources. [RFC2828]
+
+ 79    Access Control                               Protection of resources against unauthorized access; a process
+ 80                                                 by which use of resources is regulated according to a security
+ 81                                                 policy and is permitted by only authorized system entities
+ 82                                                 according to that policy. [RFC2828]
+
+ 83    Access Control Information                   Any information used for access control purposes, including
+ 84                                                 contextual information [X.812]. Contextual information might
+ 85                                                 include source IP address, encryption strength, the type of
+ 86                                                 operation being requested, time of day, etc. Portions of access
+ 87                                                 control information may be specific to a request itself, some may
+ 88                                                 be associated with the connection via which a request is
+ 89                                                 transmitted, and others (for example, time of day) may be
+ 90                                                 "environmental". [RFC2829]
+
+ 91    Access Rights                                A description of the type of authorized interactions a subject can
+ 92                                                 have with a resource. Examples include read, write, execute,
+ 93                                                 add, modify, and delete. [Taxonomy]
+
+ 94    Account                                      Typically a formal business agreement for providing regular
+ 95                                                 dealings and services between a principal and business service
+ 96                                                 providers.
+
+ 97    Account Linkage                              A method of relating accounts at two different providers that
+ 98                                                 represent the same principal so that the providers can
+ 99                                                 communicate about the principal. Account linkage can be
+100                                                 established through the sharing of attributes or through identity
+101                                                 federation.
+
+102    Active Role                                  A role that a system entity has donned when performing some
+103                                                 operation, for example accessing a resource.
+
+
+
+
+      saml-glossary-2.0-os                                                                                 15 March 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                                                      Page 4 of 16
+104    Administrative Domain                        An environment or context that is defined by some combination
+105                                                 of one or more administrative policies, Internet Domain Name
+106                                                 registrations, civil legal entities (for example, individuals,
+107                                                 corporations, or other formally organized entities), plus a
+108                                                 collection of hosts, network devices and the interconnecting
+109                                                 networks (and possibly other traits), plus (often various) network
+110                                                 services and applications running upon them. An administrative
+111                                                 domain may contain or define one or more security domains. An
+112                                                 administrative domain may encompass a single site or multiple
+113                                                 sites. The traits defining an administrative domain may, and in
+114                                                 many cases will, evolve over time. Administrative domains may
+115                                                 interact and enter into agreements for providing and/or
+116                                                 consuming services across administrative domain boundaries.
+
+117    Administrator                                A person who installs or maintains a system (for example, a
+118                                                 SAML-based security system) or who uses it to manage system
+119                                                 entities, users, and/or content (as opposed to application
+120                                                 purposes; see also End User). An administrator is typically
+121                                                 affiliated with a particular administrative domain and may be
+122                                                 affiliated with more than one administrative domain.
+
+123    Affiliation, Affiliation Group               A set of system entities that share a single namespace (in the
+124                                                 federated sense) of identifiers for principals.
+
+125    Anonymity                                    The quality or state of being anonymous, which is the condition of
+126                                                 having a name or identity that is unknown or concealed.
+127                                                 [RFC2828]
+
+128    Artifact                                     See SAML Artifact.
+
+129    Assertion                                    A piece of data produced by a SAML authority regarding either
+130                                                 an act of authentication performed on a subject, attribute
+131                                                 information about the subject, or authorization data applying to
+132                                                 the subject with respect to a specified resource.
+
+133    Asserting Party                              Formally, the administrative domain that hosts one or more
+134                                                 SAML authorities. Informally, an instance of a SAML authority.
+
+135    Attribute                                    A distinct characteristic of an object (in SAML, of a subject). An
+136                                                 object’s attributes are said to describe it. Attributes are often
+137                                                 specified in terms of physical traits, such as size, shape, weight,
+138                                                 and color, etc., for real-world objects. Objects in cyberspace
+139                                                 might have attributes describing size, type of encoding, network
+140                                                 address, and so on. Attributes are often represented as pairs of
+141                                                 "attribute name" and "attribute value(s)", e.g. "foo" has the value
+142                                                 'bar', "count" has the value 1, "gizmo" has the values "frob" and
+143                                                 "2", etc. Often, these are referred to as "attribute value pairs".
+144                                                 Note that Identifiers are essentially "distinguished attributes". See
+145                                                 also Identifier and XML attribute.
+
+146    Attribute Authority                          A system entity that produces attribute assertions. [SAMLAgree]
+
+147    Attribute Assertion                          An assertion that conveys information about attributes of a
+148                                                 subject.
+
+149    Authentication                               To confirm a system entity’s asserted principal identity with a
+150                                                 specified, or understood, level of confidence. [CyberTrust]
+151                                                 [SAMLAgree]
+
+
+
+      saml-glossary-2.0-os                                                                                  15 March 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                                                       Page 5 of 16
+152    Authentication Assertion                     An assertion that conveys information about a successful act of
+153                                                 authentication that took place for a subject.
+
+154    Authentication Authority                     A system entity that produces authentication assertions.
+155                                                 [SAMLAgree]
+
+156    Authorization                                The process of determining, by evaluating applicable access
+157                                                 control information, whether a subject is allowed to have the
+158                                                 specified types of access to a particular resource. Usually,
+159                                                 authorization is in the context of authentication. Once a subject is
+160                                                 authenticated, it may be authorized to perform different types of
+161                                                 access. [Taxonomy]
+
+162    Authorization Decision                       The result of an act of authorization. The result may be negative,
+163                                                 that is, it may indicate that the subject is not allowed any access
+164                                                 to the resource.
+
+165    Authorization Decision Assertion             An assertion that conveys information about an authorization
+166                                                 decision.
+
+167    Back Channel                                 Back channel refers to direct communications between two
+168                                                 system entities without “redirecting” messages through another
+169                                                 system entity such as an HTTP client (e.g. A user agent). See
+170                                                 also front channel.
+
+171    Binding, Protocol Binding                    Generically, a specification of the mapping of some given
+172                                                 protocol's messages, and perhaps message exchange patterns,
+173                                                 onto another protocol, in a concrete fashion. For example, the
+174                                                 mapping of the SAML <AuthnRequest> message onto HTTP is
+175                                                 one example of a binding. The mapping of that same SAML
+176                                                 message onto SOAP is another binding. In the SAML context,
+177                                                 each binding is given a name in the pattern “SAML xxx binding”.
+
+178    Credentials                                  Data that is transferred to establish a claimed principal identity.
+179                                                 [X.800] [SAMLAgree]
+
+180    End User                                     A natural person who makes use of resources for application
+181                                                 purposes (as opposed to system management purposes; see
+182                                                 Administrator, User).
+
+183    Federated Identity                           A principal's identity is said to be federated between a set of
+184                                                 Providers when there is an agreement between the providers on
+185                                                 a set of identifiers and/or attributes to use to refer to the
+186                                                 Principal
+
+187    Federate                                     To link or bind two or more entities together [Merriam].
+
+188    Federation                                   This term is used in two senses in SAML:
+
+                                                          a) The act of establishing a relationship between two entities
+                                                             [Merriam].
+                                                          b) An association comprising any number of service
+                                                             providers and identity providers.
+
+189    Front Channel                                Front channel refers to the “communications channel” that can
+190                                                 be effected between two HTTP-speaking servers by employing
+191                                                 “HTTP redirect” messages and thus passing messages to each
+192                                                 other via a user agent, e.g. a web browser, or any other HTTP
+193                                                 client [RFC2616]. See also back channel.
+
+
+      saml-glossary-2.0-os                                                                                   15 March 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                                                        Page 6 of 16
+

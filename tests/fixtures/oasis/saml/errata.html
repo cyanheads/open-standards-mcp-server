@@ -1,0 +1,861 @@
+<html>
+
+<head>
+<meta name="description" content="Official OASIS specification: SAML Version 2.0 Errata 05. Part of the SAML 2.0 standard for web single sign-on and identity federation.">
+<meta property="og:title" content="SAML Version 2.0 Errata 05 | OASIS Standard">
+<meta property="og:description" content="Official OASIS specification: SAML Version 2.0 Errata 05. Part of the SAML 2.0 standard for web single sign-on and identity federation.">
+<meta http-equiv=Content-Type content="text/html; charset=windows-1252">
+<meta name=Generator content="Microsoft Word 14 (filtered)">
+<base href="https://docs.oasis-open.org/security/saml/v2.0/errata05/os/saml-v2.0-errata05-os.html">
+<title>SAML Version 2.0 Errata 05 | OASIS Standard</title>
+</head>
+
+<body lang=EN-US link="#0000EE" vlink=purple>
+
+<p class=MsoToc1>1      <a href="#__RefHeading__8113_828997745"><span
+style='color:windowtext'>Introduction</span></a>................................................................................................................................ 7</p>
+
+<p class=MsoToc2>  <a href="#__RefHeading__8038_1983180497"><span
+style='color:windowtext'>E1: Relay State for HTTP Redirect</span></a>................................................................................................. 9</p>
+
+<p class=MsoToc2>  <a href="#__RefHeading__8072_1983180497"><span
+style='color:windowtext'>E22: Error in Profile/ECP</span></a>............................................................................................................. 15</p>
+
+<p class=MsoToc2>  <a href="#__RefHeading__8196_1983180497"><span
+style='color:windowtext'>E90: RelayState sanitization</span></a>........................................................................................................ 39</p>
+
+<h1><a name="__RefHeading__8113_828997745"></a>1    <span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;
+</span>Introduction</h1>
+
+</div>
+
+<p class=Standard>In this document, errata change instructions are presented
+with surrounding context as necessary to make the intent clear. Original specification
+text is often presented as follows, with problem text highlighted in bold:</p>
+
+<p class=Erratatext-original>This is a<b>n</b> original specification sentence.
+<b>The second sentence needs to be changed, removed, or replaced.</b></p>
+
+<p class=Standard>New specification text is typically presented as follows,
+with new or changed text highlighted in bold:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>This is a <b>highly</b> original
+specification sentence. <b>This is the wholly new content to replace the old
+second sentence. It runs on and on and on.</b></p>
+
+</div>
+
+<p class=Standard>In a few cases, text needs only to be struck, in which case
+the change is shown as follows, with text to be removed both highlighted in
+bold and struck through:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>This is yet another original
+specification sentence which contains a<b><s>n inappropriately</s></b> long
+description.</p>
+
+</div>
+
+<h1><a name="__RefHeading__8034_1983180497"></a>2    <span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;
+</span>Approved Errata</h1>
+
+</div>
+
+<p class=Standard>Following are the approved errata to the SAML V2.0 OASIS
+Standard.</p>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8038_1983180497"></a>E1: Relay State for HTTP Redirect</h2>
+
+<p class=Standard>Change [SAMLBind] Section 3.4.3 at lines 551-553 to reflect
+the fact that, indeed, the RelayState parameter is covered by the query string
+signature described in Section 3.4.4.1 (DEFLATE encoding). Note that Section
+3.5.3, which has similar original wording, remains correct for its case.</p>
+
+<p class=Standard>Original:</p>
+
+<p class=Erratatext-original>RelayState data MAY be included with a SAML
+protocol message transmitted with this binding. The value MUST NOT exceed 80
+bytes in length and SHOULD be integrity protected by the entity creating the
+message. <b>Signing is not realistic given the space limitation, but because
+the value is exposed to third-party tampering, the entity SHOULD insure that
+the value has not been tampered with by using a checksum, a pseudo-random
+value, or similar means.</b></p>
+
+<p class=Standard>New:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>RelayState data MAY be included with
+a SAML protocol message transmitted with this binding. The value MUST NOT
+exceed 80 bytes in length and SHOULD be integrity protected by the entity
+creating the message<b>, either via a digital signature (see Section 3.4.4.1)
+or by some independent means</b>.</p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8054_1983180497"></a>E12:  Clarification on
+ManageNameIDRequest</h2>
+
+<p class=Standard>Change [SAMLCore] Section 3.6 at lines 2412-2413 and 2438,
+and change [SAMLProf] Section 4.5 at lines 1320-1321, to remove incorrect
+implications that the name identifier format can be changed in the course of
+the protocol.</p>
+
+<p class=Standard>New [SAMLCore] at lines 2412-2413:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span style='color:black'>After
+establishing a name identifier for a principal, an identity provider wishing to
+change the value <b><s>and/or format</s> </b>of the identifier that it will use
+when referring to the principal, or to indicate that a name identifier will no
+longer be used to refer to the principal, informs service providers of the
+change by sending them a </span><span style='font-family:"Courier New";
+color:black'>&lt;ManageNameIDRequest&gt;</span><span style='color:black'>
+message.</span></p>
+
+</div>
+
+<p class=Standard><span style='color:black'>New </span><span
+style='color:black'>[SAMLCore]</span><span style='color:black'> at line 2438:</span></p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>If the requester is the identity
+provider, the new value will appear in subsequent <span class=Element>&lt;NameID&gt;</span>
+elements as the element's content. <b>In either case, if the </b><span
+class=Element><b>&lt;NewEncryptedID&gt;</b></span><b> is used, its encrypted
+content is just a </b><span class=Element><b>&lt;NewID&gt;</b></span><b>
+element containing only the new value for the identifier (format and qualifiers
+cannot be changed once established).</b></p>
+
+</div>
+
+<p class=Standard><span style='color:black'>New </span><span
+style='color:black'>[SAMLProf]</span><span style='color:black'> at lines
+1320-23121:</span></p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>Subsequently, the identity provider
+may wish to notify the service provider of a change in the <b><s>format and/or</s>
+</b>value that it will use to identify the same principal in the future.</p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8056_1983180497"></a>E13: Inaccurate Description of
+Authorization Decision</h2>
+
+<p class=Standard>Change [SAMLCore] Section 2 at lines 357-358 to complete the
+list of potential results from an authorization decision.</p>
+
+<p class=Standard>New:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>Authorization Decision: A request to
+allow the assertion subject to access the specified resource has been granted or
+denied <b>or is indeterminate</b>.</p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8070_1983180497"></a>E21: PAOS Version</h2>
+
+<p class=Standard>Change [SAMLBind] Section 3.3.3 at line 474 to clarify the
+PAOS version required. New:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span class=Keyword><span
+style='font-family:Wingdings;color:black'>l</span></span><span class=Keyword><span
+style='font-family:"Arial","sans-serif";color:black'> </span></span>The HTTP
+PAOS Header field MUST be present and specify the PAOS version with <span
+class=Keyword><span style='font-size:10.0pt'>&quot;urn:liberty:paos:2003-08&quot;</span></span><b><s>
+at a minimum</s></b>.</p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8072_1983180497"></a>E22: Error in Profile/ECP</h2>
+
+<p class=Standard>Change [SAMLProf] Section 4.2.4.1 at line 907 to refer to the
+<b>AssertionConsumerServiceURL</b> attribute rather than the <b>AssertionServiceConsumerURL</b>
+attribute. This was a typographical error.</p>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8098_1983180497"></a>E36: Clarification on Action Element</h2>
+
+<p class=Standard>Change [SAMLCore] Section 2.7.4.2 at lines 1359-1363 to
+remove the incorrect specification text that says the action namespace is
+optional (the schema mandates it, and in cases of diagreement, the schema takes
+precedence).</p>
+
+<p class=Standard>Original:</p>
+
+<p class=Erratatext-original><span class=Attribute>Namespace</span> [<b>Optional</b>]</p>
+
+<p class=Erratatext-original>A URI reference representing the namespace in
+which the name of the specified action is to be interpreted.<b> If this element
+is absent, the namespace urn:oasis:names:tc:SAML:1.0:action:rwedc-negation
+specified in Section 8.1.2 is in effect.</b></p>
+
+<p class=Standard>New:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span class=Attribute>Namespace</span>
+[<b>Required</b>]</p>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>A URI reference representing the
+namespace in which the name of the specified action is to be interpreted.</p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8102_1983180497"></a>E38: Clarification Regarding Index on
+&lt;LogoutRequest&gt;</h2>
+
+<p class=Standard>Change [SAMLCore] Section 3.7.1 at line 2546 and [SAMLProf] Section 4.4.4.1 at lines 1302-1304 to clarify requirements around session
+indexes in logout requests.</p>
+
+<p class=Standard>Original at [SAMLCore] Section 3.7.1, line 2546:</p>
+
+<p class=Erratatext-original><span class=Element>&lt;SessionIndex&gt;</span><span
+style='font-family:"ArialMT","sans-serif"'> [Optional]</span></p>
+
+<p class=Erratatext-original><b>The identifier that indexes this session at the
+message recipient.</b></p>
+
+<p class=Standard>New at [SAMLCore] Section 3.7.1, line 2546:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span class=Element>&lt;SessionIndex&gt;</span><span
+style='font-family:"ArialMT","sans-serif"'> [Optional]</span></p>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><b>The index of the session between
+the principal identified by the </b><span class=Element>&lt;saml:BaseID&gt;</span><b>,
+</b><span class=Element>&lt;saml:NameID&gt;</span><b>, or </b><span
+class=Element>&lt;saml:EncryptedID&gt;</span><b> element, and the session
+authority. This must correlate to the </b><span class=Attribute>SessionIndex</span><b>
+attribute, if any, in the </b><span class=Element>&lt;saml:AuthnStatement&gt;</span><b>
+of the assertion used to establish the session that is being terminated.</b></p>
+
+</div>
+
+<p class=Standard>New at [SAMLProf] Section 4.4.4.1, lines 1302-1304:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>If the requester is a session
+participant, it MUST include at least one <span class=Element>&lt;SessionIndex&gt;</span>
+element in the request. <b>(Note that the session participant always receives a
+SessionIndex attribute in the </b><span class=Element><b><span
+style='font-size:10.0pt'>&lt;saml:AuthnStatement&gt;</span></b></span><b>
+elements that it receives to initiate the session, per Section 4.1.4.2 of the
+Web Browser SSO Profile.)</b> If the requester is a session authority (or
+acting on its behalf), then it MAY omit any such elements to indicate the
+termination of all of the principal's applicable sessions.</p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8104_1983180497"></a>E39: Error in SAML Profile Example</h2>
+
+<p class=Note><b>Note:</b> E39 corrects text in a section that is affected by
+E53, which deprecates the entire section. Please see E53 for details.</p>
+
+<p class=Standard>Change [SAMLProf] Section 8.5.6 at lines 2095-2098 to move
+the <span class=Attribute>ldapprof:Encoding</span> attribute to the correct
+location.</p>
+
+<p class=List1><span style='font-family:"ArialMT","sans-serif"'>Original:</span></p>
+
+<p class=Erratatext-original><span style='font-family:"Courier New"'>&lt;saml:Attribute<br>
+ 
+xmlns:xacmlprof=&quot;urn:oasis:names:tc:SAML:2.0:profiles:attribute:XACML&quot;<br>
+ 
+xmlns:ldapprof=&quot;urn:oasis:names:tc:SAML:2.0:profiles:attribute:LDAP&quot;<br>
+  xacmlprof:DataType=&quot;http://www.w3.org/2001/XMLSchema#string&quot;<br>
+  <b>ldapprof:Encoding=&quot;LDAP&quot;</b><br>
+  NameFormat=&quot;urn:oasis:names:tc:SAML:2.0:attrname-format:uri&quot;<br>
+  Name=&quot;urn:oid:2.5.4.42&quot; FriendlyName=&quot;givenName&quot;&gt;<br>
+  &lt;saml:AttributeValue
+xsi:type=&quot;xs:string&quot;&gt;By-Tor&lt;/saml:AttributeValue&gt;<br>
+&lt;/saml:Attribute&gt;</span></p>
+
+<p class=List1><span style='font-family:"ArialMT","sans-serif"'>New:</span></p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span style='font-family:"Courier New"'>&lt;saml:Attribute<br>
+  xmlns:xacmlprof=&quot;urn:oasis:names:tc:SAML:2.0:profiles:attribute:XACML&quot;<br>
+ 
+xmlns:ldapprof=&quot;urn:oasis:names:tc:SAML:2.0:profiles:attribute:LDAP&quot;<br>
+  xacmlprof:DataType=&quot;http://www.w3.org/2001/XMLSchema#string&quot;<br>
+  NameFormat=&quot;urn:oasis:names:tc:SAML:2.0:attrname-format:uri&quot;<br>
+  Name=&quot;urn:oid:2.5.4.42&quot; FriendlyName=&quot;givenName&quot;&gt;<br>
+  &lt;saml:AttributeValue xsi:type=&quot;xs:string&quot;<br>
+  <b>ldapprof:Encoding=&quot;LDAP&quot;</b>&gt;By-Tor&lt;/saml:AttributeValue&gt;<br>
+&lt;/saml:Attribute&gt;</span></p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a name="OLE_LINK14"></a><a
+name="OLE_LINK13"></a><a name="__RefHeading__8132_1983180497"></a>E54: Corrections
+to ECP URN  </h2>
+
+<p class=Standard>Change [SAMLProf] Section 4.2.3.1 at lines 757 and 763-764 to
+correct the usage of quotation marks in HTTP headers.</p>
+
+<p class=Standard>New at line 757 (add double quotation marks around the URN):</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>Furthermore, support for this profile
+MUST be specified in the HTTP <span class=Keyword>PAOS</span> Header field as a
+service value, with the value <span class=Keyword><b>&quot;</b></span><span
+class=Keyword>urn:oasis:names:tc:SAML:2.0:profiles:SSO:ecp&quot;</span>.</p>
+
+</div>
+
+<p class=Standard>Original at lines 763-764 (single quotation marks are
+problematic):</p>
+
+<p class=Erratatext-original><span style='font-family:"Courier New"'>GET /index
+HTTP/1.1<br>
+Host: identity-service.example.com<br>
+Accept: text/html; application/vnd.paos+xml<br>
+PAOS: ver=<b>'</b>urn:liberty:paos:2003-08<b>'</b> ;<br>
+<b>'</b>urn:oasis:names:tc:SAML:2.0:profiles:SSO:ecp<b>'</b></span></p>
+
+<p class=Standard>New at lines 763-764 (double quotation marks used instead):</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span style='font-family:"Courier New"'>GET
+/index HTTP/1.1<br>
+Host: identity-service.example.com<br>
+Accept: text/html; application/vnd.paos+xml<br>
+PAOS: ver=<b>&quot;</b>urn:liberty:paos:2003-08<b>&quot;</b> ;<br>
+<b>&quot;</b>urn:oasis:names:tc:SAML:2.0:profiles:SSO:ecp&quot;</span></p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8152_1983180497"></a>E64: <span style='color:#000099'>Liberty
+Moniker Used Inappropriately</span></h2>
+
+<p class=Standard>Change [SAMLSec] Section 7.1.1.9, Impersonation without
+Reauthentication to replace an accidental use of the moniker &quot;Liberty&quot;
+in place of &quot;SAML V2.0&quot;.</p>
+
+<p class=Standard>New:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>Cookies posted by identity providers
+MAY be used to support this validation process, though <b><s>Liberty</s>SAML
+V2.0</b> does not mandate a cookie-based approach.</p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8154_1983180497"></a><span style='color:#000099'>E65:
+Second-level StatusCode</span></h2>
+
+<p class=Standard>Change various sections as follows in [SAMLCore] to constrain
+the optional second-level <span style='font-family:"Courier New"'>&lt;StatusCode&gt;</span>
+element used, and clarify that use of second-level codes is optional.</p>
+
+<p class=Standard>Change section 3.3.2.2.1, lines 1817-1819.</p>
+
+<p class=Standard>New:</p>
+
+
+<p class=Standard>New:</p>
+
+
+<p class=Standard>Change section 3.4.1.5.1, lines 2282-2285.</p>
+
+<p class=Standard>Original:</p>
+
+<p class=Erratatext-original style='margin-top:0in;margin-right:.25in;
+margin-bottom:0in;margin-left:.25in;margin-bottom:.0001pt'>An identity provider
+MUST NOT proxy a request where <span style='font-family:CourierNewPSMT'>&lt;ProxyCount&gt;
+</span>is set to zero. The identity</p>
+
+<p class=Erratatext-original style='margin-top:0in;margin-right:.25in;
+margin-bottom:0in;margin-left:.25in;margin-bottom:.0001pt'>provider MUST return
+an error <span style='font-family:CourierNewPSMT'>&lt;Status&gt; </span>containing
+a second-level <span style='font-family:CourierNewPSMT'>&lt;StatusCode&gt; </span>value
+of</p>
+
+<p class=Erratatext-original style='margin-top:0in;margin-right:.25in;
+margin-bottom:0in;margin-left:.25in;margin-bottom:.0001pt'><span
+style='font-family:CourierNewPSMT'>urn:oasis:names:tc:SAML:2.0:status:ProxyCountExceeded</span>,
+unless it can directly</p>
+
+<p class=Erratatext-original style='margin-top:0in;margin-right:.25in;
+margin-bottom:0in;margin-left:.25in;margin-bottom:.0001pt'>authenticate the
+presenter.</p>
+
+<p class=Standard>New:</p>
+
+
+<p class=Standard>New:</p>
+
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8156_1983180497"></a><span style='color:#000099'>E66:
+Metadata and DNSSEC</span></h2>
+
+<p class=Standard style='page-break-after:avoid'>Change [SAMLMeta] to update
+the DNSSEC reference from RFC 2535 to RFC 4035.</p>
+
+<p class=Standard>Updated line 1253:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>It is RECOMMENDED that entities
+publish their resource records in signed zone files using <b><s>[RFC2535]</s></b>
+<b>[RFC4035]</b></p>
+
+</div>
+
+<p class=Standard>Original at lines 1447-1448:</p>
+
+<p class=Erratatext-original>[RFC2535]<b> </b><span style='font-family:"ArialMT","sans-serif"'>D.
+Eastlake. </span><i><span style='font-family:Arial-ItalicMT'>Domain Name System
+Security Extensions</span></i><span style='font-family:"ArialMT","sans-serif"'>.
+IETF RFC 2535, March </span><span style='font-size:10.0pt;font-family:"ArialMT","sans-serif";
+color:black'>1999. See </span><span style='font-size:10.0pt;font-family:"ArialMT","sans-serif";
+color:#0000EF'>http://www.ietf.org/rfc/rfc2535.txt</span><span
+style='font-size:10.0pt;font-family:"ArialMT","sans-serif";color:black'>.</span></p>
+
+<p class=Standard><span style='font-family:"ArialMT","sans-serif";color:black'>New
+at lines 1447-1448:</span></p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><b><span style='font-family:"ArialMT","sans-serif";
+color:black'>[RFC4035] R. Arends et al. <i>Protocol Modifications for the DNS
+Security Extensions</i>. IETF RFC 4035, March 2005. See
+http://www.ietf.org/rfc/rfc4035.txt.</span></b></p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8166_1983180497"></a><span style='color:#000099'>E74:
+Update XML Signature Reference</span></h2>
+
+<p class=Standard style='page-break-after:avoid'><span style='color:black'>Update
+the XML Signature specification reference in </span><span
+style='color:black'>[SAMLCore]</span><span style='color:black'>, </span><span style='color:black'>[SAMLBind]</span><span style='color:black'>, </span><span style='color:black'>[SAMLProf]</span><span style='color:black'>, </span><span style='color:black'>[SAMLMeta]</span><span style='color:black'>, </span><span style='color:black'>[SAMLAuthCtx]</span><span style='color:black'>, </span><span style='color:black'>[SAMLConf]</span><span style='color:black'>, </span><span style='color:black'>[SAMLSec]</span><span style='color:black'> to the
+&quot;Second Edition&quot;. Also remove a stale non-normative reference in </span><span style='color:black'>[SAMLCore]</span><span style='color:black'>.</span></p>
+
+<p class=Standard><span style='color:black'>Strike </span><span style='color:black'>[SAMLCore]</span><span style='color:black'>, lines
+3439-3440:</span></p>
+
+<p class=Erratatext-original><s><span style='color:black'>[RFC 3075]<b> </b></span></s><s><span
+style='font-family:"ArialMT","sans-serif";color:black'>D. Eastlake, J. Reagle,
+D. Solo. </span></s><i><s><span style='font-family:Arial-ItalicMT;color:black'>XML-Signature
+Syntax and Processing</span></s></i><s><span style='font-family:"ArialMT","sans-serif";
+color:black'>. IETF RFC 3075, March 2001. See </span></s><s><span
+style='font-family:"ArialMT","sans-serif";color:blue'>http://www.ietf.org/rfc/rfc3075.txt</span></s><s><span
+style='font-family:"ArialMT","sans-serif";color:black'>.</span></s></p>
+
+<p class=Standard><span style='color:black'>Original at </span><span style='font-size:9.0pt;color:black'>[SAMLCore]</span><span style='font-size:
+9.0pt;color:black'> </span><span style='color:black'>lines 3415-3416, </span><span style='font-size:9.0pt;color:black'>[SAMLBind]</span><span style='font-size:
+9.0pt;color:black'> </span><span style='color:black'>lines 1489-1491, </span><span style='font-size:9.0pt;color:black'>[SAMLProf]</span><span style='color:black'>
+lines 2205-2206, </span><span
+style='font-size:9.0pt;color:black'>[SAMLMeta]</span><span style='font-size:
+9.0pt;color:black'> </span><span style='color:black'>lines 1490-1491, </span><span style='font-size:9.0pt;color:black'>[SAMLAuthCtx]</span><span style='color:black'>
+lines 3926-3928, </span><span
+style='font-size:9.0pt;color:black'>[SAMLConf]</span><span style='color:black'>
+lines 410-412, </span><span style='font-size:9.0pt;color:black'>[SAMLSec]</span><span
+style='color:black'> lines 1078-1079:</span></p>
+
+<p class=Erratatext-original>If the <span style='font-family:"Courier New"'>Format</span>
+value is omitted or set to <span style='font-family:"Courier New"'>urn:oasis:names:tc:SAML:2.0:nameidformat:unspecified</span>[XMLSig]
+D. Eastlake et al. XML-Signature Syntax and Processing. World Wide Web
+Consortium, February 2002. See http://www.w3.org/TR/xmldsig-core/. Note that
+this specification normatively references [XMLSig-XSD], listed below.</p>
+
+<p class=Standard><span style='color:black'>New at </span><span style='color:black'>[SAMLCore]</span><span style='color:black'> lines 3415-3416,
+</span><span style='color:black'>[SAMLBind]</span><span style='color:black'> lines
+1489-1491, </span><span style='color:black'>[SAMLProf]</span><span
+style='color:black'> lines 2205-2206, </span><span
+style='color:black'>[SAMLMeta]</span><span style='color:black'> lines
+1490-1491, </span><span style='color:black'>[SAMLAuthCtx]</span><span
+style='color:black'> lines 3926-3928, </span><span
+style='color:black'>[SAMLConf]</span><span style='color:black'> lines 410-412, </span><span style='color:black'>[SAMLSec]</span><span style='color:black'> lines 1078-1079:</span></p>
+
+<p class=Erratatext-original><b><span style='font-size:10.0pt;color:black'>[XMLSig]
+</span></b><b><span style='font-size:10.0pt;color:black'>D. Eastlake et al. <i>XML
+Signature Syntax and Processing, Second Edition</i>. World Wide Web Consortium,
+June 2008. </span></b><b><span style='font-size:10.0pt;font-family:"ArialMT","sans-serif";
+color:black'>See </span></b><a href="http://www.w3.org/TR/xmldsig-core/"><b><span
+style='font-size:10.0pt;font-family:"ArialMT","sans-serif";color:#0000EF'>http://www.w3.org/TR/xmldsig-core/</span></b></a><b><span
+style='font-size:10.0pt;font-family:"ArialMT","sans-serif";color:black'>.</span></b></p>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8170_1983180497"></a><span style='color:#000099'>E76:
+Clarify nested validUntil/cacheDuration</span></h2>
+
+<p class=Standard style='page-break-after:avoid'><span style='color:black'>Add
+text to </span><span style='color:black'>[SAMLMeta]</span><span
+style='color:black'> to clarify the processing of nested </span><span
+style='font-family:"Courier New";color:black'>validUntil</span><span
+style='color:black'> or </span><span style='font-family:"Courier New";
+color:black'>cacheDuration</span><span style='color:black'> attributes.</span></p>
+
+<p class=Standard><span style='color:black'>New in Sections 2.3.1 and 2.3.2,
+before lines 336 and 409:</span></p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span style='color:black'>When not
+used as the root element of a metadata instance, a </span><span
+style='font-family:"Courier New";color:black'>validUntil</span><span
+style='color:black'> or </span><span style='font-family:"Courier New";
+color:black'>cacheDuration</span><span style='color:black'> attribute MAY be
+used to impose a shorter expiration or cache duration than that of the parent
+or root element, but never a longer one; the smaller value takes precedence.</span></p>
+
+</div>
+
+<p class=Standard><span style='color:black'>New in Sections 2.4.1 and 2.5,
+before lines 589 and 972:</span></p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span style='color:black'>A </span><span
+style='font-family:"Courier New";color:black'>validUntil</span><span
+style='color:black'> or </span><span style='font-family:"Courier New";
+color:black'>cacheDuration</span><span style='color:black'> attribute MAY be
+used to impose a shorter expiration or cache duration than that of the parent
+or root element, but never a longer one; the smaller value takes precedence.</span></p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8178_1983180497"></a><span style='color:#000099'>E81:
+Algorithm statement in XML Signature profile</span></h2>
+
+<p class=Standard>Change <span
+style='font-family:"ArialMT","sans-serif";color:black'>[SAMLCore]</span>
+Section 5.4.1, lines 2926-2927, and <span style='color:black'>[SAMLMeta]</span><span
+style='color:black'> Section 3.1.1,</span> lines 1182-1183, to relax the implication
+that RSA with SHA1 is the only supported algorithm.</p>
+
+<p class=Standard>Original:</p>
+
+<p class=Erratatext-original><span style='color:black'>SAML processors SHOULD
+support the use of RSA signing and verification for public key operations in
+accordance with the algorithm identified by </span><span style='color:blue'>http://www.w3.org/2000/09/xmldsig#rsa-sha1</span><span
+style='color:black'>.</span></p>
+
+<p class=Standard>New:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span style='color:black'>Any
+algorithm defined for use with the XML Signature specification MAY be used.</span></p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8196_1983180497"></a><span style='color:#000099'>E90:
+RelayState sanitization</span></h2>
+
+<p class=Standard style='page-break-after:avoid'><span style='color:black'>Security
+analysis of SAML implementations in </span><span
+style='color:black'>[Sec2011]</span><span style='color:black'> suggests that
+guidance is needed to advise implementers how to avoid enabling a class of
+attacks involving misuse of the RelayState feature supported by SAML bindings.
+The TC thanks the following for their identification of the problem, and their
+assistance in drafting this material:</span></p>
+
+<p class=Standard style='margin-left:0in;text-indent:0in'><span
+style='font-family:OpenSymbol;color:black'>•<span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+</span></span><span style='color:black'>Alessandro Armando, University of
+Genova and Fondazione Bruno Kessler</span></p>
+
+<p class=Standard><span style='color:black'>Add text to </span><span style='color:black'>[SAMLBind]</span><span style='color:black'> Section 3.1.1.,
+before line 233</span><span style='font-family:"ArialMT","sans-serif";
+color:black'>:</span></p>
+
+<p class=Standard>New:</p>
+
+
+<p class=Standard>Add text to <span style='color:black'>[SAMLBind]</span><span
+style='color:black'> Section 3.4.5.2. before line 678, Section 3.5.5.2. before
+line 861, and Section 3.6.5.2. before line 1174:</span></p>
+
+<p class=Standard><span style='color:black'>New:</span></p>
+
+
+<p class=Standard><span style='color:black'>Add text to </span><span style='color:black'>[SAMLProf]</span><span style='color:black'> Section 4.1.5.,
+before line 617:</span></p>
+
+<p class=Standard><span style='color:black'>New:</span></p>
+
+
+<p class=Standard><span style='color:black'>Add text to </span><span style='color:black'>[SAMLProf]</span><span style='color:black'> before line 617,
+after previous addition:</span></p>
+
+<p class=Standard><span style='color:black'>New:</span></p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>4.1.6 Use of Relay State</p>
+
+</div>
+
+<p class=Standard><span style='color:black'>Add text to </span><span style='color:black'>[SAMLProf]</span><span style='color:black'> Section 4.2.5.,
+before line 1082:</span></p>
+
+<p class=Standard><span style='color:black'>New:</span></p>
+
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__8198_1983180497"></a><span style='color:#000099'>E91:
+Disallow &lt;ds:Object&gt; element in signatures</span></h2>
+
+<p class=Standard style='page-break-after:avoid'><span style='color:black'>Add
+text to </span><span style='color:black'>[SAMLCore]</span><span
+style='color:black'> before line 2951:</span></p>
+
+<p class=Standard><span style='color:black'>New:</span></p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span style='color:black'>5.4.5
+Object</span></p>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span style='color:black'>The </span><span
+style='font-family:Courier;color:black'>&lt;ds:Object&gt;</span><span
+style='color:black'> element is not defined for use with SAML signatures, and
+SHOULD NOT be present. Since it can be used in service of an attacker by
+carrying unsigned data, verifiers SHOULD reject signatures that contain a </span><span
+style='font-family:Courier;color:black'>&lt;ds:Object&gt;</span><span
+style='color:black'> element.</span></p>
+
+</div>
+
+<p class=Standard style='page-break-after:avoid'><span style='color:black'>Add
+text to </span><span style='color:black'>[SAMLMeta]</span><span
+style='color:black'> before line 1208:</span></p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span style='color:black'>3.1.5
+Object</span></p>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'><span style='color:black'>The </span><span
+style='font-family:Courier;color:black'>&lt;ds:Object&gt;</span><span
+style='color:black'> element is not defined for use with SAML metadata
+signatures, and SHOULD NOT be present. Since it can be used in service of an
+attacker by carrying unsigned data, verifiers SHOULD reject signatures that
+contain a </span><span style='font-family:Courier;color:black'>&lt;ds:Object&gt;</span><span
+style='color:black'> element.</span></p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__10669_188893729"></a><span style='color:#000099'>E93:
+Mitigation for XML Encryption CBC deficiencies</span></h2>
+
+<p class=Standard style='page-break-after:avoid'><span style='color:black'>A
+published paper </span><span style='color:black'>[Enc2011]</span><span
+style='color:black'> has described vulnerabilities in the use of CBC algorithms
+for data encryption when the ciphertext is not integrity-protected. The
+algorithms that provide built-in protection are not widely implemented yet, and
+the most effective mitigation for SAML implementations is to encourage the use
+of XML Signature or transport authentication at a layer above the use of XML
+Encryption. In particular, the ability to sign Responses (and require their
+use) is an effective strategy in many SAML profles. This is to some extent a
+reversal of conventional wisdom that it's more efficient and just as secure to
+limit signing to the Assertion layer (and then encrypt the result).</span></p>
+
+<p class=Standard><span style='color:black'>Replace Section 6.2 in </span><span style='color:black'>[SAMLCore]</span><span style='color:black'> with the
+following:</span></p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>6.2 Encryption and Integrity Protection</p>
+
+</div>
+
+<p class=Standard>Change paragraph in Section 4.1.3.5 of [SAMLProf], lines
+497-500 to clarify position of signature and add guidance when CBC-mode
+encryption is used.</p>
+
+<p class=Standard>Original:</p>
+
+<p class=Standard>New:</p>
+
+
+<p class=Standard>Add text to Section 4.1.4.3 of [SAMLProf], after line 591:</p>
+
+
+<p class=Standard>Change paragraph in Section 4.2.5 of [SAMLProf], lines
+1071-1074 to clarify position of signature and add guidance when CBC-mode
+encryption is used.</p>
+
+<p class=Standard>Original:</p>
+
+<p class=Standard>New:</p>
+
+
+<p class=Standard>Add text to Section 6.4.2 of [SAMLProf], after line 1562:</p>
+
+
+<p class=Standard>Add text to Section 4.2.2 of [SAMLSec], at line 371:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>See section 4.6 for additional
+considerations related to the use of XML Encryption.</p>
+
+</div>
+
+<p class=Standard>Add new Section 4.6 to [SAMLSec], after line 492:</p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>4.6 XML Encryption Considerations</p>
+
+</div>
+
+<h2 style='margin-left:0in;text-indent:0in'><a
+name="__RefHeading__9101_1897515927"></a><span style='color:#000099'>E94:
+Discussion of metadata caching mixes in validity</span></h2>
+
+<p class=Standard style='page-break-after:avoid'><span style='color:black'>The
+discussion of metadata caching in Section 4.3.1 of </span><span style='color:black'>[SAMLMeta]</span><span style='color:black'> is a mixture of
+strict validity enforcement and caching behavior that leads to overly brittle
+implementations if literally followed. Separating the two considerations allows
+for, without requiring, more useful implementations.</span></p>
+
+<p class=Standard><span style='color:black'>Change lines 320-321, 380-381,
+561-562, and 955-956 of </span><span style='color:black'>[SAMLMeta]</span><span
+style='color:black'> to:</span></p>
+
+<div style='border:solid black 1.0pt;padding:1.0pt 1.0pt 1.0pt 1.0pt;
+background:silver;margin-left:.25in;margin-right:.25in'>
+
+<p class=Erratatext-new style='margin-top:5.75pt;margin-right:0in;margin-bottom:
+5.75pt;margin-left:0in;background:silver'>Optional attribute indicates the
+maximum length of time a consumer should cache the metadata contained in the
+element and any contained elements before attempting to refresh it.</p>
+
+</div>
+
+<p class=Standard>Change Section 4.3.1, lines 1396-1400 of [SAMLMeta]:</p>
+
+<p class=Standard>Old:</p>
+
+<p class=Erratatext-original>Document caching MUST NOT exceed the <span
+style='font-family:"Courier New"'>validUntil</span> or <span style='font-family:
+"Courier New"'>cacheDuration</span> attribute of the subject element(s). If
+metadata elements have parent elements which contain caching policies, the
+parent element takes precedence.</p>
+
+<p class=Erratatext-original>To properly process the <span style='font-family:
+"Courier New"'>cacheDuration</span> attribute, consumers MUST retain the date
+and time when the document was retrieved.</p>
+
+<p class=Standard>New:</p>
+
+
+<p class=Standard>Add new Section 4.3.2 to [SAMLMeta], after line 1405:</p>
+
+
+<div style='border:none;border-top:solid gray 1.0pt;padding:6.0pt 0in 0in 0in'>
+
+<h1><a name="__RefHeading__8200_1983180497"></a>3    <span style='font:7.0pt "Times New Roman"'>&nbsp;&nbsp;
+</span> Acknowledgments</h1>
+
+</div>
+
+<p class=Standard style='text-autospace:none'><span style='font-family:"ArialMT","sans-serif"'>The
+editor would like to acknowledge the contributions of the OASIS Security
+Services Technical Committee, whose voting members at the time of publication
+were:</span></p>
+
+<p class=Standard style='text-autospace:none'><span style='font-family:"ArialMT","sans-serif"'>The
+editors also would like to gratefully acknowledge <b>Jahan Moreh</b> of Sigaba
+and <b>Eve Maler</b> (then at Sun Microsystems), who during their tenures on
+the TC were editors of the errata working document and made major substantive
+contributions to all of the errata materials.</span></p>
+
+</div>
+
+</body>
+
+</html>

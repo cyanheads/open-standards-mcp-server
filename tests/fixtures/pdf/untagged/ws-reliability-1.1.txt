@@ -1,0 +1,50 @@
+314   2 Messaging Model
+315   2.1 Messaging Context
+316   The Reliable Messaging Model described in this document makes the following assumptions
+317   about SOAP messaging and its relation to the RMP behavior:
+318         •   Intermediary transparency. SOAP Intermediaries do not play any active role in the
+319             reliability mechanisms. They can be abstracted from the communication between
+320             Sending RMP and Receiving RMP: the RMPs are the only parties involved in
+321             implementing the RM protocol (e.g., for handling RM-Replies). There is no role for an
+322             RMP other than Receiving RMP or Sending RMP. Figure 2 illustrates this model.
+323         •   Message integrity. For the reliability mechanisms described here to fulfill the reliability
+324             contract, this specification strongly RECOMMENDS that message header integrity be
+325             guaranteed end-to-end by using adequate security options such as those described in
+326             Web Services Security: SOAP Message Security 1.0 [WSS].
+
+
+
+                           Producer                                           Consumer
+                   Submit           Notify                               Deliver    Respond
+
+                                                    (Reliable Message)
+
+                            Sending                                           Receiving
+                             RMP                                                RMP
+
+                                              ( RM-Reply) (Respond Payload)
+
+
+
+                                             Figure 2 Messaging Model
+
+327   2.2 RMP Operations and Their Invocation
+328   Four operations (Submit, Deliver, Respond and Notify) are used to model the reliability contracts
+329   between an RMP and its users (Producer and Consumer components).
+330   These operations and executable components are defined abstractly to simplify discussion of the
+331   WS-Reliability protocol, not to imply a particular API or component separation. No requirement is
+332   made herein about how these operations should be implemented, which component should
+333   implement them, or whether an implementation should explicitly represent them. The operations
+334   themselves describe a transfer of information (payload or failure notice) between an RMP and
+335   associated external components (Producer, Consumer).
+336   The separations assumed here between the RMPs and their external components indicate the
+337   expected value of placing WS-Reliability support within an infrastructure component. However,
+338   any implementation choice leading to the externally observable properties describe in this
+339   specification is equally valid.
+
+
+
+
+      wsrm-ws_reliability-1.1-spec-os                                                       15 November 2004
+      Copyright © OASIS Open 2003-2004. All Rights Reserved.                                    Page 11 of 72
+

@@ -237,15 +237,27 @@ interface Item {
   title: string;
 }
 
-/** Reads the items of the page. Only the class of a paragraph says which wording it holds. */
+/** In this font the letter l is a black circle. */
+const WINGDINGS = /font-family:\s*["']?wingdings/i;
+
+/** Reads the items of the page. The class of a paragraph says which wording it holds. */
 class ErrataReader implements HtmlVisitor {
   readonly items: Item[] = [];
+  /** A span whose letters are bullets. */
+  #bullet: HtmlElement | undefined;
+  /** Text that is struck through has been left out since the last text. */
+  #isAfterStruck = false;
   #item: Item | undefined;
   #open: { element: HtmlElement; passage?: Passage } | undefined;
 
   open(element: HtmlElement): 'skip' | undefined {
     const { attributes, tag } = element;
     if (tag === 'script' || tag === 'style') return 'skip';
+    // A new wording shows what it takes out, struck through.
+    if (tag === 's' && this.#open?.passage?.kind === 'new') {
+      this.#isAfterStruck = true;
+      return 'skip';
+    }
     if (/^h[1-6]$/.test(tag)) {
       this.#item = { passages: [], title: '' };
       this.items.push(this.#item);
@@ -257,6 +269,7 @@ class ErrataReader implements HtmlVisitor {
       this.#item.passages.push(passage);
       this.#open = { element, passage };
     } else if (tag === 'br') this.#add('\n');
+    else if (WINGDINGS.test(attributes.get('style') ?? '')) this.#bullet = element;
     else if (tag === 'a' && this.#item && this.#open?.passage === undefined) {
       const anchor = attributes.get('name');
       if (anchor) this.#item.anchor ??= anchor;
@@ -266,15 +279,22 @@ class ErrataReader implements HtmlVisitor {
 
   close(element: HtmlElement): void {
     if (element === this.#open?.element) this.#open = undefined;
+    if (element === this.#bullet) this.#bullet = undefined;
   }
 
   text(text: string): void {
-    this.#add(text.replace(/[\t\n\r ]+/g, ' '));
+    const shown = this.#bullet ? text.replaceAll('l', '•') : text;
+    this.#add(shown.replace(/[\t\n\r ]+/g, ' '));
   }
 
   #add(text: string): void {
-    if (this.#open?.passage) this.#open.passage.text += text;
-    else if (this.#open && this.#item) this.#item.title += text;
+    const passage = this.#open?.passage;
+    if (passage) {
+      // The words before and after what is left out each have their space.
+      const isDouble = this.#isAfterStruck && /\s$/.test(passage.text);
+      passage.text += isDouble ? text.trimStart() : text;
+    } else if (this.#open && this.#item) this.#item.title += text;
+    this.#isAfterStruck = false;
   }
 }
 
@@ -289,9 +309,9 @@ const linesIn = (text: string) =>
 
 const LABELS: ReadonlyMap<string, Part> = new Map(PARTS.map((part) => [part.label, part]));
 
-/** `[SAMLCore]`, or a number after "Section", "Sections", or the number before it, with the document that is named after it. */
+/** `[SAMLCore]`, or a number after "Section", "Sections", or the number before it, with the document that is named after it. After another number, one without a dot is that of a line. */
 const PLACE =
-  /\[(SAML\w+)\]|(?:\bsections?\s+|(?<=\d(?:,| and|, and) ))(\d+(?:\.\d+)+)(?:\s+(?:of|in|to)\s+\[(SAML\w+)\])?/gi;
+  /\[(SAML\w+)\]|((?<=\bsections?\s+)\d+(?:\.\d+)*|(?<=\d(?:,| and|, and) )\d+(?:\.\d+)+)(?:\s+(?:of|in|to)\s+\[(SAML\w+)\])?/gi;
 
 /** What an item names in one of the eight documents. */
 interface Named {
@@ -342,8 +362,12 @@ function toErrata({ anchor, passages, title }: Item): Erratum[] {
     const wordings: Record<'new' | 'original', string[]> = { new: [], original: [] };
     let isOwn = true;
     let above: Passage['kind'] = 'about';
-    for (const { kind, text } of read) {
+    let isUnderNew = false;
+    for (const { kind: marked, text } of read) {
+      // The new reference of E74 is marked as the old one, below "New at [SAMLCore] lines 3415-3416, …".
+      const kind = marked === 'original' && isUnderNew ? 'new' : marked;
       if (kind === 'about') {
+        isUnderNew = /^new\b/i.test(text);
         const named = placesIn(text);
         if (named.size > 0) isOwn = named.has(label);
       } else if (isOwn) {

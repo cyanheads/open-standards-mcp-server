@@ -48,8 +48,8 @@ export interface FontStyle {
 /** The fonts of a page by PDF.js's own names for them. */
 export type FontStyles = ReadonlyMap<string, FontStyle>;
 
-/** `Medi` is the bold of Nimbus Roman. */
-const BOLD = /bold|black|heavy|demi|-medi\b/i;
+/** `Medi` and `MediItal` are the bold of Nimbus Roman. */
+const BOLD = /bold|black|heavy|demi|-medi(?:ital)?\b/i;
 const ORNAMENT = /dingbats|wingdings/i;
 const MONO = /courier|consol|mono|typewriter|cmtt/i;
 
@@ -110,13 +110,32 @@ export function toRow(runs: readonly TextRun[], styles: FontStyles): PageRow {
   };
 }
 
+/** A longer text is no mark when it stands under the letters of a row, and not in a gap between them. */
+const LONGEST_MARK = 3;
+
+/** Whether some text of a small row stands under the text of another, as a footer does that the last line of a page nearly touches. */
+function isBeneath(small: PageRow, row: PageRow): boolean {
+  const printed = row.runs.filter((run) => visible(run) > 0);
+  return small.runs.some((run) => {
+    if (visible(run) <= LONGEST_MARK) return false;
+    const end = run.start + run.width;
+    const covered = printed.reduce(
+      (sum, { start, width }) =>
+        sum + Math.max(0, Math.min(end, start + width) - Math.max(run.start, start)),
+      0,
+    );
+    return covered > run.width / 2;
+  });
+}
+
 /** Whether a row is an exponent or a mark that stands a little above or below another row. */
 function belongsTo(small: PageRow, row: PageRow): boolean {
   return (
     small.size < row.size * SMALL &&
     Math.abs(small.baseline - row.baseline) <= row.size * NEAR_ROW &&
     small.start > row.start - row.size * 3 &&
-    small.end < row.end + row.size * 3
+    small.end < row.end + row.size * 3 &&
+    !isBeneath(small, row)
   );
 }
 
@@ -135,18 +154,24 @@ export function rowsOf(runs: readonly TextRun[], styles: FontStyles): PageRow[] 
   const rows = groups
     .filter((group) => group.some((run) => visible(run) > 0))
     .map((group) => toRow(group, styles));
-  /** The marks that go into each row. */
+  /** The row that each mark goes into. It can be a mark itself, as in 2 to the power of 2 to the power of n. */
+  const owners = new Map<PageRow, PageRow>();
+  for (const [i, row] of rows.entries()) {
+    const [owner] = [rows[i - 1], rows[i + 1]]
+      .filter((each): each is PageRow => each !== undefined && belongsTo(row, each))
+      .toSorted(
+        (a, b) => Math.abs(a.baseline - row.baseline) - Math.abs(b.baseline - row.baseline),
+      );
+    if (owner) owners.set(row, owner);
+  }
   const marks = new Map<PageRow, PageRow[]>();
-  const kept = rows.filter((row, i) => {
-    const owners = [rows[i - 1], rows[i + 1]].filter(
-      (each): each is PageRow => each !== undefined && belongsTo(row, each),
-    );
-    const [owner] = owners.toSorted(
-      (a, b) => Math.abs(a.baseline - row.baseline) - Math.abs(b.baseline - row.baseline),
-    );
-    if (owner) marks.set(owner, [...(marks.get(owner) ?? []), row]);
-    return owner === undefined;
-  });
+  for (const [mark, first] of owners) {
+    let owner = first;
+    // Each is larger than the one before, so this ends.
+    for (let next = owners.get(owner); next; next = owners.get(owner)) owner = next;
+    marks.set(owner, [...(marks.get(owner) ?? []), mark]);
+  }
+  const kept = rows.filter((row) => !owners.has(row));
   return kept.map((row) => {
     const own = marks.get(row);
     return own ? toRow([...row.runs, ...own.flatMap((mark) => mark.runs)], styles) : row;
@@ -203,6 +228,19 @@ function patternsOf(row: PageRow): string[] {
   return opening.length < 6 || opening === whole ? [whole] : [whole, opening];
 }
 
+/** Two pieces of a header stand at one height, but for this many points. */
+const ONE_HEIGHT = 1;
+
+/** The last line of a page that has run into its footer: what stands a little higher than the footer's first piece. */
+function besideFurniture(row: PageRow): PageRow[] {
+  const [[first] = []] = piecesOf(row);
+  const { baseline = row.baseline } = first ?? {};
+  const own = row.runs.filter((run) => Math.abs(run.baseline - baseline) > ONE_HEIGHT);
+  if (own.every((run) => visible(run) <= LONGEST_MARK)) return [];
+  const { isBold, isMono } = row;
+  return [{ ...row, ...toRow(own, new Map()), isBold, isMono }];
+}
+
 /** Leaves out the rows that many pages have at one height of their upper or lower margin, whatever their numbers. A page can have a wider margin than most. */
 export function withoutFurniture(pages: readonly PageRows[]): PageRows[] {
   /** How often each text stands at each height. */
@@ -236,6 +274,6 @@ export function withoutFurniture(pages: readonly PageRows[]): PageRows[] {
   };
   return pages.map((page) => ({
     ...page,
-    rows: page.rows.filter((row) => !isFurniture(page, row)),
+    rows: page.rows.flatMap((row) => (isFurniture(page, row) ? besideFurniture(row) : [row])),
   }));
 }

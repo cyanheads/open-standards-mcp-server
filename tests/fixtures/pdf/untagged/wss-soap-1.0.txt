@@ -1,0 +1,39 @@
+1851   Appendix D: Notices
+1852   OASIS takes no position regarding the validity or scope of any intellectual property or other rights
+1853   that might be claimed to pertain to the implementation or use of the technology described in this
+1854   document or the extent to which any license under such rights might or might not be available;
+1855   neither does it represent that it has made any effort to identify any such rights. Information on
+1856   OASIS's procedures with respect to rights in OASIS specifications can be found at the OASIS
+1857   website. Copies of claims of rights made available for publication and any assurances of licenses
+1858   to be made available, or the result of an attempt made to obtain a general license or permission
+1859   for the use of such proprietary rights by implementers or users of this specification, can be
+1860   obtained from the OASIS Executive Director.
+1861   OASIS invites any interested party to bring to its attention any copyrights, patents or patent
+1862   applications, or other proprietary rights which may cover technology that may be required to
+1863   implement this specification. Please address the information to the OASIS Executive Director.
+1864   Copyright © OASIS Open 2002-2004. All Rights Reserved.
+1865   This document and translations of it may be copied and furnished to others, and derivative works
+1866   that comment on or otherwise explain it or assist in its implementation may be prepared, copied,
+1867   published and distributed, in whole or in part, without restriction of any kind, provided that the
+1868   above copyright notice and this paragraph are included on all such copies and derivative works.
+1869   However, this document itself does not be modified in any way, such as by removing the
+1870   copyright notice or references to OASIS, except as needed for the purpose of developing OASIS
+1871   specifications, in which case the procedures for copyrights defined in the OASIS Intellectual
+1872   Property Rights document must be followed, or as required to translate it into languages other
+1873   than English.
+1874   The limited permissions granted above are perpetual and will not be revoked by OASIS or its
+1875   successors or assigns.
+1876   This document and the information contained herein is provided on an “AS IS” basis and OASIS
+1877   DISCLAIMS ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+1878   ANY WARRANTY THAT THE USE OF THE INFORMATION HEREIN WILL NOT INFRINGE
+1879   ANY RIGHTS OR ANY IMPLIED WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A
+1880   PARTICULAR PURPOSE.
+1881
+1882   This section is non-normative.
+
+
+
+
+       WSS: SOAP Message Security (WS-Security 2004)                                           15 March 2004
+       Copyright © OASIS Open 2002-2004. All Rights Reserved.                                Page 56 of 56
+

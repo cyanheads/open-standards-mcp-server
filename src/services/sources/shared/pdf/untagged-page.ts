@@ -6,7 +6,7 @@
 import { withoutPage } from './contents.js';
 import type { PageText } from './furniture.js';
 import { joinTables, mendWords } from './joined-tables.js';
-import { readMark, readOrdinal } from './list-marks.js';
+import { type Ordinal, readMark, readOrdinal } from './list-marks.js';
 import type { PageBlock, TableBlock, TextBlock } from './page-block.js';
 import type { PageContent } from './page-content.js';
 import {
@@ -78,8 +78,8 @@ export interface UntaggedPage {
 const MOST_CODE = 0.85;
 /** The line that says who holds the copyright is a paragraph of its own, also right below another one. */
 const COPYRIGHT_LINE = /^\s*Copyright\s+(?:©|\(C\))/i;
-/** A title of a contents list takes at most this many lines. */
-const LONGEST_TITLE = 6;
+/** A title of a contents list takes at most this many lines. Those of the figures in the AI RMF have up to seven. */
+const LONGEST_TITLE = 10;
 
 /** The columns of Courier, in parts of its size. */
 const MONO_WIDTH = 0.6;
@@ -120,14 +120,31 @@ function isXml({ kind, lines }: Draft): boolean {
   );
 }
 
+/** `Freed, Multipurpose Internet Mail Extensions` or `Kristol et al. HTTP State Management`, behind an initial. */
+const AUTHOR = /^\s*\p{Lu}[\p{L}'’-]+(?:,\s|\s+et\s+al\b)/u;
+
+/** What the rows of a page say of each of them. */
+interface PageMap {
+  contents: ReadonlySet<PageRow>;
+  /** How far to the right the rows go that begin at a place. */
+  edges: ReadonlyMap<number, number>;
+}
+
+function mapOf(rows: readonly PageRow[]): PageMap {
+  const edges = new Map<number, number>();
+  for (const { end, isDrawn = false, start } of rows) {
+    const place = Math.round(start);
+    if (!isDrawn) edges.set(place, Math.max(edges.get(place) ?? 0, end));
+  }
+  return { contents: plainContents(rows), edges };
+}
+
 /** Puts the rows of a column into blocks. */
 class Flow {
   readonly blocks: Draft[] = [];
-  readonly #contents: ReadonlySet<PageRow>;
-  /** How far to the right the rows go that begin at a place. */
-  readonly #edges: ReadonlyMap<number, number>;
   readonly #isPlain: boolean;
   readonly #isTight: boolean;
+  readonly #map: PageMap;
   readonly #measures: Measures;
   #above: PageRow | undefined;
   /** How far to the right the lines of the open block go. */
@@ -136,19 +153,10 @@ class Flow {
   constructor(
     measures: Measures,
     { hasPlainPrograms = false, hasTightParagraphs = false }: PdfLayout = {},
-    { contents, rows }: { contents: ReadonlySet<PageRow>; rows: readonly PageRow[] } = {
-      contents: new Set(),
-      rows: [],
-    },
+    map: PageMap = { contents: new Set(), edges: new Map() },
   ) {
-    const edges = new Map<number, number>();
-    for (const { end, isDrawn = false, start } of rows) {
-      const place = Math.round(start);
-      if (!isDrawn) edges.set(place, Math.max(edges.get(place) ?? 0, end));
-    }
-    this.#edges = edges;
+    this.#map = map;
     this.#measures = measures;
-    this.#contents = contents;
     this.#isPlain = hasPlainPrograms;
     this.#isTight = hasTightParagraphs;
   }
@@ -167,7 +175,7 @@ class Flow {
     const isApart = this.#isApart(row);
     const block = this.blocks.at(-1);
     const isOpen = block !== undefined && this.#above !== undefined;
-    const isContents = CONTENTS_LINE.test(line.text) || this.#contents.has(row);
+    const isContents = CONTENTS_LINE.test(line.text) || this.#map.contents.has(row);
     if (isContents) this.#addContents(row, line, isOpen && !isApart);
     else if (isHeading(row, this.#measures.body)) this.#addHeading(row, line);
     else if (isOpen && !isApart && this.#goesOn(block, row)) {
@@ -227,11 +235,11 @@ class Flow {
     const { text } = lineOf(row);
     const [word = ''] = text.trimStart().split(' ', 1);
     const letter = (row.end - row.start) / Math.max(1, text.length);
-    const edge = Math.max(this.#edges.get(Math.round(row.start)) ?? row.end, this.#reach);
+    const edge = Math.max(this.#map.edges.get(Math.round(row.start)) ?? row.end, this.#reach);
     return above.end + (word.length + 3) * letter < edge;
   }
 
-  /** Whether a row in the middle of a block begins an item. A bullet does. A dash or a number can stand at the beginning of any line, so it must stand out from the text above, or be the number after the one above. */
+  /** Whether a row in the middle of a block begins an item. A bullet does. A dash or a number can stand at the beginning of any line, so it must stand out from the text above, or be the number after the one above, or the first of a list inside the item. */
   #beginsItem(block: Draft, row: PageRow): boolean {
     const mark = readMark(lineOf(row));
     if (mark === undefined) return false;
@@ -239,7 +247,10 @@ class Flow {
     if (number === undefined && !/^[*·–—-]/.test(lineOf(row).text.trim())) return true;
     const isBeside = block.lines.some(({ start }) => Math.abs(start - row.start) <= SAME_COLUMN);
     if (block.kind !== 'list_item') return !isBeside;
-    if (Math.abs((block.start ?? 0) - row.start) > SAME_COLUMN) return false;
+    if (Math.abs((block.start ?? 0) - row.start) > SAME_COLUMN) {
+      const isInside = block.lines.every(({ start }) => row.start > start + SAME_COLUMN);
+      return isInside && number !== undefined && readOrdinal(number).some(isFirst);
+    }
     if (number === undefined || block.marker === undefined) return number === block.marker;
     const before = readOrdinal(block.marker);
     return readOrdinal(number).some(({ style, value }) =>
@@ -274,12 +285,15 @@ class Flow {
       return;
     }
     const { number, rest } = mark;
-    // The text of an item begins behind its mark, where its next lines do.
-    const printed = line.text.length - rest.text.length;
-    let read = 0;
+    if (number !== undefined && this.#isInitial(number, rest)) {
+      this.#push({ kind: 'paragraph', lines: [line] }, row);
+      return;
+    }
+    // The text of an item begins behind its mark, where its next lines do. A blank can be in either, or in none.
+    let left = letters(line.text) - letters(rest.text);
     const text = row.runs.find((run) => {
-      const isBehind = read >= printed && /\S/.test(run.text);
-      read += run.text.trimEnd().length;
+      const isBehind = left === 0 && letters(run.text) > 0;
+      left -= letters(run.text);
       return isBehind;
     });
     const start = text?.start ?? line.start;
@@ -292,6 +306,13 @@ class Flow {
       },
       row,
     );
+  }
+
+  /** Whether a letter is the first name of an author, as at the beginning of a reference, and not the number after the one above. */
+  #isInitial(number: string, { text }: TextLine): boolean {
+    if (!/^[B-Z]\.$/.test(number) || !AUTHOR.test(text)) return false;
+    const before = this.blocks.findLast(({ kind }) => kind === 'list_item')?.marker ?? '';
+    return before.charCodeAt(0) !== number.charCodeAt(0) - 1;
   }
 
   /** A title can go on in the row below it, which has no number of its own. */
@@ -332,11 +353,19 @@ class Flow {
   }
 }
 
+/** How many characters a text has, but for blanks. */
+const letters = (text: string) => text.replace(/\s+/g, '').length;
+
+const isFirst = ({ value }: Ordinal) => value === 1;
+
 /** Whether a row begins with a small raised number, as a footnote does. */
 const beginsNote = (row: PageRow) => {
   const [first] = lineOf(row).raised ?? [];
   return first?.start === 0;
 };
+
+/** Whether a row is part of a drawing. What names the drawing is text. */
+const isInDrawing = (row: PageRow) => row.isDrawn === true && !CAPTION.test(lineOf(row).text);
 
 /** The blocks of a page, from its rows. */
 class UntaggedPageReader {
@@ -354,12 +383,13 @@ class UntaggedPageReader {
   read({ rows: printed, tables }: PageRows, drawn: readonly TextRun[], styles: FontStyles): void {
     const rows = inOneColumn(printed, styles);
     const ruled = [...tables];
-    const contents = plainContents(rows);
-    const page = { contents, rows };
-    let flow = new Flow(this.#measures, this.#layout, page);
+    const map = mapOf(rows);
+    /** The place of each piece of text in the order it is drawn. */
+    const order = new Map(drawn.map((run, i) => [run, i]));
+    let flow = new Flow(this.#measures, this.#layout, map);
     const settle = () => {
       this.#addText(flow.blocks);
-      flow = new Flow(this.#measures, this.#layout, page);
+      flow = new Flow(this.#measures, this.#layout, map);
     };
     for (let at = 0; at < rows.length; ) {
       const row = rows[at];
@@ -373,7 +403,7 @@ class UntaggedPageReader {
       }
       const { hasDefinitions = false } = this.#layout;
       const isText =
-        contents.has(row) || isHeading(row, this.#measures.body) || row.isText === true;
+        map.contents.has(row) || isHeading(row, this.#measures.body) || row.isText === true;
       const table = isText
         ? undefined
         : tableAt(rows, at, styles, hasDefinitions ? 'pairs' : 'any');
@@ -383,12 +413,19 @@ class UntaggedPageReader {
         else if (hasDefinitions) this.#addDefinitions(table, at === 0);
         else this.#addPairs(table);
         at = table.end;
-      } else if (row.isDrawn && !CAPTION.test(lineOf(row).text)) {
+      } else if (isInDrawing(row)) {
         settle();
-        const end = rows.findIndex((each, i) => i > at && !each.isDrawn);
-        const figure = rows.slice(at, end === -1 ? undefined : end);
-        this.#addFigure(figure, drawn);
-        at += figure.length;
+        const drawing: PageRow[] = [];
+        for (let each: PageRow | undefined = row; each; each = rows[at]) {
+          if (!isInDrawing(each) || (next && each.baseline < next.bottom)) break;
+          drawing.push(each);
+          at++;
+        }
+        // The lines of a program in a box have no numbers either.
+        if (drawing.every(({ isMono }) => isMono)) {
+          for (const each of drawing) flow.add(each);
+          settle();
+        } else this.#addFigure(drawing, order);
       } else {
         flow.add(row);
         if (row.isDrawn) settle();
@@ -408,9 +445,9 @@ class UntaggedPageReader {
   }
 
   /** The labels of a drawing in the order they are drawn, which goes from one to the next where the rows of the page don't. */
-  #addFigure(rows: readonly PageRow[], drawn: readonly TextRun[]): void {
-    const own = new Set(rows.flatMap(({ runs }) => runs));
-    this.addDrawing(drawn.filter((run) => own.has(run)));
+  #addFigure(rows: readonly PageRow[], order: ReadonlyMap<TextRun, number>): void {
+    const placeOf = (run: TextRun) => order.get(run) ?? 0;
+    this.addDrawing(rows.flatMap(({ runs }) => runs).sort((a, b) => placeOf(a) - placeOf(b)));
   }
 
   /** Adds the labels of a drawing as one block. */
@@ -481,11 +518,13 @@ const withBullets = (run: TextRun, styles: FontStyles): TextRun =>
   styles.get(run.font)?.isOrnament ? { ...run, text: run.text.replace(/[lmn]/g, '•') } : run;
 
 /** The rows of each page, without what stands in its margins. */
-function readRows(pages: readonly UntaggedPage[], layout: PdfLayout): PageRows[] {
-  const printed = pages.map(({ content: { edges, items, page }, rules, styles }): PageRows => {
-    const runs = items.flatMap((item) =>
-      item.type === 'text' ? [withBullets(item.run, styles)] : [],
-    );
+function readRows(
+  pages: readonly UntaggedPage[],
+  drawn: readonly (readonly TextRun[])[],
+  layout: PdfLayout,
+): PageRows[] {
+  const printed = pages.map(({ content: { edges, page }, rules, styles }, i): PageRows => {
+    const runs = drawn[i] ?? [];
     const upright = runs.filter(({ isTurned }) => !isTurned);
     const tables = rules ? findRuledTables(rules, upright, styles) : [];
     const inTables = new Set(tables.flatMap((table) => [...table.runs]));
@@ -540,14 +579,17 @@ export function readUntaggedPages(
   pages: readonly UntaggedPage[],
   layout: PdfLayout = {},
 ): PageText[] {
-  const rows = readRows(pages, layout);
+  /** The text of each page in the order it is drawn. */
+  const drawn = pages.map(({ content, styles }) =>
+    content.items.flatMap((item) => (item.type === 'text' ? [withBullets(item.run, styles)] : [])),
+  );
+  const rows = readRows(pages, drawn, layout);
   const measures = measure(rows);
   const read = rows.map((own, i): PageText => {
     const { edges, page, turned } = own;
-    const { content, styles = new Map() } = pages[i] ?? {};
+    const { styles = new Map() } = pages[i] ?? {};
     const reader = new UntaggedPageReader(page, measures, layout);
-    const drawn = content?.items.flatMap((item) => (item.type === 'text' ? [item.run] : [])) ?? [];
-    reader.read(own, drawn, styles);
+    reader.read(own, drawn[i] ?? [], styles);
     reader.addDrawing(turned);
     return { artifacts: [], blocks: reader.blocks, edges, page };
   });

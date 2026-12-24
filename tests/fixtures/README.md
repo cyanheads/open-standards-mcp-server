@@ -534,3 +534,23 @@ Cut with `cut-pdf.py`. The `.txt` beside each file has the words of its pages as
 | `saml-glossary-2.0.pdf` | SAML 2.0, glossary | 4, 5, 6 | Terms beside their descriptions; a term with two senses |
 | `sp800-92.pdf` | NIST SP 800-92 | 15, 21, 22 | Footnotes below the text; items of several lines |
 | `ai-rmf-1.0.pdf` | NIST AI 100-1 | 4, 5 | A contents list without leader dots; titles of several lines |
+
+## `pdf/tables/`: pages of PDFs with tables
+
+Cut with `cut-pdf.py`, and with the words of the pages beside them in a `.txt`, as `pdftotext -layout` prints them. All are from `https://docs.oasis-open.org/`, Copyright © OASIS Open, All Rights Reserved, and WebCGM is also Copyright © W3C.
+
+| File | From | Pages | What it shows |
+|:--|:--|:--|:--|
+| `xacml-2.0-core.pdf` | XACML 2.0, core | 83 to 86 | Tables with a line around every cell, and with no line between their rows |
+| `xacml-2.0-core-conformance.pdf` | XACML 2.0, core | 95 to 97 | A table over two pages; a list in a frame; names divided at the end of a line |
+| `xacml-2.0-core-drawings.pdf` | XACML 2.0, core | 17, 18 | Drawings of boxes and arrows, which are no tables; without a `.txt` |
+| `regrep-rim-3.0.pdf` | ebXML Registry Information Model 3.0 | 18, 19, 26, 33, 34 | Tables that go on without a line above them; `contentVersionInfo` divided by a narrow column |
+| `regrep-rim-3.0-divided.pdf` | The same | 40, 41 | The last row of a table alone on a page, with one line below it |
+| `regrep-rs-3.0.pdf` | ebXML Registry Services 3.0 | 47 | A table in a cell of another |
+| `wsrf-resource-lifetime-1.2.pdf` | WS-ResourceLifetime 1.2 | 28, 29 | A row divided by a page break, with the names of the columns above its rest |
+| `wsrf-base-faults-1.2.pdf` | WS-BaseFaults 1.2 | 13, 14 | Names that a page has again and that aren't bold |
+| `wss-soap-1.1.pdf` | WS-Security 1.1, SOAP Message Security | 31, 32 | A row divided by a page break, whose rest is in one cell |
+| `webcgm-2.1.pdf` | WebCGM 2.1 | 79 | Cells with borders of their own, whose ends are cut at an angle |
+| `saml-conformance-2.0.pdf` | SAML 2.0, conformance | 6, 7, 9 | Tables without borders, one of them over two pages; cells for several rows |
+| `saml-profiles-2.0.pdf` | SAML 2.0, profiles | 15, 52 | A drawing below three bold names; a list in two columns |
+| `dita-1.0-langspec.pdf` | DITA 1.0, language specification | 8, 10 | Names in two lines; a heading and a program right below a table |

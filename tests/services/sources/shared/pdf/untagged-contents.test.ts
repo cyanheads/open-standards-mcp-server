@@ -1,0 +1,201 @@
+/**
+ * @fileoverview Contents lists on pages without tags: those without leader dots, and those in two columns.
+ * @module tests/services/sources/shared/pdf/untagged-contents.test
+ */
+
+import { describe, expect, it } from 'vitest';
+import type { PageRow } from '../../../../../src/services/sources/shared/pdf/page-rows.js';
+import {
+  inOneColumn,
+  plainContents,
+} from '../../../../../src/services/sources/shared/pdf/untagged-contents.js';
+import { run } from '../../../../helpers/pdf-blocks.js';
+import { row, STYLES, textsOf } from '../../../../helpers/pdf-rows.js';
+import {
+  printedWords,
+  readUntagged,
+  readWords,
+  textOf,
+} from '../../../../helpers/untagged-pages.js';
+
+/** A line with its page number at the right edge, which it reaches at `end`. The letters are 6 points wide. */
+const entry = (title: string, page: string, height: number, end = 540) =>
+  row(
+    [
+      [title, 72],
+      [page, end - page.length * 6],
+    ],
+    height,
+  );
+
+/** The rows of a page below a heading, 14 points apart. */
+const listed = (
+  heading: string,
+  ...entries: readonly (readonly [title: string, page: string])[]
+) => [row(heading, 700), ...entries.map(([title, page], i) => entry(title, page, 680 - i * 14))];
+
+const found = (rows: readonly PageRow[]) => textsOf([...plainContents(rows)]);
+
+describe('plainContents', () => {
+  const lines = [
+    ['1 Framing Risk', '4'],
+    ['1.2.4 Organizational Integration', '8'],
+    ['Appendix D: Attributes', '42'],
+  ] as const;
+  const texts = lines.map(([title, page]) => `${title} ${page}`);
+
+  it('finds the lines below the heading whose page numbers end in one column', () => {
+    // AI RMF 1.0, page 4.
+    expect(found(listed('Table of Contents', ...lines))).toEqual(texts);
+    expect(found(listed('List of Figures', ...lines))).toEqual(texts);
+    expect(
+      found(listed('Contents', ['Foreword', 'iv'], ['Scope', 'xii'], ['Terms', '100'])),
+    ).toEqual(['Foreword iv', 'Scope xii', 'Terms 100']);
+  });
+
+  it('wants such a heading above them, and three lines', () => {
+    expect(found(listed('Results by year', ...lines))).toEqual([]);
+    expect(found(listed('References', ...lines))).toEqual([]);
+    expect(found(listed('Contents', ...lines.slice(0, 2)))).toEqual([]);
+    // What stands above the heading is no part of the list.
+    const above = entry('Edition of', '2005', 720);
+    expect(found([above, entry('Part', '2', 710), ...listed('Contents', ...lines)])).toEqual(texts);
+  });
+
+  it('passes over a row that ends in anything else, or elsewhere', () => {
+    const rows = [
+      ...listed('Contents', ...lines),
+      row('In the year 2005', 600),
+      entry('The year', '2005', 586),
+      // A number with nothing before it.
+      row([['9', 534]], 579),
+      entry('Section', '1.2', 572),
+      entry('A number', '7', 558, 536),
+      entry('A number a little to the left', '7', 544, 537),
+    ];
+    expect(found(rows)).toEqual([...texts, 'A number a little to the left 7']);
+  });
+});
+
+/** A row with an entry in each column. The one on the right begins at 320 points. */
+const both = (left: string, right: string, height: number) =>
+  row(
+    [
+      [`${left} . . . . 1`, 72],
+      [`${right} . . . . 2`, 320],
+    ],
+    height,
+  );
+
+describe('inOneColumn', () => {
+  const [a, b, c] = [both('a', 'd', 600), both('b', 'e', 586), both('c', 'f', 572)];
+  const inOrder = ['a', 'b', 'c'].map((name) => `${name} . . . . 1`);
+  const onRight = ['d', 'e', 'f'].map((name) => `${name} . . . . 2`);
+
+  it('puts the right half of the list below the left one', () => {
+    expect(textsOf(inOneColumn([a, b, c], STYLES))).toEqual([...inOrder, ...onRight]);
+  });
+
+  it('leaves the text above and below the list where it is', () => {
+    const [above, below] = [row('Contents', 640), row('The end of the page', 500)];
+    const rows = [above, a, b, c, below];
+    expect(textsOf(inOneColumn(rows, STYLES))).toEqual([
+      'Contents',
+      ...inOrder,
+      ...onRight,
+      'The end of the page',
+    ]);
+  });
+
+  it('gives a row with one entry to the column it stands in', () => {
+    const left = row('Chapter 2 . . . . 3', 558);
+    const right = row([['Chapter 5 . . . . 9', 320]], 544);
+    // The page number of the last line on the left stands close to the right column.
+    expect(textsOf(inOneColumn([a, b, c, left, right], STYLES))).toEqual([
+      ...inOrder,
+      'Chapter 2 . . . . 3',
+      ...onRight,
+      'Chapter 5 . . . . 9',
+    ]);
+  });
+
+  it('looks for the column on the right behind the blanks between the two', () => {
+    const blank = (made: PageRow): PageRow => ({
+      ...made,
+      runs: made.runs.toSpliced(1, 0, run(' ', 150, made.baseline, { width: 160 })),
+    });
+    // The page number of this line on the left is a piece of its own, further to the right than the others.
+    const left = row(
+      [
+        ['A longer title . . . .', 72],
+        ['3', 230],
+      ],
+      558,
+    );
+    expect(textsOf(inOneColumn([blank(a), blank(b), blank(c), left], STYLES)).slice(3)).toEqual([
+      'A longer title . . . . 3',
+      ...onRight,
+    ]);
+  });
+
+  it('wants three such rows', () => {
+    const rows = [a, b, row('Chapter 2 . . . . 3', 558)];
+    expect(inOneColumn(rows, STYLES)).toBe(rows);
+  });
+
+  it('knows an entry on the right from more dots of the same line', () => {
+    // DITA 1.0 sets its dots apart, so that a line is a piece for each of them.
+    const spaced = (title: string, height: number) =>
+      row(
+        [
+          [title, 72],
+          ...Array.from({ length: 8 }, (_, i) => ['.', 120 + i * 40] as const),
+          ['17', 440],
+        ],
+        height,
+      );
+    const rows = [spaced('One', 600), spaced('Two', 586), spaced('Three', 572)];
+    expect(inOneColumn(rows, STYLES)).toBe(rows);
+  });
+});
+
+describe('DITA 1.0', () => {
+  it('has the contents list of its language specification in two columns', async () => {
+    const path = 'pdf/untagged/dita-1.0-langspec.pdf';
+    const pages = await readUntagged(path);
+    const lines =
+      pages[0]?.blocks.map(
+        (block) => `${block.kind} ${textOf(block).replace(/[ .]{4,}/, ' … ')}`,
+      ) ?? [];
+    // The heading, 103 lines, and the number of the page.
+    expect(lines).toHaveLength(105);
+    expect(lines.slice(0, 4)).toEqual([
+      'heading Contents',
+      'contents Chapter 1. Topic elements … 1',
+      'contents dita … 1',
+      'contents topic … 1',
+    ]);
+    expect(lines.slice(54, 57)).toEqual([
+      'contents choptionhd … 51',
+      'contents Chapter 5. Body elements … 53',
+      'contents alt … 53',
+    ]);
+    // `pdftotext -raw` goes down one column after the other, too.
+    expect(readWords(pages)).toEqual(printedWords(path));
+  });
+
+  // The left column before the right one, though their lines stand at different heights.
+  it('has that of its architecture in two columns, too', async () => {
+    const pages = await readUntagged('oasis/pages/dita-1.0-archspec.pdf');
+    const titles =
+      pages[1]?.blocks.map(
+        (block) => `${block.kind} ${textOf(block).replace(/( \.)+ \d+$/, '')}`,
+      ) ?? [];
+    expect(titles.slice(2, 6)).toEqual([
+      'contents Chapter 2. An introduction to DITA',
+      'contents Definitions and background concepts',
+      'contents Basic concepts',
+      'contents Terminology',
+    ]);
+  });
+});
