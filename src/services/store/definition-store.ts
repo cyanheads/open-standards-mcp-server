@@ -39,6 +39,8 @@ export interface DefinitionPage {
   definitions: FoundDefinition[];
   /** Set while matches are left. */
   next?: Walk;
+  /** Of the row numbers of all matches. */
+  rowSum: number;
   /** How many more are in documents that are no longer current. 0 when the scope includes those. */
   supersededMatches: number;
   /** Those on earlier pages included. */
@@ -295,6 +297,7 @@ export class DefinitionStore {
       const page = remaining.slice(0, limit);
       return {
         definitions: this.#completed(page),
+        rowSum: wanted.flatMap(({ rowids }) => rowids).reduce((sum, rowid) => sum + rowid, 0),
         total: wanted.length,
         supersededMatches: candidates.length - wanted.length,
         ...(remaining.length > page.length && {

@@ -387,6 +387,19 @@ export class DocumentStore {
 
   /** The whole text, as it was parsed. Undefined when none is stored. */
   load(rowid: number): ParsedDocument | undefined {
+    return this.#load(rowid, '1');
+  }
+
+  /** What a text says of itself, without reading the rest of it: `sections` has only those with the role `boilerplate`. */
+  notices(
+    rowid: number,
+  ):
+    | Pick<ParsedDocument, 'convention' | 'copyright' | 'licence' | 'sections' | 'statusText'>
+    | undefined {
+    return this.#load(rowid, "json ->> 'role' = 'boilerplate'");
+  }
+
+  #load(rowid: number, wanted: string): ParsedDocument | undefined {
     return this.#database.read(() => {
       const row = this.#database
         .prepare(
@@ -398,7 +411,7 @@ export class DocumentStore {
       if (stamp === undefined) return;
       const sections = this.#database
         .prepare(
-          'SELECT rowid, document, id, heading, context, body, json FROM sections WHERE document = ? ORDER BY position',
+          `SELECT rowid, document, id, heading, context, body, json FROM sections WHERE document = ? AND ${wanted} ORDER BY position`,
         )
         .all(rowid)
         .map((section) => decodeSection(readRow(SectionRow, section)));

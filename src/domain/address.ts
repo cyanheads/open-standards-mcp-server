@@ -470,7 +470,7 @@ export function nearestSections(index: AddressIndex, locator: Locator): ParsedSe
 }
 
 /**
- * The block at `first` with the list it introduces: the items after it, past any note, when it ends in a colon or the items are steps of an algorithm. A block that introduces nothing comes back alone.
+ * The block at `first` with the list it introduces: the items after it, past any note, when it ends in a colon or the items are steps of an algorithm. Terms with their descriptions after a colon are such a list too. A block that introduces nothing comes back alone.
  */
 export function blockRun({ blocks }: ParsedSection, first: number): BlockRange {
   const alone = { first, end: first + 1 };
@@ -478,13 +478,14 @@ export function blockRun({ blocks }: ParsedSection, first: number): BlockRange {
   if (!block) return alone;
   const depthAt = (at: number) => blocks[at]?.depth ?? (blocks[at]?.kind === 'list_item' ? 1 : 0);
   const isNote = (at: number) => blocks[at]?.kind === 'note' || blocks[at]?.informative === true;
-  const isInside = (at: number) => depthAt(at) > depthAt(first);
+  const isTerm = (at: number) => block.kind !== 'definition' && blocks[at]?.kind === 'definition';
+  const isInside = (at: number) => depthAt(at) > depthAt(first) || isTerm(at);
 
   let at = first + 1;
   while (isNote(at) && !isInside(at)) at++;
   const item = blocks[at];
-  if (item?.kind !== 'list_item' || !isInside(at)) return alone;
-  if (!block.text.trimEnd().endsWith(':') && item.algorithm !== true) return alone;
+  if (!isTerm(at) && (item?.kind !== 'list_item' || !isInside(at))) return alone;
+  if (!block.text.trimEnd().endsWith(':') && item?.algorithm !== true) return alone;
 
   let end = at;
   while (at < blocks.length) {

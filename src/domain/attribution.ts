@@ -17,7 +17,7 @@ const TERMS_HEADINGS: ReadonlySet<string> = new Set([
 ]);
 
 /** Where the terms of a document that prints its own can be read: its section when it has been parsed, else the document. */
-function termsAddress(entry: CatalogEntry, document?: ParsedDocument): string {
+function termsAddress(entry: CatalogEntry, document?: Pick<ParsedDocument, 'sections'>): string {
   const { licenceInDocument, licenceUrl } = BODIES[entry.body];
   if (!licenceInDocument) return licenceUrl;
   const section = document?.sections.find(
@@ -34,7 +34,10 @@ function termsAddress(entry: CatalogEntry, document?: ParsedDocument): string {
  *
  * The licence is the one the document itself links, and otherwise its publisher's.
  */
-export function attributionFor(entry: CatalogEntry, document?: ParsedDocument): Attribution {
+export function attributionFor(
+  entry: CatalogEntry,
+  document?: Pick<ParsedDocument, 'copyright' | 'licence' | 'sections' | 'statusText'>,
+): Attribution {
   const parts = [entry.title, entry.id, entry.authors?.join(', '), document?.copyright]
     .map((part) => part?.trim().replace(/\.$/, ''))
     .filter(Boolean);

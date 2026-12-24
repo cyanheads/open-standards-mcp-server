@@ -35,6 +35,8 @@ const FIRST_LOAD_WAIT_MS = 15_000;
 const LIST_LIMIT_MS = 600_000;
 /** 400 small files, one every half second and each tried again when it fails. */
 const PARTS_LIMIT_MS = 1_800_000;
+/** A list that has never been read and failed is tried again after this. Until then an answer says why it is missing. */
+const FIRST_RETRY_AFTER_MS = 30_000;
 /** A refresh that failed is tried again after this. One that the guard refused waits for its next interval. */
 const RETRY_AFTER_MS = 3_600_000;
 /** As many as a host has room for. */
@@ -109,10 +111,13 @@ export class ListLoader {
     const unread = await Promise.all(
       lists.map(async (list): Promise<UnreadList[]> => {
         const { bodies } = plan.list(list);
-        if (this.#state(list)?.stamp) {
+        const state = this.#state(list);
+        if (state?.stamp) {
           if (!isTimeUp(scope, clock)) this.refresh(list);
           return [];
         }
+        const failure = this.#recentFailure(list, bodies, state);
+        if (failure) return [{ list, bodies, error: failure }];
         try {
           const { state } = await this.#join(list, wait);
           return state === 'arrived' ? [] : [{ list, bodies }];
@@ -180,11 +185,26 @@ export class ListLoader {
   }
 
   /** A time ahead of the clock is as old as it is far off, since the clock has been set back. */
+  #since(at: string): number {
+    return Math.abs(this.#options.clock.now() - Date.parse(at));
+  }
+
   #isDue({ errorAt, rejected, stamp }: ListState, { refreshMs }: PlannedList): boolean {
-    const since = (at: string) => Math.abs(this.#options.clock.now() - Date.parse(at));
-    if (stamp && since(stamp.readAt) < refreshMs) return false;
+    if (stamp && this.#since(stamp.readAt) < refreshMs) return false;
     if (errorAt === undefined) return true;
-    return since(errorAt) >= (rejected > 0 ? refreshMs : RETRY_AFTER_MS);
+    return this.#since(errorAt) >= (rejected > 0 ? refreshMs : RETRY_AFTER_MS);
+  }
+
+  /** Why a list that has never been read failed just now, unless another try is under way. */
+  #recentFailure(list: ListId, bodies: readonly BodyId[], state: ListState | undefined) {
+    const { error, errorAt } = state ?? {};
+    const isRecent = errorAt !== undefined && this.#since(errorAt) < FIRST_RETRY_AFTER_MS;
+    if (!isRecent || this.#loads.startedAt(list) !== undefined) return;
+    const [body] = bodies;
+    return serviceUnavailable(error ?? `The list of ${publishers(bodies)} could not be read.`, {
+      reason: 'source_unavailable',
+      body,
+    });
   }
 
   /** Four at a time. A part that fails is noted in its row and doesn't hold up the others. */

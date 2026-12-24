@@ -409,7 +409,7 @@ A document that resolves but has no readable text is a success with its link and
 
 | Input | Type | Notes |
 |:------|:-----|:------|
-| `query` | string | Words, or phrases in double quotes. Word forms match (retry, retries). The first 16 words count, after words such as `the` and `of` |
+| `query` | string | Words, or phrases in double quotes. Word forms match (retry, retries). The first 16 words count, after words such as `the` and `of`. The `'s` of a possessive is dropped outside quotes |
 | `bodies` | enum[]? | Limits the search to these publishers |
 | `documents` | string[]? | Citations to search inside, such as `RFC 9110`. The first 25 are searched, and read live when they aren't indexed |
 | `include_superseded` | boolean, `false` | Also returns sections of documents that were replaced, withdrawn, or expired |
@@ -419,7 +419,8 @@ A document that resolves but has no readable text is a success with its link and
 Output: `searched_for` (the words and phrases used), `results`, `documents`, `total` (sections with every word), `total_some_words`, `superseded_matches`, `coverage`, `not_searched`, `next_cursor?`.
 
 - **Result:** `document`, `section`, `heading`, `path` (headings above it), `anchor?`, `informative`, `is_current?`, `is_draft?`, `status`, `matched` (`all_words` or `some_words`), `missing_words`, `keywords` (requirement keywords in the section), `passage: { text, kind, label?, anchor?, page?, whole }`, `url`. `whole: false` means the passage is part of a longer block.
-- **`coverage`:** one row per body in scope: `body`, `documents` (in the index's scope), `indexed`, `read_now`, `unreadable`, `complete`.
+- **`coverage`:** one row per body in scope: `body`, `documents` (in the index's scope), `indexed` (those of `read_now` included), `read_now`, `unreadable`, `complete`.
+- **`coverage`** and **`not_searched`** come on the first page only: later pages walk what was there at the start. When `documents` is given, `bodies` and `include_superseded` don't count.
 - **`documents` that names a group** (`JSON Schema 2020-12`, `SAML 2.0`) searches every member.
 - **`not_searched`:** `reference`, `reason`, `guidance`, `candidates?`, `url?`.
 
@@ -430,7 +431,11 @@ Output: `searched_for` (the words and phrases used), `results`, `documents`, `to
 | `link_only` | `This document has no text this server can read. Open its url.` |
 | `unavailable` | `The publisher did not answer. Call again in a minute.` |
 | `out_of_time` | `It is still being read. Call again in a minute.` |
+| `not_stored` | `It was read, but the index was locked. Call again in a minute.` |
+| `older_version` | Definitions only: `Definitions are kept for the latest text. Read this version with standards_get_sections.` |
 | `over_the_cap` | `Pass it in another call.` |
+
+`not_found` also holds a publisher this server doesn't cover, whose `guidance` names it instead.
 
 Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 
@@ -438,9 +443,9 @@ Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 |:----------|:-------|
 | No section has every word | `No section contains all of these words. These contain some of them; missing_words names the rest.` |
 | Nothing matched | `No section searched contains these words. This does not show that no standard covers it. Try fewer or other words, or find the document with standards_search_documents and name it in documents.` |
-| A body in scope isn't complete | `Searched {indexed} of {documents} {body} documents, plus {read_now} read just now. Name a document in documents to have it searched now.` One sentence per body, the three least complete |
+| A body in scope isn't complete | `Searched {indexed} of {documents} {body} documents, {read_now} of them read just now. Name a document in documents to have it searched now.` One sentence per body, the three least complete |
 | `superseded_matches` > 0 | `{n} more sections match in documents that are no longer current. Set include_superseded to see them.` |
-| `not_searched` isn't empty | `{n} of the named documents could not be searched; not_searched says why.` |
+| `not_searched` isn't empty | `{n} of the named documents could not be searched; not_searched says why.` Without `documents`: `{n} documents likely to match could not be read; not_searched says why.` |
 | The query contains a citation and `documents` is empty | `{id} is a document. To search only inside it, pass it in documents.` |
 | Words past the 16th | `Only the first 16 words were used. Left out: …` |
 | The walk has returned 10,000 sections and more are left | `This list ends after 10,000 sections, with {n} left. Add words, or name documents or bodies, to reach the rest.` |
@@ -464,7 +469,7 @@ Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 
 Output: `results` (`id`, `title`, `body`, `published?`, `group?`, `is_current?`, `is_draft?`, `status`, `superseded_by` as ids, or titles for documents outside the catalog, `text`, `url`), `total`, `next_cursor?`. Rows are the whole record, so there is no document table.
 
-Relevance order is four tiers, BM25 inside each: current published documents, drafts a working group adopted, documents no longer current, individual drafts. Anyone can submit an individual draft. Expired, replaced, and withdrawn drafts (32,556 of 45,150) are left out and counted in the notice, unless `statuses` names their status.
+Relevance order is four tiers, BM25 inside each: current published documents, drafts a working group adopted, documents no longer current, individual drafts. Anyone can submit an individual draft. Expired, replaced, and withdrawn drafts (32,556 of 45,150) are left out and counted in the notice, unless `statuses` names their status. A document whose title or short name is exactly the query comes before all of these, unless it is an individual draft.
 
 Errors: `invalid_input` (nothing to filter by, or an impossible date), `invalid_cursor`, `source_unavailable`.
 
@@ -841,7 +846,7 @@ On a miss, `nearest` holds up to five sections: siblings of the longest number p
 
 **A miss in a document that was partly read is not yet a miss.** `LibraryService` reads the pages that are left and looks again. What time does not allow is reported as `not_read`, never as absent.
 
-**`blockRun(section, block)`** gives a block together with the list it introduces: the items that follow it, past any note, when the block ends in a colon or the items have `algorithm`.
+**`blockRun(section, block)`** gives a block together with the list it introduces: the items that follow it, past any note, when the block ends in a colon or the items have `algorithm`. Terms with their descriptions after a colon are such a list too.
 
 ## Catalog
 
@@ -850,6 +855,7 @@ On a miss, `nearest` holds up to five sections: siblings of the longest number p
 - **The unit of loading is a list, not a body.** `RFC 9110` needs the RFC index and nothing else. A name needs every list that holds entries, except the Internet-Drafts, which are named by `draft-…`.
 - **A list is replaced in one transaction**: entries, aliases, groups, URLs, errata, and definitions together. Rows keep their `rowid` when their `id` survives. `is_current` is computed in the same pass. An entry belongs to the list it came from, and two lists never hold the same `id`.
 - **First use** waits for the list, up to 15 seconds. The load goes on after that, owned by the server and stopped by `teardown()`, and the call says that the list is still being read. **Later uses** answer from the store. A list older than its interval is refreshed in the `fill` lane by the process that noticed, with `If-None-Match` or `If-Modified-Since` where the source honours one.
+- **A first load that fails** isn't tried again for 30 seconds. Calls in that time get the reason at once.
 - **A refresh that fails keeps the stored list,** and is tried again after an hour. `checked_at` shows its age.
 - **Two checks stand between a page and the store.** The adapter checks a page against what the page itself says (a printed total, a least number of rows) and fails the read when it falls short. The catalog then rejects a list with fewer than 90% of its previous entries, logs it, and tries again at the next interval. Losing entries would turn documents that exist into `not_found`. The third rejection in a row is accepted, so a publisher that really shortens its list is not ignored for good.
 - **A list can come in parts.** The marked definitions are one small file per spec. The list names its parts, most useful first. The first call that needs them takes what arrives in 15 seconds, and the rest follow in the `fill` lane, each in its own transaction with its own validator.
@@ -1022,11 +1028,11 @@ Each is a count and then a ranking, all in one read transaction, which costs les
 
 ### Passages
 
-`highlight()` marks the matches in the rows of the page, in one scan: `WHERE sections_fts MATCH ? AND +rowid IN (…)`. For each row, the passage is the block with the most distinct query words, the earliest on a tie. A block over 700 characters is cut to the whole sentences, or whole lines in code and tables, around its first match, and `whole` is false. Nothing is inserted into the text.
+`highlight()` marks the matches in the rows of the page, in one scan: `WHERE sections_fts MATCH ? AND +rowid IN (…)`. For each row, the passage is the block with the most distinct query words, the earliest on a tie. A block over 700 characters is cut to the whole sentences, or whole lines in code and tables, with the most query words that fit, the earliest on a tie, and `whole` is false. A section that is only a heading has no passage. Nothing is inserted into the text.
 
 ### Pages
 
-The cursor carries the watermark and the rowids already returned. The next page runs the same query at or under that watermark and takes the best rows not yet returned.
+The cursor carries the watermark and the rowids already returned. The next page runs the same query at or under that watermark and takes the best rows not yet returned. A document stored again keeps the row numbers of its sections, so the cursor also carries the first page's counts and the sum of the matching row numbers. When they differ, it is refused: the rest of the list would no longer add up to the total.
 
 - **Nothing repeats and nothing is skipped**, however much the index has grown, because a matching row is either in the returned set or still eligible.
 - **The order of rows not yet returned can shift a little while the index fills**, since BM25 depends on the whole corpus. Adding 5 documents to 96 moved 126 of 500 positions. Paging by offset over an index that doubled repeated 5 rows in 10 walks. This method, over an index that grew by 10 documents between every two pages, repeated and skipped none of 258.
@@ -1041,7 +1047,7 @@ The cursor carries the watermark and the rowids already returned. The next page 
 
 | Tools | State |
 |:------|:------|
-| the three searches | `index_id`, watermark, returned rowids |
+| the three searches | `index_id`, watermark, returned rowids, the first page's counts and row sum, the texts that `documents` named |
 | `get_sections`, `list_requirements` | entry id, version, document hash, offset |
 | `compare_versions` | both sides' id, version, and hash; offset |
 
@@ -1375,7 +1381,8 @@ src/
     library/                        library-service.ts  document-reader.ts  held-text.ts  merge-pages.ts
                                     text-standing.ts
     index/fill-service.ts
-    search/search-service.ts  search/passages.ts  search/definition-service.ts
+    search/                         search-service.ts  document-search.ts  definition-service.ts
+                                    search-reads.ts  described-documents.ts  passages.ts  walk-cursor.ts
     services.ts                     createServices(), getServices()
   mcp-server/tools/
     definitions/                    one <tool-name>.tool.ts per tool

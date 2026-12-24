@@ -69,6 +69,8 @@ export interface SectionPage {
   hits: SectionHit[];
   /** Set while matches are left. */
   next?: Walk;
+  /** Of the row numbers of all matches, those with every term counted twice. With the same counts and another sum, one match has taken another's place. */
+  rowSum: number;
   /** How many more sections with every term are in documents that are no longer current. 0 when the scope includes those. */
   supersededMatches: number;
   /** Sections with every term, those on earlier pages included. */
@@ -101,6 +103,8 @@ export interface DocumentPage {
   entries: number[];
   /** Set while matches are left. */
   next?: Walk;
+  /** Of the row numbers of all matches. */
+  rowSum: number;
   /** Those on earlier pages included. */
   total: number;
   /** Internet-Drafts that match and were left out because they have expired, or were replaced or withdrawn. They are never left out when the filter names statuses. */
@@ -112,6 +116,7 @@ const Counts = z.object({
   leftOut: z.number(),
   /** Of `total`, those on no earlier page. */
   remaining: z.number(),
+  rowSum: z.number(),
   total: z.number(),
 });
 const MarkedRow = z.object({
@@ -138,7 +143,7 @@ function listSql(
 ): ListSql {
   const isNew = `${isWanted} AND ${id} NOT IN (SELECT value FROM json_each(:returned))`;
   return {
-    counts: `SELECT count(*) FILTER (WHERE ${isWanted}) AS total, count(*) FILTER (WHERE NOT ${isWanted}) AS leftOut, count(*) FILTER (WHERE ${isNew}) AS remaining FROM ${from}`,
+    counts: `SELECT count(*) FILTER (WHERE ${isWanted}) AS total, coalesce(sum(${id}) FILTER (WHERE ${isWanted}), 0) AS rowSum, count(*) FILTER (WHERE NOT ${isWanted}) AS leftOut, count(*) FILTER (WHERE ${isNew}) AS remaining FROM ${from}`,
     page: `SELECT ${id} AS id FROM ${from} AND ${isNew} ORDER BY ${order} LIMIT :limit`,
   };
 }
@@ -318,7 +323,7 @@ export class SearchStore {
   sections(query: SearchQuery, scope: SectionScope, { after, limit }: PageRequest): SectionPage {
     const { terms } = query;
     if (terms.length === 0) {
-      return { hits: [], total: 0, totalSomeTerms: 0, supersededMatches: 0 };
+      return { hits: [], rowSum: 0, total: 0, totalSomeTerms: 0, supersededMatches: 0 };
     }
     return this.#database.read(() => {
       const watermark = after?.watermark ?? this.#highestRow('sections');
@@ -341,12 +346,13 @@ export class SearchStore {
       };
       const every = find('AND', limit);
       const some = terms.length === 1 ? undefined : find('OR', limit - every.rows.length);
-      const { total, remaining, rows } = some ?? every;
+      const { total, remaining, rowSum, rows } = some ?? every;
       const hasSome = some !== undefined && some.rows.length > 0;
       return {
         hits: hasSome
           ? this.#marked(terms, [...every.rows, ...some.rows], 'OR')
           : this.#marked(terms, every.rows, 'AND'),
+        rowSum: rowSum + every.rowSum,
         total: every.total,
         totalSomeTerms: total - every.total,
         supersededMatches: every.leftOut,
@@ -358,11 +364,12 @@ export class SearchStore {
   /** Entries of the catalog that fit a filter. */
   documents(filter: DocumentFilter, { after, limit }: PageRequest): DocumentPage {
     const { query, sort } = filter;
-    if (query?.terms.length === 0) return { entries: [], total: 0, withoutStaleDrafts: 0 };
+    if (query?.terms.length === 0)
+      return { entries: [], rowSum: 0, total: 0, withoutStaleDrafts: 0 };
     return this.#database.read(() => {
       const watermark = after?.watermark ?? this.#highestRow('entries');
       const returned = after?.returned ?? [];
-      const { total, leftOut, remaining, rows } = this.#list(
+      const { total, leftOut, remaining, rowSum, rows } = this.#list(
         DOCUMENTS[query === undefined ? 'all' : sort],
         {
           ...(query !== undefined && { match: matchOf(query.terms, 'AND') }),
@@ -378,6 +385,7 @@ export class SearchStore {
       );
       return {
         entries: rows,
+        rowSum,
         total,
         withoutStaleDrafts: leftOut,
         ...(remaining > rows.length && { next: { watermark, returned: [...returned, ...rows] } }),

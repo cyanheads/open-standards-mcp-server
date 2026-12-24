@@ -239,7 +239,9 @@ export function queryTerms(query: string): ParsedQuery {
   const written = pieces.flatMap((piece, i) => {
     const quoted = i % 2 === 1 && i < pieces.length - 1;
     return (quoted ? [piece.trim()] : piece.split(' ')).map((text) => {
-      const words: string[] = text.match(/[\p{L}\p{N}\p{M}]+/gu) ?? [];
+      // The "s" of "client's" is a word of its own in the index, where only a quotation needs it.
+      const plain = quoted ? text : text.replace(/(?<=\p{L})['’]s(?![\p{L}\p{N}\p{M}])/giu, '');
+      const words: string[] = plain.match(/[\p{L}\p{N}\p{M}]+/gu) ?? [];
       const filler = !quoted && FUNCTION_WORDS.has(words.join(' ').toLowerCase());
       return { text, words, filler };
     });
