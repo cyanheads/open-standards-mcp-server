@@ -533,7 +533,8 @@ export class CatalogService {
     scope: CallScope,
   ): Promise<CatalogAnswer> {
     if (result.outcome === 'ambiguous') {
-      return { outcome: 'ambiguous', candidates: result.candidates, unread: lists };
+      const { candidates, unread } = result;
+      return { outcome: 'ambiguous', candidates, unread: unread ? lists : [] };
     }
     if (result.outcome !== 'found') {
       const { body, highestRfc, missingVersion, near, outcome } = result;

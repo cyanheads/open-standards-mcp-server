@@ -181,8 +181,10 @@ const textRules: readonly Rule[] = [
   (shown) => {
     const { entry, stored, why } = shown;
     if (accessTo(shown) !== 'link_only') return;
-    const reason = REASONS.get(why ?? stored?.error) ?? REASONS.get('no_text');
-    return `${entry.id} has no text this server can read: ${reason}. Open the link.`;
+    const cause = why ?? stored?.error;
+    const reason = REASONS.get(cause) ?? REASONS.get('no_text');
+    const next = cause === 'broken_link' ? 'Its url may still lead to it.' : 'Open the link.';
+    return `${entry.id} has no text this server can read: ${reason}. ${next}`;
   },
   ({ entry }, lists) => lateList(entry, lists),
 ];

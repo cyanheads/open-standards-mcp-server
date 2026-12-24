@@ -54,7 +54,7 @@ export interface ResolutionNotes {
   missingVersion?: string;
   /** Set with every `version`, and on `not_found` when a publisher's page is still to be asked. */
   needs?: ReferenceNeed;
-  /** Publishers whose lists have not been read. With `found`, one could hold another document of this name. */
+  /** Publishers whose lists have not been read. With `found` and `ambiguous`, one could hold another document of this name. */
   unread?: readonly BodyId[];
 }
 
@@ -649,14 +649,16 @@ export function resolveReference(
     }
   } else result = resolveTarget(target, catalog);
 
-  if (result.outcome === 'not_found' || (result.outcome === 'found' && target.kind === 'name')) {
+  const isNamed =
+    target.kind === 'name' && (result.outcome === 'found' || result.outcome === 'ambiguous');
+  if (result.outcome === 'not_found' || isNamed) {
     const unread = catalog.unread(target);
     const [body] = unread;
     if (body !== undefined) {
       result =
-        result.outcome === 'found'
-          ? { ...result, unread }
-          : { outcome: 'unavailable', body: BODIES[body].name, near: result.near, unread };
+        result.outcome === 'not_found'
+          ? { outcome: 'unavailable', body: BODIES[body].name, near: result.near, unread }
+          : { ...result, unread };
     }
   }
   return result.outcome === 'found' && locator ? { ...result, locator } : result;

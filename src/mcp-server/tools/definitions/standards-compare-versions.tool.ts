@@ -1,0 +1,712 @@
+/**
+ * @fileoverview Shows what changed between two versions of a standard, or between a standard and what replaced it.
+ * @module src/mcp-server/tools/definitions/standards-compare-versions.tool
+ */
+
+import { tool, z } from '@cyanheads/mcp-ts-core';
+import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
+import { attributionFor } from '../../../domain/attribution.js';
+import { BODIES } from '../../../domain/bodies.js';
+import type { PlacedSection } from '../../../domain/compare.js';
+import {
+  confirmText,
+  decodeTextCursor,
+  encodeTextCursor,
+  type TextMark,
+} from '../../../domain/cursor.js';
+import type {
+  CatalogEntry,
+  DocumentVersion,
+  ParsedSection,
+  Statement,
+} from '../../../domain/model.js';
+import {
+  type ComparedRow,
+  type ComparedText,
+  type Comparison,
+  type ComparisonOutcome,
+  changedStatements,
+  compareTexts,
+  type Relation,
+  readStatedChanges,
+  wholeTextOf,
+} from '../../../services/comparison/version-comparison.js';
+import { getServices } from '../../../services/services.js';
+import { documentHash } from '../../../services/store/document-store.js';
+import { card } from '../render/card.js';
+import {
+  blocks,
+  code,
+  codes,
+  fact,
+  field,
+  line,
+  link,
+  list,
+  more,
+  sectionLine,
+  sectionMisses,
+} from '../render/lines.js';
+import { quote, quoteIfAny } from '../render/quote.js';
+import { callScope } from '../wire/call-scope.js';
+import { documentCard, documentCardSchema, type ShownDocument } from '../wire/document-card.js';
+import {
+  choice,
+  cursorInput,
+  optionalChoices,
+  optionalReferences,
+  optionalText,
+} from '../wire/inputs.js';
+import { known } from '../wire/known.js';
+import { clampLimit, limitInput } from '../wire/limits.js';
+import { documentNotices, Notices, noticeEnrichment, noticeTrailer } from '../wire/notices.js';
+import {
+  matchedBySchema,
+  sectionMiss,
+  sectionMissSchema,
+  sectionRef,
+  sectionRefSchema,
+  sectionState,
+  sectionStateShape,
+} from '../wire/section-ref.js';
+import { statementShape, wireStatement } from '../wire/statement.js';
+import { unresolvedFailure } from '../wire/unresolved.js';
+
+const PAGE = { standard: 25, cap: 300 };
+/** How long the publisher's own list of changes may take on top of the texts. */
+const SIDE_MS = 12_000;
+
+const listed = new Intl.ListFormat('en');
+const eitherOf = new Intl.ListFormat('en', { type: 'disjunction' });
+
+const CHANGES = [
+  'added',
+  'removed',
+  'changed',
+  'unpaired',
+] as const satisfies readonly ComparedRow['change'][];
+
+const RELATIONS = [
+  'same_document',
+  'same_series',
+  'replaced_by',
+] as const satisfies readonly Relation[];
+
+const textRefSchema = z
+  .object({
+    document: z.string().describe('Its id.'),
+    version: z.string().describe('The version of the text that was compared.'),
+    published: z
+      .string()
+      .optional()
+      .describe('When that version was published. Absent when not known.'),
+  })
+  .describe('A text that was compared. documents has a card for it.');
+
+const sideSchema = z
+  .object({
+    ...sectionRefSchema.shape,
+    ...sectionStateShape,
+    text: z
+      .string()
+      .optional()
+      .describe(
+        "The publisher's words, exactly, with a blank line between paragraphs and without list numbers. Empty when the section is only a heading. Given only when the call has sections.",
+      ),
+  })
+  .describe('The section on one side.');
+
+const statementSchema = z.object(statementShape).describe('A requirement sentence.');
+
+const rowSchema = z
+  .object({
+    change: z
+      .enum(CHANGES)
+      .describe(
+        'added: only the newer side has the section. removed: only the older side has it. changed: both have it, and its text, heading, or level differs, or the publisher withdrew it. unpaired: its heading is on the other side too, more than once on one of them, and nothing tells which section it became.',
+      ),
+    matched_by: matchedBySchema
+      .optional()
+      .describe(
+        'What pairs the two sections of a changed row: the publisher says so, or they share an identifier, an anchor, a heading, or a heading under paired headings. Absent for other rows.',
+      ),
+    old: sideSchema.optional().describe('The section in the older text. Absent when added.'),
+    new: sideSchema.optional().describe('The section in the newer text. Absent when removed.'),
+    statements_removed: z
+      .array(statementSchema)
+      .optional()
+      .describe(
+        'Requirement sentences of the older section that are nowhere in the newer text. Renumbered references are no difference. Given only when detail is statements.',
+      ),
+    statements_added: z
+      .array(statementSchema)
+      .optional()
+      .describe(
+        'Requirement sentences of the newer section that are nowhere in the older text. Given only when detail is statements.',
+      ),
+  })
+  .describe('One section that differs.');
+
+const statedChangeSchema = z
+  .object({
+    title: z.string().describe('Its heading, or the title the publisher gives the change.'),
+    url: z.string().describe('A link to it.'),
+    text: z.string().describe("The publisher's words, exactly."),
+  })
+  .describe('One entry of what the publisher says changed.');
+
+const outputSchema = z.object({
+  old: textRefSchema.describe('The older text.'),
+  new: z
+    .array(textRefSchema)
+    .describe('The newer text. Several when several documents replaced the older one.'),
+  relation: z
+    .enum(RELATIONS)
+    .describe(
+      'Why the two can be compared. same_document: two versions of one document. same_series: two documents of one specification. replaced_by: the publisher says the newer one replaced the older, directly or in steps.',
+    ),
+  stated_changes: z
+    .array(statedChangeSchema)
+    .describe(
+      "The publisher's own account of what changed, on the first page only. It can cover more versions than these two. Empty when the publisher gives none.",
+    ),
+  stated_changes_url: z
+    .string()
+    .optional()
+    .describe('Where the publisher lists more changes than are here. Absent when it does not.'),
+  counts: z
+    .object({
+      added: z.number().describe('Sections that only the newer side has.'),
+      removed: z.number().describe('Sections that only the older side has.'),
+      changed: z.number().describe('Pairs that differ.'),
+      unpaired: z.number().describe('Sections with a repeated heading that nothing pairs.'),
+      unchanged: z.number().describe('Pairs that are the same. They have no row.'),
+    })
+    .describe(
+      'Every section compared, on all pages and whatever changes asks for. When the call has sections, those and what is under them.',
+    ),
+  total: z.number().describe('Rows that match, on all pages.'),
+  rows: z
+    .array(rowSchema)
+    .describe(
+      'Sections that differ, in the order of the newer text, contents and notices included.',
+    ),
+  not_found: z
+    .array(sectionMissSchema)
+    .describe('Addresses in sections that neither side has. Empty when all were found.'),
+  documents: z
+    .array(documentCardSchema)
+    .describe(
+      'Each text once, the older one first. Two versions of one document have the same id.',
+    ),
+  next_cursor: z
+    .string()
+    .optional()
+    .describe('Pass it as cursor for the next page. Absent on the last.'),
+});
+
+type Row = z.infer<typeof rowSchema>;
+type Side = z.infer<typeof sideSchema>;
+
+/** What a row shows beside the names of its sections. */
+interface Detail {
+  hasText: boolean;
+  /** Absent when the call doesn't ask for statements. */
+  statements: ReadonlyMap<ParsedSection, readonly Statement[]> | undefined;
+}
+
+const toSide = ({ document, section }: PlacedSection, hasText: boolean): Side =>
+  known({
+    ...sectionRef(document.entryId, section),
+    ...sectionState(section),
+    text: hasText ? wholeTextOf(section) : undefined,
+  });
+
+function toRow(row: ComparedRow, { hasText, statements }: Detail): Row {
+  const { change, new: to, old: from } = row;
+  const of = (place: PlacedSection | undefined) =>
+    place && statements && (statements.get(place.section) ?? []).map(wireStatement);
+  return known({
+    change,
+    matched_by: change === 'changed' ? row.matchedBy : undefined,
+    old: from && toSide(from, hasText),
+    new: to && toSide(to, hasText),
+    statements_removed: of(from),
+    statements_added: of(to),
+  });
+}
+
+function countsOf({ rows, unchanged }: Comparison) {
+  const counts = { added: 0, removed: 0, changed: 0, unpaired: 0, unchanged };
+  for (const { change } of rows) counts[change]++;
+  return counts;
+}
+
+/** The text of one side that a page shows. */
+function shownBlocks(
+  rows: readonly ComparedRow[],
+  { document }: ComparedText,
+  { hasText, statements }: Detail,
+) {
+  const sections = rows
+    .flatMap(({ new: to, old: from }) => [from, to])
+    .flatMap((place) => (place?.document === document ? [place.section] : []));
+  return sections.flatMap((section) => [
+    ...(hasText ? section.blocks : []),
+    ...(statements?.get(section) ?? []).flatMap(({ context, page, text }) =>
+      [...context, text].map((words) => known({ text: words, page })),
+    ),
+  ]);
+}
+
+/** A citation of a text, with its version when that isn't the latest. */
+const nameOf = ({ entry, version }: ComparedText) =>
+  version ? `${entry.id}@${version.version}` : entry.id;
+
+/** What to know about the rows. */
+function rowNotices(
+  comparison: Comparison,
+  total: number,
+  changes: readonly ComparedRow['change'][] | undefined,
+): (string | undefined)[] {
+  const { asked, newer, old, rows, unchanged } = comparison;
+  const counts = countsOf(comparison);
+  const isShown = (change: ComparedRow['change']) => !changes || changes.includes(change);
+  const missing = asked.filter(({ sections }) => sections.length === 0);
+  const unread = missing.filter(({ isUnread }) => isUnread).length;
+  const absent = missing.length - unread;
+  const withdrawn = rows.filter(
+    ({ new: to, old: from }) => to?.section.withdrawn === true && from?.section.withdrawn !== true,
+  ).length;
+  const hasLoss =
+    (counts.added > 0 && isShown('added')) || (counts.removed > 0 && isShown('removed'));
+  const partial = [old, ...newer].filter(({ document }) => document.partial);
+  const names = listed.format(newer.map(nameOf));
+  return [
+    newer.length > 1
+      ? `${nameOf(old)} was replaced by ${newer.length} documents. Each row names the one it pairs with.`
+      : undefined,
+    missing.length > 0 && missing.length === asked.length
+      ? undefined
+      : rows.length === 0
+        ? `No section differs in the ${unchanged} ${unchanged === 1 ? 'pair' : 'pairs'} compared.`
+        : total === 0 && changes
+          ? `No row is ${eitherOf.format(changes)}. counts gives the others.`
+          : undefined,
+    hasLoss ? 'An added or removed section may have been renamed, split, or merged.' : undefined,
+    withdrawn > 0
+      ? withdrawn === 1
+        ? '1 section was withdrawn and keeps its number. It is among the changed rows.'
+        : `${withdrawn} sections were withdrawn and keep their numbers. They are among the changed rows.`
+      : undefined,
+    absent > 0
+      ? `${absent} of the sections ${absent === 1 ? 'was' : 'were'} not found; not_found names ${absent === 1 ? 'it' : 'them'}.`
+      : undefined,
+    unread > 0
+      ? `Not every page could be read, so ${unread} of the sections ${unread === 1 ? 'was' : 'were'} not checked. Call again in a minute.`
+      : undefined,
+    ...asked
+      .filter(({ isSplit }) => isSplit)
+      .map(
+        ({ given }) =>
+          `${given} is one section in ${nameOf(old)} and another in ${names}. The rows of both are here.`,
+      ),
+    partial.length > 0
+      ? `Not every page of ${listed.format(partial.map(nameOf))} could be read, so a section on one of those pages can look added or removed.`
+      : undefined,
+  ];
+}
+
+/** Where the requirement sentences say less than the change does. */
+function statementNotice(
+  page: readonly ComparedRow[],
+  { hasText, statements }: Detail,
+): string | undefined {
+  if (!statements) return;
+  const silent = page.filter(
+    ({ change, new: to, old: from }) =>
+      change === 'changed' &&
+      [from, to].every((place) => !place || !statements.get(place.section)?.length),
+  ).length;
+  if (silent === 0) return;
+  return `${silent} changed ${silent === 1 ? 'section on this page has' : 'sections on this page have'} no requirement sentence that only one side has. Steps of algorithms, code, and other text without a keyword can still differ there: ${hasText ? 'compare the two texts' : 'pass sections to read both texts'}.`;
+}
+
+const versionsNote = (versions: readonly DocumentVersion[]) =>
+  versions.length > 1
+    ? ` Its versions are ${versions.map(({ version }) => version).join(', ')}.`
+    : '';
+
+/** How to ask for an older text of a document that a call names as it is now. */
+function olderHint(entry: CatalogEntry, versions: readonly DocumentVersion[]): string {
+  const older = versions.find(({ isLatest }) => !isLatest);
+  if (older) return `Pass an older version as old, such as ${entry.id}@${older.version}.`;
+  return `Pass an older document as old, such as the one ${entry.id} replaced, and ${entry.id} as new. standards_search_documents finds it by title.`;
+}
+
+type Refusal = Exclude<ComparisonOutcome, Comparison | { state: 'unresolved' | 'failed' | 'late' }>;
+
+/** What the arguments of `ctx.fail()` are for two texts that a call can't have compared. */
+function refusal(outcome: Refusal): {
+  hint?: string;
+  literals: string[];
+  message: string;
+  reason: 'invalid_input' | 'not_comparable';
+} {
+  switch (outcome.state) {
+    case 'is_latest':
+    case 'is_same': {
+      const { entry, versions } = outcome;
+      return {
+        reason: 'invalid_input',
+        message:
+          outcome.state === 'is_latest'
+            ? `${entry.id} is already the current text, so nothing came after it.${versionsNote(versions)}`
+            : `old and new are the same text of ${entry.id}.${versionsNote(versions)}`,
+        hint: olderHint(entry, versions),
+        literals: versions.map(({ version }) => version),
+      };
+    }
+    case 'is_reversed': {
+      const { earlier, later } = outcome;
+      return {
+        reason: 'invalid_input',
+        message: `${later} is later than ${earlier}, so it can't be old here.`,
+        hint: `Pass ${earlier} as old and ${later} as new.`,
+        literals: [earlier, later],
+      };
+    }
+    case 'unrelated': {
+      const [a, b] = outcome.entries;
+      const about = ({ currency, id, title }: CatalogEntry) =>
+        `${id} is "${title}" (${currency.status}).`;
+      return {
+        reason: 'not_comparable',
+        message: `${a.id} and ${b.id} are not versions of one another, and neither replaced the other. ${about(a)} ${about(b)}`,
+        literals: [a.id, b.id],
+      };
+    }
+    case 'not_carried': {
+      const { entry, successors } = outcome;
+      const [outside] = successors.filter(({ document }) => document === undefined);
+      const { title, url } = outside ?? successors[0] ?? entry;
+      return {
+        reason: 'not_comparable',
+        message: `${entry.id} was replaced by ${listed.format(successors.map((ref) => ref.document ?? ref.title))}, and this server does not carry ${title}.`,
+        hint: `Open ${url}, or pass another document as new.`,
+        literals: [],
+      };
+    }
+    case 'unreadable': {
+      const { entry } = outcome;
+      return {
+        reason: 'not_comparable',
+        message: `${entry.id} has no text to compare.`,
+        hint: `${entry.id} has no text this server can read. Open ${entry.url}.`,
+        literals: [entry.id],
+      };
+    }
+    default:
+      return outcome satisfies never;
+  }
+}
+
+const sideLines = (name: 'old' | 'new', side: Side | undefined): string =>
+  side === undefined
+    ? ''
+    : line(
+        `${name}: ${sectionLine(side)}`,
+        fact('level', side.level),
+        fact('withdrawn', side.withdrawn),
+      );
+
+/** The text of a side, or that it has none. */
+const sideText = (name: 'old' | 'new', side: Side | undefined) =>
+  side?.text === ''
+    ? `${name} text: none, this is only a heading.`
+    : quoteIfAny(`${name} text`, side?.text);
+
+const statementLines = (name: string, statements: Row['statements_added']): string =>
+  statements === undefined
+    ? ''
+    : blocks(
+        `${name}: ${statements.length}`,
+        ...statements.flatMap((statement) => [
+          ...statement.context.map((text) => quote(`${name} · context`, text)),
+          quote(
+            line(
+              name,
+              fact('strength', statement.strength),
+              codes('keywords', statement.keywords),
+              field('requirement_id', statement.requirement_id && code(statement.requirement_id)),
+              fact('page', statement.page),
+            ),
+            statement.text,
+          ),
+        ]),
+      );
+
+const rowLines = (row: Row): string =>
+  blocks(
+    list([
+      line(`**${row.change}**`, fact('matched_by', row.matched_by)),
+      sideLines('old', row.old),
+      sideLines('new', row.new),
+    ]),
+    sideText('old', row.old),
+    sideText('new', row.new),
+    statementLines('statements_removed', row.statements_removed),
+    statementLines('statements_added', row.statements_added),
+  );
+
+const textLine = (
+  name: 'old' | 'new',
+  { document, published, version }: z.infer<typeof textRefSchema>,
+) => line(`${name}: ${code(document)}`, fact('version', version), fact('published', published));
+
+export const standardsCompareVersions = tool('standards_compare_versions', {
+  title: 'Compare versions of a standard',
+  description:
+    'Show what changed between two versions of a standard, or between a standard and what replaced it: sections added, removed, and changed, plus the publisher\'s own list of changes. Write a version in the reference: "WCAG 2.1", "MCP 2025-11-25", "URL Standard as of 2026-06-01". Leave out new to compare with the current text. Pass sections to get both texts, or detail statements to see which requirement sentences differ. Sections pair by identifier or identical heading, never by likeness, so a renamed section shows as one removed and one added.',
+  annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
+  input: z.object({
+    old: z
+      .string()
+      .describe(
+        'The older text, as one citation with its version: RFC 7231, WCAG 2.1, WCAG 2.2 @2023-10-05, URL Standard as of 2026-06-01. A section in it works like sections.',
+      ),
+    new: optionalText(
+      'The newer text, as one citation. Leave it out for what replaced old, else the edition in force, else the latest version.',
+    ),
+    sections: optionalReferences(
+      200,
+      'Compare only these sections, with everything nested under them, and give both texts. Each is an address on either side (6.5.4, an anchor, a heading, 1.4.11), or names its side: RFC 7231 §6.5.4.',
+    ),
+    detail: choice(
+      ['sections', 'statements'],
+      'sections',
+      'sections: which sections differ. statements: also the requirement sentences that only one side has.',
+    ),
+    changes: optionalChoices(
+      CHANGES,
+      'Only rows with one of these. counts still covers all. Leave it out for all four.',
+    ),
+    limit: limitInput(PAGE, 'rows'),
+    cursor: cursorInput(),
+  }),
+  output: outputSchema,
+  enrichment: noticeEnrichment,
+  enrichmentTrailer: noticeTrailer,
+  errors: [
+    {
+      reason: 'invalid_input',
+      code: JsonRpcErrorCode.ValidationError,
+      when: 'old is blank, is already the current text, is the same text as new, or is later than new, or limit is over the cap where the operator refuses that',
+      recovery:
+        'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.',
+    },
+    {
+      reason: 'invalid_cursor',
+      code: JsonRpcErrorCode.InvalidParams,
+      when: 'The cursor is damaged, belongs to other arguments, or one of the documents has changed since the first page',
+      recovery:
+        'Repeat the call with the same arguments and no cursor to start again from the first page.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'document_not_found',
+      code: JsonRpcErrorCode.NotFound,
+      when: 'A reference or its version matches nothing',
+      recovery:
+        'Look the document up with standards_search_documents, then pass the id it returns.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'ambiguous_document',
+      code: JsonRpcErrorCode.Conflict,
+      when: 'A reference names several documents, and each side takes one',
+      recovery:
+        'Pass one of the ids listed in the message. standards_get_documents describes each of them.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'not_comparable',
+      code: JsonRpcErrorCode.InvalidRequest,
+      when: 'The two documents are not versions of one another and neither replaced the other, or one side has no readable text',
+      recovery:
+        'Read each with standards_get_sections, or compare a document with one listed in its superseded_by or newer_in_series.',
+      thrownBy: 'service',
+    },
+    {
+      reason: 'source_unavailable',
+      code: JsonRpcErrorCode.ServiceUnavailable,
+      when: "The publisher's site failed or was too slow, and nothing usable is stored",
+      recovery:
+        'Wait a minute and call again. The message names the publisher that did not answer.',
+      retryable: true,
+    },
+  ],
+
+  async handler(input, ctx) {
+    const { changes, detail, new: newer, old, sections } = input;
+    if (old.trim() === '') {
+      throw ctx.fail('invalid_input', 'old is blank. It takes one citation.');
+    }
+    const { limit, notice } = clampLimit(input.limit, PAGE, ctx);
+    const args = { old, new: newer, sections, detail, changes };
+    const walk =
+      input.cursor === undefined
+        ? undefined
+        : decodeTextCursor('standards_compare_versions', args, input.cursor);
+
+    const services = getServices();
+    const { catalog } = services;
+    const scope = callScope(ctx);
+    const compared = await compareTexts({ old, newer, sections }, services, scope);
+    if (compared.state === 'unresolved') {
+      const { data, message, options, reason } = unresolvedFailure(
+        compared.reference,
+        compared.answer,
+      );
+      throw ctx.fail(reason, message, data, options);
+    }
+    if (compared.state === 'failed') throw compared.error;
+    if (compared.state === 'late') {
+      const { entry, isReading } = compared;
+      throw ctx.fail(
+        'source_unavailable',
+        `${entry.id} could not be read from ${BODIES[entry.body].name} in time.`,
+        isReading
+          ? { recovery: { hint: 'It is still being read. Call again in a minute.' } }
+          : undefined,
+      );
+    }
+    if (compared.state !== 'compared') {
+      const { hint, literals, message, reason } = refusal(compared);
+      throw ctx.fail(reason, message, hint === undefined ? undefined : { recovery: { hint } }, {
+        literals,
+      });
+    }
+
+    const texts = [compared.old, ...compared.newer];
+    const marks = texts.map(({ document, entry, stored }) => ({
+      id: entry.id,
+      version: document.version,
+      hash: stored?.hash ?? documentHash(document),
+    }));
+    if (walk) confirmTexts(walk.texts, marks);
+
+    const rows = compared.rows.filter(({ change }) => !changes || changes.includes(change));
+    const offset = walk?.offset ?? 0;
+    const page = rows.slice(offset, offset + limit);
+    const next = offset + limit < rows.length ? offset + limit : undefined;
+    const shows: Detail = {
+      hasText: compared.asked.length > 0,
+      statements: detail === 'statements' ? changedStatements(compared) : undefined,
+    };
+    const stated = walk
+      ? undefined
+      : await readStatedChanges(compared, services, {
+          ...scope,
+          deadlineAt: Math.min(scope.deadlineAt, Date.now() + SIDE_MS),
+        });
+
+    const toShown = (text: ComparedText): ShownDocument => {
+      const { currency, document, entry, stored, version } = text;
+      return {
+        entry,
+        attribution: attributionFor(entry, document),
+        blocks: shownBlocks(page, text, shows),
+        currency,
+        document,
+        hasPage: catalog.sourceOf(entry.id)?.adapter.detail !== undefined,
+        ...(stored && { stored }),
+        ...(version && { version }),
+      };
+    };
+    const shown = texts.map(toShown);
+    const refTo = (text: ComparedText) =>
+      known({
+        document: text.entry.id,
+        version: text.document.version,
+        published: documentCard(toShown(text)).published,
+      });
+
+    const notices = new Notices();
+    notices.add(
+      ...compared.earliest.map(
+        ({ id, taken }) =>
+          `The earliest version available is ${taken}. That one was compared: ${id}.`,
+      ),
+      ...compared.unreadLists.map(
+        ({ body }) =>
+          `The ${BODIES[body].name} list could not be read. It may hold another document with this name.`,
+      ),
+      ...rowNotices(compared, rows.length, changes),
+      statementNotice(page, shows),
+      stated?.isUnread
+        ? stated.changes.length > 0
+          ? "One of the publisher's lists of changes could not be read, so stated_changes has only the others."
+          : "The publisher's list of changes could not be read, so stated_changes is empty."
+        : undefined,
+      ...documentNotices(shown, { lists: catalog.lists(), showsStanding: false }),
+      notice,
+    );
+    notices.send(ctx);
+
+    return known({
+      old: refTo(compared.old),
+      new: compared.newer.map(refTo),
+      relation: compared.relation,
+      stated_changes: stated?.changes ?? [],
+      stated_changes_url: stated?.more,
+      counts: countsOf(compared),
+      total: rows.length,
+      rows: page.map((row) => toRow(row, shows)),
+      not_found: compared.asked
+        .filter((asked) => asked.sections.length === 0)
+        .map(({ given, isUnread, nearest }) =>
+          sectionMiss(given, isUnread ? 'not_read' : 'not_in_document', nearest),
+        ),
+      documents: shown.map(documentCard),
+      next_cursor:
+        next === undefined
+          ? undefined
+          : encodeTextCursor('standards_compare_versions', args, { offset: next, texts: marks }),
+    });
+  },
+
+  format: (result) => [
+    {
+      type: 'text',
+      text: blocks(
+        list([
+          textLine('old', result.old),
+          ...result.new.map((text) => textLine('new', text)),
+          line(fact('relation', result.relation), fact('total', result.total)),
+          `counts: ${Object.entries(result.counts)
+            .map(([change, count]) => `${count} ${change}`)
+            .join(', ')}`,
+        ]),
+        ...result.stated_changes.map(({ text, title, url }) =>
+          quote(`stated_changes, in the publisher's words: ${link(title, url)}`, text),
+        ),
+        field(
+          'stated_changes_url',
+          result.stated_changes_url && link('', result.stated_changes_url),
+        ),
+        ...result.rows.map(rowLines),
+        list(sectionMisses(result.not_found)),
+        ...result.documents.map((document) => card(document)),
+        more(result.next_cursor),
+      ),
+    },
+  ],
+});
+
+/** Checks every text of a walk against the one that is read now. Both have the older one first. */
+function confirmTexts(before: readonly TextMark[], now: readonly TextMark[]): void {
+  const gone = { hash: '', version: '' };
+  for (const [i, mark] of before.entries()) confirmText(mark, now[i] ?? gone);
+  for (const mark of now.slice(before.length)) confirmText(mark, gone);
+}

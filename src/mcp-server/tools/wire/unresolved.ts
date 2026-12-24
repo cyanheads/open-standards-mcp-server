@@ -3,7 +3,7 @@
  * @module src/mcp-server/tools/wire/unresolved
  */
 
-import type { ErrorFactoryOptions } from '@cyanheads/mcp-ts-core/errors';
+import { type ErrorFactoryOptions, McpError } from '@cyanheads/mcp-ts-core/errors';
 import type { CatalogAnswer } from '../../../services/catalog/catalog-service.js';
 
 /** An answer that doesn't settle on what was asked for. */
@@ -28,6 +28,34 @@ function missingFrom(reference: string, answer: Missing): string | undefined {
   return `The RFC index has no RFC ${number}. The highest it lists is ${highestRfc}, and numbers are assigned before they are published.`;
 }
 
+/** What could not be read, so that nobody knows what a reference means. */
+function unreadPart({ body, near, unread }: Missing): string {
+  const [first] = unread;
+  const [entry] = near;
+  if (first?.what === 'versions' && entry) return `The versions of ${entry.id}`;
+  if (first?.what === 'page') return `The page ${body ?? 'its publisher'} has for it`;
+  return `The ${body ?? "publisher's"} list`;
+}
+
+/** When a publisher whose quota is used up takes requests again, `2026-12-24 04:10 UTC`. */
+function opensAt({ unread }: Missing): string | undefined {
+  for (const { error } of unread) {
+    const at = error instanceof McpError ? error.data?.retryAt : undefined;
+    if (typeof at === 'string') return `${at.slice(0, 16).replace('T', ' ')} UTC`;
+  }
+  return;
+}
+
+/** What to do about something that could not be read. */
+function afterUnread(answer: Missing): string {
+  const at = opensAt(answer);
+  if (at === undefined) return 'Call again in a minute.';
+  const [entry] = answer.near;
+  return entry?.body === 'whatwg' && answer.unread[0]?.what === 'versions'
+    ? `Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after ${at}.`
+    : `The site takes no more requests until ${at}. Call again then.`;
+}
+
 /** What to do next about a reference, in a sentence or two. */
 export function guidanceFor(reference: string, answer: Unresolved): string {
   switch (answer.outcome) {
@@ -38,7 +66,7 @@ export function guidanceFor(reference: string, answer: Unresolved): string {
     case 'not_covered':
       return notCovered(answer.body ?? 'such');
     case 'unavailable':
-      return `The ${answer.body ?? "publisher's"} list could not be read. Call again in a minute.`;
+      return `${unreadPart(answer)} could not be read. ${afterUnread(answer)}`;
     case 'not_found': {
       const names = versionNames(answer);
       const missing = missingFrom(reference, answer);
@@ -60,8 +88,16 @@ export interface UnresolvedFailure {
   reason: 'ambiguous_document' | 'document_not_found' | 'source_unavailable';
 }
 
-/** Why a call can't go on with a reference. For a reference to a group, pass its members as the candidates of an `ambiguous` answer. */
-export function unresolvedFailure(reference: string, answer: Unresolved): UnresolvedFailure {
+/**
+ * Why a call can't go on with a reference. For a reference to a group, pass its members as the candidates of an `ambiguous` answer.
+ *
+ * @param version The argument in which the call names the version apart from the reference. An id together with the same version would fail the same way.
+ */
+export function unresolvedFailure(
+  reference: string,
+  answer: Unresolved,
+  version?: string,
+): UnresolvedFailure {
   const hinted = (hint: string) => ({ data: { recovery: { hint } } });
   switch (answer.outcome) {
     case 'ambiguous': {
@@ -76,8 +112,9 @@ export function unresolvedFailure(reference: string, answer: Unresolved): Unreso
       const [failed] = answer.unread.flatMap(({ error }) => (error === undefined ? [] : [error]));
       return {
         reason: 'source_unavailable',
-        message: `The ${answer.body ?? "publisher's"} list could not be read, so "${reference}" could not be looked up.`,
+        message: `${unreadPart(answer)} could not be read, so "${reference}" could not be looked up.`,
         ...(failed === undefined && hinted('It is still being read. Call again in a minute.')),
+        ...(opensAt(answer) !== undefined && hinted(afterUnread(answer))),
         options: { cause: failed },
       };
     }
@@ -98,12 +135,16 @@ export function unresolvedFailure(reference: string, answer: Unresolved): Unreso
       const names = versionNames(answer);
       const ids = answer.near.map(({ id }) => id);
       const missing = missingFrom(reference, answer);
+      const pass =
+        version !== undefined && answer.missingVersion !== undefined
+          ? 'Pass one of these ids as document and leave version out'
+          : 'Pass one of these ids';
       return {
         reason: 'document_not_found',
         message: `Nothing matches "${reference}".${missing === undefined ? '' : ` ${missing}`}`,
         ...(names !== ''
           ? hinted(`Pass one of these as version: ${names}.`)
-          : ids.length > 0 && hinted(`Pass one of these ids: ${ids.join(', ')}.`)),
+          : ids.length > 0 && hinted(`${pass}: ${ids.join(', ')}.`)),
         options: {
           literals: names === '' ? ids : (answer.versions ?? []).map(({ version }) => version),
         },

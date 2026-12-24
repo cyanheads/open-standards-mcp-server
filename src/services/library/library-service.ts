@@ -134,6 +134,18 @@ export class LibraryService {
     return held && isComplete(held) ? kept.stored : undefined;
   }
 
+  /** What is stored of a document's latest version: its text, even when the publisher has to be asked first whether that has changed, or the note that it has none. Undefined when the list names a later version. It reads the store and loads nothing. */
+  latest(entry: CatalogEntry): StoredDocument | undefined {
+    const target = this.#target({ entry });
+    const stored = target && this.#options.documents.find(target.row);
+    if (!stored) return;
+    const { stamp, state, version } = stored;
+    const isListed = stamp
+      ? isStillLatest({ stamp, version }, target.entry, this.#clock.now())
+      : state === 'unreadable';
+    return isListed ? stored : undefined;
+  }
+
   /**
    * A document's text: the stored one while it answers for what is asked, else read from the publisher and stored.
    *

@@ -351,8 +351,8 @@ A currency block is 157 bytes for a plain document and 1,677 for RFC 5280, which
 |:-----|--:|--:|:--|--:|
 | `standards_search_sections` | 10 | 500 | 687 B, plus a card per document | 0.6 MB |
 | `standards_search_documents` | 20 | 1,000 | about 600 B | 0.6 MB |
-| `standards_get_sections` (blocks) | 40 | 4,000 | 207 B in RFC 9110 | 0.8 MB |
-| `standards_list_requirements` | 50 | 2,000 | 411 B in RFC 9110 | 0.8 MB |
+| `standards_get_sections` (blocks) | 40 | 2,000 | 207 B in RFC 9110, about 510 B in SP 800-53 | 0.4 to 1.0 MB |
+| `standards_list_requirements` | 50 | 2,000 | about 400 B | 0.8 MB |
 | `standards_find_definitions` | 10 | 1,000 | about 700 B | 0.9 MB |
 | `standards_compare_versions` | 25 | 300 | about 3.3 KB with both texts | 1.0 MB |
 
@@ -376,7 +376,7 @@ A currency block is 157 bytes for a plain document and 1,677 for RFC 5280, which
 | Text that was shown holds U+FFFD or a private-use character | `Some characters on page {n} of {id} could not be read. Open the link to see them.` |
 | `publisher_note` is set | `The publisher prints a note about {id}. Read publisher_note before relying on it.` |
 | The body publishes standing only on a document's own page, and that page has not been read | `The publisher's page for {id} was not read, so a replacement named there would not show. standards_get_documents with this reference alone reads it.` After a try that failed: `… could not be read, … Call again in a minute.` |
-| No readable text | `{id} has no text this server can read: {reason}. Open the link.` The reason is one of `the publisher offers none in a form it reads`, `the file is larger than this server takes`, `it has more pages than this server takes`, `the publisher's link is broken` |
+| No readable text | `{id} has no text this server can read: {reason}. Open the link.` The reason is one of `the publisher offers none in a form it reads`, `the file is larger than this server takes`, `it has more pages than this server takes`, `the publisher's link is broken`. After the last of them: `Its url may still lead to it.` |
 | The list a document comes from is two intervals late | `The {body} list was last read on {date}. What it says of whether a document is current may be out of date.` Once for each list |
 
 **`notice`** is the only `enrichment` field on every tool, and it is optional. Handlers collect sentences in a `Notices` list and call `ctx.enrich.notice()` once, at the end, when the list isn't empty. Everything a caller acts on is a field in `output`, because `format()` cannot see enrichment.
@@ -397,10 +397,10 @@ The hint is replaced with a more exact one where the general one would not help:
 | Reason | When | Hint |
 |:-------|:-----|:-----|
 | `document_not_found` | The version doesn't exist | `Pass one of these as version: {versions}.` |
-| `document_not_found` | Near matches were found | `Pass one of these ids: {ids}.` |
+| `document_not_found` | Near matches were found | `Pass one of these ids: {ids}.` When the call has a `version` that none of them has: `Pass one of these ids as document and leave version out: {ids}.` |
 | `document_not_found` | The body isn't covered | `This server does not carry {body} documents. standards_list_reference with topic bodies lists what it covers.` |
 | `source_unavailable` | The list or document is still being read | `It is still being read. Call again in a minute.` |
-| `source_unavailable` | GitHub's hourly limit is used up, on a WHATWG date | `Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after {time}.` |
+| `source_unavailable` | GitHub's hourly limit is used up, on a WHATWG date | `Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after {time}.` For anything else a used-up limit holds back: `The site takes no more requests until {time}. Call again then.` |
 | `not_comparable` | One side has no readable text | `{id} has no text this server can read. Open {url}.` |
 
 A document that resolves but has no readable text is a success with its link and a notice in `standards_get_sections` and `standards_list_requirements`. A list or document that runs out of time goes on loading after the call has failed, so the next call finds it stored.
@@ -498,7 +498,7 @@ Errors: `invalid_input` (nothing to filter by, or an impossible date), `invalid_
 
 Output: `references`, `documents`, `deferred`.
 
-- **`references[]`:** `reference` as given, `outcome`, `documents` (ids: one, or several for BCP 14), `is_current?`, `section?`, `nearest?` (`section`, `heading`, for a section that wasn't found), `candidates?` (`id`, `title`, `status`, `url`), `also_named?` (ids set aside because they are no longer current), `guidance?`.
+- **`references[]`:** `reference` as given, `outcome`, `documents` (ids: one, or several for BCP 14), `version?` (when it isn't the latest), `is_current?`, `is_draft?`, `section?`, `nearest?` (`section`, `heading`, for a section that wasn't found), `candidates?` (`id`, `title`, `status`, `url`), `also_named?` (ids set aside because they are no longer current), `guidance?`.
 - **`section`:** `document`, `section`, `heading`, `url`, `withdrawn`, `current_sections?`.
 - **`current_sections[]`:** `document`, `section`, `heading`, `url`, `matched_by`. For a document that isn't current, where the section's text is in the documents that replaced it or the edition in force. The publisher's own pointer comes first (`publisher`, as for a NIST control that moved). The rest pair by the rules of [Version Comparison](#version-comparison), under the same names: `identifier`, `anchor`, `heading`, `heading_path`. An empty list means nothing paired. The field is absent when the other documents could not be read in time.
 - **`documents[]`:** the card, plus `authors`, `errata_counts` by status, `citation` (one printed line), and what `include` asked for: `outline` (`section`, `heading`, `depth`, `role`, `level?`, `subsections` as a count), `versions` (`version`, `published`, `status`, `url`), `abstract`, `errata` (`id`, `status`, `type?`, `section_text?`, `original?`, `corrected?`, `notes?`, `url`).
@@ -508,11 +508,11 @@ Output: `references`, `documents`, `deferred`.
 | `found` | The document exists, and the section when one was given | — |
 | `ambiguous` | Several documents carry this name, or several members of a group have the section | `Pass one of the candidate ids.` |
 | `section_not_found` | The document exists and the section doesn't | `Call again with include: ["outline"] and a larger outline_depth to see every section.` |
-| `section_not_checked` | The document isn't stored and the time was spent | `Call again with this reference alone.` |
+| `section_not_checked` | The document isn't stored, and the time or the ten reads were spent, its publisher failed, or it has no text | `Call again with this reference alone.`, `It is still being read. Call again in a minute.`, `{publisher} did not answer. Call again in a minute.`, or `{id} has no text this server can read. Open {url}.` |
 | `never_issued` | The number was assigned to nothing, as with RFC 26 | `The RFC Editor lists this number as never issued. Search by title with standards_search_documents.` |
 | `not_covered` | The reference names a body this server doesn't carry | `This server does not carry {body} documents. standards_list_reference with topic bodies lists what it covers.` |
 | `not_found` | Nothing matches | `Search by title with standards_search_documents.` For an RFC number the index lacks: `The RFC index has no RFC {n}. The highest it lists is {max}, and numbers are assigned before they are published.` |
-| `unavailable` | A list needed to decide could not be read | `The {body} list could not be read. Call again in a minute.` |
+| `unavailable` | A list, a publisher's page, or a record of versions that was needed to decide could not be read | `The {body} list could not be read. Call again in a minute.`, or `The versions of {id} could not be read. …` |
 
 A bad entry never fails the batch. A cited section is checked in the store. Up to 10 live reads are made within 20 seconds, in the order the references were given: a document whose section was cited and isn't stored, or a publisher's page that holds a document's standing (see [Catalog](#catalog)).
 
@@ -522,7 +522,9 @@ Errors: `invalid_input` (every reference blank).
 |:----------|:-------|
 | `deferred` isn't empty | `{n} references were not looked up. Pass deferred as references to continue.` |
 | `include` is set and more than 5 documents were found | `What include asked for was added to the first 5 documents. Name the others in another call.` |
-| `versions` was asked of a WHATWG spec | `{id} has a version for every change, so only the current one is listed. Give a date, as in URL Standard as of 2026-06-01.` |
+| `versions` was asked of a WHATWG spec | `{id} has a version for every change, so only the current one is listed. Give a date, as in {id} as of 2026-06-01.` |
+| `versions`, `errata`, or `outline` could not be read | `The versions of {id} could not be read. Call again in a minute.`, and the like for the other two |
+| Where a cited section is now could not be looked up | `{ids} could not be read in time, so where this text went was not checked. Call again in a minute.` |
 | A name matched, and another list could not be read | `The {body} list could not be read. It may hold another document with this name.` |
 
 ### standards_get_sections
@@ -536,13 +538,16 @@ Errors: `invalid_input` (every reference blank).
 | `version` | string? | A date, edition, revision, or commit. A date means the version in force on that day |
 | `subsections` | boolean, `false` | Also reads everything nested under each section |
 | `errata` | `accepted` \| `all` \| `none`, `accepted` | `accepted` is Verified and Held for Document Update |
-| `limit` | 40 blocks, cap 4,000 | |
+| `limit` | 40 blocks, cap 2,000 | |
 | `cursor` | string? | |
 
 Output: `document` (id), `version`, `documents`, `sections`, `not_found`, `left_out`, `total_blocks`, `legal_notice?`, `next_cursor?`.
 
 - **`sections[]`:** `section`, `heading`, `path`, `informative`, `role`, `level?`, `profiles?`, `withdrawn`, `url`, `first_block`, `block_count`, `blocks` (`kind`, `text`, `anchor?`, `page?`, `marker?`, `label?`, `depth?`, `terms?`, `defines?` as `term` and `id`, `requirements?` as `id` and `text`, `informative`, `algorithm?`, `header_rows?`, `language?`), `subsections` (`section`, `heading`), `errata` (fields as above), `errata_not_shown` (counts by status), `current_sections?`.
-- **`first_block`** and **`block_count`** say which part of the section this page holds. Errata and `current_sections` come with its first block.
+- **`first_block`** (from 1, and 0 for a heading without text) and **`block_count`** (of the whole section) say which part of the section this page holds. Errata and `current_sections` come with its first block.
+- **`errata`** and `errata_not_shown` are absent when `errata` is `none`, when the publisher keeps no list, and when the list could not be read. An empty array means that none names the section.
+- **`subsections`** are those directly under the section.
+- **The cursor** holds a hash of the sections being walked, since a document that is read page by page grows meanwhile.
 - **An address inside a section** (a paragraph anchor, a requirement id, a control's item, an example number, a definition id) returns that block, with the section around it named. When the block introduces a list, it returns the list too (`blockRun()` in `domain/address.ts`): a link to a term such as `#ipv4-number-parser` lands on the sentence above its steps, and the steps are what the reader came for.
 - **`not_found[]`:** `section` as given, `reason` (`not_in_document`, or `not_read` when the pages that could hold it did not arrive in time), and `nearest` (`section`, `heading`). A heading used more than once returns every section that has it.
 - **`left_out[]`:** when the whole document is read, the sections skipped for their role (contents, boilerplate, references, acknowledgements, index), by name. Asking for one by address reads it.
@@ -558,11 +563,18 @@ Notices: those about a document, and these.
 |:----------|:-------|
 | Not current, and sections paired | `current_sections shows where this text is now.` |
 | Not current, and none paired | `No section of {ids} pairs with this one. Look for the subject there with standards_search_sections and documents set to {ids}.` |
-| Not current, and the later document could not be read in time | `{ids} could not be read in time, so where this text went was not checked. Call again in a minute.` |
+| Not current, and a later document could not be read | `{ids} could not be read in time, so where this text went was not checked. Call again in a minute.` Nothing else is said of where the text went, since a heading that one later document lacks can be in the other |
 | `version` and the reference disagree | `Read version {a}. The reference said {b}.` |
 | Nothing in `sections` was found | `{id} has none of these sections. nearest lists close ones, and standards_get_documents with include: ["outline"] and a larger outline_depth lists them all.` |
 | Accepted errata belong to the whole document | `{n} accepted errata name no section of {id}. standards_get_documents with include: ["errata"] lists them.` |
 | Rejected or reported errata not shown | `{n} more errata were reported and not accepted. Set errata to all to see them.` |
+| Some of `sections` weren't found | `{n} of the sections asked for are not in {id}. not_found names them, with close ones.` |
+| A page that can hold them, or a part of the whole document, could not be read | `Not every page of {id} could be read, so {n} of the sections asked for were not checked. Call again in a minute.` |
+| A heading without text of its own | `{sections} are headings without text of their own. Set subsections to true to read what is under them.` |
+| The errata could not be read | `The errata of {body} documents could not be read, so none are shown. Call again in a minute.` |
+| The publisher could not be asked whether a text has changed | `{id} could not be checked with {publisher} just now. This is its text as read on {date}.` |
+
+When `version` and the reference disagree, `version` counts. A date is looked up for the edition the reference names, and then for its series.
 
 ### standards_list_requirements
 
@@ -581,10 +593,11 @@ Notices: those about a document, and these.
 
 Output: `document`, `version`, `documents`, `convention`, `statements`, `counts`, `total`, `total_unfiltered`, `not_listed`, `not_found`, `next_cursor?`.
 
+- **Without readable text**, `total`, `total_unfiltered`, `counts`, and `convention` are absent, since a 0 would read as "requires nothing".
 - **`convention`:** `declared`, `quote?`, `url?`, `lowercase_counts`.
 - **`statements[]`:** `text`, `context` (the sentences that introduce the list it is in, outermost first), `keywords` as written, `strength` (`must`, `must_not`, `should`, `should_not`, `may`), `basis`, `requirement_id?`, `level?`, `section`, `heading`, `anchor?`, `page?`, `url`.
 - **`counts`:** by `strength`, over every match rather than the page.
-- **`not_listed[]`:** `reason`, `count`, `note`, and `sections?`, the addresses, on the first page. `count` is sentences, except steps for `algorithm_steps`, blocks for `code_blocks`, words for `lowercase_keywords`, and sections and struck sentences for `withdrawn`. It covers the same `sections` as the call, whatever `contains`, `keywords`, and `profile` say.
+- **`not_listed[]`:** `reason`, `count`, `note`, and `sections?`, the addresses, on the first page. `count` is sentences, except steps for `algorithm_steps`, blocks for `code_blocks`, words for `lowercase_keywords`, sections and struck sentences for `withdrawn`, and pages for `unread_pages`, where it is absent when the publisher doesn't list the pages. It covers the same `sections` as the call, whatever `contains`, `keywords`, and `profile` say.
 - **`not_found[]`:** as in `standards_get_sections`, for each entry of `sections`.
 
 | `basis` | Where | Why it is trustworthy |
@@ -606,7 +619,9 @@ Output: `document`, `version`, `documents`, `convention`, `statements`, `counts`
 | `withdrawn` | `The publisher withdrew these and left them in place.` |
 | `repeated_in_appendix` | `The same statements appear again in this appendix.` |
 | `surrounding_text` | `Keyword sentences in the paragraph that defines the keywords, and in contents, references, acknowledgements, and legal notices.` |
-| `unread_pages` | `Not read in time. Pages read so far are kept, so calling again continues.` |
+| `unread_pages` | `Pages that were not read in time, so their requirements are missing here. The read goes on, and calling again in a minute adds them.`, or `Pages that could not be read, so their requirements are missing here. Call again in a minute.` |
+
+A document of several pages is read whole, for the counts and for what is nested on another page. When every section a call names was found, the rest gets 15 seconds.
 
 Errors: `invalid_input` (including a `profile` the document doesn't have; the message lists those it has), `invalid_cursor`, `document_not_found`, `ambiguous_document`, `source_unavailable`.
 
@@ -614,9 +629,12 @@ Notices: those about a document, and these. The words "the spec does not require
 
 | Condition | Notice |
 |:----------|:-------|
+| No readable text | `An empty list says nothing here of what {id} requires.` |
 | Nothing matched | `No requirement statement in {id} contains {words}. It has {total_unfiltered} in all. not_listed names what this list cannot show. For any mention at all, use standards_search_sections with documents set to {id}.` |
 | Nothing matched, and one of the words alone does | `{n} contain {word}.` |
-| Nothing matched because of `sections`, `keywords`, or `profile` | `Without {filter} there are {n}.` |
+| Nothing matched because of one filter | `Without {filter} there are {n}.` |
+| Nothing matched, and no single filter is why | `Leaving out one filter does not help. By itself, {filter} finds {n}, …` |
+| `contains` has more than 16 words, or signs without a letter or digit | Which ones were left out |
 | An entry of `sections` wasn't found | `{n} of the sections were not found, so their requirements are missing here. not_found names them.` |
 | `convention.declared` is false | `{id} does not say what must, shall, or should mean. These sentences use the words in ordinary prose.` Not for success criteria and controls, whose `basis` says why they count |
 
@@ -669,7 +687,11 @@ Output: `old` (`document`, `version`, `published?`), `new` (an array of the same
 - **`rows[]`:** `change`, `matched_by?` (`publisher`, `identifier`, `anchor`, `heading`, `heading_path`), `old?` and `new?` (`document`, `section`, `heading`, `url`, `level?`, `withdrawn`, `text?`), `statements_removed?`, `statements_added?`.
 - **A section the publisher withdrew and kept the number of is a `changed` row** with `withdrawn` true on its new side, as WCAG 4.1.1 is in 2.2. `removed` means the number is gone.
 - **`unpaired`:** the heading occurs more than once on a side and nothing else tells the copies apart. It is neither added nor removed.
-- **`counts`** cover every section compared, whatever `changes` asks for.
+- **`counts`** cover every section compared, whatever `changes` asks for. When the call has `sections`, those and what is under them.
+- **`sections`** can name a side, as in `RFC 7231 §6.5.4`, and a section in `old` or `new` works too. An address that is one section on each side and doesn't pair returns both.
+- **`statements_removed`** and **`statements_added`** go by the whole of both texts, so a sentence that only moved is in neither.
+- **Order.** A call with the later text as `old` is refused, with the two in the right order in the hint. The publisher's lists decide which is later, and dates only between versions of one document: WCAG 2.1 was republished after 2.2.
+- **All successors have to be readable.** With one missing, its headings would look removed.
 - **`stated_changes[]`:** `title`, `url`, `text`. The publisher's words, on the first page only. `stated_changes_url` is set when the publisher lists more than are here.
 
 | Condition | Notice |
@@ -682,8 +704,11 @@ Output: `old` (`document`, `version`, `published?`), `new` (an array of the same
 | Any `withdrawn` row | `{n} sections were withdrawn and keep their numbers. They are among the changed rows.` |
 | An entry of `sections` wasn't found on either side | `{n} of the sections were not found; not_found names them.` |
 | The publisher's own list of changes could not be read | `The publisher's list of changes could not be read, so stated_changes is empty.` |
+| An address is another section on each side | `{address} is one section in {old} and another in {new}. The rows of both are here.` |
+| A side wasn't read whole | `Not every page of {id} could be read, so a section on one of those pages can look added or removed.` |
+| `detail` is `statements`, and changed sections have none that differ | `{n} changed sections on this page have no requirement sentence that only one side has. Steps of algorithms, code, and other text without a keyword can still differ there: pass sections to read both texts.` |
 
-Errors: `invalid_input` (`old` is already the current text and names no version: the message lists the versions that exist), `invalid_cursor`, `document_not_found`, `ambiguous_document`, `not_comparable`, `source_unavailable`.
+Errors: `invalid_input` (`old` is already the current text, is the same text as `new`, or is later than it: the message lists the versions that exist), `invalid_cursor`, `document_not_found`, `ambiguous_document`, `not_comparable`, `source_unavailable`.
 
 ### standards_list_reference
 
@@ -1179,7 +1204,7 @@ These counts come from rules 2 and 3 alone. Repeated headings are why rules 4 an
 
 **`detail: statements`** splits both sides with the extractor above and lists the sentences found on one side only. Before comparing, section numbers and numbered citations are masked (`Section 5.3`, `Section 5.3 of [RFC7230]`, `[12]`), so renumbering alone is not a change. A citation by name stays, since a rule that cites RFC 8446 in place of RFC 5246 has changed. An item that takes its keyword from an introduction is compared together with it. The sentences returned are verbatim.
 
-**`stated_changes`** come from the source: sections with role `changes`, the MCP changelog page, CommonMark's change list, WHATWG commit titles between the two dates. The source documents say which body offers what.
+**`stated_changes`** come from the source: sections with role `changes` or headed "Relationship to {old}", the MCP changelog page, CommonMark's change list, WHATWG commit titles between the two dates. The source documents say which body offers what.
 
 ## Costs
 
@@ -1210,7 +1235,9 @@ CPU times were measured on an Apple laptop with Node 26 and Bun 1.4. They set th
 | `Database` | Opens the file, creates the schema, runs write transactions, holds the lease | the stores |
 | `CatalogStore`, `DocumentStore`, `SearchStore`, `DefinitionStore` | All SQL, one file per group of tables | the services below |
 | `CatalogService` | Loads and refreshes lists; `resolve(reference)`, `detail(entry)`, `versions(entry)`, and the version in force on a date | every tool |
-| `LibraryService` | `open({ entry, version?, textVersion?, addresses? }, scope)`: from the store, or read, parsed, and stored with its definitions in one transaction. `stored()` tells without a request whether it would answer at once. The only caller of an adapter's `read`, for calls and the fill alike; `openMany` under one deadline | every tool that reads text |
+| `LibraryService` | `open({ entry, version?, textVersion?, addresses? }, scope)`: from the store, or read, parsed, and stored with its definitions in one transaction. `stored()` tells without a request whether it would answer at once, and `latest()` what is stored of a document whatever its age. The only caller of an adapter's `read`, for calls and the fill alike; `openMany` under one deadline | every tool that reads text |
+| `openOneDocument()`, `checkCitations()`, `readErrata()`, `findCurrentSections()` | From a citation to a text with the sections it names, for one document or a hundred; errata by section; where a replaced text is now | the four reading tools |
+| `openWholeDocument()`, `listRequirements()`, `compareTexts()` | Requirements by filter with what is missing from them; two texts and what differs | `standards_list_requirements`, `standards_compare_versions` |
 | `FillService` | The background fill and refresh | lifecycle |
 | `SearchService`, `DefinitionService` | Search, passages, coverage | the search tools |
 
