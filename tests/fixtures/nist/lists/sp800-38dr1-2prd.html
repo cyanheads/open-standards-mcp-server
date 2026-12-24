@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<div class="publications-detail">
+    
+    <ol class="breadcrumb">
+        <a href="/publications" class="breadcrumb-link">Publications</a>
+    </ol>
+
+
+
+    <h3 id="pub-header-display-container">
+        <span id="pub-header-full-display">
+            NIST SP 800-38D Rev. 1
+  <small>(2nd Preliminary Draft)</small>          </span>
+                    <i class="fa fa-pencil-square text-warning" id="pub-header-planning-note" title="See Planning Note below."></i> 
+    </h3>
+    
+    
+    <h1 id="pub-title">Second Pre-Draft Call for Comments: GCM and GMAC Block Cipher Modes of Operation</h1>
+    
+
+    
+    <p class="hidden-lg hidden-md">
+        &nbsp;&nbsp;&nbsp;
+        <a href="#pubs-documentation" class="btn btn-lg btn-info" id="pub-topics-anchor-sm">Documentation</a>
+            &nbsp;&nbsp;&nbsp;
+            <a href="#pubs-topics" class="btn btn-lg btn-info" id="pub-topics-anchor-sm">Topics</a>
+    </p>
+    
+    <div class="row">
+        
+        <div class="col-md-8 col-sm-12 publication-panel">
+
+
+            <p>
+                
+                    <strong>Date Published:</strong> <span id="pub-release-date" data-date-type="citation">June 1, 2026</span><br />
+                    
+                                            <strong>Comments Due:</strong> <span id="pub-comments-due">July 31, 2026 (public comment period is CLOSED)</span><br />
+                            <strong>Email Questions to:</strong> 
+                            <span id="pub-comments-email">
+                            </span><br />
+            </p>
+
+
+
+                <p>
+                    <strong>Planning Note (<span id='pub-planning-note-date'>06/01/2026</span>):</strong>
+                    <i class="fa fa-pencil-square text-warning" id='pub-planning-note-icon'></i>
+
+
+                    <span id='pub-planning-note'><p>The use of "2nd Preliminary Draft" above simply indicates the current step in our publication development workflow. For this announcement, there is no actual draft document available. We are seeking feedback regarding the issues below, before creating an initial draft document of SP 800-38Dr1 (revision 1) that will eventually be posted for public comment.</p></span><br />
+                </p>
+
+                <h4>Author(s)</h4>
+                <p id="pub-authors-container" data-total="1">
+                        <span id="pub-author-0">National Institute of Standards and Technology</span>                </p>
+
+
+
+                <h4>Announcement</h4>
+                <p id="pub-announcement"><p>As <a data-csrc-link="true" data-node-guid="679f887c-c2ce-4830-8788-474152a12eb8" href="/News/2024/nist-to-revise-sp-80038d-gcm-and-gmac-modes">previously</a> <a data-csrc-link="true" data-node-guid="c4f8f1d9-d372-408e-9a8f-77685e2d9274" href="/News/2025/pre-draft-call-for-comments-on-gcm-and-gmac">announced</a>, NIST is revising Special Publication (SP) 800-38D, <i><a data-csrc-link="true" data-node-guid="527c634a-d46e-4f58-a840-9c574071d779" href="/pubs/sp/800/38/d/final">Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC</a></i>. In addition to revising the Galois/Counter Mode (<b>GCM</b>), NIST proposes to specify a wider variant, <b>wGCM</b>. wGCM operates on an underlying block cipher with 256-bit blocks, to support the Rijndael-256 variant of AES that NIST <a data-csrc-link="true" data-node-guid="8dd6d4fd-b578-46bd-85a2-7fd8b9e950bd" href="/News/2024/nist-proposes-to-standardize-wider-variant-of-aes">proposed for standardization</a>.<o></o></p>
+<p>NIST is preparing an initial set of parameters for wGCM and requests feedback on the efficiency and security trade-offs, including the following issues and questions:<o></o></p>
+<p><b>1. </b><b>Questions on GCM:</b></p>
+<ol style="list-style-type: lower-alpha;">
+<li>The revision to GCM will remove support for authentication tags whose lengths are less than 96 bits. Which of the remaining tag sizes (i.e., 96, 104, 112, 120, or 128 bits) are needed for GCM? In particular, would tag sizes of 96 bits and 128 bits be sufficient for applications?<br><br></li>
+<li>GCM currently supports variable-length IVs by applying the internal hash function to generate a new, 96-bit IV value. Are variable-length IVs important for any applications?<b></b></li>
+</ol>
+<p><b>2. </b><b>Questions on wGCM:</b></p>
+<ol style="list-style-type: lower-alpha;">
+<li>Would a limit of 2<sup>64</sup> wGCM invocations per key be sufficient?<br><br></li>
+<li>What authentication tag sizes should be specified for wGCM (e.g., 128, 192, or 256 bits) to support larger data limits than GCM? Is more than one tag size necessary?<br><br></li>
+<li>NIST proposes 192 bits as the default IV length for wGCM, devoting the remaining 64 bits of the IV block within wGCM to the message block counter for the GCTR encryption. Is there a need to support longer IVs in wGCM by applying the internal hash function, as in GCM?<br><br></li>
+<li>The deterministic IV construction for GCM defines a fixed field and an invocation field. For wGCM, NIST proposes to recommend a fixed field of 96 bits and an invocation field of 96 bits to promote interoperability. Are other options needed?<br><br></li>
+<li>The random IV construction for GCM defines a random field and a free field. For wGCM, if the number of invocations per key were limited to 2<sup>64</sup>, and if 192 bits were specified for the random field, then the probability of an IV collision would be limited to 2<sup>-64</sup>. &nbsp;Is the free field useful/necessary for wGCM?<br><br></li>
+<li>Are these two 192-bit IV constructions sufficiently flexible, or should NIST consider adding other, comparably secure constructions?<br><br></li>
+<li>The natural generalization of the GCM hash function (i.e., GHASH) for wGCM would specify a suitable polynomial of degree 256 to define a hash function (called wide-GHASH) on 256-bit blocks. The output can be truncated as needed to obtain the appropriate tag size. Should NIST consider a different option for the hash function component of wGCM? For example, two instances of GHASH using independent 128-bit keys could be concatenated and truncated as needed. Since this option (called concat-GHASH) operates on 128-bit blocks, it would be more efficient than wide-GHASH. However, concat-GHASH cannot provide as much generic security assurance as wide-GHASH and would require much more restrictive usage bounds (i.e., smaller limits on total data, the message length, and invocations per key) for any given security target.&nbsp;</li>
+</ol>
+<p>Learn more about NIST&rsquo;s <a data-csrc-link="true" data-node-guid="54053d32-2050-4532-b610-50a6395cc99b" href="/Projects/block-cipher-techniques">cipher modes project</a>.<o></o></p>
+<ul></ul></p>
+
+
+                <div class="bs-callout bs-callout-success pub-abstract-callout">
+                        <h4 id="pubs-abstract-header">Abstract</h4>
+                        <div class="hidden-sm hidden-xs hidden-xxs" id="pub-detail-abstract-info"><p>N/A</p>
+</div>
+                        <div class="hidden-lg hidden-md">
+                                <div id="pub-detail-abstract-info-full"><p>N/A</p>
+</div>
+                        </div>
+                                    </div>
+
+
+
+        </div>
+
+
+        <div class="col-md-4 col-sm-12">
+
+
+            <div class="bs-callout bs-callout-success" id="pubs-documentation">
+
+
+                <h4>Documentation</h4>
+
+
+                <p>
+                    <strong>Publication:</strong><br />
+
+
+
+
+                        <span id="pub-doc-none">No Download Available</span><br />
+                </p>
+
+
+                <p>
+                    <strong>Supplemental Material:</strong><br />
+                        <span id="pub-supp-container" data-total="1">
+                                    <a href="/files/pubs/sp/800/38/d/r1/2prd/docs/sp-800-38Dr1-2nd-prredraft-comment-received-090126.pdf" id="pub-supp-link-0"><i class="fa fa-download"></i> Submitted Comments (09/01/26)  (pdf)</a><br />
+                        </span>
+                </p>
+
+                
+                
+                
+
+
+
+                    <p>
+                        <strong>Document History:</strong><br />
+                        <span id="pub-history-container" data-total="2">
+                                    01/06/25: <a href="/pubs/sp/800/38/d/r1/iprd" id="pub-history-link-0" data-current-document='false'>SP 800-38D Rev. 1 (Draft)</a><br />
+                                    06/01/26: <span id="pub-history-link-1" data-current-document='true'>SP 800-38D Rev. 1 (Draft)</span><br />
+                        </span>
+                    </p>
+
+            </div>
+
+
+        </div>
+
+    </div>
+
+</div>
+
+        </body>
+</html>

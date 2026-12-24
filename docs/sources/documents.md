@@ -222,7 +222,7 @@ Stages in the lists: Final 208, Initial Public Draft 22, Initial Preliminary Dra
 - **Superseded without being withdrawn.** FIPS 140-2 is listed as Final. Its page names FIPS 140-3 as its replacement and gives no withdrawal date. So `loadList` reads the page of every final that has a later final in its series, 5 today, before it returns the list.
 - `newerInSeries` holds later finals of the same series, for 5 rows (FIPS 140-2, SP 800-126 Rev. 1, 2, and 3, and SP 800-126A), and later drafts. 28 rows have only a later draft.
 - `seriesDefault` is the newest final of a series, or its newest draft when it has no final.
-- `publisherNote` is `pub-planning-note` on the page. FIPS 186-5's says that known errors will be corrected in a later update.
+- `publisherNote` is `pub-planning-note` on the page, up to the next heading: in 9 of 12 captured pages the note's own `p` ends the paragraph around it, and with it the element that has the id. FIPS 186-5's says that known errors will be corrected in a later update.
 
 **Withdrawn documents** are in neither list. Build the page address from the printed number with the table above, ending in `/final`. That address exists for 428 of 434 distinct printed numbers of final documents. On a 404, try `/upd1/final`, then `/upd2/final`; after that the reference is `not_found`.
 
@@ -261,7 +261,9 @@ Read them as in [PDF text](#pdf-text). Further rules:
 | part `statement` and its `item` parts | blocks: `list_item` with its label ("a.", "(1)"), else `paragraph`. The part id (`ac-2_smt.a`) goes in `ids`. It is no fragment of the publication page, so it is not the `anchor` |
 | part `guidance`, `example`, an effect on an adversary (800-172), an action the playbook suggests (AI RMF) | `paragraph`, `informative: true`, split at blank lines |
 | part `overview` | the text of an AI RMF subcategory, which is its statement. Elsewhere an introduction |
-| links `related` and `reference` | the lines the publication prints below a control, `informative: true`: "Related Controls: AC-3, AC-5." and "References: [SP 800-162]." in SP 800-53, "Source Control: AC-03" and "Supporting Publications: SP 800-162" in 800-171 and 800-172, "References: BSAFSS: PD.1-3; ISO30111: 7.1.7" in 800-218. The AI RMF's are the reading list of its playbook, and are left out |
+| links `related` and `reference` | the lines the publication prints below a control, `informative: true`: "Related Controls: AC-3, AC-5." and "References: [SP 800-162]." in SP 800-53 r5, "References: FIPS Publication 199; NIST Special Publication 800-47." in r4, "Source Control: AC-03" and "Supporting Publications: SP 800-162" in 800-171 and 800-172, "References: BSAFSS: PD.1-3; ISO30111: 7.1.7" in 800-218. The AI RMF's are the reading list of its playbook, and are left out |
+| links `related` of a part `guidance` | in 800-53 r4 alone, a line at the end of the guidance: "Related controls: AU-2, AU-12." |
+| `props[]` `marking` of class `protection_strategy` | in 800-172, a line below the requirement: "Protection Strategy: PRA, DLO" |
 | parts whose name starts with `assessment` or `objective`, and `objects` | sections of SP 800-53A, not of SP 800-53 |
 
 - **Ids in 171 and 172** drop the prefix: `SP_800_171_03.01.13` is `03.01.13`.
@@ -275,9 +277,9 @@ Read them as in [PDF text](#pdf-text). Further rules:
 | Catalog | Sections | Controls | Withdrawn (with a target) | Blocks | Informative blocks |
 |:--------|--:|--:|--:|--:|--:|
 | 800-53 r5 (5.2.0) | 1,216 | 1,196 | 182 (180) | 3,914 | 1,991 |
-| 800-53 r4 | 940 | 922 | 96 (94) | 2,397 | 811 |
+| 800-53 r4 | 940 | 922 | 96 (94) | 2,877 | 1,291 |
 | 800-171 r3 | 147 | 130 | 33 (27) | 545 | 264 |
-| 800-172 r3 | 132 | 115 | 12 (12) | 1,196 | 1,055 |
+| 800-172 r3 | 132 | 115 | 12 (12) | 1,299 | 1,158 |
 | CSF 2.0 (subcategories) | 225 | 185 | 91 (87) | 576 | 363 |
 | 800-218 (tasks) | 65 | 42 | 0 | 305 | 240 |
 | AI RMF 1.0 (subcategories) | 95 | 72 | 0 | 1,039 | 944 |

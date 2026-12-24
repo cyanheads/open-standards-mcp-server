@@ -1,0 +1,977 @@
+{
+  "catalog": {
+    "uuid": "d3880008-f544-4620-8f66-aaa4dfeb1202",
+    "metadata": {
+      "title": "Electronic (OSCAL) Version of NIST SP 800-53 Rev 5.2.0 Controls and SP 800-53A Rev 5.2.0 Assessment Procedures",
+      "last-modified": "2026-10-22T11:30:00.00000-00:00",
+      "version": "5.2.0"
+    },
+    "groups": [
+      {
+        "id": "ac",
+        "class": "family",
+        "title": "Access Control",
+        "props": [
+          {
+            "name": "label",
+            "value": "AC"
+          }
+        ],
+        "controls": [
+          {
+            "id": "ac-1",
+            "class": "SP800-53",
+            "title": "Policy and Procedures",
+            "params": [
+              {
+                "id": "ac-1_prm_1",
+                "props": [
+                  {
+                    "name": "aggregates",
+                    "ns": "http://csrc.nist.gov/ns/rmf",
+                    "value": "ac-01_odp.01"
+                  },
+                  {
+                    "name": "aggregates",
+                    "ns": "http://csrc.nist.gov/ns/rmf",
+                    "value": "ac-01_odp.02"
+                  }
+                ],
+                "label": "organization-defined personnel or roles"
+              },
+              {
+                "id": "ac-01_odp.03",
+                "props": [
+                  {
+                    "name": "alt-identifier",
+                    "value": "ac-1_prm_2"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-01_ODP[03]",
+                    "class": "sp800-53a"
+                  }
+                ],
+                "select": {
+                  "how-many": "one-or-more",
+                  "choice": [
+                    "organization-level",
+                    "mission/business process-level",
+                    "system-level"
+                  ]
+                }
+              }
+            ],
+            "props": [
+              {
+                "name": "label",
+                "value": "AC-01",
+                "class": "zero-padded"
+              },
+              {
+                "name": "label",
+                "value": "AC-1"
+              },
+              {
+                "name": "label",
+                "value": "AC-01",
+                "class": "sp800-53a"
+              },
+              {
+                "name": "sort-id",
+                "value": "ac-01"
+              },
+              {
+                "name": "implementation-level",
+                "ns": "http://csrc.nist.gov/ns/rmf",
+                "value": "organization"
+              },
+              {
+                "name": "contributes-to-assurance",
+                "ns": "http://csrc.nist.gov/ns/rmf",
+                "value": "true"
+              }
+            ],
+            "links": [
+              {
+                "href": "#27847491-5ce1-4f6a-a1e4-9e483782f0ef",
+                "rel": "reference"
+              },
+              {
+                "href": "#c7ac44e8-10db-4b64-b2b9-9e32ec1efed0",
+                "rel": "reference"
+              }
+            ],
+            "parts": [
+              {
+                "id": "ac-1_smt",
+                "name": "statement",
+                "parts": [
+                  {
+                    "id": "ac-1_smt.a",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "a."
+                      }
+                    ],
+                    "prose": "Develop, document, and disseminate to {{ insert: param, ac-1_prm_1 }}:",
+                    "parts": [
+                      {
+                        "id": "ac-1_smt.a.1",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "1."
+                          }
+                        ],
+                        "prose": "{{ insert: param, ac-01_odp.03 }} access control policy that:",
+                        "parts": [
+                          {
+                            "id": "ac-1_smt.a.1.a",
+                            "name": "item",
+                            "props": [
+                              {
+                                "name": "label",
+                                "value": "(a)"
+                              }
+                            ],
+                            "prose": "Addresses purpose, scope, roles, responsibilities, management commitment, coordination among organizational entities, and compliance; and"
+                          },
+                          {
+                            "id": "ac-1_smt.a.1.b",
+                            "name": "item",
+                            "props": [
+                              {
+                                "name": "label",
+                                "value": "(b)"
+                              }
+                            ],
+                            "prose": "Is consistent with applicable laws, executive orders, directives, regulations, policies, standards, and guidelines; and"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "ac-1_smt.a.2",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "2."
+                          }
+                        ],
+                        "prose": "Procedures to facilitate the implementation of the access control policy and the associated access controls;"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "ac-1_gdn",
+                "name": "guidance",
+                "prose": "Access control policy and procedures address the controls in the AC family that are implemented within systems and organizations. The risk management strategy is an important factor in establishing such policies and procedures. Policies and procedures contribute to security and privacy assurance. Therefore, it is important that security and privacy programs collaborate on the development of access control policy and procedures. Security and privacy program policies and procedures at the organization level are preferable, in general, and may obviate the need for mission- or system-specific policies and procedures. The policy can be included as part of the general security and privacy policy or be represented by multiple policies reflecting the complex nature of organizations. Procedures can be established for security and privacy programs, for mission or business processes, and for systems, if needed. Procedures describe how the policies or controls are implemented and can be directed at the individual or role that is the object of the procedure. Procedures can be documented in system security and privacy plans or in one or more separate documents. Events that may precipitate an update to access control policy and procedures include assessment or audit findings, security incidents or breaches, or changes in laws, executive orders, directives, regulations, policies, standards, and guidelines. Simply restating controls does not constitute an organizational policy or procedure."
+              }
+            ]
+          },
+          {
+            "id": "ac-2",
+            "class": "SP800-53",
+            "title": "Account Management",
+            "params": [
+              {
+                "id": "ac-02_odp.02",
+                "props": [
+                  {
+                    "name": "alt-identifier",
+                    "value": "ac-2_prm_2"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-02_ODP[02]",
+                    "class": "sp800-53a"
+                  }
+                ],
+                "label": "attributes (as required)",
+                "guidelines": [
+                  {
+                    "prose": "attributes (as required) for each account are defined;"
+                  }
+                ]
+              }
+            ],
+            "props": [
+              {
+                "name": "label",
+                "value": "AC-02",
+                "class": "zero-padded"
+              },
+              {
+                "name": "label",
+                "value": "AC-2"
+              },
+              {
+                "name": "label",
+                "value": "AC-02",
+                "class": "sp800-53a"
+              },
+              {
+                "name": "sort-id",
+                "value": "ac-02"
+              },
+              {
+                "name": "implementation-level",
+                "ns": "http://csrc.nist.gov/ns/rmf",
+                "value": "organization"
+              }
+            ],
+            "links": [
+              {
+                "href": "#2956e175-f674-43f4-b1b9-e074ad9fc39c",
+                "rel": "reference"
+              },
+              {
+                "href": "#388a3aa2-5d85-4bad-b8a3-77db80d63c4f",
+                "rel": "reference"
+              }
+            ],
+            "parts": [
+              {
+                "id": "ac-2_smt",
+                "name": "statement",
+                "parts": [
+                  {
+                    "id": "ac-2_smt.d",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "d."
+                      }
+                    ],
+                    "prose": "Specify:",
+                    "parts": [
+                      {
+                        "id": "ac-2_smt.d.1",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "1."
+                          }
+                        ],
+                        "prose": "Authorized users of the system;"
+                      },
+                      {
+                        "id": "ac-2_smt.d.2",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "2."
+                          }
+                        ],
+                        "prose": "Group and role membership; and"
+                      },
+                      {
+                        "id": "ac-2_smt.d.3",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "3."
+                          }
+                        ],
+                        "prose": "Access authorizations (i.e., privileges) and {{ insert: param, ac-02_odp.02 }} for each account;"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ac-2_smt.k",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "k."
+                      }
+                    ],
+                    "prose": "Establish and implement a process for changing shared or group account authenticators (if deployed) when individuals are removed from the group; and"
+                  },
+                  {
+                    "id": "ac-2_smt.l",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "l."
+                      }
+                    ],
+                    "prose": "Align account management processes with personnel termination and transfer processes."
+                  }
+                ]
+              },
+              {
+                "id": "ac-2_gdn",
+                "name": "guidance",
+                "prose": "Examples of system account types include individual, shared, group, system, guest, anonymous, emergency, developer, temporary, and service. Identification of authorized system users and the specification of access privileges reflect the requirements in other controls in the security plan. Users requiring administrative privileges on system accounts receive additional scrutiny by organizational personnel responsible for approving such accounts and privileged access, including system owner, mission or business owner, senior agency information security officer, or senior agency official for privacy. Types of accounts that organizations may wish to prohibit due to increased risk include shared, group, emergency, anonymous, temporary, and guest accounts.\n\nWhere access involves personally identifiable information, security programs collaborate with the senior agency official for privacy to establish the specific conditions for group and role membership; specify authorized users, group and role membership, and access authorizations for each account; and create, adjust, or remove system accounts in accordance with organizational policies. Policies can include such information as account expiration dates or other factors that trigger the disabling of accounts. Organizations may choose to define access privileges or other attributes by account, type of account, or a combination of the two. Examples of other attributes required for authorizing access include restrictions on time of day, day of week, and point of origin. In defining other system account attributes, organizations consider system-related requirements and mission/business requirements. Failure to consider these factors could affect system availability.\n\nTemporary and emergency accounts are intended for short-term use. Organizations establish temporary accounts as part of normal account activation procedures when there is a need for short-term accounts without the demand for immediacy in account activation. Organizations establish emergency accounts in response to crisis situations and with the need for rapid account activation. Therefore, emergency account activation may bypass normal account authorization processes. Emergency and temporary accounts are not to be confused with infrequently used accounts, including local logon accounts used for special tasks or when network resources are unavailable (may also be known as accounts of last resort). Such accounts remain available and are not subject to automatic disabling or removal dates. Conditions for disabling or deactivating accounts include when shared/group, emergency, or temporary accounts are no longer required and when individuals are transferred or terminated. Changing shared/group authenticators when members leave the group is intended to ensure that former group members do not retain access to the shared or group account. Some types of system accounts may require specialized training."
+              }
+            ],
+            "controls": [
+              {
+                "id": "ac-2.3",
+                "class": "SP800-53-enhancement",
+                "title": "Disable Accounts",
+                "params": [
+                  {
+                    "id": "ac-02.03_odp.01",
+                    "props": [
+                      {
+                        "name": "alt-identifier",
+                        "value": "ac-2.3_prm_1"
+                      },
+                      {
+                        "name": "label",
+                        "value": "AC-02(03)_ODP[01]",
+                        "class": "sp800-53a"
+                      }
+                    ],
+                    "label": "time period",
+                    "guidelines": [
+                      {
+                        "prose": "time period within which to disable accounts is defined;"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ac-02.03_odp.02",
+                    "props": [
+                      {
+                        "name": "alt-identifier",
+                        "value": "ac-2.3_prm_2"
+                      },
+                      {
+                        "name": "label",
+                        "value": "AC-02(03)_ODP[02]",
+                        "class": "sp800-53a"
+                      }
+                    ],
+                    "label": "time period",
+                    "guidelines": [
+                      {
+                        "prose": "time period for account inactivity before disabling is defined;"
+                      }
+                    ]
+                  }
+                ],
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "AC-02(03)",
+                    "class": "zero-padded"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-2(3)"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-02(03)",
+                    "class": "sp800-53a"
+                  },
+                  {
+                    "name": "sort-id",
+                    "value": "ac-02.03"
+                  },
+                  {
+                    "name": "implementation-level",
+                    "ns": "http://csrc.nist.gov/ns/rmf",
+                    "value": "system"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "#ac-2",
+                    "rel": "required"
+                  }
+                ],
+                "parts": [
+                  {
+                    "id": "ac-2.3_smt",
+                    "name": "statement",
+                    "prose": "Disable accounts within {{ insert: param, ac-02.03_odp.01 }} when the accounts:",
+                    "parts": [
+                      {
+                        "id": "ac-2.3_smt.a",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "(a)"
+                          }
+                        ],
+                        "prose": "Have expired;"
+                      },
+                      {
+                        "id": "ac-2.3_smt.b",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "(b)"
+                          }
+                        ],
+                        "prose": "Are no longer associated with a user or individual;"
+                      },
+                      {
+                        "id": "ac-2.3_smt.c",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "(c)"
+                          }
+                        ],
+                        "prose": "Are in violation of organizational policy; or"
+                      },
+                      {
+                        "id": "ac-2.3_smt.d",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "(d)"
+                          }
+                        ],
+                        "prose": "Have been inactive for {{ insert: param, ac-02.03_odp.02 }}."
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ac-2.3_gdn",
+                    "name": "guidance",
+                    "prose": "Disabling expired, inactive, or otherwise anomalous accounts supports the concepts of least privilege and least functionality which reduce the attack surface of the system."
+                  },
+                  {
+                    "id": "ac-2.3_obj",
+                    "name": "assessment-objective",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "AC-02(03)",
+                        "class": "sp800-53a"
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "id": "ac-2.3_obj.a",
+                        "name": "assessment-objective",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "AC-02(03)(a)",
+                            "class": "sp800-53a"
+                          }
+                        ],
+                        "prose": "accounts are disabled within {{ insert: param, ac-02.03_odp.01 }} when the accounts have expired;",
+                        "links": [
+                          {
+                            "href": "#ac-2.3_smt.a",
+                            "rel": "assessment-for"
+                          }
+                        ]
+                      }
+                    ],
+                    "links": [
+                      {
+                        "href": "#ac-2.3_smt",
+                        "rel": "assessment-for"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ac-2.3_asm-examine",
+                    "name": "assessment-method",
+                    "props": [
+                      {
+                        "name": "method",
+                        "ns": "http://csrc.nist.gov/ns/rmf",
+                        "value": "EXAMINE"
+                      },
+                      {
+                        "name": "label",
+                        "value": "AC-02(03)-Examine",
+                        "class": "sp800-53a"
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "assessment-objects",
+                        "prose": "Access control policy\n\nprocedures for addressing account management\n\nsystem security plan\n\nsystem design documentation\n\nsystem configuration settings and associated documentation\n\nsystem-generated list of accounts removed\n\nsystem-generated list of emergency accounts disabled\n\nsystem audit records\n\nsystem security plan\n\nother relevant documents or records"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "ac-2.10",
+                "class": "SP800-53-enhancement",
+                "title": "Shared and Group Account Credential Change",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "AC-02(10)",
+                    "class": "zero-padded"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-2(10)"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-02(10)",
+                    "class": "sp800-53a"
+                  },
+                  {
+                    "name": "sort-id",
+                    "value": "ac-02.10"
+                  },
+                  {
+                    "name": "status",
+                    "value": "withdrawn"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "#ac-2_smt.k",
+                    "rel": "incorporated-into"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "ac-7",
+            "class": "SP800-53",
+            "title": "Unsuccessful Logon Attempts",
+            "params": [
+              {
+                "id": "ac-07_odp.01",
+                "props": [
+                  {
+                    "name": "alt-identifier",
+                    "value": "ac-7_prm_1"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-07_ODP[01]",
+                    "class": "sp800-53a"
+                  }
+                ],
+                "label": "number",
+                "guidelines": [
+                  {
+                    "prose": "the number of consecutive invalid logon attempts by a user allowed during a time period is defined;"
+                  }
+                ]
+              },
+              {
+                "id": "ac-07_odp.02",
+                "props": [
+                  {
+                    "name": "alt-identifier",
+                    "value": "ac-7_prm_2"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-07_ODP[02]",
+                    "class": "sp800-53a"
+                  }
+                ],
+                "label": "time period",
+                "guidelines": [
+                  {
+                    "prose": "the time period to which the number of consecutive invalid logon attempts by a user is limited is defined;"
+                  }
+                ]
+              },
+              {
+                "id": "ac-07_odp.03",
+                "props": [
+                  {
+                    "name": "alt-identifier",
+                    "value": "ac-7_prm_3"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-07_ODP[03]",
+                    "class": "sp800-53a"
+                  }
+                ],
+                "select": {
+                  "how-many": "one-or-more",
+                  "choice": [
+                    "lock the account or node for {{ insert: param, ac-07_odp.04 }} ",
+                    "lock the account or node until released by an administrator",
+                    "delay next logon prompt per {{ insert: param, ac-07_odp.05 }} ",
+                    "notify system administrator",
+                    "take other {{ insert: param, ac-07_odp.06 }} "
+                  ]
+                }
+              },
+              {
+                "id": "ac-07_odp.04",
+                "props": [
+                  {
+                    "name": "alt-identifier",
+                    "value": "ac-7_prm_4"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-07_ODP[04]",
+                    "class": "sp800-53a"
+                  }
+                ],
+                "label": "time period",
+                "guidelines": [
+                  {
+                    "prose": "time period for an account or node to be locked is defined (if selected);"
+                  }
+                ]
+              },
+              {
+                "id": "ac-07_odp.05",
+                "props": [
+                  {
+                    "name": "alt-identifier",
+                    "value": "ac-7_prm_5"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-07_ODP[05]",
+                    "class": "sp800-53a"
+                  }
+                ],
+                "label": "delay algorithm",
+                "guidelines": [
+                  {
+                    "prose": "delay algorithm for the next logon prompt is defined (if selected);"
+                  }
+                ]
+              },
+              {
+                "id": "ac-07_odp.06",
+                "props": [
+                  {
+                    "name": "alt-identifier",
+                    "value": "ac-7_prm_6"
+                  },
+                  {
+                    "name": "label",
+                    "value": "AC-07_ODP[06]",
+                    "class": "sp800-53a"
+                  }
+                ],
+                "label": "action",
+                "guidelines": [
+                  {
+                    "prose": "other action to be taken when the maximum number of unsuccessful attempts is exceeded is defined (if selected);"
+                  }
+                ]
+              }
+            ],
+            "props": [
+              {
+                "name": "label",
+                "value": "AC-07",
+                "class": "zero-padded"
+              },
+              {
+                "name": "label",
+                "value": "AC-7"
+              },
+              {
+                "name": "label",
+                "value": "AC-07",
+                "class": "sp800-53a"
+              },
+              {
+                "name": "sort-id",
+                "value": "ac-07"
+              },
+              {
+                "name": "implementation-level",
+                "ns": "http://csrc.nist.gov/ns/rmf",
+                "value": "system"
+              }
+            ],
+            "links": [
+              {
+                "href": "#737513fa-6758-403f-831d-5ddab5e23cb3",
+                "rel": "reference"
+              },
+              {
+                "href": "#ac-2",
+                "rel": "related"
+              }
+            ],
+            "parts": [
+              {
+                "id": "ac-7_smt",
+                "name": "statement",
+                "parts": [
+                  {
+                    "id": "ac-7_smt.a",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "a."
+                      }
+                    ],
+                    "prose": "Enforce a limit of {{ insert: param, ac-07_odp.01 }} consecutive invalid logon attempts by a user during a {{ insert: param, ac-07_odp.02 }} ; and"
+                  },
+                  {
+                    "id": "ac-7_smt.b",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "b."
+                      }
+                    ],
+                    "prose": "Automatically {{ insert: param, ac-07_odp.03 }} when the maximum number of unsuccessful attempts is exceeded."
+                  }
+                ]
+              },
+              {
+                "id": "ac-7_gdn",
+                "name": "guidance",
+                "prose": "The need to limit unsuccessful logon attempts and take subsequent action when the maximum number of attempts is exceeded applies regardless of whether the logon occurs via a local or network connection. Due to the potential for denial of service, automatic lockouts initiated by systems are usually temporary and automatically release after a predetermined, organization-defined time period. If a delay algorithm is selected, organizations may employ different algorithms for different components of the system based on the capabilities of those components. Responses to unsuccessful logon attempts may be implemented at the operating system and the application levels. Organization-defined actions that may be taken when the number of allowed consecutive invalid logon attempts is exceeded include prompting the user to answer a secret question in addition to the username and password, invoking a lockdown mode with limited user capabilities (instead of full lockout), allowing users to only logon from specified Internet Protocol (IP) addresses, requiring a CAPTCHA to prevent automated attacks, or applying user profiles such as location, time of day, IP address, device, or Media Access Control (MAC) address. If automatic system lockout or execution of a delay algorithm is not implemented in support of the availability objective, organizations consider a combination of other actions to help prevent brute force attacks. In addition to the above, organizations can prompt users to respond to a secret question before the number of allowed unsuccessful logon attempts is exceeded. Automatically unlocking an account after a specified period of time is generally not permitted. However, exceptions may be required based on operational mission or need."
+              }
+            ]
+          },
+          {
+            "id": "ac-13",
+            "class": "SP800-53",
+            "title": "Supervision and Review — Access Control",
+            "props": [
+              {
+                "name": "label",
+                "value": "AC-13",
+                "class": "zero-padded"
+              },
+              {
+                "name": "label",
+                "value": "AC-13"
+              },
+              {
+                "name": "label",
+                "value": "AC-13",
+                "class": "sp800-53a"
+              },
+              {
+                "name": "sort-id",
+                "value": "ac-13"
+              },
+              {
+                "name": "status",
+                "value": "withdrawn"
+              }
+            ],
+            "links": [
+              {
+                "href": "#ac-2",
+                "rel": "incorporated-into"
+              },
+              {
+                "href": "#au-6",
+                "rel": "incorporated-into"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "pm",
+        "class": "family",
+        "title": "Program Management",
+        "props": [
+          {
+            "name": "label",
+            "value": "PM"
+          }
+        ],
+        "parts": [
+          {
+            "id": "pm_ovw",
+            "name": "overview",
+            "title": "Program Management Controls",
+            "prose": "[FISMA](#0c67b2a9-bede-43d2-b86d-5f35b8be36e9), [PRIVACT](#18e71fec-c6fd-475a-925a-5d8495cf8455) , and [OMB A-130](#27847491-5ce1-4f6a-a1e4-9e483782f0ef) require federal agencies to develop, implement, and provide oversight for organization-wide information security and privacy programs to help ensure the confidentiality, integrity, and availability of federal information processed, stored, and transmitted by federal information systems and to protect individual privacy. The program management (PM) controls described in this section are implemented at the organization level and not directed at individual information systems. The PM controls have been designed to facilitate organizational compliance with applicable federal laws, executive orders, directives, policies, regulations, and standards. The controls are independent of [FIPS 200](#599fb53d-5041-444e-a7fe-640d6d30ad05) impact levels and, therefore, are not associated with the control baselines described in [SP 800-53B](#46d9e201-840e-440e-987c-2c773333c752).\n\nOrganizations document program management controls in the information security and privacy program plans. The organization-wide information security program plan (see [PM-1](#pm-1) ) and privacy program plan (see [PM-18](#pm-18) ) supplement system security and privacy plans (see [PL-2](#pl-2) ) developed for organizational information systems. Together, the system security and privacy plans for the individual information systems and the information security and privacy program plans cover the totality of security and privacy controls employed by the organization."
+          }
+        ]
+      },
+      {
+        "id": "sc",
+        "class": "family",
+        "title": "System and Communications Protection",
+        "props": [
+          {
+            "name": "label",
+            "value": "SC"
+          }
+        ],
+        "controls": [
+          {
+            "id": "sc-19",
+            "class": "SP800-53",
+            "title": "Voice Over Internet Protocol",
+            "props": [
+              {
+                "name": "label",
+                "value": "SC-19",
+                "class": "zero-padded"
+              },
+              {
+                "name": "label",
+                "value": "SC-19"
+              },
+              {
+                "name": "label",
+                "value": "SC-19",
+                "class": "sp800-53a"
+              },
+              {
+                "name": "sort-id",
+                "value": "sc-19"
+              },
+              {
+                "name": "status",
+                "value": "withdrawn"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sc-19_smt",
+                "name": "statement",
+                "prose": "Technology-specific; addressed as any other technology or protocol."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "back-matter": {
+      "resources": [
+        {
+          "uuid": "599fb53d-5041-444e-a7fe-640d6d30ad05",
+          "title": "FIPS 200",
+          "citation": {
+            "text": "National Institute of Standards and Technology (2006) Minimum Security Requirements for Federal Information and Information Systems. (U.S. Department of Commerce, Washington, D.C.), Federal Information Processing Standards Publication (FIPS) 200."
+          },
+          "rlinks": [
+            {
+              "href": "https://doi.org/10.6028/NIST.FIPS.200"
+            }
+          ]
+        },
+        {
+          "uuid": "0c67b2a9-bede-43d2-b86d-5f35b8be36e9",
+          "title": "FISMA",
+          "citation": {
+            "text": "Federal Information Security Modernization Act (P.L. 113-283), December 2014."
+          },
+          "rlinks": [
+            {
+              "href": "https://www.congress.gov/113/plaws/publ283/PLAW-113publ283.pdf"
+            }
+          ]
+        },
+        {
+          "uuid": "27847491-5ce1-4f6a-a1e4-9e483782f0ef",
+          "title": "OMB A-130",
+          "citation": {
+            "text": "Office of Management and Budget Memorandum Circular A-130, *Managing Information as a Strategic Resource* , July 2016."
+          },
+          "rlinks": [
+            {
+              "href": "https://www.whitehouse.gov/sites/whitehouse.gov/files/omb/circulars/A130/a130revised.pdf"
+            }
+          ]
+        },
+        {
+          "uuid": "18e71fec-c6fd-475a-925a-5d8495cf8455",
+          "title": "PRIVACT",
+          "citation": {
+            "text": "Privacy Act (P.L. 93-579), December 1974."
+          },
+          "rlinks": [
+            {
+              "href": "https://www.govinfo.gov/content/pkg/STATUTE-88/pdf/STATUTE-88-Pg1896.pdf"
+            }
+          ]
+        },
+        {
+          "uuid": "c7ac44e8-10db-4b64-b2b9-9e32ec1efed0",
+          "title": "SP 800-12",
+          "citation": {
+            "text": "Nieles M, Pillitteri VY, Dempsey KL (2017) An Introduction to Information Security. (National Institute of Standards and Technology, Gaithersburg, MD), NIST Special Publication (SP) 800-12, Rev. 1."
+          },
+          "rlinks": [
+            {
+              "href": "https://doi.org/10.6028/NIST.SP.800-12r1"
+            }
+          ]
+        },
+        {
+          "uuid": "2956e175-f674-43f4-b1b9-e074ad9fc39c",
+          "title": "SP 800-162",
+          "citation": {
+            "text": "Hu VC, Ferraiolo DF, Kuhn R, Schnitzer A, Sandlin K, Miller R, Scarfone KA (2014) Guide to Attribute Based Access Control (ABAC) Definition and Considerations. (National Institute of Standards and Technology, Gaithersburg, MD), NIST Special Publication (SP) 800-162, Includes updates as of August 2, 2019."
+          },
+          "rlinks": [
+            {
+              "href": "https://doi.org/10.6028/NIST.SP.800-162"
+            }
+          ]
+        },
+        {
+          "uuid": "388a3aa2-5d85-4bad-b8a3-77db80d63c4f",
+          "title": "SP 800-178",
+          "citation": {
+            "text": "Ferraiolo DF, Hu VC, Kuhn R, Chandramouli R (2016) A Comparison of Attribute Based Access Control (ABAC) Standards for Data Service Applications: Extensible Access Control Markup Language (XACML) and Next Generation Access Control (NGAC). (National Institute of Standards and Technology, Gaithersburg, MD), NIST Special Publication (SP) 800-178."
+          },
+          "rlinks": [
+            {
+              "href": "https://doi.org/10.6028/NIST.SP.800-178"
+            }
+          ]
+        },
+        {
+          "uuid": "46d9e201-840e-440e-987c-2c773333c752",
+          "title": "SP 800-53B",
+          "citation": {
+            "text": "Joint Task Force (2020) Control Baselines and Tailoring Guidance for Federal Information Systems and Organizations. (National Institute of Standards and Technology, Gaithersburg, MD), NIST Special Publication (SP) 800-53B."
+          },
+          "rlinks": [
+            {
+              "href": "https://doi.org/10.6028/NIST.SP.800-53B"
+            }
+          ]
+        },
+        {
+          "uuid": "737513fa-6758-403f-831d-5ddab5e23cb3",
+          "title": "SP 800-63-3",
+          "citation": {
+            "text": "Grassi PA, Garcia ME, Fenton JL (2017) Digital Identity Guidelines. (National Institute of Standards and Technology, Gaithersburg, MD), NIST Special Publication (SP) 800-63-3, Includes updates as of March 2, 2020."
+          },
+          "rlinks": [
+            {
+              "href": "https://doi.org/10.6028/NIST.SP.800-63-3"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

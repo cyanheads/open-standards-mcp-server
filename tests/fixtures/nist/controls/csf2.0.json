@@ -1,0 +1,316 @@
+{
+  "catalog": {
+    "uuid": "3af0ce87-f5d8-436e-8fc9-330c32b2ebdb",
+    "metadata": {
+      "title": "Electronic Version of NIST Cybersecurity Framework 2.0",
+      "last-modified": "2026-10-22T11:30:00.00000-00:00",
+      "version": "1.2.1"
+    },
+    "groups": [
+      {
+        "id": "GV",
+        "class": "function",
+        "title": "GOVERN",
+        "props": [
+          {
+            "name": "sort-id",
+            "value": "00001"
+          },
+          {
+            "name": "label",
+            "value": "GOVERN (GV)"
+          }
+        ],
+        "parts": [
+          {
+            "id": "GV_overview",
+            "name": "overview",
+            "prose": "The organization's cybersecurity risk management strategy, expectations, and policy are established, communicated, and monitored"
+          }
+        ],
+        "controls": [
+          {
+            "id": "GV.OC",
+            "class": "category",
+            "title": "Organizational Context",
+            "props": [
+              {
+                "name": "sort-id",
+                "value": "00001.00001"
+              },
+              {
+                "name": "label",
+                "value": "Organizational Context (GV.OC)"
+              }
+            ],
+            "parts": [
+              {
+                "id": "GV.OC_statement",
+                "name": "statement",
+                "prose": "The circumstances - mission, stakeholder expectations, dependencies, and legal, regulatory, and contractual requirements - surrounding the organization's cybersecurity risk management decisions are understood"
+              }
+            ],
+            "controls": [
+              {
+                "id": "GV.OC-01",
+                "class": "subcategory",
+                "title": "GV.OC-01",
+                "props": [
+                  {
+                    "name": "marking",
+                    "value": "1st",
+                    "class": "risk-party",
+                    "remarks": "1st Party Risk"
+                  },
+                  {
+                    "name": "sort-id",
+                    "value": "00001.00001.00001"
+                  },
+                  {
+                    "name": "label",
+                    "value": "GV.OC-01"
+                  }
+                ],
+                "parts": [
+                  {
+                    "id": "GV.OC-01_statement",
+                    "name": "statement",
+                    "prose": "The organizational mission is understood and informs cybersecurity risk management"
+                  },
+                  {
+                    "id": "GV.OC-01.001",
+                    "name": "guidance",
+                    "class": "example",
+                    "prose": "Share the organization's mission (e.g., through vision and mission statements, marketing, and service strategies) to provide a basis for identifying risks that may impede that mission"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ID",
+        "class": "function",
+        "title": "IDENTIFY",
+        "props": [
+          {
+            "name": "sort-id",
+            "value": "00002"
+          },
+          {
+            "name": "label",
+            "value": "IDENTIFY (ID)"
+          }
+        ],
+        "parts": [
+          {
+            "id": "ID_overview",
+            "name": "overview",
+            "prose": "The organization's current cybersecurity risks are understood"
+          }
+        ],
+        "controls": [
+          {
+            "id": "ID.BE",
+            "class": "category",
+            "title": "Business Environment",
+            "props": [
+              {
+                "name": "sort-id",
+                "value": "00002.00002"
+              },
+              {
+                "name": "label",
+                "value": "Business Environment (ID.BE)"
+              },
+              {
+                "name": "status",
+                "value": "withdrawn"
+              }
+            ],
+            "links": [
+              {
+                "href": "GV.OC",
+                "rel": "incorporated_into"
+              }
+            ],
+            "parts": [
+              {
+                "id": "ID.BE_statement",
+                "name": "statement"
+              }
+            ],
+            "controls": [
+              {
+                "id": "ID.BE-04",
+                "class": "subcategory",
+                "title": "ID.BE-04",
+                "props": [
+                  {
+                    "name": "sort-id",
+                    "value": "00002.00002.00004"
+                  },
+                  {
+                    "name": "label",
+                    "value": "ID.BE-04"
+                  },
+                  {
+                    "name": "status",
+                    "value": "withdrawn"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "GV.OC-04",
+                    "rel": "incorporated_into"
+                  },
+                  {
+                    "href": "GV.OC-05",
+                    "rel": "incorporated_into"
+                  }
+                ],
+                "parts": [
+                  {
+                    "id": "ID.BE-04_statement",
+                    "name": "statement",
+                    "prose": "Dependencies and critical functions for delivery of critical services are established"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "PR",
+        "class": "function",
+        "title": "PROTECT",
+        "props": [
+          {
+            "name": "sort-id",
+            "value": "00003"
+          },
+          {
+            "name": "label",
+            "value": "PROTECT (PR)"
+          }
+        ],
+        "parts": [
+          {
+            "id": "PR_overview",
+            "name": "overview",
+            "prose": "Safeguards to manage the organization's cybersecurity risks are used"
+          }
+        ],
+        "controls": [
+          {
+            "id": "PR.IP",
+            "class": "category",
+            "title": "Information Protection Processes and Procedures",
+            "props": [
+              {
+                "name": "sort-id",
+                "value": "00003.00005"
+              },
+              {
+                "name": "label",
+                "value": "Information Protection Processes and Procedures (PR.IP)"
+              },
+              {
+                "name": "status",
+                "value": "withdrawn"
+              }
+            ],
+            "parts": [
+              {
+                "id": "PR.IP_statement",
+                "name": "statement"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "RS",
+        "class": "function",
+        "title": "RESPOND",
+        "props": [
+          {
+            "name": "sort-id",
+            "value": "00005"
+          },
+          {
+            "name": "label",
+            "value": "RESPOND (RS)"
+          }
+        ],
+        "parts": [
+          {
+            "id": "RS_overview",
+            "name": "overview",
+            "prose": "Actions regarding a detected cybersecurity incident are taken"
+          }
+        ],
+        "controls": [
+          {
+            "id": "RS.AN",
+            "class": "category",
+            "title": "Incident Analysis",
+            "props": [
+              {
+                "name": "sort-id",
+                "value": "00005.00003"
+              },
+              {
+                "name": "label",
+                "value": "Incident Analysis (RS.AN)"
+              }
+            ],
+            "parts": [
+              {
+                "id": "RS.AN_statement",
+                "name": "statement",
+                "prose": "Investigations are conducted to ensure effective response and support forensics and recovery activities"
+              }
+            ],
+            "controls": [
+              {
+                "id": "RS.AN-04",
+                "class": "subcategory",
+                "title": "RS.AN-04",
+                "props": [
+                  {
+                    "name": "sort-id",
+                    "value": "00005.00003.00004"
+                  },
+                  {
+                    "name": "label",
+                    "value": "RS.AN-04"
+                  },
+                  {
+                    "name": "status",
+                    "value": "withdrawn"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "RS.MA-03",
+                    "rel": "moved_to"
+                  }
+                ],
+                "parts": [
+                  {
+                    "id": "RS.AN-04_statement",
+                    "name": "statement",
+                    "prose": "Incidents are categorized consistent with response plans"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

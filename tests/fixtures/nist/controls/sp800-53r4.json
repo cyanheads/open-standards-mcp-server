@@ -1,0 +1,728 @@
+{
+  "catalog": {
+    "uuid": "e3acde41-75d5-49d7-b8f8-236d87861dd7",
+    "metadata": {
+      "title": "NIST Special Publication 800-53 Revision 4: Security and Privacy Controls for Federal Information Systems and Organizations",
+      "last-modified": "2026-10-22T16:30:00.00000-00:00",
+      "version": "2015-01-22"
+    },
+    "groups": [
+      {
+        "id": "at",
+        "class": "family",
+        "title": "Awareness and Training",
+        "controls": [
+          {
+            "id": "at-5",
+            "class": "SP800-53",
+            "title": "Contacts with Security Groups and Associations",
+            "props": [
+              {
+                "name": "label",
+                "value": "AT-5"
+              },
+              {
+                "name": "sort-id",
+                "value": "at-05"
+              },
+              {
+                "name": "status",
+                "value": "Withdrawn"
+              }
+            ],
+            "links": [
+              {
+                "href": "#pm-15",
+                "rel": "incorporated-into"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ca",
+        "class": "family",
+        "title": "Security Assessment and Authorization",
+        "controls": [
+          {
+            "id": "ca-3",
+            "class": "SP800-53",
+            "title": "System Interconnections",
+            "params": [
+              {
+                "id": "ca-3_prm_1",
+                "label": "organization-defined frequency"
+              }
+            ],
+            "props": [
+              {
+                "name": "label",
+                "value": "CA-3"
+              },
+              {
+                "name": "sort-id",
+                "value": "ca-03"
+              }
+            ],
+            "links": [
+              {
+                "href": "#e85cdb3f-7f0a-4083-8639-f13f70d3760b",
+                "rel": "reference"
+              },
+              {
+                "href": "#2711f068-734e-4afd-94ba-0b22247fbc88",
+                "rel": "reference"
+              }
+            ],
+            "parts": [
+              {
+                "id": "ca-3_smt",
+                "name": "statement",
+                "prose": "The organization:",
+                "parts": [
+                  {
+                    "id": "ca-3_smt.a",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "a."
+                      }
+                    ],
+                    "prose": "Authorizes connections from the information system to other information systems through the use of Interconnection Security Agreements;"
+                  },
+                  {
+                    "id": "ca-3_smt.b",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "b."
+                      }
+                    ],
+                    "prose": "Documents, for each interconnection, the interface characteristics, security requirements, and the nature of the information communicated; and"
+                  },
+                  {
+                    "id": "ca-3_smt.c",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "c."
+                      }
+                    ],
+                    "prose": "Reviews and updates Interconnection Security Agreements {{ insert: param, ca-3_prm_1 }}."
+                  }
+                ]
+              },
+              {
+                "id": "ca-3_gdn",
+                "name": "guidance",
+                "prose": "This control applies to dedicated connections between information systems (i.e., system interconnections) and does not apply to transitory, user-controlled connections such as email and website browsing. Organizations carefully consider the risks that may be introduced when information systems are connected to other systems with different security requirements and security controls, both within organizations and external to organizations. Authorizing officials determine the risk associated with information system connections and the appropriate controls employed. If interconnecting systems have the same authorizing official, organizations do not need to develop Interconnection Security Agreements. Instead, organizations can describe the interface characteristics between those interconnecting systems in their respective security plans. If interconnecting systems have different authorizing officials within the same organization, organizations can either develop Interconnection Security Agreements or describe the interface characteristics between systems in the security plans for the respective systems. Organizations may also incorporate Interconnection Security Agreement information into formal contracts, especially for interconnections established between federal agencies and nonfederal (i.e., private sector) organizations. Risk considerations also include information systems sharing the same networks. For certain technologies (e.g., space, unmanned aerial vehicles, and medical devices), there may be specialized connections in place during preoperational testing. Such connections may require Interconnection Security Agreements and be subject to additional security controls."
+              }
+            ],
+            "controls": [
+              {
+                "id": "ca-3.3",
+                "class": "SP800-53-enhancement",
+                "title": "Unclassified Non-national Security System Connections",
+                "params": [
+                  {
+                    "id": "ca-3.3_prm_1",
+                    "label": "organization-defined unclassified, non-national security system"
+                  },
+                  {
+                    "id": "ca-3.3_prm_2",
+                    "label": "Assignment; organization-defined boundary protection device"
+                  }
+                ],
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "CA-3(3)"
+                  },
+                  {
+                    "name": "sort-id",
+                    "value": "ca-03.03"
+                  }
+                ],
+                "parts": [
+                  {
+                    "id": "ca-3.3_smt",
+                    "name": "statement",
+                    "prose": "The organization prohibits the direct connection of an {{ insert: param, ca-3.3_prm_1 }} to an external network without the use of {{ insert: param, ca-3.3_prm_2 }}."
+                  },
+                  {
+                    "id": "ca-3.3_gdn",
+                    "name": "guidance",
+                    "prose": "Organizations typically do not have control over external networks (e.g., the Internet). Approved boundary protection devices (e.g., routers, firewalls) mediate communications (i.e., information flows) between unclassified non-national security systems and external networks. This control enhancement is required for organizations processing, storing, or transmitting Controlled Unclassified Information (CUI)."
+                  },
+                  {
+                    "id": "ca-3.3_obj",
+                    "name": "objective",
+                    "prose": "Determine if the organization:",
+                    "parts": [
+                      {
+                        "id": "ca-3.3_obj.1",
+                        "name": "objective",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "CA-3(3)[1]"
+                          }
+                        ],
+                        "prose": "defines an unclassified, non-national security system whose direct connection to an external network is to be prohibited without the use of approved boundary protection device;"
+                      },
+                      {
+                        "id": "ca-3.3_obj.2",
+                        "name": "objective",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "CA-3(3)[2]"
+                          }
+                        ],
+                        "prose": "defines a boundary protection device to be used to establish the direct connection of an organization-defined unclassified, non-national security system to an external network; and"
+                      },
+                      {
+                        "id": "ca-3.3_obj.3",
+                        "name": "objective",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "CA-3(3)[3]"
+                          }
+                        ],
+                        "prose": "prohibits the direct connection of an organization-defined unclassified, non-national security system to an external network without the use of an organization-defined boundary protection device."
+                      }
+                    ]
+                  },
+                  {
+                    "name": "assessment",
+                    "props": [
+                      {
+                        "name": "method",
+                        "value": "EXAMINE"
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "objects",
+                        "prose": "Access control policy\n\nprocedures addressing information system connections\n\nsystem and communications protection policy\n\ninformation system interconnection security agreements\n\nsecurity plan\n\ninformation system design documentation\n\ninformation system configuration settings and associated documentation\n\nsecurity assessment report\n\ninformation system audit records\n\nother relevant documents or records"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "assessment",
+                    "props": [
+                      {
+                        "name": "method",
+                        "value": "INTERVIEW"
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "objects",
+                        "prose": "Organizational personnel with responsibility for managing direct connections to external networks\n\nnetwork administrators\n\norganizational personnel with information security responsibilities\n\npersonnel managing directly connected external networks"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "assessment",
+                    "props": [
+                      {
+                        "name": "method",
+                        "value": "TEST"
+                      }
+                    ],
+                    "parts": [
+                      {
+                        "name": "objects",
+                        "prose": "Automated mechanisms supporting the management of external network connections"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cp",
+        "class": "family",
+        "title": "Contingency Planning",
+        "controls": [
+          {
+            "id": "cp-10",
+            "class": "SP800-53",
+            "title": "Information System Recovery and Reconstitution",
+            "props": [
+              {
+                "name": "label",
+                "value": "CP-10"
+              },
+              {
+                "name": "sort-id",
+                "value": "cp-10"
+              }
+            ],
+            "links": [
+              {
+                "href": "#023104bc-6f75-4cd5-b7d0-fc92326f8007",
+                "rel": "reference"
+              },
+              {
+                "href": "#748a81b9-9cad-463f-abde-8b368167e70d",
+                "rel": "reference"
+              }
+            ],
+            "parts": [
+              {
+                "id": "cp-10_smt",
+                "name": "statement",
+                "prose": "The organization provides for the recovery and reconstitution of the information system to a known state after a disruption, compromise, or failure."
+              },
+              {
+                "id": "cp-10_gdn",
+                "name": "guidance",
+                "prose": "Recovery is executing information system contingency plan activities to restore organizational missions/business functions. Reconstitution takes place following recovery and includes activities for returning organizational information systems to fully operational states. Recovery and reconstitution operations reflect mission and business priorities, recovery point/time and reconstitution objectives, and established organizational metrics consistent with contingency plan requirements. Reconstitution includes the deactivation of any interim information system capabilities that may have been needed during recovery operations. Reconstitution also includes assessments of fully restored information system capabilities, reestablishment of continuous monitoring activities, potential information system reauthorizations, and activities to prepare the systems against future disruptions, compromises, or failures. Recovery/reconstitution capabilities employed by organizations can include both automated mechanisms and manual procedures."
+              }
+            ],
+            "controls": [
+              {
+                "id": "cp-10.3",
+                "class": "SP800-53-enhancement",
+                "title": "Compensating Security Controls",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "CP-10(3)"
+                  },
+                  {
+                    "name": "sort-id",
+                    "value": "cp-10.03"
+                  },
+                  {
+                    "name": "status",
+                    "value": "Withdrawn"
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "https://doi.org/10.6028/NIST.SP.800-53r4",
+                    "rel": "incorporated-into"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ra",
+        "class": "family",
+        "title": "Risk Assessment",
+        "controls": [
+          {
+            "id": "ra-5",
+            "class": "SP800-53",
+            "title": "Vulnerability Scanning",
+            "params": [
+              {
+                "id": "ra-5_prm_1",
+                "label": "organization-defined frequency and/or randomly in accordance with organization-defined process"
+              },
+              {
+                "id": "ra-5_prm_2",
+                "label": "organization-defined response times"
+              },
+              {
+                "id": "ra-5_prm_3",
+                "label": "organization-defined personnel or roles"
+              }
+            ],
+            "props": [
+              {
+                "name": "label",
+                "value": "RA-5"
+              },
+              {
+                "name": "sort-id",
+                "value": "ra-05"
+              }
+            ],
+            "links": [
+              {
+                "href": "#bdd14f6c-41ab-4277-8d74-a0ce75a0eb1d",
+                "rel": "reference"
+              },
+              {
+                "href": "#84a37532-6db6-477b-9ea8-f9085ebca0fc",
+                "rel": "reference"
+              },
+              {
+                "href": "#c4691b88-57d1-463b-9053-2d0087913f31",
+                "rel": "reference"
+              },
+              {
+                "href": "#15522e92-9192-463d-9646-6a01982db8ca",
+                "rel": "reference"
+              },
+              {
+                "href": "#275cc052-0f7f-423c-bdb6-ed503dc36228",
+                "rel": "reference"
+              }
+            ],
+            "parts": [
+              {
+                "id": "ra-5_smt",
+                "name": "statement",
+                "prose": "The organization:",
+                "parts": [
+                  {
+                    "id": "ra-5_smt.a",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "a."
+                      }
+                    ],
+                    "prose": "Scans for vulnerabilities in the information system and hosted applications {{ insert: param, ra-5_prm_1 }} and when new vulnerabilities potentially affecting the system/applications are identified and reported;"
+                  },
+                  {
+                    "id": "ra-5_smt.b",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "b."
+                      }
+                    ],
+                    "prose": "Employs vulnerability scanning tools and techniques that facilitate interoperability among tools and automate parts of the vulnerability management process by using standards for:",
+                    "parts": [
+                      {
+                        "id": "ra-5_smt.b.1",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "1."
+                          }
+                        ],
+                        "prose": "Enumerating platforms, software flaws, and improper configurations;"
+                      },
+                      {
+                        "id": "ra-5_smt.b.2",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "2."
+                          }
+                        ],
+                        "prose": "Formatting checklists and test procedures; and"
+                      },
+                      {
+                        "id": "ra-5_smt.b.3",
+                        "name": "item",
+                        "props": [
+                          {
+                            "name": "label",
+                            "value": "3."
+                          }
+                        ],
+                        "prose": "Measuring vulnerability impact;"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "ra-5_smt.c",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "c."
+                      }
+                    ],
+                    "prose": "Analyzes vulnerability scan reports and results from security control assessments;"
+                  },
+                  {
+                    "id": "ra-5_smt.d",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "d."
+                      }
+                    ],
+                    "prose": "Remediates legitimate vulnerabilities {{ insert: param, ra-5_prm_2 }} in accordance with an organizational assessment of risk; and"
+                  },
+                  {
+                    "id": "ra-5_smt.e",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "e."
+                      }
+                    ],
+                    "prose": "Shares information obtained from the vulnerability scanning process and security control assessments with {{ insert: param, ra-5_prm_3 }} to help eliminate similar vulnerabilities in other information systems (i.e., systemic weaknesses or deficiencies)."
+                  }
+                ]
+              },
+              {
+                "id": "ra-5_gdn",
+                "name": "guidance",
+                "prose": "Security categorization of information systems guides the frequency and comprehensiveness of vulnerability scans. Organizations determine the required vulnerability scanning for all information system components, ensuring that potential sources of vulnerabilities such as networked printers, scanners, and copiers are not overlooked. Vulnerability analyses for custom software applications may require additional approaches such as static analysis, dynamic analysis, binary analysis, or a hybrid of the three approaches. Organizations can employ these analysis approaches in a variety of tools (e.g., web-based application scanners, static analysis tools, binary analyzers) and in source code reviews. Vulnerability scanning includes, for example: (i) scanning for patch levels; (ii) scanning for functions, ports, protocols, and services that should not be accessible to users or devices; and (iii) scanning for improperly configured or incorrectly operating information flow control mechanisms. Organizations consider using tools that express vulnerabilities in the Common Vulnerabilities and Exposures (CVE) naming convention and that use the Open Vulnerability Assessment Language (OVAL) to determine/test for the presence of vulnerabilities. Suggested sources for vulnerability information include the Common Weakness Enumeration (CWE) listing and the National Vulnerability Database (NVD). In addition, security control assessments such as red team exercises provide other sources of potential vulnerabilities for which to scan. Organizations also consider using tools that express vulnerability impact by the Common Vulnerability Scoring System (CVSS)."
+              }
+            ],
+            "controls": [
+              {
+                "id": "ra-5.5",
+                "class": "SP800-53-enhancement",
+                "title": "Privileged Access",
+                "params": [
+                  {
+                    "id": "ra-5.5_prm_1",
+                    "label": "organization-identified information system components"
+                  },
+                  {
+                    "id": "ra-5.5_prm_2",
+                    "label": "organization-defined vulnerability scanning activities"
+                  }
+                ],
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "RA-5(5)"
+                  },
+                  {
+                    "name": "sort-id",
+                    "value": "ra-05.05"
+                  }
+                ],
+                "parts": [
+                  {
+                    "id": "ra-5.5_smt",
+                    "name": "statement",
+                    "prose": "The information system implements privileged access authorization to {{ insert: param, ra-5.5_prm_1 }} for selected {{ insert: param, ra-5.5_prm_2 }}."
+                  },
+                  {
+                    "id": "ra-5.5_gdn",
+                    "name": "guidance",
+                    "prose": "In certain situations, the nature of the vulnerability scanning may be more intrusive or the information system component that is the subject of the scanning may contain highly sensitive information. Privileged access authorization to selected system components facilitates more thorough vulnerability scanning and also protects the sensitive nature of such scanning."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sc",
+        "class": "family",
+        "title": "System and Communications Protection",
+        "controls": [
+          {
+            "id": "sc-27",
+            "class": "SP800-53",
+            "title": "Platform-independent Applications",
+            "params": [
+              {
+                "id": "sc-27_prm_1",
+                "label": "organization-defined platform-independent applications"
+              }
+            ],
+            "props": [
+              {
+                "name": "label",
+                "value": "SC-27"
+              },
+              {
+                "name": "sort-id",
+                "value": "sc-27"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sc-27_smt",
+                "name": "statement",
+                "prose": "The information system includes: {{ insert: param, sc-27_prm_1 }}."
+              },
+              {
+                "id": "sc-27_gdn",
+                "name": "guidance",
+                "prose": "Platforms are combinations of hardware and software used to run software applications. Platforms include: (i) operating systems; (ii) the underlying computer architectures, or (iii) both. Platform-independent applications are applications that run on multiple platforms. Such applications promote portability and reconstitution on different platforms, increasing the availability of critical functions within organizations while information systems with specific operating systems are under attack.",
+                "links": [
+                  {
+                    "href": "#sc-29",
+                    "rel": "related"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "sc-29",
+            "class": "SP800-53",
+            "title": "Heterogeneity",
+            "params": [
+              {
+                "id": "sc-29_prm_1",
+                "label": "organization-defined information system components"
+              }
+            ],
+            "props": [
+              {
+                "name": "label",
+                "value": "SC-29"
+              },
+              {
+                "name": "sort-id",
+                "value": "sc-29"
+              }
+            ],
+            "parts": [
+              {
+                "id": "sc-29_smt",
+                "name": "statement",
+                "prose": "The organization employs a diverse set of information technologies for {{ insert: param, sc-29_prm_1 }} in the implementation of the information system."
+              },
+              {
+                "id": "sc-29_gdn",
+                "name": "guidance",
+                "prose": "Increasing the diversity of information technologies within organizational information systems reduces the impact of potential exploitations of specific technologies and also defends against common mode failures, including those failures induced by supply chain attacks. Diversity in information technologies also reduces the likelihood that the means adversaries use to compromise one information system component will be equally effective against other system components, thus further increasing the adversary work factor to successfully complete planned cyber attacks. An increase in diversity may add complexity and management overhead which could ultimately lead to mistakes and unauthorized configurations.",
+                "links": [
+                  {
+                    "href": "#sc-27",
+                    "rel": "related"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "back-matter": {
+      "resources": [
+        {
+          "uuid": "023104bc-6f75-4cd5-b7d0-fc92326f8007",
+          "title": "Federal Continuity Directive 1",
+          "citation": {
+            "text": "Federal Continuity Directive 1"
+          },
+          "rlinks": [
+            {
+              "href": "http://www.fema.gov/pdf/about/offices/fcd1.pdf"
+            }
+          ]
+        },
+        {
+          "uuid": "e85cdb3f-7f0a-4083-8639-f13f70d3760b",
+          "title": "FIPS Publication 199",
+          "citation": {
+            "text": "FIPS Publication 199"
+          },
+          "rlinks": [
+            {
+              "href": "http://csrc.nist.gov/publications/PubsFIPS.html#199"
+            }
+          ]
+        },
+        {
+          "uuid": "15522e92-9192-463d-9646-6a01982db8ca",
+          "title": "http://cwe.mitre.org",
+          "citation": {
+            "text": "http://cwe.mitre.org"
+          },
+          "rlinks": [
+            {
+              "href": "http://cwe.mitre.org"
+            }
+          ]
+        },
+        {
+          "uuid": "275cc052-0f7f-423c-bdb6-ed503dc36228",
+          "title": "http://nvd.nist.gov",
+          "citation": {
+            "text": "http://nvd.nist.gov"
+          },
+          "rlinks": [
+            {
+              "href": "http://nvd.nist.gov"
+            }
+          ]
+        },
+        {
+          "uuid": "c4691b88-57d1-463b-9053-2d0087913f31",
+          "title": "NIST Special Publication 800-115",
+          "document-ids": [
+            {
+              "scheme": "https://www.doi.org/",
+              "identifier": "10.6028/NIST.SP.800-115"
+            }
+          ],
+          "citation": {
+            "text": "NIST Special Publication 800-115"
+          },
+          "rlinks": [
+            {
+              "href": "https://doi.org/10.6028/NIST.SP.800-115"
+            }
+          ]
+        },
+        {
+          "uuid": "748a81b9-9cad-463f-abde-8b368167e70d",
+          "title": "NIST Special Publication 800-34",
+          "citation": {
+            "text": "NIST Special Publication 800-34"
+          },
+          "rlinks": [
+            {
+              "href": "http://csrc.nist.gov/publications/PubsSPs.html#800-34"
+            }
+          ]
+        },
+        {
+          "uuid": "bdd14f6c-41ab-4277-8d74-a0ce75a0eb1d",
+          "title": "NIST Special Publication 800-40",
+          "citation": {
+            "text": "NIST Special Publication 800-40"
+          },
+          "rlinks": [
+            {
+              "href": "http://csrc.nist.gov/publications/PubsSPs.html#800-40"
+            }
+          ]
+        },
+        {
+          "uuid": "2711f068-734e-4afd-94ba-0b22247fbc88",
+          "title": "NIST Special Publication 800-47",
+          "citation": {
+            "text": "NIST Special Publication 800-47"
+          },
+          "rlinks": [
+            {
+              "href": "http://csrc.nist.gov/publications/PubsSPs.html#800-47"
+            }
+          ]
+        },
+        {
+          "uuid": "84a37532-6db6-477b-9ea8-f9085ebca0fc",
+          "title": "NIST Special Publication 800-70",
+          "citation": {
+            "text": "NIST Special Publication 800-70"
+          },
+          "rlinks": [
+            {
+              "href": "http://csrc.nist.gov/publications/PubsSPs.html#800-70"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

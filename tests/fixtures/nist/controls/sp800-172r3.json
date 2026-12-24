@@ -1,0 +1,650 @@
+{
+  "catalog": {
+    "uuid": "4c90674e-37a8-4833-8782-a482f9cc0a04",
+    "metadata": {
+      "title": "Electronic (OSCAL) Version of Enhanced Security Requirements for Protecting Controlled Unclassified Information v3.0.0",
+      "last-modified": "2026-10-22T11:30:00.00000-00:00",
+      "version": "1.0.1"
+    },
+    "groups": [
+      {
+        "id": "SP_800_172_3.1",
+        "class": "family",
+        "title": "Access Control",
+        "props": [
+          {
+            "name": "sort-id",
+            "value": "00001"
+          },
+          {
+            "name": "label",
+            "value": "Access Control (3.1)"
+          }
+        ],
+        "controls": [
+          {
+            "id": "SP_800_172_03.01.03E",
+            "class": "security_requirement",
+            "title": "03.01.03E",
+            "props": [
+              {
+                "name": "sort-id",
+                "value": "00001.00003"
+              },
+              {
+                "name": "label",
+                "value": "03.01.03E"
+              },
+              {
+                "name": "alt-identifier",
+                "value": "03.01.03E"
+              },
+              {
+                "name": "status",
+                "value": "withdrawn"
+              }
+            ],
+            "links": [
+              {
+                "href": "03.01.09E",
+                "rel": "incorporated_into"
+              },
+              {
+                "href": "03.01.10E",
+                "rel": "incorporated_into"
+              },
+              {
+                "href": "#bc9414f9-b22d-4945-8949-7f0d02441f6f",
+                "rel": "external_reference"
+              },
+              {
+                "href": "03.01.03",
+                "rel": "external_reference"
+              }
+            ]
+          },
+          {
+            "id": "SP_800_172_03.01.06E",
+            "class": "security_requirement",
+            "title": "Protection of Remote Access Mechanism Information",
+            "props": [
+              {
+                "name": "sort-id",
+                "value": "00001.00006"
+              },
+              {
+                "name": "label",
+                "value": "03.01.06E"
+              },
+              {
+                "name": "alt-identifier",
+                "value": "03.01.06E"
+              },
+              {
+                "name": "marking",
+                "value": "PS-PRA",
+                "class": "protection_strategy",
+                "remarks": "Penetration-Resistant Architecture"
+              }
+            ],
+            "links": [
+              {
+                "href": "#5058b05d-bee9-4d3a-ab17-1c62f1f51d4b",
+                "rel": "external_reference"
+              }
+            ],
+            "parts": [
+              {
+                "id": "ES-03.01.06E",
+                "name": "statement",
+                "prose": "Protect information about remote access mechanisms from unauthorized use and disclosure."
+              },
+              {
+                "id": "D-03.01.06E",
+                "name": "guidance",
+                "class": "discussion",
+                "prose": "Access to organizational information about remote access mechanisms by non-organizational entities can increase the risk of unauthorized use and disclosure. The organization considers including remote access requirements in the information exchange agreements with other organizations, as applicable. Remote access requirements can also be included in rules of behavior and access agreements. This requirement enhances SP 800-171 requirement 03.01.12."
+              },
+              {
+                "id": "AE-03.01.06E-1",
+                "name": "statement",
+                "class": "adversary_effect",
+                "parts": [
+                  {
+                    "id": "AE-03.01.06E-2-effect",
+                    "name": "item",
+                    "class": "Preclude-AE-03.01.06E-2",
+                    "prose": "(includes preempt)\n\nEnsure that the threat event does not have an impact.",
+                    "parts": [
+                      {
+                        "id": "AE-03.01.06E-2-effect-impact",
+                        "name": "item",
+                        "class": "I-Preclude",
+                        "prose": "Reduce likelihood of occurrence and/or reduce likelihood of impact."
+                      },
+                      {
+                        "id": "AE-03.01.06E-2-effect-expected_result-1",
+                        "name": "item",
+                        "class": "ER-Preclude-1",
+                        "prose": "The adversary’s efforts or resources cannot be applied or are wasted."
+                      }
+                    ]
+                  },
+                  {
+                    "id": "AE-03.01.06E-3-effect",
+                    "name": "item",
+                    "class": "Impede-AE-03.01.06E-3",
+                    "prose": "(includes exert)\n\nMake it more difficult for threat events to cause adverse impacts or consequences.",
+                    "parts": [
+                      {
+                        "id": "AE-03.01.06E-3-effect-impact",
+                        "name": "item",
+                        "class": "I-Impede",
+                        "prose": "Reduce likelihood of impact and reduce level of impact."
+                      },
+                      {
+                        "id": "AE-03.01.06E-3-effect-expected_result-1",
+                        "name": "item",
+                        "class": "ER-Impede-1",
+                        "prose": "Adversary activities are restricted in scope, fail to achieve full effect, do not take place in accordance with adversary timeline, or require greater resources than adversary had planned."
+                      }
+                    ]
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "#8e2f7423-3e0d-4759-8560-2f35f555111b",
+                    "rel": "external_reference"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "SP_800_172_03.01.14E",
+            "class": "security_requirement",
+            "title": "Security Policy Filters",
+            "params": [
+              {
+                "id": "A.03.01.14E.ODP.01",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "A.03.01.14E.ODP[01]"
+                  }
+                ],
+                "usage": "organization-defined security policy filters",
+                "guidelines": [
+                  {
+                    "prose": "security policy filers are defined."
+                  }
+                ]
+              },
+              {
+                "id": "A.03.01.14E.ODP.02",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "A.03.01.14E.ODP[02]"
+                  }
+                ],
+                "usage": "organization-defined information flows",
+                "guidelines": [
+                  {
+                    "prose": "information flows are defined."
+                  }
+                ]
+              },
+              {
+                "id": "A.03.01.14E.ODP.03",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "A.03.01.14E.ODP[03]"
+                  }
+                ],
+                "label": "SELECTED PARAMETER VALUE(S)",
+                "select": {
+                  "how-many": "one-or-more",
+                  "choice": [
+                    "Block",
+                    "Strip",
+                    "Modify",
+                    "Quarantine"
+                  ]
+                }
+              },
+              {
+                "id": "A.03.01.14E.ODP.04",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "A.03.01.14E.ODP[04]"
+                  }
+                ],
+                "usage": "organization-defined security policy",
+                "guidelines": [
+                  {
+                    "prose": "security policy addressing a filter processing failure is defined."
+                  }
+                ]
+              }
+            ],
+            "props": [
+              {
+                "name": "sort-id",
+                "value": "00001.00014"
+              },
+              {
+                "name": "label",
+                "value": "03.01.14E"
+              },
+              {
+                "name": "alt-identifier",
+                "value": "03.01.14E"
+              },
+              {
+                "name": "marking",
+                "value": "PS-PRA",
+                "class": "protection_strategy",
+                "remarks": "Penetration-Resistant Architecture"
+              }
+            ],
+            "links": [
+              {
+                "href": "#3d199491-8b9e-49ae-8b31-b61a347ddc38",
+                "rel": "external_reference"
+              }
+            ],
+            "parts": [
+              {
+                "id": "ES-03.01.14E",
+                "name": "statement",
+                "parts": [
+                  {
+                    "id": "ES-03.01.14E-a",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "ES-03.01.14E-a"
+                      }
+                    ],
+                    "prose": "Enforce information flow control using {{ insert: param, A.03.01.14E.ODP.01 }} as a basis for flow control decisions for {{ insert: param, A.03.01.14E.ODP.02 }}."
+                  },
+                  {
+                    "id": "ES-03.01.14E-b",
+                    "name": "item",
+                    "props": [
+                      {
+                        "name": "label",
+                        "value": "ES-03.01.14E-b"
+                      }
+                    ],
+                    "prose": "{{ insert: param, A.03.01.14E.ODP.03 }} data after a filter processing failure in accordance with {{ insert: param, A.03.01.14E.ODP.04 }}."
+                  }
+                ]
+              },
+              {
+                "id": "D-03.01.14E",
+                "name": "guidance",
+                "class": "discussion",
+                "prose": "Security policy filters for data structures check for maximum file lengths, maximum field sizes, and data/file types for structured and unstructured data. Security policy filters for data content check for specific words, enumerated values or data value ranges, and hidden content. Structured data permits the interpretation of data content by applications. Unstructured data refers to digital information without a data structure or with a data structure that does not facilitate the development of rule sets to address the criticality or sensitivity of information conveyed by the data or the flow enforcement decisions. Unstructured data consists of bitmap objects that are inherently non-language-based (e.g., image, video, or audio files) and textual objects that are based on written or printed languages. This requirement enhances SP 800-171 requirement 03.01.03."
+              },
+              {
+                "id": "AE-03.01.14E-1",
+                "name": "statement",
+                "class": "adversary_effect",
+                "parts": [
+                  {
+                    "id": "AE-03.01.14E-2-effect",
+                    "name": "item",
+                    "class": "Preclude-AE-03.01.14E-2",
+                    "prose": "(includes preempt)\n\nEnsure that the threat event does not have an impact.",
+                    "parts": [
+                      {
+                        "id": "AE-03.01.14E-2-effect-impact",
+                        "name": "item",
+                        "class": "I-Preclude",
+                        "prose": "Reduce likelihood of occurrence and/or reduce likelihood of impact."
+                      },
+                      {
+                        "id": "AE-03.01.14E-2-effect-expected_result-1",
+                        "name": "item",
+                        "class": "ER-Preclude-1",
+                        "prose": "The adversary’s efforts or resources cannot be applied or are wasted."
+                      }
+                    ]
+                  },
+                  {
+                    "id": "AE-03.01.14E-3-effect",
+                    "name": "item",
+                    "class": "Impede-AE-03.01.14E-3",
+                    "prose": "(includes exert)\n\nMake it more difficult for threat events to cause adverse impacts or consequences.",
+                    "parts": [
+                      {
+                        "id": "AE-03.01.14E-3-effect-impact",
+                        "name": "item",
+                        "class": "I-Impede",
+                        "prose": "Reduce likelihood of impact and reduce level of impact."
+                      },
+                      {
+                        "id": "AE-03.01.14E-3-effect-expected_result-1",
+                        "name": "item",
+                        "class": "ER-Impede-1",
+                        "prose": "Adversary activities are restricted in scope, fail to achieve full effect, do not take place in accordance with adversary timeline, or require greater resources than adversary had planned."
+                      }
+                    ]
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "#8e2f7423-3e0d-4759-8560-2f35f555111b",
+                    "rel": "external_reference"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "SP_800_172_3.9",
+        "class": "family",
+        "title": "Personnel Security",
+        "props": [
+          {
+            "name": "sort-id",
+            "value": "00009"
+          },
+          {
+            "name": "label",
+            "value": "Personnel Security (3.9)"
+          }
+        ],
+        "controls": [
+          {
+            "id": "SP_800_172_03.09.02E",
+            "class": "security_requirement",
+            "title": "03.09.02E",
+            "props": [
+              {
+                "name": "sort-id",
+                "value": "00009.00002"
+              },
+              {
+                "name": "label",
+                "value": "03.09.02E"
+              },
+              {
+                "name": "alt-identifier",
+                "value": "03.09.02E"
+              },
+              {
+                "name": "status",
+                "value": "withdrawn"
+              }
+            ],
+            "links": [
+              {
+                "href": "#bc9414f9-b22d-4945-8949-7f0d02441f6f",
+                "rel": "external_reference"
+              },
+              {
+                "href": "03.01.01",
+                "rel": "external_reference"
+              },
+              {
+                "href": "03.09.01",
+                "rel": "external_reference"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "SP_800_172_3.13",
+        "class": "family",
+        "title": "System and Communications Protection",
+        "props": [
+          {
+            "name": "sort-id",
+            "value": "00013"
+          },
+          {
+            "name": "label",
+            "value": "System and Communications Protection (3.13)"
+          }
+        ],
+        "controls": [
+          {
+            "id": "SP_800_172_03.13.05E",
+            "class": "security_requirement",
+            "title": "Change Processing and Storage Locations",
+            "params": [
+              {
+                "id": "A.03.13.05E.ODP.01",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "A.03.13.05E.ODP[01]"
+                  }
+                ],
+                "label": "processing and/or storage",
+                "usage": "organization-defined processing and/or storage",
+                "guidelines": [
+                  {
+                    "prose": "processing and/or storage locations to be changed are defined."
+                  }
+                ]
+              },
+              {
+                "id": "A.03.13.05E.ODP.02",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "A.03.13.05E.ODP[02]"
+                  }
+                ],
+                "label": "SELECTED PARAMETER VALUE",
+                "select": {
+                  "how-many": "one",
+                  "choice": [
+                    " {{ insert: param, A.03.13.05E.ODP.03 }} ",
+                    "at random time intervals"
+                  ]
+                }
+              },
+              {
+                "id": "A.03.13.05E.ODP.03",
+                "props": [
+                  {
+                    "name": "label",
+                    "value": "A.03.13.05E.ODP[03]"
+                  }
+                ],
+                "label": "frequency",
+                "usage": ".organization-defined time frequency",
+                "guidelines": [
+                  {
+                    "prose": "the frequency at which to change the location of processing and/or storage is defined (if selected)."
+                  }
+                ]
+              }
+            ],
+            "props": [
+              {
+                "name": "sort-id",
+                "value": "00013.00005"
+              },
+              {
+                "name": "label",
+                "value": "03.13.05E"
+              },
+              {
+                "name": "alt-identifier",
+                "value": "03.13.05E"
+              },
+              {
+                "name": "marking",
+                "value": "PS-CRS",
+                "class": "protection_strategy",
+                "remarks": "Cyber Resiliency"
+              },
+              {
+                "name": "marking",
+                "value": "PS-DLO",
+                "class": "protection_strategy",
+                "remarks": "Damage-Limiting Operations"
+              }
+            ],
+            "links": [
+              {
+                "href": "#3051df2e-43ae-488c-a681-011a26e0295d",
+                "rel": "external_reference"
+              }
+            ],
+            "parts": [
+              {
+                "id": "ES-03.13.05E",
+                "name": "statement",
+                "prose": "Change the location of {{ insert: param, A.03.13.05E.ODP.02 }} {{ insert: param, A.03.13.05E.ODP.01 }}."
+              },
+              {
+                "id": "D-03.13.05E",
+                "name": "guidance",
+                "class": "discussion",
+                "prose": "Adversaries target critical missions and business functions and the systems that support those missions and business functions while also trying to minimize the exposure of their existence and tradecraft. The static, homogeneous, and deterministic nature of organizational systems targeted by adversaries make such systems more susceptible to attacks with less adversary cost and effort to be successful. Changing processing and storage locations (also referred to as moving target defense) addresses the advanced persistent threat using techniques such as virtualization, distributed processing, and replication. This enables organizations to relocate the system components (i.e., processing, storage) that support critical missions and business functions. Changing the locations of processing activities and/or storage sites introduces a degree of uncertainty to the targeting activities of adversaries. The targeting uncertainty increases the work factor of adversaries and makes compromises or breaches of the organizational systems more difficult and time-consuming. Uncertainty also increases the chances that adversaries may inadvertently disclose aspects of their tradecraft while attempting to locate critical organizational assets. This requirement does not enhance a specific requirement in SP 800-171 but can be used to strengthen the protection of CUI associated with critical programs or high value assets."
+              },
+              {
+                "id": "AE-03.13.05E-1",
+                "name": "statement",
+                "class": "adversary_effect",
+                "parts": [
+                  {
+                    "id": "AE-03.13.05E-2-effect",
+                    "name": "item",
+                    "class": "Preclude-AE-03.13.05E-2",
+                    "prose": "(includes preempt and negate)\n\nEnsure that the threat event does not have an impact.",
+                    "parts": [
+                      {
+                        "id": "AE-03.13.05E-2-effect-impact",
+                        "name": "item",
+                        "class": "I-Preclude",
+                        "prose": "Reduce likelihood of occurrence and/or reduce likelihood of impact."
+                      },
+                      {
+                        "id": "AE-03.13.05E-2-effect-expected_result-1",
+                        "name": "item",
+                        "class": "ER-Preclude-1",
+                        "prose": "The adversary’s efforts or resources cannot be applied or are wasted."
+                      }
+                    ]
+                  },
+                  {
+                    "id": "AE-03.13.05E-3-effect",
+                    "name": "item",
+                    "class": "Impede-AE-03.13.05E-3",
+                    "prose": "(includes contain and exert)\n\nMake it more difficult for threat events to cause adverse impacts or consequences.",
+                    "parts": [
+                      {
+                        "id": "AE-03.13.05E-3-effect-impact",
+                        "name": "item",
+                        "class": "I-Impede",
+                        "prose": "Reduce likelihood of impact and reduce level of impact."
+                      },
+                      {
+                        "id": "AE-03.13.05E-3-effect-expected_result-1",
+                        "name": "item",
+                        "class": "ER-Impede-1",
+                        "prose": "Adversary activities are restricted in scope, fail to achieve full effect, do not take place in accordance with adversary timeline, or require greater resources than adversary had planned."
+                      }
+                    ]
+                  },
+                  {
+                    "id": "AE-03.13.05E-4-effect",
+                    "name": "item",
+                    "class": "Limit-AE-03.13.05E-4",
+                    "prose": "(includes reduce)\n\nRestrict the consequences of realized threat events by limiting the damage or effects they cause in terms of time, system resources, and/or mission or business impacts.",
+                    "parts": [
+                      {
+                        "id": "AE-03.13.05E-4-effect-impact",
+                        "name": "item",
+                        "class": "I-Limit",
+                        "prose": "Reduce level of impact and reduce likelihood of impact of subsequent events in the same threat scenario."
+                      },
+                      {
+                        "id": "AE-03.13.05E-4-effect-expected_result-1",
+                        "name": "item",
+                        "class": "ER-Limit-1",
+                        "prose": "The adversary’s effectiveness is restricted."
+                      }
+                    ]
+                  }
+                ],
+                "links": [
+                  {
+                    "href": "#8e2f7423-3e0d-4759-8560-2f35f555111b",
+                    "rel": "external_reference"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "back-matter": {
+      "resources": [
+        {
+          "uuid": "8e2f7423-3e0d-4759-8560-2f35f555111b",
+          "title": "SP-800-160-2-Rev-1",
+          "citation": {
+            "text": "Ross RS, Graubart R, Bodeau D, McQuaid R (2021) Developing Cyber-Resilient Systems: A Systems Security Engineering Approach. (National Institute of Standards and Technology, Gaithersburg, MD), NIST Special Publication (SP) 800-160, Vol. 2, Rev. 1."
+          },
+          "rlinks": [
+            {
+              "href": "https://doi.org/10.6028/NIST.SP.800-160v2r1"
+            }
+          ]
+        },
+        {
+          "uuid": "bc9414f9-b22d-4945-8949-7f0d02441f6f",
+          "title": "SP_800_171_3_0_0",
+          "rlinks": [
+            {
+              "href": "https://csrc.nist.gov/pubs/sp/800/171/r3/final"
+            }
+          ]
+        },
+        {
+          "uuid": "5058b05d-bee9-4d3a-ab17-1c62f1f51d4b",
+          "title": "AC-17(06)",
+          "rlinks": [
+            {
+              "href": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_2_0/home?element=AC-17(06)"
+            }
+          ]
+        },
+        {
+          "uuid": "3d199491-8b9e-49ae-8b31-b61a347ddc38",
+          "title": "AC-04(08)",
+          "rlinks": [
+            {
+              "href": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_2_0/home?element=AC-04(08)"
+            }
+          ]
+        },
+        {
+          "uuid": "3051df2e-43ae-488c-a681-011a26e0295d",
+          "title": "SC-30(03)",
+          "rlinks": [
+            {
+              "href": "https://csrc.nist.gov/projects/cprt/catalog#/cprt/framework/version/SP_800_53_5_2_0/home?element=SC-30(03)"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

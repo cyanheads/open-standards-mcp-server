@@ -17,6 +17,8 @@ export interface ControlSource {
   catalogUrl: string;
   /** The words that the publication prints before the documents a control cites. Absent when it prints none: the AI RMF's data has the reading list of its playbook. */
   cites?: 'References' | 'Supporting Publications';
+  /** Set when the documents a control cites stand in brackets, as in the publication's list of references. */
+  citesInBrackets?: true;
   /** Id of the publication whose controls this one adds to. It names them by their numbers alone. */
   enhances?: string;
   /** The publication itself, for the chapters around the controls. */
@@ -34,6 +36,7 @@ const sp80053 = (revision: string, profiles: readonly string[]): ControlSource =
   const data = `SP800-53/rev${revision}/json/NIST_SP-800-53_rev${revision}`;
   return source(data, `SpecialPublications/NIST.SP.800-53r${revision}`, {
     cites: 'References',
+    ...(revision !== '4' && { citesInBrackets: true }),
     baselines: profiles.map((profile) => ({
       profile,
       url: `${DATA}/${data}_${profile.toUpperCase()}-baseline_profile.json`,
@@ -81,9 +84,18 @@ const Parameter = z.object({
 });
 type Parameter = z.infer<typeof Parameter>;
 
+const Link = z.object({
+  href: z.string(),
+  rel: z.string().optional(),
+  /** The place in the document that it leads to: `PD.1-3`. */
+  text: z.string().optional(),
+});
+type Link = z.infer<typeof Link>;
+
 interface Part {
   class?: string | undefined;
   id?: string | undefined;
+  links?: Link[] | undefined;
   name: string;
   parts?: Part[] | undefined;
   props?: z.infer<typeof Property>[] | undefined;
@@ -98,18 +110,11 @@ const Part: z.ZodType<Part> = z.object({
   title: z.string().optional(),
   prose: z.string().optional(),
   props: z.array(Property).optional(),
+  links: z.array(Link).optional(),
   get parts() {
     return z.array(Part).optional();
   },
 });
-
-const Link = z.object({
-  href: z.string(),
-  rel: z.string().optional(),
-  /** The place in the document that it leads to: `PD.1-3`. */
-  text: z.string().optional(),
-});
-type Link = z.infer<typeof Link>;
 
 /** A family, function, or category, or a control. All of them nest. */
 interface Node {
@@ -278,6 +283,7 @@ const SOURCE_CONTROL = /^[A-Z]{2}-\d\d(?:\(\d\d\))?$/;
 /** One catalog on its way to sections. */
 class CatalogReader {
   readonly #cites: ControlSource['cites'];
+  readonly #citesInBrackets: boolean;
   readonly #document: string;
   readonly #enhances: string | undefined;
   /** What other controls and the documents cited are called in print, by id. */
@@ -286,7 +292,8 @@ class CatalogReader {
   readonly #printer: ParameterPrinter;
   readonly sections: ParsedSection[] = [];
 
-  constructor(catalog: Catalog, { cites, document, enhances, page, url }: CatalogContext) {
+  constructor(catalog: Catalog, context: CatalogContext) {
+    const { cites, citesInBrackets = false, document, enhances, page, url } = context;
     const { groups } = catalog;
     const parameters = new Map<string, Parameter>();
     for (const { title, uuid } of catalog['back-matter']?.resources ?? []) {
@@ -300,6 +307,7 @@ class CatalogReader {
       nodes.push(...(node.groups ?? []), ...(node.controls ?? []));
     }
     this.#cites = cites;
+    this.#citesInBrackets = citesInBrackets;
     this.#document = document;
     this.#enhances = enhances;
     this.#page = page;
@@ -322,11 +330,8 @@ class CatalogReader {
       const asks = part.name === 'statement' || (part.name === 'overview' && level > 1);
       this.#add(blocks, ids, part, { depth: 0, asks: asks && !isExplanation(part) });
     }
-    if (!withdrawn) {
-      for (const text of this.#citations(node)) {
-        blocks.push({ kind: 'paragraph', text, informative: true });
-      }
-    }
+    const lines = withdrawn ? [] : [...protectionStrategy(node), ...this.#citations(node)];
+    for (const text of lines) blocks.push({ kind: 'paragraph', text, informative: true });
     this.sections.push({
       id,
       heading: title === number ? '' : title,
@@ -353,7 +358,7 @@ class CatalogReader {
     part: Part,
     { asks, depth }: { asks: boolean; depth: number },
   ): void {
-    const { id, parts = [], prose = '', title = '' } = part;
+    const { id, links = [], parts = [], prose = '', title = '' } = part;
     const marker = depth > 0 ? markerOf(part) : undefined;
     // "Example 1:" is the start of its paragraph, and any other title has a line for itself.
     const text = title === '' ? prose : `${title}${title.endsWith(':') ? ' ' : '\n\n'}${prose}`;
@@ -373,35 +378,48 @@ class CatalogReader {
       });
     }
     for (const inner of parts) this.#add(blocks, sectionIds, inner, { asks, depth: depth + 1 });
+    const related = this.#related(links);
+    // Rev. 4 of SP 800-53 has them at the end of a control's guidance.
+    if (related.length > 0) {
+      const text = `Related control${related.length > 1 ? 's' : ''}: ${related.join(', ')}.`;
+      blocks.push({ kind: 'paragraph', text, informative: true });
+    }
   }
 
-  /** The lines that a publication prints below a control: `Related Controls: AC-3, AC-5.`, `Source Control: AC-03`, and `References: [SP 800-162].` or `References: BSAFSS: PD.1-3; ISO30111: 7.1.7`. */
+  /** The names of the controls that these links call related. */
+  #related(links: readonly Link[]): string[] {
+    return links.flatMap(({ href, rel }) => {
+      const name = rel === 'related' ? this.#names.get(href.replace(/^#/, '')) : undefined;
+      return name ?? [];
+    });
+  }
+
+  /** The lines that a publication prints below a control: `Related Controls: AC-3, AC-5.`, `Source Control: AC-03`, and `References: [SP 800-162].`, `References: FIPS Publication 199; NIST Special Publication 800-47.` or `References: BSAFSS: PD.1-3; ISO30111: 7.1.7`. */
   #citations({ links = [] }: Node): string[] {
-    const related: string[] = [];
+    const related = this.#related(links);
     const controls: string[] = [];
     const documents: string[] = [];
     let isPlaced = false;
     for (const { href, rel = '', text } of links) {
       const name = this.#names.get(href.replace(/^#/, ''));
-      if (name === undefined) continue;
-      if (rel === 'related') related.push(name);
-      else if (this.#cites === undefined || !/^(?:external_)?reference$/.test(rel)) continue;
-      else if (SOURCE_CONTROL.test(name)) controls.push(name);
+      if (name === undefined || this.#cites === undefined) continue;
+      if (!/^(?:external_)?reference$/.test(rel)) continue;
+      if (SOURCE_CONTROL.test(name)) controls.push(name);
       else {
         isPlaced ||= text !== undefined;
         documents.push(text === undefined ? name : `${name}: ${text}`);
       }
     }
-    const cited =
-      this.#cites === 'References' && !isPlaced
-        ? `${documents.map((name) => `[${name}]`).join(', ')}.`
-        : documents.join(isPlaced ? '; ' : ', ');
+    const isSentence = this.#cites === 'References' && !isPlaced;
+    const cited = this.#citesInBrackets
+      ? documents.map((name) => `[${name}]`).join(', ')
+      : documents.join(this.#cites === 'References' ? '; ' : ', ');
     return [
       ...(related.length > 0 ? [`Related Controls: ${related.join(', ')}.`] : []),
       ...(controls.length > 0
         ? [`Source Control${controls.length > 1 ? 's' : ''}: ${controls.join(', ')}`]
         : []),
-      ...(documents.length > 0 ? [`${this.#cites}: ${cited}`] : []),
+      ...(documents.length > 0 ? [`${this.#cites}: ${cited}${isSentence ? '.' : ''}`] : []),
     ];
   }
 
@@ -419,6 +437,14 @@ class CatalogReader {
   }
 }
 
+/** `Protection Strategy: PRA, DLO`, which SP 800-172 prints below a requirement. The data has them the other way around. */
+function protectionStrategy({ props = [] }: Node): string[] {
+  const names = props
+    .filter((prop) => prop.name === 'marking' && prop.class === 'protection_strategy')
+    .map(({ value }) => value.replace(/^PS-/, ''));
+  return names.length > 0 ? [`Protection Strategy: ${names.toReversed().join(', ')}`] : [];
+}
+
 /** `AC-2(3)`, `03.01.01`, `GV.OC-01`, or `GOVERN 1.1`. Some labels print it after the title: `Account Management (03.01.01)`. */
 function numberOf({ props }: Node, id: string, title: string): string | undefined {
   const label = labelOf(props);
@@ -430,7 +456,7 @@ function numberOf({ props }: Node, id: string, title: string): string | undefine
   return label ?? (isNumber ? title : undefined);
 }
 
-interface CatalogContext extends Pick<ControlSource, 'cites' | 'enhances'> {
+interface CatalogContext extends Pick<ControlSource, 'cites' | 'citesInBrackets' | 'enhances'> {
   /** Id of the catalog entry. */
   document: string;
   /** The publication's page, to which every section links: the data has no page for a control. */
@@ -467,7 +493,7 @@ async function readBaseline(url: string, io: SourceIo): Promise<string[]> {
  */
 export async function readControls(
   entry: { id: string; url: string },
-  { baselines, catalogUrl: url, cites, enhances }: ControlSource,
+  { baselines, catalogUrl: url, cites, citesInBrackets, enhances }: ControlSource,
   have: SourceStamp | undefined,
   io: SourceIo,
 ): Promise<({ state: 'read' } & Controls) | { state: 'unchanged' | 'missing' }> {
@@ -480,6 +506,7 @@ export async function readControls(
   const { sections } = new CatalogReader(catalog, {
     document: entry.id,
     ...(cites && { cites }),
+    ...(citesInBrackets && { citesInBrackets }),
     ...(enhances && { enhances }),
     page: entry.url,
     url,

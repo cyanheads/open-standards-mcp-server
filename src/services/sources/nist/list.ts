@@ -41,31 +41,34 @@ type Fields = ReadonlyMap<string, readonly Field[]>;
 const ENDS_LINE: ReadonlySet<string> = new Set(['br', 'div', 'li', 'p']);
 /** The links that show the long or the short form of an abstract. They stand inside it. */
 const SWITCH = /^pub-detail-abs-(?:show|hide)$/;
+/** What NIST plans for a publication. The paragraphs of most notes end the one that the note stands in, and the element with this id with it. So a note goes on to the next heading. */
+const NOTE = 'pub-planning-note';
+
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** Lines of text without the white space of the markup. */
-const linesOf = (text: string) =>
-  text
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .join('\n');
+const linesOf = (text: string) => text.split('\n').map(oneLine).filter(Boolean).join('\n');
 
 /** The elements of a page whose id says that they hold a part of a list or of a publication's record. */
 function readFields(html: string, url: string): Fields {
   const fields = new Map<string, Field[]>();
   const openFields: { element: HtmlElement; field: Field }[] = [];
   const openLinks: { element: HtmlElement; link: Link }[] = [];
+  let note: Field | undefined;
   const add = (text: string) => {
+    if (note) note.text += text;
     for (const { field } of openFields) field.text += text;
     for (const { link } of openLinks) link.title += text;
   };
   const isWhole = walkHtml(html, {
     open(element) {
       const { attributes, id = '', tag } = element;
+      if (tag === 'h4') note = undefined;
       if (tag === 'script' || tag === 'style' || SWITCH.test(id)) return 'skip';
       if (/^(?:pub|result|publications-results)-/.test(id)) {
         const field: Field = { attributes, links: [], text: '' };
-        openFields.push({ element, field });
+        if (id === NOTE) note = field;
+        else openFields.push({ element, field });
         const others = fields.get(id);
         if (others) others.push(field);
         else fields.set(id, [field]);
@@ -89,7 +92,7 @@ function readFields(html: string, url: string): Fields {
   if (!isWhole) throw broken(url, 'A page of NIST was cut off.');
   for (const field of [...fields.values()].flat()) {
     field.text = linesOf(field.text);
-    for (const link of field.links) link.title = link.title.trim();
+    for (const link of field.links) link.title = oneLine(link.title);
   }
   return fields;
 }
@@ -263,7 +266,7 @@ async function readPage(url: string, io: SourceIo): Promise<PublicationPage | un
     .map((id) => textIn(fields, id))
     .find((text) => text !== undefined && !/^n\/a$/i.test(text));
   const message = [...fields.keys()].find((id) => /^pub-[a-z]+-message$/.test(id));
-  const publisherNote = textIn(fields, 'pub-planning-note');
+  const publisherNote = textIn(fields, NOTE);
   const published = printedDate(textIn(fields, 'pub-release-date') ?? '');
   const withdrawnOn = isoDate(textIn(fields, 'pub-withdrawn-date') ?? '');
   // An errata spreadsheet can have the same id.
@@ -425,7 +428,7 @@ export async function loadPublications(io: SourceIo): Promise<PublicationLists> 
 }
 
 const ID =
-  /^(?:FIPS(\d+(?:-\d+)?)|SP(\d+)-(\d+)([A-Z])?((?:pt|v)\d+)?(-sup)?(?:-(\d+)|((?:r|ver)\d+))?)(?:-([a-z\d]+))?$/i;
+  /^(?:FIPS(\d+(?:-\d+)?)|SP(\d+)-(\d+)([A-Z])?((?:pt|v)\d+)?(-sup)?(?:-(\d+|e\d+)|((?:r|ver)\d+))?)(?:-([a-z\d]+))?$/i;
 
 /** The addresses to try for the page of an id, the likeliest first. A first printing can be gone when its updates are not. */
 function pagesOf(id: string): string[] {

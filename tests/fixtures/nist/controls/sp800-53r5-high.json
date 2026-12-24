@@ -1,0 +1,27 @@
+{
+  "profile": {
+    "uuid": "1c93212c-fd6e-4813-804e-c08899266db0",
+    "metadata": {
+      "title": "Electronic (OSCAL) Version of NIST Special Publication 800-53 Revision 5.1.1 HIGH IMPACT BASELINE",
+      "last-modified": "2026-10-22T11:30:00.00000-00:00",
+      "version": "5.2.0"
+    },
+    "imports": [
+      {
+        "href": "#84cbf061-eb87-4ec1-8112-1f529232e907",
+        "include-controls": [
+          {
+            "with-ids": [
+              "ac-1",
+              "ac-2",
+              "ac-2.1",
+              "ac-2.3",
+              "ac-7",
+              "ac-10"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

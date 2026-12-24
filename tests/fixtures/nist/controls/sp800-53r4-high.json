@@ -1,0 +1,27 @@
+{
+  "profile": {
+    "uuid": "c207beb7-e545-4fd4-89f2-98d8e20c4a48",
+    "metadata": {
+      "title": "NIST Special Publication 800-53 Revision 4 HIGH IMPACT BASELINE",
+      "last-modified": "2026-10-22T16:30:00.00000-00:00",
+      "version": "2015-01-22"
+    },
+    "imports": [
+      {
+        "href": "#f52e1458-7a97-49fd-8189-6af6a4e7051b",
+        "include-controls": [
+          {
+            "with-ids": [
+              "at-1",
+              "ca-3",
+              "ca-3.5",
+              "cp-10",
+              "ra-5",
+              "ra-5.5"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
