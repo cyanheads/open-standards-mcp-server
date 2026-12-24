@@ -30,6 +30,7 @@ export interface Traits {
  *
  * - `block`: a paragraph, or a box around several.
  * - `inline`: a part of the text around it.
+ * - `spaced`: `inline`, with a space before it that the publisher leaves to a style sheet.
  * - `skip`: left out with everything in it.
  * - `section`: opens a section when its first heading comes.
  * - `heading`: opens a section by its level when no section element waits for one.
@@ -37,8 +38,8 @@ export interface Traits {
  * - `keyword`: a requirement keyword that the author tagged.
  * - `dfn`: a term that is defined here.
  * - `dl`: `definitions`, or a list whose pairs are items: `branches` have the condition as their first line, and `numbered` ones have their printed number as the term.
- * - `caption`: becomes a paragraph of its own before the table or code it is in.
- * - `line`: starts a line in code, indented by `indent` spaces, and means nothing elsewhere.
+ * - `caption`: becomes a paragraph of its own before the table or code it is in. Between a section element and its heading, it becomes the section's first paragraph.
+ * - `line`: starts a line in code, indented by `indent` spaces, and is `spaced` elsewhere.
  * - `title`: the page's `<title>`, which isn't part of its text.
  */
 export type Meaning = Readonly<Traits> &
@@ -47,6 +48,7 @@ export type Meaning = Readonly<Traits> &
         readonly as:
           | 'block'
           | 'inline'
+          | 'spaced'
           | 'skip'
           | 'section'
           | 'number'
@@ -71,7 +73,8 @@ export type Meaning = Readonly<Traits> &
     /** `style` and `start` come from the element's attributes when they are absent. */
     | { readonly as: 'ol'; readonly start?: number; readonly style?: ListStyle }
     | { readonly as: 'dl'; readonly holds: 'definitions' | 'branches' | 'numbered' }
-    | { readonly as: 'pre'; readonly language?: string }
+    /** `isFolded`: white space in the source is only a space, and `line` and `br` start the lines. */
+    | { readonly as: 'pre'; readonly isFolded?: boolean; readonly language?: string }
     | { readonly as: 'line'; readonly indent: number }
   );
 
@@ -319,6 +322,11 @@ class Run {
     return this.#pieces[start - 1]?.slice(-2) ?? '';
   }
 
+  /** Whether a word could follow without a space. True of a run without text. */
+  endsWithSpace(): boolean {
+    return /^$|\s$/.test(this.before(this.length));
+  }
+
   since(start: number): string {
     return this.#pieces.slice(start).join('');
   }
@@ -438,12 +446,15 @@ interface OpenBlock {
   flat: boolean;
   grid?: Grid;
   ids: string[];
-  /** White space counts. */
+  /** White space counts, unless `isFolded`. */
   isCode: boolean;
+  isFolded?: boolean | undefined;
   item?: Item | undefined;
   keywords: string[];
   kind: BlockKind;
   language?: string | undefined;
+  /** The section element it was read in, when that had no heading yet. */
+  opens?: SectionElement | undefined;
   run: Run;
   /** How far a definition has come. Undefined once its description has text. */
   stage?: 'term' | 'after_term' | 'before_description' | undefined;
@@ -466,6 +477,8 @@ interface SectionElement {
   informative: boolean | undefined;
   /** Undefined until its first heading. */
   opened: OpenSection | undefined;
+  /** What is printed above its heading. */
+  opening: Block[];
 }
 
 interface OpenHeading {
@@ -581,7 +594,11 @@ class Reader implements HtmlVisitor {
     this.#block ??= this.#startText();
     const block = this.#block;
     if (block.stage === 'before_description' && !isBlank) block.stage = undefined;
-    block.run.add(block.isCode ? text : text.replace(/\s+/g, ' '));
+    if (block.isCode && !block.isFolded) block.run.add(text);
+    else {
+      const folded = text.replace(/\s+/g, ' ');
+      block.run.add(block.isFolded && block.run.endsWithSpace() ? folded.trimStart() : folded);
+    }
   }
 
   #inside(outer: Surroundings, meaning: Meaning): Surroundings {
@@ -630,6 +647,8 @@ class Reader implements HtmlVisitor {
     this.#keepId(element, block.ids);
     switch (meaning.as) {
       case 'inline':
+      case 'line':
+      case 'spaced':
       case 'number':
       case 'keyword':
       case 'dfn':
@@ -683,6 +702,8 @@ class Reader implements HtmlVisitor {
     const block = this.#block;
     switch (meaning.as) {
       case 'inline':
+      case 'line':
+      case 'spaced':
       case 'number':
       case 'keyword':
       case 'dfn':
@@ -690,9 +711,6 @@ class Reader implements HtmlVisitor {
         return this.#openInline(element, meaning);
       case 'br':
         if (block) block.run.add(block.flat ? ' ' : '\n');
-        return undefined;
-      case 'line':
-        if (block?.isCode) block.run.add(`\n${' '.repeat(meaning.indent)}`);
         return undefined;
       case 'dt':
         return this.#readTerm(element);
@@ -734,7 +752,11 @@ class Reader implements HtmlVisitor {
         if (meaning.holds !== 'definitions') this.#startList({ style: '1' });
         break;
       case 'pre':
-        this.#block = this.#startBlock('code', { isCode: true, language: meaning.language });
+        this.#block = this.#startBlock('code', {
+          isCode: true,
+          isFolded: meaning.isFolded,
+          language: meaning.language,
+        });
         break;
       case 'table':
         this.#block = this.#startBlock('table', { grid: new Grid() });
@@ -748,6 +770,12 @@ class Reader implements HtmlVisitor {
   #openInline(element: HtmlElement, meaning: Meaning): End {
     const { as } = meaning;
     if (element.tag === 'sup') return this.#readPower(() => this.#block?.run);
+    if (as === 'spaced' || as === 'line') {
+      const { isCode = false, run } = this.#block ?? {};
+      if (as === 'line' && isCode) run?.add(`\n${' '.repeat(meaning.indent)}`);
+      else if (run?.endsWithSpace() === false) run.add(' ');
+      return undefined;
+    }
     if (as !== 'keyword' && as !== 'dfn') return undefined;
     if (this.#marks.has(as)) return undefined;
     this.#marks.add(as);
@@ -784,10 +812,16 @@ class Reader implements HtmlVisitor {
   /** Text that belongs before the block it stands in. */
   #readCaption(element: HtmlElement): End {
     const outer = this.#block;
-    this.#block = this.#startBlock('paragraph', { flat: true });
+    const around = this.#sectionElements.at(-1);
+    const opens = around?.opened ? undefined : around;
+    // The ids before a heading are the heading's.
+    const ids = opens ? this.#pendingIds : [];
+    if (opens) this.#pendingIds = [];
+    this.#block = this.#startBlock('paragraph', { flat: true, opens });
     this.#keepId(element, this.#block.ids);
     return () => {
       this.#flush();
+      this.#pendingIds.unshift(...ids);
       this.#block = outer;
     };
   }
@@ -884,11 +918,18 @@ class Reader implements HtmlVisitor {
   }
 
   #readSection(element: HtmlElement, informative: boolean | undefined): End {
-    const open: SectionElement = { element, informative, before: this.#section, opened: undefined };
+    const open: SectionElement = {
+      element,
+      informative,
+      before: this.#section,
+      opened: undefined,
+      opening: [],
+    };
     this.#sectionElements.push(open);
     return () => {
       this.#flush();
       this.#sectionElements.pop();
+      if (!open.opened) for (const block of open.opening) this.#store(block);
       if (open.opened) this.#section = open.before;
     };
   }
@@ -975,7 +1016,7 @@ class Reader implements HtmlVisitor {
         waiting?.informative ?? markedInformative(printed.text) ?? parent?.informative ?? false,
       role: meaning.role ?? sectionRole(heading) ?? parent?.role ?? 'body',
       url: this.#link(anchor),
-      blocks: [],
+      blocks: waiting?.opening ?? [],
       ...(number !== undefined && { number }),
       ...(anchor && { anchor }),
       ...(parent && { parent: parent.id }),
@@ -1005,7 +1046,9 @@ class Reader implements HtmlVisitor {
 
   #startBlock(
     kind: BlockKind,
-    given: Partial<Pick<OpenBlock, 'flat' | 'grid' | 'isCode' | 'item' | 'language'>>,
+    given: Partial<
+      Pick<OpenBlock, 'flat' | 'grid' | 'isCode' | 'isFolded' | 'item' | 'language' | 'opens'>
+    >,
   ): OpenBlock {
     const ids = this.#pendingIds;
     this.#pendingIds = [];
@@ -1075,7 +1118,8 @@ class Reader implements HtmlVisitor {
       ...(open.language !== undefined && { language: open.language }),
       ...(table && { headerRows: table.headerRows }),
     };
-    this.#store(block);
+    if (open.opens && !open.opens.opened) open.opens.opening.push(block);
+    else this.#store(block);
   }
 
   #store(block: Block): void {

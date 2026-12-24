@@ -458,7 +458,7 @@ The entries of webref's `ed/index.json` whose `organization` is `WHATWG`: 27. Da
 
 ### Currency
 
-One status, `Living Standard`: current, not a draft. A commit snapshot or Review Draft is read as a version of the entry, with `isCurrent: false`.
+`Living Standard`: current, not a draft. `bluetooth-scanning`, a page of Web Bluetooth's repository, is a `Draft Community Group Report`: a draft. A commit snapshot or Review Draft is read as a version of the entry, with `isCurrent: false`.
 
 ### Fetch
 
@@ -475,7 +475,7 @@ Match a date on `commit.committer.date`; the author date can be earlier.
 
 **Commit snapshots and Review Drafts are caller reads only**, one at a time, for a version the caller named or a date a comparison was given. The index and the refresh read living text and nothing under `/commit-snapshots/`, `/review-drafts/`, or `/branch-snapshots/`.
 
-**The HTML Standard is read from `https://html.spec.whatwg.org/multipage/`.** The first page's table of contents links 57 pages in order. For one section, `/multipage/fragment-links.json` maps an id to its page: 73,591 ids, 61 pages. Read that page and set `partial`. The index reads every page of the multipage copy in order as one document. A page name that doesn't exist is a 404. Snapshots of HTML are one page of about 13 MB.
+**The HTML Standard is read from `https://html.spec.whatwg.org/multipage/`.** The first page's table of contents links 60 pages in order. For one section, `/multipage/fragment-links.json` maps an id to its page: 73,591 ids, 61 pages. Read that page and set `partial`. The index reads every page of the multipage copy in order as one document. A page name that doesn't exist is a 404. Snapshots of HTML are one page of about 13 MB.
 
 ### Parse
 
@@ -508,7 +508,7 @@ There is no list of editions. The server holds the known ones, ECMA-262 5.1 to 1
 | Field | Value |
 |:--|:--|
 | `id` | `ECMA262-2026`, `ECMA402-2026`, `ECMA262-draft`, `ECMA402-draft` |
-| `aliases` | `ES2026`, `ES17`, `ECMAScript 2026`, `ECMA-262 17th edition` |
+| `aliases` | `ES2026`, `ES17`, `ECMAScript 2026`, `ECMA-262 17th edition`; `ES5` is 5.1 |
 | `series` | `ECMA262`, `ECMA402`; `seriesDefault` is the latest edition |
 | `published` | the month in the title line, "ECMA-262, 17th edition, June 2026" |
 | `textUrl` | `https://262.ecma-international.org/17.0/`; `https://402.ecma-international.org/13.0/` |
@@ -528,7 +528,7 @@ An earlier edition has `editionInForce` set to the latest edition, which is also
 
 ### Fetch
 
-An edition is one page: 8.3 MB for the seventeenth. The draft is `https://tc39.es/ecma262/multipage/`, whose menu links 38 pages as `{page}.html#{clause id}`; that menu is the map from clause to page. `https://tc39.es/ecma402/` is one page. Editions have no multipage copy (404). A 404 on an edition: not published.
+An edition is one page: 8.3 MB for the seventeenth. The draft is `https://tc39.es/ecma262/multipage/`, whose menu links 38 pages as `{page}.html#{clause id}`; that menu is the map from clause to page. An id it lacks, such as a term's, is in `https://tc39.es/ecma262/assets/js/multipage.js` (34,484 ids), with which the pages send on old links; if that script changes its form, every page is read. `https://tc39.es/ecma402/` is one page. Editions have no multipage copy (404). A 404 on an edition: not published.
 
 Background reads of `262.ecma-international.org`, the daily check for a new edition included, are at least 10 seconds apart. A caller read of an edition goes ahead of them.
 
@@ -536,15 +536,17 @@ Background reads of `262.ecma-international.org`, the daily check for a new edit
 
 `ecmarkup`. A section is an `emu-clause`, `emu-annex`, or `emu-intro`, and `section` in 5.1 and 6.0. `id` is its id (`sec-array.prototype.flat`), `number` the `secnum` text. A second heading in the same clause is a paragraph ("Syntax").
 
-- `emu-alg` steps are `list_item` with `algorithm: true` and `depth`. `marker` cycles `1.`, `a.`, `i.` by nesting, from `start` when given. Computed numbers match 14,162 of the 14,221 the seventeenth edition prints. Three are in table cells, and the others are steps with a `nested-*` class, which starts the cycle deeper.
-- A block of `emu-grammar` or `emu-production` is `code`, one right-hand side per line. Inside a paragraph or a step it is text.
+- `emu-alg` steps are `list_item` with `algorithm: true` and `depth`. `marker` cycles `1.`, `a.`, `i.` by nesting for six levels, from `start` when given, and everything deeper is `i.`. A `nested-*` class starts the cycle deeper. Computed numbers match all 13,645 that the sixteenth edition prints, and 14,195 of the seventeenth's 14,218: in the rest, the page prints nested numbers in another order.
+- A block of `emu-grammar` or `emu-production` is `code`, one right-hand side per line. Inside a paragraph or a step it is text. Some editions leave the space between two symbols to a style sheet, so the reader puts it there.
+- A raised exponent is written `**`, as the drafts do: `2**32`, `2**(bits - 1)`.
+- Editions before Ecmarkup print "(informative)" in front of an annex's name. It is not part of the heading.
 - `emu-note` is an informative note.
 - `emu-annex` without `normative` is informative. A nested annex inherits.
 - `legal` is `Copyright & Software License`. Ecma requires the full notice to be viewable.
 
 ### Keywords and definitions
 
-No convention is declared, and no keyword is tagged. The text uses lowercase `must` and `shall`, and its algorithm steps are the requirements. `convention` is absent. "Normative Optional" and "Legacy" are printed above a clause and stay as its first paragraph. Definitions are webref `ecmascript` and `ecma-402`, matched to the draft; an edition uses its own `dfn` elements (388).
+No convention is declared, and no keyword is tagged. The text uses lowercase `must` and `shall`, and its algorithm steps are the requirements. `convention` is absent. "Normative Optional" and "Legacy" are printed above the heading of a clause and become its first paragraph. Definitions are webref `ecmascript` and `ecma-402`, matched to the draft; an edition uses its own `dfn` elements (388).
 
 ### Traps
 
@@ -738,7 +740,7 @@ For each page: sections, numbered and informative ones, blocks by kind, tagged k
 | Fetch | 85 | 62 | 1 | 510 | 2,504 | 229 | 213 | 43 | 7 | 0 | 541 | 244,976 | 244,749 |
 | DOM | 94 | 82 | 0 | 704 | 2,979 | 249 | 134 | 58 | 2 | 0 | 1,067 | 277,866 | 276,636 |
 | HTML `forms.html` | 14 | 13 | 9 | 116 | 88 | 39 | 7 | 24 | 1 | 0 | 41 | 45,166 | 39,505 |
-| ECMA-262 17.0 | 2,267 | 2,260 | 27 | 3,950 | 15,410 | 0 | 1,613 | 1,716 | 103 | 0 | 388 | 1,801,997 | 1,691,487 |
+| ECMA-262 17.0 | 2,267 | 2,260 | 27 | 3,241 | 15,410 | 0 | 1,599 | 1,714 | 103 | 0 | 388 | 1,801,997 | 1,691,487 |
 | ECMA-262 draft, `indexed-collections.html` | 158 | 158 | 0 | 229 | 1,719 | 0 | 174 | 0 | 2 | 0 | 24 | 205,317 | 121,128 |
 | ECMA-402 draft | 384 | 380 | 10 | 583 | 3,036 | 0 | 131 | 9 | 35 | 0 | 83 | 339,045 | 322,264 |
 | openid-connect-core-1_0 | 189 | 185 | 0 | 455 | 370 | 273 | 0 | 59 | 5 | 0 | 0 | 219,750 | 199,650 |
@@ -758,7 +760,7 @@ Checks beyond counts:
 
 - Fetch: 545 of 545 webref ids found, each under the heading webref names. CSS Grid 2: 148 of 148.
 - Errata: 1,006 of 1,011 cited sections found in 80 RFCs from 1969 to 2018.
-- ECMA-262 17.0: 14,162 computed step numbers equal the printed ones.
+- ECMA-262: computed step numbers equal the printed ones in 13,645 of 13,645 places of edition 16, and 14,195 of 14,218 of edition 17.
 
 ## Decisions
 

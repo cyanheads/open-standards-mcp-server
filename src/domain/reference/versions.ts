@@ -74,14 +74,15 @@ export function compareVersions(a: string, b: string): number | undefined {
 }
 
 /**
- * The year that names an edition of ECMA-262 or ECMA-402. The sixth edition of the one was June 2015 and the second of the other too, and each has had one a year since. Earlier editions keep their number.
+ * The year that names an edition of ECMA-262 or ECMA-402. The sixth edition of the one was June 2015 and the second of the other too, and each has had one a year since. Earlier editions keep their number, and the fifth is read in its corrected form, 5.1.
  */
 function ecmaYear(series: string, edition: string): string | undefined {
   const number = Number(edition);
   if (number >= 2009 && number <= 2100) return edition;
   if (number > 60) return undefined;
   const [firstYearly, offset] = series === 'ECMA402' ? [2, 2013] : [6, 2009];
-  return number >= firstYearly ? String(offset + number) : edition;
+  if (number >= firstYearly) return String(offset + number);
+  return series === 'ECMA262' && number === 5 ? '5.1' : edition;
 }
 
 /**

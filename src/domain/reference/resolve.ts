@@ -209,6 +209,13 @@ function versionInSeries(
     if (patch) return found([patch]);
   }
 
+  // A year is the name of an Ecma edition and not a date, and the one after the latest is still a draft.
+  const latest = usual?.body === 'ecma' ? usual.published?.slice(0, 4) : undefined;
+  if (latest !== undefined && /^\d{4}$/.test(version) && version > latest) {
+    const draft = members.find((entry) => entry.currency.isDraft);
+    return draft && Number(version) === Number(latest) + 1 ? found([draft]) : undefined;
+  }
+
   const at = usual && atVersion(usual, version);
   if (at) return at;
   for (const entry of members) {

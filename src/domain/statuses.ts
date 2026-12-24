@@ -209,6 +209,12 @@ const TERMS: Readonly<Record<BodyId, readonly Term[]>> = {
       meaning:
         'A standard that is edited in place and always in force, so a commit snapshot or Review Draft of it is an older copy.',
     },
+    {
+      status: 'Draft Community Group Report',
+      isCurrent: true,
+      isDraft: true,
+      meaning: 'A proposal of a W3C Community Group, which WHATWG hosts and has not adopted.',
+    },
   ],
   ecma: [
     {
