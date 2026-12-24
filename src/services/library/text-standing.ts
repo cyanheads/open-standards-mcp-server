@@ -4,7 +4,8 @@
  */
 
 import { canTextChange } from '../../domain/bodies.js';
-import type { CatalogEntry, SourceStamp } from '../../domain/model.js';
+import { currencyFor } from '../../domain/currency.js';
+import type { CatalogEntry, Currency, SourceStamp } from '../../domain/model.js';
 
 /** What the publisher's list says of the latest text. */
 type Listed = Pick<CatalogEntry, 'body' | 'currency' | 'published' | 'version'>;
@@ -50,6 +51,16 @@ export function isStillLatest({ stamp, version }: DatedText, entry: Listed, now:
   // What the publisher served after the list was read is at least as new as the list.
   return (published ?? listed) === undefined || stamp.readAt >= currency.checkedAt;
 }
+
+/** The standing of a text that was read as the latest: that of an older version once the list has moved past it. `now` is in epoch milliseconds. */
+export const currencyOfText = (
+  { stamp, version }: DatedText,
+  entry: CatalogEntry,
+  now: number,
+): Currency =>
+  isStillLatest({ stamp, version }, entry, now)
+    ? entry.currency
+    : currencyFor(entry, { version, isLatest: false, url: entry.url });
 
 /** Whether a text that can change in place is as old as its list's interval. A time ahead of the clock is as old as it is far off, since the clock has been set back. */
 export function isCheckDue(

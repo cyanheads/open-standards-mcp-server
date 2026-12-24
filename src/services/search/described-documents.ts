@@ -14,7 +14,7 @@ import type {
 } from '../../domain/model.js';
 import type { CatalogService } from '../catalog/catalog-service.js';
 import type { Clock } from '../catalog/shared-loads.js';
-import { isStillLatest } from '../library/text-standing.js';
+import { currencyOfText } from '../library/text-standing.js';
 import type { DocumentStore, StoredDocument } from '../store/document-store.js';
 
 /** A document that a page of results shows. */
@@ -98,7 +98,6 @@ export class DescribedDocuments {
     };
   }
 
-  /** A stored text that the list has moved past has the standing of an older version. */
   #currency(
     entry: CatalogEntry,
     stored: StoredDocument | undefined,
@@ -106,10 +105,8 @@ export class DescribedDocuments {
   ): Currency {
     if (version) return currencyFor(entry, version);
     if (!stored?.stamp) return entry.currency;
-    const text = { version: stored.version, stamp: stored.stamp };
-    return isStillLatest(text, entry, this.#clock.now())
-      ? entry.currency
-      : currencyFor(entry, { version: stored.version, isLatest: false, url: entry.url });
+    const { stamp, version: ofText } = stored;
+    return currencyOfText({ stamp, version: ofText }, entry, this.#clock.now());
   }
 
   #noticesOf(rowid: number, hash: string): Notices | undefined {

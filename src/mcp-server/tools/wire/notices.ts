@@ -1,0 +1,224 @@
+/**
+ * @fileoverview The sentences that warn a caller: the list a handler collects them in, those about a document, and how the notice is shown in `content[]`.
+ * @module src/mcp-server/tools/wire/notices
+ */
+
+import { type Context, z } from '@cyanheads/mcp-ts-core';
+import { escapeMarkdownInline } from '@cyanheads/mcp-ts-core/utils';
+import { BODIES } from '../../../domain/bodies.js';
+import type { Block, DocumentRef } from '../../../domain/model.js';
+import type { ListStatus } from '../../../services/catalog/catalog-service.js';
+import {
+  accessTo,
+  isOlderVersion,
+  type ShownDocument,
+  shownVersion,
+  type UnreadableReason,
+} from './document-card.js';
+
+/** The `enrichment` of every tool. */
+export const noticeEnrichment = {
+  notice: z
+    .string()
+    .optional()
+    .describe(
+      'What to know before relying on this result, one sentence or two on each line. Absent when there is nothing.',
+    ),
+};
+
+/** The `enrichmentTrailer` of every tool. The notice is raw text, with titles and words of the caller in it, so it is escaped here and nowhere before. */
+export const noticeTrailer = {
+  notice: {
+    render(notice = ''): string {
+      const lines = escapeMarkdownInline(notice).split('\n');
+      return `${lines.map((line) => `> ${line}`).join('\n')}\n\n`;
+    },
+  },
+};
+
+/** The notices of one call, each said once, in the order they were added. */
+export class Notices {
+  readonly #sentences = new Set<string>();
+
+  /** Takes sentences as raw text, without Markdown. `undefined` adds nothing. */
+  add(...sentences: readonly (string | undefined)[]): void {
+    for (const sentence of sentences) if (sentence !== undefined) this.#sentences.add(sentence);
+  }
+
+  /** Puts them all in the result. Call it once, at the end: a later notice would take the place of an earlier one. */
+  send(ctx: { enrich: Pick<Context['enrich'], 'notice'> }): void {
+    if (this.#sentences.size > 0) ctx.enrich.notice([...this.#sentences].join('\n'));
+  }
+}
+
+const listed = new Intl.ListFormat('en');
+
+/** A document as a caller can cite it: an older version by its id and version, `WCAG22@2023-10-05`. */
+function nameOf(shown: ShownDocument): string {
+  const { id } = shown.entry;
+  const version = isOlderVersion(shown) ? shownVersion(shown) : undefined;
+  return version === undefined ? id : `${id}@${version}`;
+}
+
+/** The documents that refs lead to. The latest version of `shown` itself is its plain id, with the version beside it. */
+const namesOf = (refs: readonly DocumentRef[], { entry }: ShownDocument) =>
+  listed.format(
+    refs.map(({ document, title, version }) =>
+      document === entry.id && version !== undefined
+        ? `${document} (version ${version})`
+        : (document ?? title),
+    ),
+  );
+
+/** `page 3`, or `pages 3, 5 to 9, and 12`. */
+function pagesOf(blocks: readonly Pick<Block, 'page'>[]): string {
+  const pages = new Set(blocks.flatMap(({ page }) => page ?? []));
+  const runs: { first: number; last: number }[] = [];
+  for (const page of [...pages].sort((a, b) => a - b)) {
+    const run = runs.at(-1);
+    if (run?.last === page - 1) run.last = page;
+    else runs.push({ first: page, last: page });
+  }
+  const names = runs.map(({ first, last }) => (last > first ? `${first} to ${last}` : `${first}`));
+  return `${pages.size === 1 ? 'page' : 'pages'} ${listed.format(names)}`;
+}
+
+/** U+FFFD, and characters whose meaning is a font's own. */
+const UNREAD_CHARACTER = new RegExp(`[${String.fromCodePoint(0xfffd)}\\p{Co}]`, 'u');
+
+const REASONS: ReadonlyMap<string | undefined, string> = new Map<UnreadableReason, string>([
+  ['no_text', 'the publisher offers none in a form it reads'],
+  ['too_large', 'the file is larger than this server takes'],
+  ['too_long', 'it has more pages than this server takes'],
+  ['broken_link', "the publisher's link is broken"],
+]);
+
+/** A sentence about one document, or undefined when it doesn't apply. */
+type Rule = (shown: ShownDocument, lists: readonly ListStatus[]) => string | undefined;
+
+const isDraftRef = ({ isDraft }: DocumentRef) => isDraft === true;
+
+/** What a row or a card doesn't already show in a field of its own. */
+const standingRules: readonly Rule[] = [
+  (shown) => {
+    const { supersededBy } = shown.currency;
+    if (supersededBy.length === 0) return;
+    return `${nameOf(shown)} was replaced by ${namesOf(supersededBy, shown)}.`;
+  },
+  (shown) => {
+    const { newerInSeries, supersededBy } = shown.currency;
+    const inForce = newerInSeries.filter(({ inForce }) => inForce);
+    if (inForce.length === 0 || supersededBy.length > 0) return;
+    return `${nameOf(shown)} is not the edition in force. ${namesOf(inForce, shown)} is.`;
+  },
+  (shown) => {
+    const { isCurrent, newerInSeries, status, supersededBy } = shown.currency;
+    if (isCurrent !== false || supersededBy.length > 0) return;
+    if (newerInSeries.some(({ inForce }) => inForce)) return;
+    const later = laterThan(shown);
+    return `${nameOf(shown)} is ${status}. ${later ?? 'The publisher names no replacement.'}`;
+  },
+  (shown) => {
+    const { updatedBy } = shown.currency;
+    if (updatedBy.length === 0) return;
+    const [change, their, them] =
+      updatedBy.length === 1 ? ['changes', 'Its', 'it'] : ['change', 'Their', 'them'];
+    const name = nameOf(shown);
+    return `${namesOf(updatedBy, shown)} ${change} ${name}. ${their} changes are not in this text. Read ${them} too before relying on ${name}.`;
+  },
+  (shown) => {
+    const { isCurrent, isDraft, newerInSeries } = shown.currency;
+    if (isCurrent === false || newerInSeries.length === 0) return;
+    const name = nameOf(shown);
+    if (isCurrent && !newerInSeries.every(isDraftRef)) {
+      return `The publisher has not replaced ${name}. ${laterThan(shown)}`;
+    }
+    return isCurrent && isDraft === false
+      ? `${name} is the latest published version. ${laterThan(shown)}`
+      : laterThan(shown, ` of ${name}`);
+  },
+];
+
+/** Names the later published versions, or else the later drafts. `of` says of what, where the sentence before doesn't. */
+function laterThan(shown: ShownDocument, of = ''): string | undefined {
+  const { newerInSeries } = shown.currency;
+  const published = newerInSeries.filter((ref) => !isDraftRef(ref));
+  const refs = published.length > 0 ? published : newerInSeries;
+  if (refs.length === 0) return;
+  const [one, several] =
+    published.length > 0
+      ? ['A later version', 'Later versions']
+      : ['A newer draft', 'Newer drafts'];
+  return `${refs.length === 1 ? `${one}${of} exists` : `${several}${of} exist`}: ${namesOf(refs, shown)}.`;
+}
+
+/** What no row shows. */
+const textRules: readonly Rule[] = [
+  ({ blocks = [], entry }) => {
+    const paged = blocks.filter(({ page }) => page !== undefined);
+    if (paged.length === 0) return;
+    return `The text of ${entry.id} was extracted from a PDF. Check ${pagesOf(paged)} of the file before quoting a table, a formula, or a line break.`;
+  },
+  ({ blocks = [], entry }) => {
+    const unread = blocks.filter(({ text }) => UNREAD_CHARACTER.test(text));
+    if (unread.length === 0) return;
+    const where = unread.every(({ page }) => page !== undefined)
+      ? `on ${pagesOf(unread)} of ${entry.id}`
+      : `in the text of ${entry.id}`;
+    return `Some characters ${where} could not be read. Open the link to see them.`;
+  },
+  ({ entry }) =>
+    entry.publisherNote === undefined
+      ? undefined
+      : `The publisher prints a note about ${entry.id}. Read publisher_note before relying on it.`,
+  ({ currency, entry, isChecked }) => {
+    if (!BODIES[entry.body].standingOnPageOnly) return;
+    if (entry.detailReadAt !== undefined || currency.supersededBy.length > 0) return;
+    return isChecked === false
+      ? `The publisher's page for ${entry.id} could not be read, so a replacement named there would not show. Call again in a minute.`
+      : `The publisher's page for ${entry.id} was not read, so a replacement named there would not show. standards_get_documents with this reference alone reads it.`;
+  },
+  (shown) => {
+    const { entry, stored, why } = shown;
+    if (accessTo(shown) !== 'link_only') return;
+    const reason = REASONS.get(why ?? stored?.error) ?? REASONS.get('no_text');
+    return `${entry.id} has no text this server can read: ${reason}. Open the link.`;
+  },
+  // `checkedAt` is the time of the entry's own list, which tells it from the publisher's others.
+  ({ currency, entry }, lists) => {
+    const late = lists.find(
+      ({ bodies, isLate, readAt }) =>
+        isLate && readAt === currency.checkedAt && bodies.includes(entry.body),
+    );
+    if (!late) return;
+    return `The ${BODIES[entry.body].name} list was last read on ${currency.checkedAt.slice(0, 10)}. What it says of whether a document is current may be out of date.`;
+  },
+];
+
+/** A status that isn't in the server's table settles nothing, unless something else does. */
+const unknownStatus: Rule = (shown) => {
+  const { isCurrent, isDraft, status } = shown.currency;
+  const open = [
+    ...(isCurrent === undefined ? ['current'] : []),
+    ...(isDraft === undefined ? ['a draft'] : []),
+  ];
+  if (open.length === 0) return;
+  return `"${status}" is not a status this server knows, so it does not say whether ${nameOf(shown)} is ${open.join(' or ')}.`;
+};
+
+/**
+ * The sentences about the documents of a result, one for each condition and document, in the order of the conditions. A list that is late is named once.
+ *
+ * With `showsStanding`, the rows or cards that a caller reads already show whether each document stands and what came after it, and only what they don't show is said.
+ *
+ * `lists` is `catalog.lists()`.
+ */
+export function documentNotices(
+  documents: readonly ShownDocument[],
+  { lists, showsStanding }: { lists: readonly ListStatus[]; showsStanding: boolean },
+): string[] {
+  const rules = [unknownStatus, ...(showsStanding ? [] : standingRules), ...textRules];
+  return [
+    ...new Set(rules.flatMap((rule) => documents.flatMap((shown) => rule(shown, lists) ?? []))),
+  ];
+}

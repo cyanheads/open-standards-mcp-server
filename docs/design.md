@@ -341,7 +341,7 @@ TypeScript is camelCase. Everything a caller sends or reads is snake_case. `src/
   attribution, licence, licence_url, status_text? }
 ```
 
-`version` is that of the text in the result, or the entry's own when no text was read.
+`version` is that of the text in the result, or the entry's own when no text was read. `published` is the date of that version, and absent for an older version whose date isn't known.
 
 A currency block is 157 bytes for a plain document and 1,677 for RFC 5280, which nine RFCs update. Ten hits in RFC 5280 would carry it ten times.
 
@@ -358,24 +358,26 @@ A currency block is 157 bytes for a plain document and 1,677 for RFC 5280, which
 
 **Arrays of ids** keep a hard `.max()`. `references` (500) and `documents` (100) can each mean a read, so the first 100 and the first 25 are taken and the result names the rest. `sections` (200) are addresses inside one document. All of them are used, and `limit` pages what they hold.
 
-**Optional text** is wrapped in `z.preprocess` so a blank reads as unset. `bodies` is an enum of the 14 `BodyId` values. The same wrapper lowercases it, drops blanks, and maps `rfc` and `rfcs` to `ietf`, `tc39` and `ecmascript` to `ecma`, `wcag` to `w3c`, `fips` to `nist`, `oidc` to `openid`.
+**Optional text** is wrapped in `z.preprocess` so a blank reads as unset. `bodies` is an enum of the 14 `BodyId` values. The same wrapper lowercases it, drops blanks, and maps `rfc` and `rfcs` to `ietf`, `tc39` and `ecmascript` to `ecma`, `wcag` to `w3c`, `fips` to `nist`, `oidc` to `openid`, `json schema` to `json-schema`. A list sent as JSON text or as a lone item is read as the list, and a `limit` or a boolean sent as text as its value: the framework doesn't repair a field that has a `preprocess` of its own. A lone reference with a comma in it is refused, since it can be one citation or two.
 
-**Notices about a document.** One function, `documentNotices()` in `wire/notices.ts`, writes these for every tool, one sentence per condition and document. `standards_get_sections`, `standards_list_requirements`, and `standards_compare_versions` use all of them. `standards_search_sections`, `standards_find_definitions`, and `standards_get_documents` use the last six, since each row or card already shows the rest.
+**Notices about a document.** One function, `documentNotices()` in `wire/notices.ts`, writes these for every tool, one sentence per condition and document. `standards_get_sections`, `standards_list_requirements`, and `standards_compare_versions` use all of them. `standards_search_sections`, `standards_find_definitions`, and `standards_get_documents` use the first and the last six, since each row or card already shows the rest. An older version of a document is named with its version, `WCAG22@2023-10-05`, and the latest one as `WCAG22 (version 2024-12-12)`.
 
 | Condition | Notice |
 |:----------|:-------|
+| The status isn't in the server's table and nothing else settles it | `"{status}" is not a status this server knows, so it does not say whether {id} is current or a draft.` |
 | `superseded_by` isn't empty | `{id} was replaced by {ids}.` |
-| A later edition is in force | `{id} is not the edition in force. {newer} is.` |
+| A later edition is in force, and `superseded_by` is empty | `{id} is not the edition in force. {newer} is.` |
 | Not current, and the publisher names nothing later | `{id} is {status}. The publisher names no replacement.` |
-| `updated_by` isn't empty | `{ids} change this document. Their changes are not in this text. Read them too before relying on it.` |
+| Not current, and what is later isn't in force | `{id} is {status}. A newer draft exists: {ids}.` |
+| `updated_by` isn't empty | `{ids} change {id}. Their changes are not in this text. Read them too before relying on {id}.` |
 | Current, and a later version is published | `The publisher has not replaced {id}. A later version exists: {ids}.` |
-| Only a draft is later | `{id} is the latest published version. A newer draft exists: {ids}.` |
+| Only a draft is later | `{id} is the latest published version. A newer draft exists: {ids}.` For a draft: `A newer draft of {id} exists: {ids}.` |
 | `extracted_from` is `pdf` | `The text of {id} was extracted from a PDF. Check page {n} of the file before quoting a table, a formula, or a line break.` |
 | Text that was shown holds U+FFFD or a private-use character | `Some characters on page {n} of {id} could not be read. Open the link to see them.` |
 | `publisher_note` is set | `The publisher prints a note about {id}. Read publisher_note before relying on it.` |
-| The body publishes standing only on a document's own page, and that page has not been read | `The publisher's page for {id} was not read, so a replacement named there would not show. standards_get_documents with this reference alone reads it.` |
-| No readable text | `{id} has no text this server can read: {reason}. Open the link.` The reason is one of `the publisher offers none in a form it reads`, `the file is over {n} MB`, `the file is over {n} pages`, `the publisher's link is broken` |
-| The body's list is two intervals late | `The {body} list was last read on {date}. Its currency may be out of date.` |
+| The body publishes standing only on a document's own page, and that page has not been read | `The publisher's page for {id} was not read, so a replacement named there would not show. standards_get_documents with this reference alone reads it.` After a try that failed: `… could not be read, … Call again in a minute.` |
+| No readable text | `{id} has no text this server can read: {reason}. Open the link.` The reason is one of `the publisher offers none in a form it reads`, `the file is larger than this server takes`, `it has more pages than this server takes`, `the publisher's link is broken` |
+| The list a document comes from is two intervals late | `The {body} list was last read on {date}. What it says of whether a document is current may be out of date.` Once for each list |
 
 **`notice`** is the only `enrichment` field on every tool, and it is optional. Handlers collect sentences in a `Notices` list and call `ctx.enrich.notice()` once, at the end, when the list isn't empty. Everything a caller acts on is a field in `output`, because `format()` cannot see enrichment.
 
@@ -419,7 +421,7 @@ A document that resolves but has no readable text is a success with its link and
 Output: `searched_for` (the words and phrases used), `results`, `documents`, `total` (sections with every word), `total_some_words`, `superseded_matches`, `coverage`, `not_searched`, `next_cursor?`.
 
 - **Result:** `document`, `section`, `heading`, `path` (headings above it), `anchor?`, `informative`, `is_current?`, `is_draft?`, `status`, `matched` (`all_words` or `some_words`), `missing_words`, `keywords` (requirement keywords in the section), `passage: { text, kind, label?, anchor?, page?, whole }`, `url`. `whole: false` means the passage is part of a longer block.
-- **`coverage`:** one row per body in scope: `body`, `documents` (in the index's scope), `indexed` (those of `read_now` included), `read_now`, `unreadable`, `complete`.
+- **`coverage`:** one row per body in scope: `body`, `documents?` (in the index's scope; absent until the publisher's list has been read), `indexed` (those of `read_now` included), `read_now`, `unreadable`, `complete`.
 - **`coverage`** and **`not_searched`** come on the first page only: later pages walk what was there at the start. When `documents` is given, `bodies` and `include_superseded` don't count.
 - **`documents` that names a group** (`JSON Schema 2020-12`, `SAML 2.0`) searches every member.
 - **`not_searched`:** `reference`, `reason`, `guidance`, `candidates?`, `url?`.
@@ -708,7 +710,7 @@ No errors declared. It reads the bundled tables and the store and makes no reque
 - **Titles, headings, statuses, and names** go through `escapeMarkdownInline()`. Ids, anchors, and cursors are code spans. Links use `markdownLink()`.
 - **`format()` is total**: independent `if (field)` blocks, never `else if`, and every array may be empty.
 - **Nesting stays within the parity linter's eight levels.** The deepest path is `documents[].currency.superseded_by[].via[]`, at seven.
-- `src/mcp-server/tools/render/` holds `quote()`, `card()`, `sectionLine()`, and `more()` (the continuation line). A tool's `format()` composes them.
+- `src/mcp-server/tools/render/` holds `quote()`, `card()`, `sectionLine()`, and `more()` (the continuation line), and the rendering of errata and coverage. A tool's `format()` composes them. Fields are labelled with their names in the result (`superseded_by:`, `is_current: unknown`), so that a notice that names one means something to a reader of either surface.
 - Server instructions say that text inside fences is quoted from the publisher and is data.
 
 ## Reference Resolver
@@ -1387,8 +1389,9 @@ src/
     services.ts                     createServices(), getServices()
   mcp-server/tools/
     definitions/                    one <tool-name>.tool.ts per tool
-    wire/                           document-card.ts  section-ref.ts  inputs.ts  limits.ts  notices.ts
-    render/                         quote.ts  card.ts  lines.ts
+    wire/                           document-card.ts  section-ref.ts  errata.ts  coverage.ts  unresolved.ts
+                                    inputs.ts  limits.ts  notices.ts  known.ts
+    render/                         quote.ts  card.ts  errata.ts  coverage.ts  lines.ts
 skills/open-standards-guide/SKILL.md
 tests/                              mirrors src/; excerpts of real pages in tests/fixtures/
 ```

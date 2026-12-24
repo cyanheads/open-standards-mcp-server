@@ -114,7 +114,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     name: 'JSON Schema',
     fullName: 'JSON Schema',
     url: 'https://json-schema.org/',
-    inputAliases: [],
+    inputAliases: ['json schema'],
     standingOnPageOnly: false,
     textChanges: 'never',
     licence: 'BSD 3-Clause',
