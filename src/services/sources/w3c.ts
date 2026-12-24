@@ -155,6 +155,24 @@ function inSeries(entries: readonly ListedEntry[], listed = entries): ListedEntr
   });
 }
 
+/** Links an entry by the history of its publications when a newer one has the same short address, as the first two editions of PNG do. */
+function withOwnAddresses(
+  entries: readonly ListedEntry[],
+  listed: readonly ListedEntry[] = [],
+): ListedEntry[] {
+  const newest = new Map<string, ListedEntry>();
+  for (const entry of [...listed, ...entries]) {
+    const address = entry.url.toLowerCase();
+    const held = newest.get(address);
+    if ((held?.published ?? '') < (entry.published ?? '')) newest.set(address, entry);
+  }
+  return entries.map((entry) => {
+    if (newest.get(entry.url.toLowerCase())?.id === entry.id) return entry;
+    const url = `https://www.w3.org/standards/history/${shortNameOf(entry)}/`;
+    return { ...entry, url, textUrl: url };
+  });
+}
+
 async function readList(io: SourceIo) {
   const list = await readSpecifications(io);
   const names = new Set(list.rows.map(({ shortname }) => shortname.toLowerCase()));
@@ -175,7 +193,7 @@ const loaded = (readAt: string, entries: ListedEntry[]): ListLoad => ({
 
 async function loadSpecifications(io: SourceIo): Promise<ListLoad> {
   const { readAt, rows } = await readList(io);
-  return loaded(readAt, inSeries(rows.map(toEntry)));
+  return loaded(readAt, inSeries(withOwnAddresses(rows.map(toEntry))));
 }
 
 /** The specifications that the main list leaves out because a newer one supersedes them. W3C names them only on the newer one. */
@@ -201,7 +219,7 @@ async function loadSuperseded(io: SourceIo): Promise<ListLoad> {
     );
   }
   const entries = missing.map(({ entry, by }) => ({ ...entry, supersededBy: by }));
-  return loaded(readAt, inSeries(entries, listed));
+  return loaded(readAt, inSeries(withOwnAddresses(entries, listed), listed));
 }
 
 /** The short names an id can stand for, likeliest first: `w3c-xml` is `xml`, and `w3c-vision` is a short name itself. */
@@ -213,7 +231,7 @@ function shortNames(id: string, url?: string): string[] {
     : [bare, id];
 }
 
-const shortNameOf = ({ id, url }: CatalogEntry) => shortNames(id, url)[0] ?? id;
+const shortNameOf = ({ id, url }: Pick<CatalogEntry, 'id' | 'url'>) => shortNames(id, url)[0] ?? id;
 
 /** A retired document whose dated name begins `SPSD-` calls itself by the longer name. */
 const statusOf = (status: string, uri: string) =>

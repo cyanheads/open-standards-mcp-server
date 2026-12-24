@@ -3,7 +3,12 @@
  * @module src/services/sources/w3c/document
  */
 
-import type { Locator, ParsedDocument, ParsedSection } from '../../../domain/model.js';
+import type {
+  CatalogEntry,
+  Locator,
+  ParsedDocument,
+  ParsedSection,
+} from '../../../domain/model.js';
 import { canonicalUrl, decodeEscapes } from '../../../domain/reference/urls.js';
 import { nameKey } from '../../../domain/text.js';
 import { documentNotices } from '../shared/document-notices.js';
@@ -11,6 +16,7 @@ import { type HtmlPage, readHtml } from '../shared/html-reader.js';
 import { decodeHtml } from '../shared/html-walk.js';
 import type { ReadRequest, ReadResult, SourceIo } from '../source-adapter.js';
 import { broken } from './api.js';
+import { settleChapters } from './chapters.js';
 import { type ContentsLink, type PageSurvey, surveyPage } from './page-survey.js';
 
 /** HTML 4.01 has 31. */
@@ -49,30 +55,44 @@ function otherPages({ contents }: PageSurvey, first: string): string[] {
   return [...new Set(pages)];
 }
 
-const NUMBER = /^(?:(?:chapter|appendix|section)\s+)?((?:\d+|[A-Z])(?:\.\d+)*)(?=[\s.:]|$)/i;
-
-/** The page that the contents name for a place. A number the contents don't go down to is on the page of its chapter. */
+/** The page that the contents name for a place. Undefined when they name none, or several. A number the contents don't go down to is on the page of its chapter. */
 function pageOf({ kind, value }: Locator, contents: readonly ContentsLink[]): string | undefined {
-  if (kind === 'anchor') return contents.find(({ fragment }) => fragment === value)?.url;
+  if (kind === 'anchor') {
+    const links = contents.filter(({ fragment }) => fragment === value);
+    return links.every(({ url }) => url === links[0]?.url) ? links[0]?.url : undefined;
+  }
   if (kind === 'text') {
     const key = nameKey(value);
-    return contents.find(({ text }) => nameKey(text.replace(NUMBER, '')) === key)?.url;
+    return contents.find(({ title }) => nameKey(title) === key)?.url;
   }
   if (kind !== 'number') return undefined;
+  // HTML 4.01 leaves the numbers to the browser, and its lists count as its chapters do.
+  const field = contents.some(({ number }) => number !== undefined) ? 'number' : 'counted';
   for (const parts = value.toUpperCase().split('.'); parts.length > 0; parts.pop()) {
     const wanted = parts.join('.');
-    const link = contents.find(({ text }) => NUMBER.exec(text)?.[1]?.toUpperCase() === wanted);
+    const link = contents.find((each) => each[field] === wanted);
     if (link) return link.url;
   }
   return undefined;
 }
 
-/** Fails for a page that ends before its last section. One without `</html>` is whole when the last place its contents name on it is there. */
+/** The pages of the chapters that can say how MUST is to be read: "Conformance" in CSS 2 and HTML 4.01, and the first chapter of SVG 1.1 and SMIL 3.0. */
+const mayDeclare = (contents: readonly ContentsLink[]) =>
+  contents
+    .filter(
+      ({ counted = '', number = counted, title }) =>
+        number === '1' ||
+        (!number.includes('.') &&
+          /\b(?:conformance|conventions?|notations?|terminology)\b/i.test(title)),
+    )
+    .map(({ url }) => url);
+
+/** Fails for a page that was cut off: it ends inside an element, or before the last place that the contents name on it. */
 function checkEnd(page: SurveyedPage, contents: readonly ContentsLink[], ids: Set<string>): void {
-  const { html, survey, url } = page;
-  if (survey.isClosed) return;
+  const { survey, url } = page;
+  if (survey.end === 'closed') return;
   const last = contents.findLast((link) => link.url === url && link.fragment)?.fragment;
-  if (/>\s*$/.test(html.slice(-200)) && (last === undefined || ids.has(last))) return;
+  if (survey.end === 'outside' && (last === undefined || ids.has(last))) return;
   throw broken(url, `The page ${url} was cut off.`);
 }
 
@@ -128,6 +148,40 @@ async function readPage(url: string, io: SourceIo): Promise<SurveyedPage> {
   return { html, url, survey: surveyPage(html, url) };
 }
 
+/**
+ * The sections of the pages that were read.
+ *
+ * @param pages The first page of the publication, and others in the order of its contents.
+ * @param others How many pages it has besides the first.
+ */
+function sectionsOf(
+  pages: readonly [SurveyedPage, ...SurveyedPage[]],
+  others: number,
+  entry: CatalogEntry,
+  uri: string,
+): ParsedSection[] {
+  const [first] = pages;
+  const { contents } = first.survey;
+  // The first page of several can hold no numbered heading.
+  const { profile } = pages.find(({ survey }) => survey.hasMarkedNumbers)?.survey ?? first.survey;
+  const parsed = readHtml(pages, profile);
+  checkPublication(first, uri, nameKey(parsed.title ?? '') === nameKey(entry.title));
+  const ids = new Set(
+    parsed.sections.flatMap(({ blocks, ids: own = [] }) => [
+      ...own,
+      ...blocks.flatMap((block) => block.ids ?? []),
+    ]),
+  );
+  for (const page of pages) checkEnd(page, contents, ids);
+  const sections = settleChapters(parsed.sections, {
+    areNumbersMarked: profile.numbersAreMarked ?? false,
+    contents,
+    isPartial: pages.length <= others,
+    isSplit: others > 0,
+  });
+  return /^WCAG2\d$/i.test(entry.id) ? sections.map(withLevel) : sections;
+}
+
 /** Reads a publication whole, or only the pages with `addresses` when its contents name one for each. */
 export async function readPublicationText(
   { addresses = [], entry, have }: ReadRequest,
@@ -152,29 +206,32 @@ export async function readPublicationText(
 
   const all = otherPages(first.survey, first.url);
   if (all.length >= MOST_PAGES) return { state: 'unreadable', why: 'too_long' };
+  const read = new Map([[first.url, first]]);
+  const pagesAt = async (
+    urls: readonly string[],
+  ): Promise<readonly [SurveyedPage, ...SurveyedPage[]]> => {
+    const missing = urls.filter((url) => !read.has(url));
+    for (let i = 0; i < missing.length; i += PAGES_AT_ONCE) {
+      const next = missing.slice(i, i + PAGES_AT_ONCE);
+      const pages = await Promise.all(next.map((url) => readPage(url, io)));
+      for (const page of pages) read.set(page.url, page);
+    }
+    return [first, ...urls.flatMap((url) => read.get(url) ?? [])];
+  };
+
   const named = addresses.map((address) => pageOf(address, contents));
   const isEnough = named.length > 0 && named.every((page) => page !== undefined);
-  const wanted = isEnough ? all.filter((page) => named.includes(page)) : all;
-  const pages: SurveyedPage[] = [first];
-  for (let i = 0; i < wanted.length; i += PAGES_AT_ONCE) {
-    const next = wanted.slice(i, i + PAGES_AT_ONCE);
-    pages.push(...(await Promise.all(next.map((url) => readPage(url, io)))));
+  const declaring = isEnough ? mayDeclare(contents) : [];
+  let wanted = isEnough ? all.filter((url) => named.includes(url) || declaring.includes(url)) : all;
+  let sections = sectionsOf(await pagesAt(wanted), all.length, entry, uri);
+  let notices = documentNotices(sections);
+  // The words that say how MUST is to be read decide what is a requirement on every page.
+  if (wanted.length < all.length && notices.convention === undefined) {
+    wanted = all;
+    sections = sectionsOf(await pagesAt(wanted), all.length, entry, uri);
+    notices = documentNotices(sections);
   }
 
-  // The first page of several can hold no numbered heading.
-  const { survey } = pages.find((page) => page.survey.hasMarkedNumbers) ?? first;
-  const parsed = readHtml(pages, survey.profile);
-  const isTitled = nameKey(parsed.title ?? '') === nameKey(entry.title);
-  checkPublication(first, uri, isTitled);
-  const ids = new Set(
-    parsed.sections.flatMap(({ blocks, ids: own = [] }) => [
-      ...own,
-      ...blocks.flatMap((block) => block.ids ?? []),
-    ]),
-  );
-  for (const page of pages) checkEnd(page, contents, ids);
-
-  const sections = /^WCAG2\d$/i.test(entry.id) ? parsed.sections.map(withLevel) : parsed.sections;
   const { licence } = first.survey;
   const document: ParsedDocument = {
     entryId: entry.id,
@@ -184,7 +241,7 @@ export async function readPublicationText(
     sections,
     stamp: answer.stamp,
     statusText: statusLine(sections) ?? `${status}, ${date}`,
-    ...documentNotices(sections),
+    ...notices,
     ...(licence && { licence }),
   };
   return { state: 'read', document };
