@@ -1382,7 +1382,7 @@ Search, read, and compare open technical standards by section: RFCs, Internet-Dr
 
 ## File Layout
 
-What each folder holds, and the files other parts of this document name. `docs/tree.md` lists every file.
+What each folder holds, and the files other parts of this document name. `docs/tree.md` lists every file but the fixtures, which `tests/fixtures/README.md` describes.
 
 ```text
 src/

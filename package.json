@@ -28,7 +28,7 @@
     "devcheck": "bun run scripts/devcheck.ts",
     "audit:fix": "bun audit fix",
     "audit:refresh": "rm -f bun.lock && bun install && bun audit",
-    "tree": "bun run scripts/tree.ts",
+    "tree": "bun run scripts/tree.ts --ignore='tests/fixtures/*/'",
     "list-skills": "bun run scripts/list-skills.ts",
     "format": "biome check --write .",
     "format:unsafe": "biome check --write --unsafe .",
