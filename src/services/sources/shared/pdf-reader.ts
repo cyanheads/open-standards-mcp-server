@@ -8,6 +8,7 @@ import { type McpError, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors
 import { getDocumentProxy } from 'unpdf';
 import type { PDFDocumentProxy } from 'unpdf/pdfjs';
 import type { ParsedSection } from '../../../domain/model.js';
+import { settleContents } from './pdf/contents.js';
 import { type PageText, placeArtifacts } from './pdf/furniture.js';
 import { findHeadings } from './pdf/headings.js';
 import { placeNotes } from './pdf/notes.js';
@@ -125,7 +126,7 @@ async function readTagged(document: PDFDocumentProxy, file: PdfFile): Promise<Pa
     if (tags) pages.push({ edges, page, ...readTaggedPage(page, items, tags) });
   }
   const outline = await readOutline(document);
-  const blocks = placeArtifacts(pages).flatMap(placeNotes);
+  const blocks = placeArtifacts(pages).flatMap((page) => settleContents(placeNotes(page)));
   return buildSections(blocks, findHeadings(blocks, outline), file.url);
 }
 

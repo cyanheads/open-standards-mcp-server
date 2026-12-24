@@ -322,24 +322,35 @@ function resolveId(
   });
 }
 
+/** Every part of a NIST number that has a version: Rev. 1 of SP 800-60 is of both volumes. */
+function versionOfParts(
+  parts: readonly CatalogEntry[],
+  version: string,
+  catalog: CatalogLookup,
+): ResolvedReference | undefined {
+  const each = parts.flatMap(
+    (part) => versionInSeries(catalog.series(part.series ?? ''), version, part) ?? [],
+  );
+  const whole = each.flatMap((part) =>
+    part.outcome === 'found' && part.needs === undefined ? part.entries : [],
+  );
+  return whole.length > 0 ? found(whole) : each[0];
+}
+
 function resolveSeries(
   { body, series, version }: Extract<ReferenceTarget, { kind: 'series' }>,
   catalog: CatalogLookup,
 ): ResolvedReference {
   const members = catalog.series(series);
-  // A NIST number published only in parts is a group of them.
-  const parts = members.length === 0 ? catalog.group(series) : [];
+  // A NIST number published only in parts is a group of them, whatever draft there is of the whole.
+  const parts = members.some(({ currency }) => !currency.isDraft) ? [] : catalog.group(series);
   const usual = members.find(({ seriesDefault }) => seriesDefault);
   if (version === undefined) {
-    if (usual) return found([usual]);
     if (parts.length > 0) return found([...parts]);
+    if (usual) return found([usual]);
   } else {
     const wanted = version.toLowerCase();
-    const at =
-      versionInSeries(members, wanted, usual) ??
-      parts.flatMap(
-        (part) => versionInSeries(catalog.series(part.series ?? ''), wanted, part) ?? [],
-      )[0];
+    const at = versionInSeries(members, wanted, usual) ?? versionOfParts(parts, wanted, catalog);
     if (at) return at;
   }
   const ids = body === 'nist' && parts.length === 0 ? nistIds(series, members, version) : [];

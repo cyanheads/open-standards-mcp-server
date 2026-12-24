@@ -128,7 +128,7 @@ export interface ListedEntry extends Omit<CatalogEntry, 'currency' | 'detailRead
   newerInSeries?: string[];
   /** The publisher's own term, spelled as in `src/domain/statuses.ts` when it is one of those. */
   status: string;
-  /** Exactly as the publisher states them: the next document, not the end of the chain. */
+  /** Exactly as the publisher states them: the next document, not the end of the chain, unless the lists have none of those between. */
   supersededBy?: RelationTarget[];
   updatedBy?: RelationTarget[];
   withdrawnOn?: string;

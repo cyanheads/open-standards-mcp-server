@@ -156,6 +156,9 @@ const graphql: Reader = (path) => {
     : { kind: 'series', body: 'graphql', series: 'GRAPHQL', version };
 };
 
+/** The last part of a path that says which printing of a finished publication it is, and no stage of a draft. */
+const PRINTING = /^(?:upd\d+|final(?:-\(\d+\))?)$/;
+
 /**
  * The id of a NIST publication from the path of its page, or undefined for another page: `/pubs/sp/800/53/r5/upd1/final` is `SP800-53r5`. Its series is what comes before the revision.
  *
@@ -167,12 +170,11 @@ export function nistPublication(
   const [root, kind, ...parts] = path;
   if (root !== 'pubs') return undefined;
   if (kind === 'fips') {
-    const [, number, version] = /^(\d+)(?:-(\d+))?$/.exec(parts[0] ?? '') ?? [];
+    const [printed = '', stage = 'final'] = parts;
+    const [, number, version] = /^(\d+)(?:-(\d+))?$/.exec(printed) ?? [];
     if (number === undefined) return undefined;
-    const series = `FIPS${number}`;
-    return version === undefined
-      ? { id: series, series }
-      : { id: `${series}-${version}`, series, version };
+    const id = `FIPS${printed}${PRINTING.test(stage) ? '' : `-${stage}`}`;
+    return { id, series: `FIPS${number}`, ...(version !== undefined && { version }) };
   }
   const [family, number, ...rest] = parts;
   if (kind !== 'sp' || !/^\d+$/.test(family ?? '') || !/^\d+$/.test(number ?? '')) return undefined;
@@ -187,7 +189,7 @@ export function nistPublication(
     } else if (/^[a-z]$/.test(part)) series += part.toUpperCase();
     else if (/^(?:pt|v)\d+$/.test(part)) series += part;
     else if (part === 'sup') series += '-sup';
-    else if (!/^(?:upd\d+|final(?:-\(\d+\))?)$/.test(part)) suffix += `-${part}`;
+    else if (!PRINTING.test(part)) suffix += `-${part}`;
   }
   return { id: `${series}${suffix}`, series, ...(version !== undefined && { version }) };
 }

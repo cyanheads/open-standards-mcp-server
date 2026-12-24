@@ -3,6 +3,7 @@
  * @module src/services/sources/shared/pdf/headings
  */
 
+import { printed, withoutPage } from './contents.js';
 import type { OutlineEntry } from './outline.js';
 import type { PageBlock, TextBlock } from './page-block.js';
 import { readHeading } from './section-number.js';
@@ -62,16 +63,6 @@ function compared(block: PageBlock): Compared | undefined {
   const folded = fold([block.marker ?? '', ...lines].join(' '));
   if (folded === '') return;
   return { ...block, folded, isWhole: block.lines.length <= MOST_LINES };
-}
-
-const printed = (block: TextBlock) =>
-  [block.marker ?? '', ...block.lines.map(({ text }) => text)].join(' ');
-
-/** A line of a contents list without the page number at its end: `12`, `iv`, `2-3`, or `A-1`. */
-function withoutPage(line: string): string {
-  const text = line.trimEnd();
-  const page = /[.\s·…_](?:(?:[A-Z]|\d+)-)?(?:\d+|[ivxl]+)$/i.exec(text.slice(-12))?.[0] ?? '';
-  return text.slice(0, text.length - page.length);
 }
 
 class HeadingFinder {
@@ -134,6 +125,7 @@ class HeadingFinder {
           undefined,
         ),
       (entry: OutlineEntry) => this.#findNear(entry),
+      (entry: OutlineEntry) => this.#findInside(entry),
     ];
     const matches = new Map<OutlineEntry, Match>();
     for (const rule of rules) {
@@ -152,7 +144,10 @@ class HeadingFinder {
       if (!match) return [];
       return [{ ...match, level, page: this.#blocks[match.first]?.page ?? entry.page }];
     });
-    return this.#withMissing(found.toSorted((a, b) => a.first - b.first));
+    return this.#withMissing(
+      found.toSorted((a, b) => a.first - b.first),
+      entries,
+    );
   }
 
   /** The block, or the blocks in a row, that hold a title and nothing else but its number. */
@@ -242,16 +237,26 @@ class HeadingFinder {
     return this.#settle(first, first + 1, isLonger ? undefined : title);
   }
 
+  /** The block that has a numbered title behind other words: a page that is one block begins with its header. The section begins there, and the block keeps its text. */
+  #findInside({ page, title }: OutlineEntry): Match | undefined {
+    if (readHeading(title).number === undefined || this.#isInTable(page, fold(title))) return;
+    const wanted = fold(title);
+    const first = this.#places(page).find((place) => this.#texts[place]?.folded.includes(wanted));
+    return first === undefined ? undefined : { first, end: first, title };
+  }
+
   /**
    * Adds the numbered headings that an outline leaves out: those the contents list names, and those deeper than the outline goes, by their tag. FIPS 201-3 tags § 4.1.4.1 and has only § 4.1.4 in its outline.
    */
-  #withMissing(found: readonly FoundHeading[]): FoundHeading[] {
+  #withMissing(found: readonly FoundHeading[], entries: readonly OutlineEntry[]): FoundHeading[] {
     const { after, titles } = this.#readContents();
     const numberAt = ({ first, title }: Match) => {
       const text = this.#texts[first];
       return readHeading(title ?? (text ? printed(text) : '')).number;
     };
-    const numbers = new Set(found.map(numberAt));
+    // What the outline has isn't missing, also when its heading wasn't found: a list in the text can name it.
+    const listed = entries.map(({ title }) => readHeading(title).number);
+    const numbers = new Set([...found.map(numberAt), ...listed]);
     const all: FoundHeading[] = [];
     const lookFor = (from: number, to: number, above: FoundHeading | undefined) => {
       const number = above && numberAt(above);

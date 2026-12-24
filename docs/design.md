@@ -1362,7 +1362,7 @@ src/
                                     pdf/ page-content.ts  text-lines.ts  font-text.ts  tagged-page.ts
                                     page-block.ts  furniture.ts  notes.ts  outline.ts  headings.ts
                                     section-number.ts  join-blocks.ts  hyphens.ts  lists.ts  list-marks.ts
-                                    sections.ts
+                                    sections.ts  contents.ts
                                     section-roles.ts  superscript.ts  document-notices.ts  typescript-types.ts
         profiles/                   one file per markup family
       ietf-rfc.ts  ietf-draft.ts  w3c.ts  webref.ts  whatwg.ts  ecma.ts  openid.ts  openapi.ts

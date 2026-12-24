@@ -80,7 +80,7 @@ Limits: 25 MB and 1,000 pages per file, one PDF parse at a time. Past either, th
 
 ### Tagged PDFs (NIST)
 
-26 of the 28 NIST PDFs checked are tagged on every page: the file itself says which text is a heading, list item, table cell, footnote, or page furniture. Read the tag tree there, not the layout. SP 800-92 has no tags and no outline, and SP 800-16 is a scan with a few. SP 800-32 and SP 800-38A have tags and no outline.
+26 of the 28 NIST PDFs checked are tagged on every page: the file itself says which text is a heading, list item, table cell, footnote, or page furniture. Read the tag tree there, not the layout. NIST AI 100-1, the AI RMF, has no tags either. SP 800-92 has no tags and no outline, and SP 800-16 is a scan with a few. SP 800-32 and SP 800-38A have tags and no outline.
 
 1. Each text item sits in a marked-content run. A run whose id is in the page's tag tree belongs to that tag. An artifact outside the tree is dropped when it is within an inch of the top or bottom edge, or when another page has the same one at the same place, whatever its numbers: a running header, footer, or page number. One without a letter or digit, such as a bullet, is dropped too. Any other becomes a paragraph before the first block below it. An `Artifact` tag inside the tree is a drawing, and its labels are kept (FIPS 198-1, page 11). Text in neither is kept and joined to the block before it: SP 800-207 has a footnote mark and the words ") hosting the enterprise resource." there.
 2. Blocks come out in tag-tree order.
@@ -103,7 +103,8 @@ Limits: 25 MB and 1,000 pages per file, one PDF parse at a time. Past either, th
 8. **A font that gives every formula letter twice** gives many of them wrong: FIPS 186-5's `0 < k < n` reads as two d's. Each pair becomes U+FFFD, so that the caller is told to open the page.
 9. **Characters.** U+0000 is dropped, and other control characters become U+FFFD.
 10. **Footnotes** follow the block that holds their mark, and the mark leaves the text. After a word or an end mark, a raised number is a mark. After a bracket or a document number it is one only when it is the sole candidate on the page, and so is a number of 10 or more after a single letter. After a plain number it is an exponent and stays. A paragraph that begins with a small raised number is a footnote when the page has its mark (FIPS 197, FIPS 203).
-11. **Steps** set as paragraphs are list items when their numbers follow each other at one place on the page. FIPS 186-5 has about 300.
+11. **Contents lines** are a contents list only on a page where at least half of them end with a page number. SP 800-53 Rev. 4 gives their tag to 125 paragraphs of its body.
+12. **Steps** set as paragraphs are list items when their numbers follow each other at one place on the page. FIPS 186-5 has about 300.
 
 ### Sections from an outline
 
@@ -115,6 +116,7 @@ An outline of five or more entries gives the sections. Find each entry's heading
 4. The title is only inside a table cell: not a section (7 entries in FIPS 140-2).
 5. A paragraph starts with the title: the section starts there and the paragraph keeps its text (FIPS 140-3 "1. Name of Standard").
 6. A heading block within 60 points below the target height. When it has other words than the title, the section starts there and the page keeps its text.
+7. A block that has a numbered title behind other words: the section starts there and the block keeps its text (SP 800-171 Rev. 3, Appendix A).
 
 The heading is the matched block's text. When that has fewer letters than the outline title, or spaces inside its words, use the title: FIPS 197 prints "Definitions", and its text layer holds "Defnitions".
 
@@ -171,11 +173,11 @@ Row check: rows parsed equal `data-total-records`, with at least 10 FIPS and 200
 | `sup` | `SP800-38A-sup` | yes |
 | `upd1` | nothing: the entry is the newest update | no |
 | `final`, `final-(1)` | nothing | no |
-| any other last part | `-ipd`, `-fpd`, `-2prd` | no |
+| any other last part, of a FIPS too | `-ipd`, `-fpd`, `-2prd` | no |
 
 **`version`** is the revision number that ends the id: `5` for `SP800-53r5` and `FIPS186-5`, `2` for `SP800-45ver2`, `4` for `SP800-63B-4`. A first edition has none. An update shows in `published`, which is its date, and not in `version`. The version of the text that was read is the catalog's `metadata.version` for OSCAL (`5.2.0`), and otherwise the entry's `version`, or its `published` date when it has none.
 
-**Groups.** A number with parts or volumes and no document of its own is a group of them, each at its series default: `SP800-57` is Parts 1, 2, and 3.
+**Groups.** A number with parts or volumes and no document of its own is a group of them, each at its series default: `SP800-57` is Parts 1, 2, and 3. So is one whose only document of its own is a draft: `SP800-60` is Volumes 1 and 2 until Rev. 2 is final.
 
 This gives 245 distinct ids in 212 series. `indexable` is true for the 208 finals and false for the 37 drafts.
 
@@ -189,7 +191,7 @@ The page behind `url` holds what the list lacks. Read it when a caller asks abou
 |:--------|:------|
 | `pub-local-download-link` | `textUrl`: the first whose `href` ends in `.pdf`, resolved against the page. FIPS 186-5 lists an errata spreadsheet under the same id |
 | `pub-withdrawn-date` | `withdrawnOn` |
-| `pub-superseded-by-{n}` | the replacement, as a path |
+| `pub-superseded-by-{n}` | the replacement, as a path. An obsolete draft has a `pub-obsoleted-message` with a plain link instead |
 | `pub-supersedes-{n}` | what this one replaced |
 | `pub-detail-abstract-all`, `pub-keyword-{n}` | `abstract`, `keywords` |
 | `pub-release-date` | the printed date, with its "includes updates as of" note |
@@ -204,6 +206,7 @@ The PDF address can't be built from the number: older documents are under `/nist
 | list `Draft` | true | true | the stage words |
 | page has `pub-superseded-by` and no withdrawal date | false | as listed | `Final` |
 | page has `pub-withdrawn-date` | false | as listed | `Withdrawn` |
+| page has another message about its standing | unknown | as listed | the message |
 
 Stages in the lists: Final 208, Initial Public Draft 22, Initial Preliminary Draft 7, Initial Working Draft 4, Final Public Draft 2, 2nd Public Draft 1, 2nd Preliminary Draft 1.
 
@@ -215,7 +218,7 @@ Stages in the lists: Final 208, Initial Public Draft 22, Initial Preliminary Dra
 
 **Withdrawn documents** are in neither list. Build the page address from the printed number with the table above, ending in `/final`. That address exists for 428 of 434 distinct printed numbers of final documents. On a 404, try `/upd1/final`, then `/upd2/final`; after that the reference is `not_found`.
 
-**Follow the chain of updates.** `/final` is the first printing, and each update withdraws the one before it under the same name. `/pubs/sp/800/53/r4/final` says "Withdrawn on May 07, 2013. Superseded by SP 800-53 Rev. 4". Follow `pub-superseded-by` while the target has the same id: that last update is the document the citation means, so SP 800-53 Rev. 4 was withdrawn on September 23, 2021. Keep following for `supersededBy`: Rev. 5, whose own first printing leads to `/r5/upd1/final`.
+**Follow the chain of updates.** `/final` is the first printing, and each update withdraws the one before it under the same name. `/pubs/sp/800/53/r4/final` says "Withdrawn on May 07, 2013. Superseded by SP 800-53 Rev. 4". Follow `pub-superseded-by` while the target has the same id: that last update is the document the citation means, so SP 800-53 Rev. 4 was withdrawn on September 23, 2021. Keep following for `supersededBy`: Rev. 5, whose own first printing leads to `/r5/upd1/final`. It holds the end of the chain, since the catalog has none of the withdrawn publications between.
 
 ### Text sources
 
@@ -248,28 +251,30 @@ Read them as in [PDF text](#pdf-text). Further rules:
 | `controls[]`, nested | a section each: `ac-2`, `ac-2.3` |
 | `props[]` `label` with no `class` | `number`: `AC-2(3)` |
 | part `statement` and its `item` parts | blocks: `list_item` with its label ("a.", "(1)"), else `paragraph`. The part id (`ac-2_smt.a`) goes in `ids`. It is no fragment of the publication page, so it is not the `anchor` |
-| part `guidance`, `example` | `paragraph`, `informative: true`, split at blank lines |
+| part `guidance`, `example`, an effect on an adversary (800-172), an action the playbook suggests (AI RMF) | `paragraph`, `informative: true`, split at blank lines |
+| part `overview` | the text of an AI RMF subcategory, which is its statement. Elsewhere an introduction |
+| links `related` and `reference` | the lines the publication prints below a control, `informative: true`: "Related Controls: AC-3, AC-5." and "References: [SP 800-162]." in SP 800-53, "Source Control: AC-03" and "Supporting Publications: SP 800-162" in 800-171 and 800-172, "References: BSAFSS: PD.1-3; ISO30111: 7.1.7" in 800-218. The AI RMF's are the reading list of its playbook, and are left out |
 | parts whose name starts with `assessment` or `objective`, and `objects` | sections of SP 800-53A, not of SP 800-53 |
 
 - **Ids in 171 and 172** drop the prefix: `SP_800_171_03.01.13` is `03.01.13`.
-- **Parameters.** `{{ insert: param, ac-02.03_odp.01 }}` renders as the publication prints it: `[Assignment: organization-defined time period]`. A choice renders as `[Selection (one or more): organization-level; system-level]`, and a choice can hold parameters. Add "organization-defined" only when the label lacks it. 1,823 of the 1,920 rendered statement items of Rev. 5 occur word for word in the PDF; the rest differ in the parameter's label or hold a link.
-- **Links in prose.** `[AC-16a](#ac-16_smt.a)` is written `AC-16a`. 171 blocks of Rev. 5 have one.
-- **Withdrawn controls.** `status` is `withdrawn` in some catalogs and `Withdrawn` in Rev. 4. The replacement is a link whose `rel` is `incorporated-into` or `moved-to` in 800-53, and `incorporated_into`, `moved_to`, or `addressed_by` elsewhere. The target can be a control, a statement item (`#ac-2_smt.k` is AC-2 k), or a bare id (`03.13.08`). It goes in `replacedBy`. Some name none: CP-10(3) and SC-19 in Rev. 5.
-- **Baselines.** `…_LOW-`, `_MODERATE-`, `_HIGH-`, and `_PRIVACY-baseline_profile.json` list control ids under `imports[].include-controls[].with-ids`. Put them in `profiles`. Read the version from `metadata.version`: the title of the HIGH profile says 5.1.1 and its version is 5.2.0.
+- **Parameters.** `{{ insert: param, ac-02.03_odp.01 }}` renders as the publication prints it: `[Assignment: organization-defined time period]`. A choice renders as `[Selection (one or more): organization-level; system-level]`, and a choice can hold parameters. Add "organization-defined" only when the label lacks it. A parameter's `usage` goes before its `label`. 1,783 of the 1,920 rendered statement items of Rev. 5 occur word for word in the PDF, 114 differ only in a parameter's label, and 21 are of controls newer than the PDF.
+- **Links in prose.** `[AC-16a](#ac-16_smt.a)` is written `AC-16a`, and a link to the list of references in brackets, `[SP 800-63-3]`, as in the PDF. 171 blocks of Rev. 5 have one.
+- **Withdrawn controls.** `status` is `withdrawn` in some catalogs and `Withdrawn` in Rev. 4. The replacement is a link whose `rel` is `incorporated-into` or `moved-to` in 800-53, and `incorporated_into`, `moved_to`, or `addressed_by` elsewhere. The target can be a control, a statement item (`#ac-2_smt.k` is AC-2 k), or a bare id (`03.13.08`). It goes in `replacedBy`. In 800-172 a bare number under `external_reference` is a requirement of 800-171. Some name none: CP-10(3) and SC-19 in Rev. 5.
+- **Baselines.** `…_LOW-`, `_MODERATE-`, `_HIGH-`, and, for Rev. 5, `_PRIVACY-baseline_profile.json` list control ids under `imports[].include-controls[].with-ids`. Put them in `profiles`. Read the version from `metadata.version`: the title of the HIGH profile says 5.1.1 and its version is 5.2.0.
 - **Requirements:** each `statement` part and each of its items with text of its own is one. Its block has `requirements: [{ id, text }]` with the part id and the block's whole text. An id that is in both `requirements` and `ids` is what gives a statement the basis `control`: part ids differ by catalog (`ac-1_smt.a`, `SR-03.01.01.a`, `GV.OC-01_statement`), so their form can't.
 - Chapters and appendices outside the catalog come from the PDF, read only when a caller names one or the index reaches the document.
 
 | Catalog | Sections | Controls | Withdrawn (with a target) | Blocks | Informative blocks |
 |:--------|--:|--:|--:|--:|--:|
-| 800-53 r5 (5.2.0) | 1,216 | 1,196 | 182 (180) | 3,043 | 1,121 |
-| 800-53 r4 | 940 | 922 | 96 (96) | 2,281 | 695 |
-| 800-171 r3 | 147 | 130 | 33 (27) | 378 | 97 |
-| 800-172 r3 | 132 | 115 | 12 (8) | 1,093 | 106 |
+| 800-53 r5 (5.2.0) | 1,216 | 1,196 | 182 (180) | 3,914 | 1,991 |
+| 800-53 r4 | 940 | 922 | 96 (94) | 2,397 | 811 |
+| 800-171 r3 | 147 | 130 | 33 (27) | 545 | 264 |
+| 800-172 r3 | 132 | 115 | 12 (12) | 1,196 | 1,055 |
 | CSF 2.0 (subcategories) | 225 | 185 | 91 (87) | 576 | 363 |
-| 800-218 (tasks) | 65 | 42 | 0 | 263 | 198 |
-| AI RMF 1.0 (subcategories) | 95 | 72 | 0 | 1,039 | 369 |
+| 800-218 (tasks) | 65 | 42 | 0 | 305 | 240 |
+| AI RMF 1.0 (subcategories) | 95 | 72 | 0 | 1,039 | 944 |
 
-Baselines: Rev. 5 low 149, moderate 287, high 370, privacy 96; Rev. 4 low 124, moderate 261. Every id is in its catalog and none is withdrawn. All 922 Rev. 4 ids exist in Rev. 5.
+Baselines: Rev. 5 low 149, moderate 287, high 370, privacy 96; Rev. 4 low 124, moderate 261, high 343. Every id is in its catalog and none is withdrawn. All 922 Rev. 4 ids exist in Rev. 5.
 
 ### SP 800-63-4 pages
 
@@ -435,10 +440,10 @@ A keyword block is a block outside notes and code, in a normative body section, 
 
 | Document | Sections | Blocks | Paragraph | List item | Definition | Note | Code | Table | Keyword blocks |
 |:---------|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| FIPS 186-5 | 88 | 1,307 | 951 | 250 | 91 | 11 | 0 | 4 | 189 |
-| SP 800-207 | 70 | 381 | 229 | 143 | 0 | 5 | 0 | 4 | 134 |
-| SP 800-38D | 43 | 483 | 325 | 112 | 42 | 2 | 0 | 2 | 73 |
-| SP 800-61r3 | 17 | 259 | 191 | 65 | 0 | 0 | 0 | 3 | 27 |
+| FIPS 186-5 | 88 | 1,311 | 632 | 567 | 91 | 17 | 0 | 4 | 189 |
+| SP 800-207 | 70 | 378 | 227 | 138 | 0 | 9 | 0 | 4 | 133 |
+| SP 800-38D | 43 | 491 | 333 | 112 | 42 | 2 | 0 | 2 | 73 |
+| SP 800-61r3 | 17 | 258 | 191 | 64 | 0 | 0 | 0 | 3 | 27 |
 | SP 800-63B-4 | 146 | 960 | 472 | 291 | 171 | 19 | 2 | 5 | 256 |
 | MQTT 5.0 | 296 | 1,818 | 962 | 621 | 0 | 175 | 1 | 59 | 255 |
 | MQTT 3.1.1 | 167 | 1,036 | 537 | 369 | 0 | 60 | 12 | 58 | 144 |
