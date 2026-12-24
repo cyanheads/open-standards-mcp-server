@@ -6,6 +6,8 @@
 import type { TextLine } from './text-lines.js';
 
 interface OnPages {
+  /** The addresses that the publisher prints beside its lines, in their order: `line-401`. */
+  ids?: string[];
   /** The page it ends on. */
   lastPage: number;
   /** The page it begins on, counted from 1. */
@@ -18,13 +20,24 @@ export interface TextBlock extends OnPages {
   depth?: number;
   /** A block after the first one of a list item. */
   inItem?: boolean;
+  /** The layout shows that it goes on with the last definition of the page before. */
+  isTail?: boolean;
   /** A list item without a mark of any kind, as when it began on the page before. */
   isUnmarked?: boolean;
   /**
    * - `contents`: a line of a table of contents.
+   * - `definition`: an entry of a glossary whose term stands apart, in `term`.
    * - `figure`: the labels in a drawing.
    */
-  kind: 'code' | 'contents' | 'figure' | 'heading' | 'list_item' | 'note' | 'paragraph';
+  kind:
+    | 'code'
+    | 'contents'
+    | 'definition'
+    | 'figure'
+    | 'heading'
+    | 'list_item'
+    | 'note'
+    | 'paragraph';
   /** For a heading: its depth, 1 at the top. */
   level?: number;
   lines: TextLine[];
@@ -32,6 +45,8 @@ export interface TextBlock extends OnPages {
   marker?: string;
   /** For a list item: where its mark stands, in points from the left. */
   start?: number;
+  /** For a definition: the lines of its term. */
+  term?: TextLine[];
 }
 
 /** A table, or the rows of one that stand on a page. */

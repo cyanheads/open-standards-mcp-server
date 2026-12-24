@@ -1,0 +1,209 @@
+/**
+ * @fileoverview Finds the printed rows of a PDF page that has no tags, from where its pieces of text stand, and which rows are headers and footers.
+ * @module src/services/sources/shared/pdf/page-rows
+ */
+
+import type { PDFPageProxy } from 'unpdf/pdfjs';
+import type { PageContent } from './page-content.js';
+import { linesOf, type TextLine, type TextRun } from './text-lines.js';
+
+/** What stands at one height of a page, or of one column of it, from left to right. */
+export interface PageRow {
+  baseline: number;
+  end: number;
+  /** The addresses that a publisher prints beside it: `line-401`. */
+  ids?: string[];
+  isBold: boolean;
+  /** It is part of a drawing or a table, and of no running text. */
+  isDrawn?: boolean;
+  /** Set in a font whose letters all have one width. */
+  isMono: boolean;
+  /** From left to right, the spaces between them included. */
+  runs: TextRun[];
+  /** The size that most of its characters have. */
+  size: number;
+  start: number;
+}
+
+/** One page with its rows, from the top to the bottom. */
+export interface PageRows extends Pick<PageContent, 'edges' | 'page'> {
+  rows: PageRow[];
+  /** Text that runs up or down the page, or at an angle, in the order it is drawn. */
+  turned: TextRun[];
+}
+
+/** How a font looks. */
+export interface FontStyle {
+  isBold: boolean;
+  isMono: boolean;
+}
+
+/** The fonts of a page by PDF.js's own names for them. */
+export type FontStyles = ReadonlyMap<string, FontStyle>;
+
+/** `Medi` is the bold of Nimbus Roman. */
+const BOLD = /bold|black|heavy|demi|-medi\b/i;
+const MONO = /courier|consol|mono|typewriter|cmtt/i;
+
+/** Reads how the fonts of some runs look, from the names they have in the file: `CAAAAA+Arial-BoldMT`. */
+export async function readFontStyles(
+  page: PDFPageProxy,
+  runs: readonly TextRun[],
+): Promise<FontStyles> {
+  // PDF.js knows the names only after it has read how the whole page is drawn.
+  await page.getOperatorList();
+  const styles = new Map<string, FontStyle>();
+  for (const { font: id } of runs) {
+    if (styles.has(id)) continue;
+    const font: unknown = page.commonObjs.has(id) ? page.commonObjs.get(id) : undefined;
+    const isNamed = typeof font === 'object' && font !== null && 'name' in font;
+    const name = isNamed && typeof font.name === 'string' ? font.name : '';
+    styles.set(id, { isBold: BOLD.test(name), isMono: MONO.test(name) });
+  }
+  return styles;
+}
+
+const visible = ({ text }: TextRun) => text.replace(/\s+/g, '').length;
+
+/** Pieces of text whose heights differ by less than this part of their size stand in one row. */
+const SAME_ROW = 0.35;
+/** Text this much smaller than a row is an index, an exponent, or a mark of it. */
+const SMALL = 0.85;
+/** How far from the row's baseline such text can stand, in parts of the row's size. */
+const NEAR_ROW = 0.6;
+
+/** One row of the runs given, whatever their heights. */
+export function toRow(runs: readonly TextRun[], styles: FontStyles): PageRow {
+  const sorted = runs.toSorted((a, b) => a.start - b.start);
+  const printed = sorted.filter((run) => visible(run) > 0);
+  const characters = new Map<number, number>();
+  for (const run of printed) {
+    characters.set(run.size, (characters.get(run.size) ?? 0) + visible(run));
+  }
+  const [size = 0] = [...characters].reduce(
+    (most, each) => (each[1] > most[1] ? each : most),
+    [0, 0],
+  );
+  const main = printed.find((run) => run.size === size);
+  return {
+    baseline: main?.baseline ?? 0,
+    end: Math.max(...printed.map((run) => run.start + run.width)),
+    isBold: printed.every((run) => styles.get(run.font)?.isBold),
+    isMono: printed.every((run) => styles.get(run.font)?.isMono),
+    runs: sorted,
+    size,
+    start: printed[0]?.start ?? 0,
+  };
+}
+
+/** Whether a row is an exponent or a mark that stands a little above or below another row. */
+function belongsTo(small: PageRow, row: PageRow): boolean {
+  return (
+    small.size < row.size * SMALL &&
+    Math.abs(small.baseline - row.baseline) <= row.size * NEAR_ROW &&
+    small.start > row.start - row.size * 3 &&
+    small.end < row.end + row.size * 3
+  );
+}
+
+/** Puts pieces of text into rows, from the top to the bottom. */
+export function rowsOf(runs: readonly TextRun[], styles: FontStyles): PageRow[] {
+  const groups: TextRun[][] = [];
+  let last: TextRun | undefined;
+  for (const run of runs.toSorted((a, b) => b.baseline - a.baseline)) {
+    if (last && last.baseline - run.baseline <= Math.max(last.size, run.size) * SAME_ROW) {
+      groups.at(-1)?.push(run);
+    } else {
+      groups.push([run]);
+      last = run;
+    }
+  }
+  const rows = groups
+    .filter((group) => group.some((run) => visible(run) > 0))
+    .map((group) => toRow(group, styles));
+  /** The marks that go into each row. */
+  const marks = new Map<PageRow, PageRow[]>();
+  const kept = rows.filter((row, i) => {
+    const owners = [rows[i - 1], rows[i + 1]].filter(
+      (each): each is PageRow => each !== undefined && belongsTo(row, each),
+    );
+    const [owner] = owners.toSorted(
+      (a, b) => Math.abs(a.baseline - row.baseline) - Math.abs(b.baseline - row.baseline),
+    );
+    if (owner) marks.set(owner, [...(marks.get(owner) ?? []), row]);
+    return owner === undefined;
+  });
+  return kept.map((row) => {
+    const own = marks.get(row);
+    return own ? toRow([...row.runs, ...own.flatMap((mark) => mark.runs)], styles) : row;
+  });
+}
+
+/** The row as one line of text. */
+export function lineOf({ runs, size }: PageRow): TextLine {
+  const [first, ...others] = linesOf(runs, size);
+  if (first === undefined) return { baseline: 0, end: 0, size, start: 0, text: '' };
+  // An index far from its letter can stand on a line of its own.
+  if (others.length === 0) return first;
+  const lines = [first, ...others];
+  return {
+    ...first,
+    end: Math.max(...lines.map(({ end }) => end)),
+    text: lines.map(({ text }) => text).join(' '),
+  };
+}
+
+/** The pieces of a row that stand apart by more than one and a half letters, as cells do. */
+export function piecesOf({ runs, size }: PageRow): TextRun[][] {
+  const pieces: TextRun[][] = [];
+  let end = Number.NEGATIVE_INFINITY;
+  for (const run of runs) {
+    // A gap can come as a space of its width.
+    if (visible(run) === 0) continue;
+    if (run.start - end > size * 1.5) pieces.push([]);
+    pieces.at(-1)?.push(run);
+    end = Math.max(end, run.start + run.width);
+  }
+  return pieces;
+}
+
+/** Headers stand within an inch of the page's upper edge, and footers within an inch and a quarter of the lower one. */
+const TOP_MARGIN = 72;
+const BOTTOM_MARGIN = 90;
+/** How far apart in height the same header can be on two pages, in points. */
+const SAME_HEIGHT = 3;
+/** A header stands on at least this part of the pages, since a new chapter can have a new one, and on three. */
+const LEAST_PART = 0.05;
+const LEAST_PAGES = 3;
+
+/** A header's text without what changes from page to page. */
+const pattern = (row: PageRow) =>
+  lineOf(row)
+    .text.replace(/\s+/g, '')
+    .replace(/\d+|^[ivxl]+$/gi, '#');
+
+/** Leaves out the rows that many pages have at one height of their upper or lower margin, whatever their numbers. */
+export function withoutFurniture(pages: readonly PageRows[]): PageRows[] {
+  /** How often each text stands at each height. */
+  const uses = new Map<string, number>();
+  const placeOf = (row: PageRow) => Math.round(row.baseline / SAME_HEIGHT);
+  const inMargin = ({ edges }: PageRows, { baseline }: PageRow) =>
+    baseline > edges.top - TOP_MARGIN || baseline < edges.bottom + BOTTOM_MARGIN;
+  for (const page of pages) {
+    for (const row of page.rows) {
+      if (!inMargin(page, row)) continue;
+      const key = `${placeOf(row)} ${pattern(row)}`;
+      uses.set(key, (uses.get(key) ?? 0) + 1);
+    }
+  }
+  const least = Math.max(LEAST_PAGES, pages.length * LEAST_PART);
+  const isFurniture = (row: PageRow) => {
+    const [place, text] = [placeOf(row), pattern(row)];
+    const same = [place - 1, place, place + 1].map((near) => uses.get(`${near} ${text}`) ?? 0);
+    return same.reduce((total, count) => total + count) >= least;
+  };
+  return pages.map((page) => ({
+    ...page,
+    rows: page.rows.filter((row) => !(inMargin(page, row) && isFurniture(row))),
+  }));
+}

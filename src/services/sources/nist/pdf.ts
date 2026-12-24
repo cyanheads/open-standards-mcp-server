@@ -5,11 +5,8 @@
 
 import type { Block, ParsedSection, SourceStamp } from '../../../domain/model.js';
 import { nameKey } from '../../../domain/text.js';
-import { readPdf } from '../shared/pdf-reader.js';
+import { MOST_BYTES, readPdf } from '../shared/pdf-reader.js';
 import type { ReadResult, SourceIo } from '../source-adapter.js';
-
-/** The reader takes nothing larger. */
-const MOST_BYTES = 25 * 1024 * 1024;
 
 const DEFINES = /\b(?:glossary|definitions|terms|acronyms|abbreviations|symbols)\b/i;
 /** `Term` and `Definition` above the columns. Some files mark a first row as a header when it is a definition. */

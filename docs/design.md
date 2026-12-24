@@ -874,7 +874,7 @@ On a miss, `nearest` holds up to five sections: siblings of the longest number p
 | `w3c-superseded`: specifications the first list leaves out | 7 d | 41 |
 | `whatwg`, `ecma`, `openid`, `openapi`, `json-schema`, `graphql`, and the lists of [`sources/markdown.md`](sources/markdown.md) and CommonMark | 24 h | see the source documents |
 | `webref`: marked definitions | 24 h | 403 specs, one part each |
-| `nist`, `nist-glossary`, `oasis` | 7 d | see the source documents |
+| `nist`, `nist-glossary`, `oasis`, `oasis-errata` | 7 d | see the source documents |
 
 Parsing the 17 MB RFC index takes 107 ms of CPU and the errata file 35 ms. Storing a list for the first time takes one transaction of 0.3 s for the RFCs and 0.9 s for the 45,150 drafts, once per installation; an unchanged daily refresh of the drafts takes 0.45 s. What the store keeps of the RFC, draft, and errata lists is 22 MB of text.
 
@@ -1372,7 +1372,8 @@ src/
                                     pdf/ page-content.ts  text-lines.ts  font-text.ts  tagged-page.ts
                                     page-block.ts  furniture.ts  notes.ts  outline.ts  headings.ts
                                     section-number.ts  join-blocks.ts  hyphens.ts  lists.ts  list-marks.ts
-                                    sections.ts  contents.ts
+                                    sections.ts  contents.ts  page-rows.ts  untagged-page.ts
+                                    untagged-table.ts  hidden-text.ts
                                     section-roles.ts  superscript.ts  document-notices.ts  typescript-types.ts
         profiles/                   one file per markup family, docbook.ts among them
       ietf-rfc.ts  ietf-draft.ts  w3c.ts  webref.ts  whatwg.ts  ecma.ts  openid.ts  openapi.ts
@@ -1438,7 +1439,7 @@ tests/                              mirrors src/; excerpts of real pages in test
 - Requirements stated as algorithm steps are counted and not listed.
 - RFC definitions come only from terminology sections.
 - 34 of the 203 OASIS Standards are link only. The server reads the 169 with HTML on `docs.oasis-open.org`, and SAML 2.0's PDFs. No other OASIS PDF is read.
-- **Some PDFs hold wrong text.** FIPS 197's has no `i` after an `f`, so a search for "finite field" misses it there. Formula letters in FIPS 186-5 come through as U+FFFD, because the file names the wrong ones. Every passage from a PDF names its page.
+- **Some PDFs hold wrong text.** FIPS 197's has no `i` after an `f`, so a search for "finite field" misses it there. Formula letters in FIPS 186-5 come through as U+FFFD, because the file names the wrong ones. Every passage from a PDF names its page. A page that is only a picture has no text, such as § 4.3 of SP 800-92, and a file that is a scan throughout, such as SP 800-16, is link only.
 - A W3C page whose publisher leaves out `</html>`, and which was cut off exactly between two blocks of its last section, is read as whole.
 - NIST's lists name no replacement. Until a document's own page has been read, its `is_current` rests on the list, and the result says so.
 - `is_current` says that the publisher hasn't replaced, withdrawn, or retired a document, or issued a later edition in its place. It doesn't say that anyone still implements it.

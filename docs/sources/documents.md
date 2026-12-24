@@ -134,9 +134,16 @@ A numbered heading that the outline lacks is added when the contents list names 
 
 **No outline** (FIPS 180-4, 200, 202): a section starts at each heading-tagged block after the last contents entry, and at each block whose text equals a contents entry with its leader dots and page number removed. FIPS 200 tags only four of its seven headings; the contents supply "4 Security Control Selection", tagged as a paragraph, and two appendices. A caption that the contents list names is no section. Where there is a contents list, a tagged heading that isn't in it counts only with a number, since SP 800-22 tags pieces of its formulas. "A Security" and "B Examples" are numbered A and B when the letters run in order.
 
-### Untagged PDFs (SAML 2.0)
+### Untagged PDFs (SAML 2.0, SP 800-92, the AI RMF)
 
-Rules are under [OASIS](#saml-20).
+Everything comes from where the text stands, its size, and its font.
+
+- **Rows** are the pieces of text at one height. A header or footer is a row that many pages have at one height of their margin, whatever its numbers.
+- **A block** begins where the gap to the row above is over 1.3 times the text size, or where the font changes to or from one whose letters all have one width. Those rows are `code`, with their line breaks and the indentation of the page.
+- **A table** needs proof: a bold row of column names over text that keeps to the columns, or a list in two columns with at least three rows. In a glossary the second kind gives definitions, and terms set apart by commas are several terms. The names in the boxes of a drawing are no table.
+- **Sections** come from the outline, or from the contents list when that finds more: the outline of the AI RMF leads to the wrong page for a third of its chapters.
+- **A scan is not read.** SP 800-16 is one: its pages are pictures, with the letters that a program took them for laid over them, invisible. Many are wrong ("ACQUISmON"), so they aren't NIST's words. A file whose sampled pages mostly have invisible text and no other gives `no_text`.
+- A page that is only a picture has no text: nine of the 72 of SP 800-92, with § 4.3 and Appendix C.
 
 ### What the reader is told
 
@@ -413,7 +420,7 @@ Word marks lists, code, notes, and appendix headings only by class, font, and ma
 
 The list entry links a ZIP and the errata, not the documents. They are fixed entries, each at `https://docs.oasis-open.org/security/saml/v2.0/saml-{part}-2.0-os.pdf`: `core`, `bindings`, `profiles`, `metadata`, `authn-context`, `conformance`, `sec-consider`, `glossary`. `id` is `SAML-CORE-2.0` and so on, `status` and `published` are those of the "SAML v2.0" approval, and `updatedBy` names the approved errata. The group `SAML-2.0` holds all eight.
 
-The PDFs have no tags and no outline. Checked on Core:
+The PDFs have no tags and no outline. Checked on all eight:
 
 1. Group text items into lines by baseline, then sort each line by position.
 2. Drop the footer: lines under 9 points in the bottom 60 points of the page.
@@ -422,9 +429,11 @@ The PDFs have no tags and no outline. Checked on Core:
 5. A new block starts where the gap to the line above is over 1.3 times the text size, or where the font changes to or from Courier. Courier lines are `code`, indented by their position.
 6. Lines ending in leader dots and a number are contents.
 
-The characters kept equal the page text minus footers and line numbers.
+The characters kept equal the page text minus footers and line numbers. Every section that a contents list names is found, in its order. Three lists leave out the two appendices.
 
-**Approved errata** (`sstc-saml-approved-errata-2.0.html`): 85 items, one section each, "E1: Relay State for HTTP Redirect". The text names the document and place, "Change [SAMLBind] Section 3.4.3 at lines 551-553". `p.Erratatext-original` holds the old wording and `p.Erratatext-new` the new. Each item is an `Erratum` of the document named in the brackets, status `verified`.
+Paragraphs that begin "Note:" are `note`, `informative: true`: § 1 of each part says that such notes are commentary. The whole of Security and Privacy Considerations is informative, by its own abstract.
+
+**Approved errata** (`sstc-saml-approved-errata-2.0.html`): 85 items, one section each, "E1: Relay State for HTTP Redirect". The text names the document and place, "Change [SAMLBind] Section 3.4.3 at lines 551-553". `p.Erratatext-original` holds the old wording and `p.Erratatext-new` the new. Each item is an `Erratum` of the document named in the brackets, status `verified`, and eleven items change several documents: 102 records, with ids such as `SAMLCore-E12`. `notes` has the item's title. Nine have neither wording, since the page only describes the change. They are the list `oasis-errata`, so that a failure of this page leaves the list of documents alone.
 
 ## CommonMark
 
@@ -466,7 +475,7 @@ A keyword block is a block outside notes and code, in a normative body section, 
 | XACML 3.0 | 240 | 2,173 | 1,373 | 557 | 43 | 13 | 170 | 17 | 367 |
 | AMQP 1.0 Transport | 70 | 435 | 278 | 8 | 43 | 0 | 86 | 20 | 102 |
 | SAML errata | 93 | 738 | 593 | 133 | 0 | 2 | 10 | 0 | 148 |
-| SAML Core 2.0 | 161 | 1,307 | 869 | 327 | 0 | 0 | 111 | 0 | 259 |
+| SAML Core 2.0 | 162 | 1,296 | 818 | 357 | 0 | 10 | 110 | 1 | 257 |
 | CommonMark 0.31.2 | 46 | 2,782 | 1,310 | 113 | 0 | 0 | 1,359 | 0 | 0 |
 
 In the NIST PDFs that is any lowercase keyword, "may" and a "required" that says something of a noun included, but only "shall" and "should" in FIPS 186-5. Contents lines are list items.

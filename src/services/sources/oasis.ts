@@ -10,6 +10,7 @@ import { canonicalUrl } from '../../domain/reference/urls.js';
 import { nameKey } from '../../domain/text.js';
 import { readOasisHtml } from './oasis/html.js';
 import { loadOasisList } from './oasis/list.js';
+import { isSamlPart, loadSamlErrata, readSaml } from './oasis/saml.js';
 import { documentNotices } from './shared/document-notices.js';
 import { type HtmlDocument, visibleText } from './shared/html-reader.js';
 import { decodeHtml, walkHtml } from './shared/html-walk.js';
@@ -151,6 +152,7 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
       : { state: 'no_such_version' };
   }
   const isLatest = url === textUrl;
+  if (isSamlPart(entry)) return readSaml({ entry, have }, { url, version: stageAt(url) }, io);
   const answer = await io.http.bytes({ url, have, expect: [404] }, io);
   if (answer.state === 'unchanged') return { state: 'unchanged' };
   if (answer.state === 'status') {
@@ -187,11 +189,25 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
 /** OASIS's specifications. A document's versions are its stages: `cs01`, `os`, and `errata01` for a standard with its corrections merged in. */
 export const oasisAdapter: SourceAdapter = {
   parserVersion: 1,
-  lists: [{ id: 'oasis', bodies: ['oasis'], refreshHours: 168 }],
-  loadList(id, _have, io) {
-    return id === 'oasis'
-      ? loadOasisList(io)
-      : Promise.reject(new Error(`The OASIS source has no list "${id}".`));
+  lists: [
+    { id: 'oasis', bodies: ['oasis'], refreshHours: 168 },
+    {
+      id: 'oasis-errata',
+      bodies: ['oasis'],
+      gives: ['errata'],
+      needs: ['oasis'],
+      refreshHours: 168,
+    },
+  ],
+  loadList(id, have, io) {
+    switch (id) {
+      case 'oasis':
+        return loadOasisList(io);
+      case 'oasis-errata':
+        return loadSamlErrata(have, io);
+      default:
+        return Promise.reject(new Error(`The OASIS source has no list "${id}".`));
+    }
   },
   versions,
   read,

@@ -14,6 +14,7 @@ import { canonicalUrl } from '../../../domain/reference/urls.js';
 import { compareVersions } from '../../../domain/reference/versions.js';
 import { type HtmlElement, type HtmlVisitor, walkHtml } from '../shared/html-walk.js';
 import type { ListedEntry, ListLoad, SourceIo } from '../source-adapter.js';
+import { SAML_GROUP, samlEntries } from './saml.js';
 
 const LIST_URL = 'https://www.oasis-open.org/standards/';
 const LEAST_APPROVALS = 400;
@@ -418,7 +419,7 @@ function readApprovals(html: string): ListedEntry[] {
     }
   }
   const entries = [...documents].map(([id, stages]) => toEntry(id, stages));
-  return withErrata(inSeries([...entries, ...linkOnly]));
+  return withErrata(inSeries([...entries, ...samlEntries(entries), ...linkOnly]));
 }
 
 /** Loads the page. Its `Last-Modified` is the time of the request, so there is nothing to compare a stored copy with. */
@@ -431,5 +432,6 @@ export async function loadOasisList(io: SourceIo): Promise<ListLoad> {
     state: 'loaded',
     stamp: { readAt: answer.stamp.readAt },
     entries: readApprovals(answer.body),
+    groups: [SAML_GROUP],
   };
 }

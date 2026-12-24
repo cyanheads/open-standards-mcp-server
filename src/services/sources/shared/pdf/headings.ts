@@ -45,7 +45,7 @@ const isNumbering = (folded: string) =>
 /** The words before a number, which a contents list and a heading don't always both have. */
 const LABEL = /^(?:appendix|section|annex|chapter)/;
 /** The caption of something that a contents list names and that is no section. */
-const CAPTION = /^(?:algorithm|exhibit|figure|table)\d/;
+const CAPTION = /^(?:algorithm|exhibit|fig(?:ure)?|table)\d/;
 
 /** Whether the letters of `short` stand in `long` in their order: "Defnitions" in "Definitions". */
 function isWithin(short: string, long: string): boolean {

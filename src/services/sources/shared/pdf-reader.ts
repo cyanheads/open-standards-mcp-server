@@ -6,20 +6,25 @@
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { type McpError, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { getDocumentProxy } from 'unpdf';
-import type { PDFDocumentProxy } from 'unpdf/pdfjs';
+import type { PDFDocumentProxy, PDFPageProxy } from 'unpdf/pdfjs';
 import type { ParsedSection } from '../../../domain/model.js';
 import { settleContents } from './pdf/contents.js';
 import { type PageText, placeArtifacts } from './pdf/furniture.js';
 import { findHeadings } from './pdf/headings.js';
+import { hasOnlyHiddenText } from './pdf/hidden-text.js';
 import { placeNotes } from './pdf/notes.js';
 import { readOutline } from './pdf/outline.js';
-import { type PageContent, readPageContent } from './pdf/page-content.js';
+import { readPageContent } from './pdf/page-content.js';
+import { readFontStyles } from './pdf/page-rows.js';
 import { buildSections } from './pdf/sections.js';
 import { readTaggedPage } from './pdf/tagged-page.js';
+import { type PdfLayout, readUntaggedPages, type UntaggedPage } from './pdf/untagged-page.js';
 
 export interface PdfFile {
   /** The reader takes them over: the array is empty afterwards. */
   bytes: Uint8Array;
+  /** What the publisher's files without tags have in common. It says nothing about one with tags. */
+  layout?: PdfLayout;
   signal: AbortSignal;
   /** Address of the file. A section's link is `${url}#page=${page}`. */
   url: string;
@@ -29,7 +34,8 @@ export type PdfReading =
   | { state: 'read'; sections: ParsedSection[] }
   | { state: 'unreadable'; why: 'no_text' | 'too_large' | 'too_long' };
 
-const MOST_BYTES = 25 * 1024 * 1024;
+/** A larger file is not read. */
+export const MOST_BYTES = 25 * 1024 * 1024;
 const MOST_PAGES = 1000;
 
 /** The callers that wait while another file is read, first come first. */
@@ -69,17 +75,18 @@ const damaged = (url: string, cause: unknown): McpError =>
     { cause },
   );
 
-/** Reads one page. A page that PDF.js can't read makes the whole file unreadable: a gap must not look like a removed section. */
-async function readPage(
+/** Reads one page with `read`. A page that PDF.js can't read makes the whole file unreadable: a gap must not look like a removed section. */
+async function readPage<T>(
   document: PDFDocumentProxy,
   number: number,
   { signal, url }: PdfFile,
-): Promise<PageContent> {
+  read: (page: PDFPageProxy) => Promise<T>,
+): Promise<T> {
   await nextTurn();
   signal.throwIfAborted();
   try {
     const page = await document.getPage(number);
-    const content = await readPageContent(page);
+    const content = await read(page);
     page.cleanup();
     return content;
   } catch (error) {
@@ -87,15 +94,33 @@ async function readPage(
   }
 }
 
-/** Pages looked at to tell whether a file's tags can be used. */
+/** Pages looked at to tell what kind of file it is. */
 const SAMPLE = 8;
+
+/** What `read` gives for a few pages, spread over the whole file. */
+async function readSample<T>(
+  document: PDFDocumentProxy,
+  file: PdfFile,
+  read: (page: PDFPageProxy) => Promise<T>,
+): Promise<T[]> {
+  const sample: T[] = [];
+  const step = Math.max(1, document.numPages / SAMPLE);
+  for (let at = 1; at <= document.numPages; at += step) {
+    sample.push(await readPage(document, Math.floor(at), file, read));
+  }
+  return sample;
+}
+
+/** Whether a file is a scan, such as SP 800-16. A cover that was added later is typeset. */
+async function isScan(document: PDFDocumentProxy, file: PdfFile): Promise<boolean> {
+  const sample = await readSample(document, file, hasOnlyHiddenText);
+  return sample.filter(Boolean).length > sample.length / 2;
+}
 
 /** Whether most of the text of a file is in its tags. SP 800-92 has none, and of SP 800-16, a scan, half a percent of the text is in one. */
 async function isTagged(document: PDFDocumentProxy, file: PdfFile): Promise<boolean> {
   let [inTags, inAll] = [0, 0];
-  const step = Math.max(1, document.numPages / SAMPLE);
-  for (let at = 1; at <= document.numPages; at += step) {
-    const { items, tags } = await readPage(document, Math.floor(at), file);
+  for (const { items, tags } of await readSample(document, file, readPageContent)) {
     const known = new Set<string>();
     const nodes = tags ? [tags] : [];
     for (let node = nodes.pop(); node; node = nodes.pop()) {
@@ -119,22 +144,44 @@ async function isTagged(document: PDFDocumentProxy, file: PdfFile): Promise<bool
   return inTags > inAll / 2;
 }
 
-async function readTagged(document: PDFDocumentProxy, file: PdfFile): Promise<ParsedSection[]> {
+async function readTagged(document: PDFDocumentProxy, file: PdfFile): Promise<PageText[]> {
   const pages: PageText[] = [];
   for (let number = 1; number <= document.numPages; number++) {
-    const { edges, items, page, tags } = await readPage(document, number, file);
+    const content = await readPage(document, number, file, readPageContent);
+    const { edges, items, page, tags } = content;
     if (tags) pages.push({ edges, page, ...readTaggedPage(page, items, tags) });
   }
-  const outline = await readOutline(document);
-  const blocks = placeArtifacts(pages).flatMap((page) => settleContents(placeNotes(page)));
-  return buildSections(blocks, findHeadings(blocks, outline), file.url);
+  return pages;
+}
+
+async function readUntagged(document: PDFDocumentProxy, file: PdfFile): Promise<PageText[]> {
+  const pages: UntaggedPage[] = [];
+  for (let number = 1; number <= document.numPages; number++) {
+    pages.push(
+      await readPage(document, number, file, async (page) => {
+        const content = await readPageContent(page);
+        const runs = content.items.flatMap((item) => (item.type === 'text' ? [item.run] : []));
+        return { content, styles: await readFontStyles(page, runs) };
+      }),
+    );
+  }
+  return readUntaggedPages(pages, file.layout);
 }
 
 async function readDocument(document: PDFDocumentProxy, file: PdfFile): Promise<PdfReading> {
   if (document.numPages > MOST_PAGES) return { state: 'unreadable', why: 'too_long' };
-  // The one place where a file is found to have no usable tags.
-  if (!(await isTagged(document, file))) return { state: 'unreadable', why: 'no_text' };
-  const sections = await readTagged(document, file);
+  const hasTags = await isTagged(document, file);
+  if (!hasTags && (await isScan(document, file))) return { state: 'unreadable', why: 'no_text' };
+  const pages = await (hasTags ? readTagged : readUntagged)(document, file);
+  const outline = await readOutline(document);
+  const blocks = placeArtifacts(pages).flatMap((page) => settleContents(placeNotes(page)));
+  let headings = findHeadings(blocks, outline);
+  if (!hasTags) {
+    // The outline of the AI RMF leads to the wrong pages for a third of its chapters, and the contents list names them all.
+    const listed = findHeadings(blocks, []);
+    if (listed.length > headings.length) headings = listed;
+  }
+  const sections = buildSections(blocks, headings, file.url);
   return sections.length > 0
     ? { state: 'read', sections }
     : { state: 'unreadable', why: 'no_text' };

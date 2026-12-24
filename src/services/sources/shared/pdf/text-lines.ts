@@ -121,7 +121,8 @@ function writeLine(
     const start = text.length;
     text += isPower ? power + (/\s$/.test(pending) ? ' ' : '') : pending;
     const number = pending.trim();
-    if (FOOTNOTE_MARK.test(number)) raised.push({ start, end: text.length, number });
+    // The space after a footnote's mark is the sentence's.
+    if (FOOTNOTE_MARK.test(number)) raised.push({ start, end: text.trimEnd().length, number });
     pending = '';
   };
   for (const run of runs) {
@@ -213,7 +214,9 @@ export interface HyphenRule {
 }
 
 const LAST_WORD = /(\p{L}+(?:-\p{L}+)*)-$/u;
-const FIRST_WORD = /^(\p{L}+(?:-\p{L}+)*)/u;
+/** `core` of `core-2.0-os` and `services` of `services@lists` are no words, but parts of a name that keeps its hyphens. */
+const FIRST_WORD = /^(\p{L}+(?:-\p{L}+)*)(?![\p{L}\p{N}@]|-\p{N})/u;
+const CAPITALS = /^\p{Lu}{2,}$/u;
 /** Set by a typesetting program where it divided a word. */
 const SOFT_HYPHEN = String.fromCodePoint(0xad);
 
@@ -224,9 +227,10 @@ export function dividedWord(
 ): readonly [before: string, after: string] | undefined {
   const before = LAST_WORD.exec(line.trimEnd().slice(-60))?.[1];
   const after = FIRST_WORD.exec(next.trimStart().slice(0, 60))?.[1];
-  return before === undefined || after === undefined || /^\p{Lu}/u.test(after)
-    ? undefined
-    : [before, after];
+  if (before === undefined || after === undefined) return undefined;
+  // A capital begins a name, unless the whole word is in capitals.
+  const isName = /^\p{Lu}/u.test(after) && !(CAPITALS.test(before) && CAPITALS.test(after));
+  return isName ? undefined : [before, after];
 }
 
 /**

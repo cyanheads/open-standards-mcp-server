@@ -16,6 +16,8 @@ import { type HyphenRule, joinLines } from './text-lines.js';
 /** A section before its blocks are text. */
 interface Draft extends NumberedHeading {
   blocks: PageBlock[];
+  /** The addresses beside its heading. */
+  ids?: string[];
   /** It begins before the last line of the contents list. */
   isBeforeContents: boolean;
   level: number;
@@ -50,8 +52,10 @@ function cutSections(
       .join(' ')
       .replace(/\s+/g, ' ');
     const named = readHeading(title ?? printed);
+    const ids = blocks.slice(first, end).flatMap((block) => block.ids ?? []);
     return {
       ...named,
+      ...(ids.length > 0 && { ids }),
       blocks: blocks.slice(end, headings[i + 1]?.first),
       isBeforeContents: first < lastContents,
       // A number says how deep its section is. An outline can put everything a level lower, under the title.
@@ -112,24 +116,46 @@ function separateContents(drafts: Draft[], hyphens: HyphenRule): Draft[] {
       level: 1,
       page: moved[0]?.page ?? draft.page,
       role: 'toc',
+      ...(heading?.ids && { ids: heading.ids }),
     };
     return [rest, contents];
   });
 }
 
+/** The width of a letter in a font whose letters all have one, in parts of its size. */
+const MONO_WIDTH = 0.6;
+/** In letters. No line of a page is wider. */
+const MOST_INDENT = 200;
+
+/** The lines of a program, indented as on the page. */
+function codeText({ lines }: TextBlock): string {
+  const printed = lines.filter(({ text }) => text !== '');
+  const left = printed.reduce((least, { start }) => Math.min(least, start), Infinity);
+  return lines
+    .map(({ size, start, text }) => {
+      const indent = Math.round((start - left) / (size * MONO_WIDTH));
+      return text === '' ? '' : ' '.repeat(Math.min(indent, MOST_INDENT)) + text;
+    })
+    .join('\n');
+}
+
 function toBlock(block: PageBlock, hyphens: HyphenRule): Block | undefined {
-  const { page } = block;
+  const { ids, page } = block;
   if (block.kind === 'table') {
     const text = block.rows
       .map(({ cells }) => cells.map((lines) => joinLines(lines, hyphens)).join('\t'))
       .join('\n');
-    return { kind: 'table', headerRows: block.headerRows, page, text };
+    return { kind: 'table', headerRows: block.headerRows, page, text, ...(ids && { ids }) };
   }
-  const text = plainText(block, hyphens);
-  const { depth, kind, marker } = block;
-  if (text === '' && marker === undefined) return undefined;
-  const own = { page, text, ...(marker !== undefined && { marker }) };
+  const text = block.kind === 'code' ? codeText(block) : plainText(block, hyphens);
+  const { depth, kind, marker, term } = block;
+  if (text === '' && marker === undefined && term === undefined) return undefined;
+  const own = { page, text, ...(marker !== undefined && { marker }), ...(ids && { ids }) };
   switch (kind) {
+    case 'definition': {
+      const name = joinLines(term ?? [], hyphens);
+      return { kind, ...own, terms: [name], text: `${name}\n${text}`.trim() };
+    }
     case 'note':
       return { kind, ...own, informative: true };
     case 'contents':
@@ -215,6 +241,7 @@ export function buildSections(
       level,
       role,
       url: `${url}#page=${page}`,
+      ...(draft.ids && { ids: draft.ids }),
       ...(number !== undefined && { number }),
       ...(parent && { parent: parent.id }),
     };
