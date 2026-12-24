@@ -19,6 +19,10 @@ const notCovered = (body: string) =>
 const versionNames = ({ versions = [] }: Missing) =>
   versions.map(({ version }) => version).join(', ');
 
+/** The versions as references that every tool takes: `MQTT-5.0@cs02`. */
+const citations = ({ near: [entry], versions = [] }: Missing) =>
+  versions.map(({ version }) => (entry ? `${entry.id}@${version}` : version));
+
 /** What exactly isn't there, when the answer says more than that nothing matches. */
 function missingFrom(reference: string, answer: Missing): string | undefined {
   const { highestRfc, missingVersion } = answer;
@@ -143,7 +147,11 @@ export function unresolvedFailure(
         reason: 'document_not_found',
         message: `Nothing matches "${reference}".${missing === undefined ? '' : ` ${missing}`}`,
         ...(names !== ''
-          ? hinted(`Pass one of these as version: ${names}.`)
+          ? hinted(
+              version === undefined
+                ? `Pass one of these: ${citations(answer).join(', ')}.`
+                : `Pass one of these as version: ${names}.`,
+            )
           : ids.length > 0 && hinted(`${pass}: ${ids.join(', ')}.`)),
         options: {
           literals: names === '' ? ids : (answer.versions ?? []).map(({ version }) => version),

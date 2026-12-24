@@ -417,6 +417,16 @@ describe('sectionChanged', () => {
     expect(sectionChanged(old, { ...old, ...more })).toBe(false);
   });
 
+  // GraphQL counts its examples through the whole document.
+  it('sees no change in the number of an example, and one in what it shows', () => {
+    const example = (number: number, shown: string) => ({
+      ...old,
+      ...text(`Example № ${number}\n${shown}`),
+    });
+    expect(sectionChanged(example(12, '{ user }'), example(14, '{ user }'))).toBe(false);
+    expect(sectionChanged(example(12, '{ user 12 }'), example(12, '{ user 14 }'))).toBe(true);
+  });
+
   it.each([
     ['its text', text('A ratio of 4.5:1. Or less.')],
     ['its heading', { heading: 'Contrast' }],

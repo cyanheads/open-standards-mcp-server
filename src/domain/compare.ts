@@ -210,11 +210,13 @@ export function pairSections(
   return rows;
 }
 
+/** `Example № 12` is a count through the whole document, which an example put in before it changes. */
 const collapsedText = ({ blocks }: ParsedSection) =>
   blocks
     .map(({ text }) => text)
     .join(' ')
     .replace(/\s+/g, ' ')
+    .replace(/\bExample № \d+/g, 'Example №')
     .trim();
 
 /** Whether two paired sections differ: in their text once white space is collapsed, in their heading, in their conformance level, or because the publisher withdrew one. */

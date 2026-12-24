@@ -106,7 +106,7 @@ describe('a reference that nothing matches', () => {
     expect(unresolvedFailure('WCAG 2.2 @2001', answer)).toEqual({
       reason: 'document_not_found',
       message: 'Nothing matches "WCAG 2.2 @2001". There is no version 2001.',
-      data: { recovery: { hint: 'Pass one of these as version: 2024-12-12, 2023-10-05.' } },
+      data: { recovery: { hint: 'Pass one of these: WCAG22@2024-12-12, WCAG22@2023-10-05.' } },
       options: { literals: ['2024-12-12', '2023-10-05'] },
     });
   });

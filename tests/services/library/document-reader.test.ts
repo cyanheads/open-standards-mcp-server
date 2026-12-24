@@ -68,6 +68,30 @@ const living = (read: Read) =>
   publisher('whatwg', 'whatwg', [listed('whatwg', 'whatwg-url', { published: '2026-12-01' })], {
     read,
   });
+describe('a section headed as references', () => {
+  it('is stored as text when it states a rule', async () => {
+    const asListed = { heading: 'References', role: 'references' as const };
+    const world = await openLists([
+      rfc(({ entry }) => ({
+        state: 'read',
+        document: textOf(entry, now(world), {
+          sections: [
+            { ...section('1', 'Signatures MUST contain a reference.'), ...asListed },
+            { ...section('2', '[1] A title.'), ...asListed },
+          ],
+        }),
+      })),
+    ]);
+    const roles = ({ sections }: ParsedDocument) => sections.map(({ role }) => role);
+    expect(roles(textIn(await open(world, 'RFC1')).document)).toEqual(['body', 'references']);
+    const stored = storedOf(world, 'RFC1');
+    expect(roles(world.documents.load(stored?.rowid ?? 0) as ParsedDocument)).toEqual([
+      'body',
+      'references',
+    ]);
+  });
+});
+
 /** The living standard at a commit, read now. */
 const atCommit = (world: World, commit: string, more: Partial<ParsedDocument> = {}) =>
   textOf({ id: 'whatwg-url', version: commit }, now(world), {

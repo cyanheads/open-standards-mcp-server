@@ -217,7 +217,10 @@ function conventionRange(
   if (block.kind === 'definition') {
     const term = block.terms?.[0] ?? '';
     const [keyword] = findKeywords(term);
-    if (keyword !== undefined && keyword.end - keyword.start === term.length) return whole;
+    const isWord = keyword !== undefined && keyword.end - keyword.start === term.length;
+    // `required` is a value of an enumeration in WebAuthn, beside `preferred`.
+    if (isWord && (keyword.upper || !/^(?:optional|recommended|required)$/i.test(term)))
+      return whole;
   }
   if (quote === undefined || quote === '') return;
   const at = block.text.indexOf(quote);

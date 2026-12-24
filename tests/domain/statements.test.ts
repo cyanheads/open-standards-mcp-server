@@ -514,6 +514,15 @@ describe('a definition', () => {
     ]);
   });
 
+  // XML 1.0 defines "may" and "must" so. WebAuthn has a value `required` beside `preferred`.
+  it('is about a verb that is its term, and not about an adjective, which can be a value', () => {
+    const described = 'A processor MUST report this.';
+    expect(rows(definition(['may'], described))).toEqual([]);
+    expect(rows(definition(['optional'], described))).toEqual([
+      ['must', ['MUST'], ['optional'], described],
+    ]);
+  });
+
   it('stands under a sentence before it only when that ends in a colon', () => {
     const description = definition(['iss'], 'It MUST be a URL.');
     expect(rows(paragraph('The Claims are:'), description)).toEqual([

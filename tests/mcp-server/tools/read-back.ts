@@ -36,7 +36,7 @@ export interface Part {
 }
 
 /** One line of text, unescaped. A code span is `‹so›` and a link `[label](address)`. */
-function plainLine(tokens: readonly Token[]): string {
+export function plainLine(tokens: readonly Token[]): string {
   let address = '';
   return tokens
     .map((token) => {

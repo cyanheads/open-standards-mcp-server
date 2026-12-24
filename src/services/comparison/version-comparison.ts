@@ -117,7 +117,7 @@ export type ComparisonOutcome =
   | { state: 'is_reversed'; earlier: string; later: string }
   | { state: 'unrelated'; entries: [old: CatalogEntry, newer: CatalogEntry] }
   /** What replaced `entry` is not in the catalog. */
-  | { state: 'not_carried'; entry: CatalogEntry; successors: DocumentRef[] }
+  | { state: 'not_carried'; entry: CatalogEntry; missing: DocumentRef; successors: DocumentRef[] }
   /** A text that isn't there. */
   | (Exclude<Miss, { state: 'no_such_version' }> & { entry: CatalogEntry });
 
@@ -298,11 +298,11 @@ async function whatCameAfter(
       return later ? [{ entry: later, unread: [] }] : [];
     });
   if (supersededBy.length > 0) {
-    const sides = toSides(supersededBy);
     // A heading that one of several lacks can be in the one that isn't here.
-    return sides.length < supersededBy.length
-      ? { state: 'not_carried', entry, successors: supersededBy }
-      : sides.slice(0, MOST_NEWER);
+    const missing = supersededBy.find((ref) => toSides([ref]).length === 0);
+    return missing
+      ? { state: 'not_carried', entry, missing, successors: supersededBy }
+      : toSides(supersededBy).slice(0, MOST_NEWER);
   }
   const inForce = toSides(newerInSeries.filter((ref) => ref.inForce));
   if (inForce.length > 0) return inForce.slice(0, 1);

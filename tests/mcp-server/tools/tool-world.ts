@@ -62,6 +62,7 @@ export interface FakeList {
   parts?: Record<string, Definition[] | undefined>;
   /** When it was read. */
   readAt?: string;
+  statedChanges?: SourceAdapter['statedChanges'];
   /** Texts by the id of their entry, and by `id@version`. A document without one has a text of one line. */
   texts?: Record<string, Served>;
   versionAt?: SourceAdapter['versionAt'];
@@ -151,7 +152,7 @@ export async function stopTools(): Promise<void> {
 }
 
 function adapterOf(id: string, list: FakeList, world: World): SourceAdapter {
-  const { bodies, detail, errata, gives, ids, isNamed, needs, versions } = list;
+  const { bodies, detail, errata, gives, ids, isNamed, needs, statedChanges, versions } = list;
   const errataId = `${id}-errata`;
   return {
     parserVersion: 1,
@@ -229,6 +230,12 @@ function adapterOf(id: string, list: FakeList, world: World): SourceAdapter {
       },
     }),
     ...(list.versionAt && { versionAt: list.versionAt }),
+    ...(statedChanges && {
+      statedChanges(older, newer, io) {
+        world.note(`changes ${older.version} ${newer.version}`);
+        return statedChanges(older, newer, io);
+      },
+    }),
     ...(versions && {
       versions: async ({ id: of }) => {
         world.note(`versions ${of}`);

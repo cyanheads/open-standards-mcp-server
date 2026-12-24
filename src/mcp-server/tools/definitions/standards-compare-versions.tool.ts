@@ -16,6 +16,7 @@ import {
 } from '../../../domain/cursor.js';
 import type {
   CatalogEntry,
+  DocumentRef,
   DocumentVersion,
   ParsedSection,
   Statement,
@@ -387,13 +388,12 @@ function refusal(outcome: Refusal): {
       };
     }
     case 'not_carried': {
-      const { entry, successors } = outcome;
-      const [outside] = successors.filter(({ document }) => document === undefined);
-      const { title, url } = outside ?? successors[0] ?? entry;
+      const { entry, missing, successors } = outcome;
+      const nameOf = ({ document, title }: DocumentRef) => document ?? title;
       return {
         reason: 'not_comparable',
-        message: `${entry.id} was replaced by ${listed.format(successors.map((ref) => ref.document ?? ref.title))}, and this server does not carry ${title}.`,
-        hint: `Open ${url}, or pass another document as new.`,
+        message: `${entry.id} was replaced by ${listed.format(successors.map(nameOf))}, and this server does not carry ${nameOf(missing)}.`,
+        hint: `Open ${missing.url}, or pass another document as new.`,
         literals: [],
       };
     }

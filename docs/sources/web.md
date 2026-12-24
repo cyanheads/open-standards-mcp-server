@@ -93,7 +93,7 @@ The heading, without its number, a trailing `.` or `:`, and a `(Non-Normative)` 
 | Role | Headings |
 |:--|:--|
 | `toc` | `Table of Contents`, `Contents`, `Appendices`, `List of Figures`, `List of Tables`, each with `Short`, `Full`, `Detailed`, `Abbreviated` in front |
-| `references` | `References`, `Bibliography`, `Citations`, `Literature`, optionally after `Normative`, `Informative`, `Non-Normative`, `Informational`, `Other`, `External`, `Additional`, `General`, `Cited`, `Selected` |
+| `references` | `References`, `Bibliography`, `Citations`, `Literature`, optionally after `Normative`, `Informative`, `Non-Normative`, `Informational`, `Other`, `External`, `Additional`, `General`, `Cited`, `Selected`. Not one with a requirement keyword in capitals, nor the sections around it with the same role: that one is about references, as SAML Core § 5.4.2 is |
 | `acknowledgements` | `Acknowledg(e)ment(s)`, also with `and …` or `of …`; `Contributors`; `Credits`; `Participants …`; `Enabling funders` |
 | `boilerplate` | `Status of This Memo` or `Document`; `Copyright …`; `Full Copyright Statement`; `Licensing`; `Software License`; `Intellectual property …`; `Disclaimer of Validity`; `Author's`, `Authors'`, `Editors' Address(es)`; `Notices`; `Note to Readers`; `Foreword`; `IESG Note`; `Colophon`; `Expiration Date` |
 | `back-index` | `Index`; `Index of …`; `Terms defined by …`; `Terms defined in …`; `Property Index`; `IDL Index` |
@@ -282,7 +282,7 @@ The page is one `pre` per printed page, plain text inside, with headings in `spa
    - `paragraph`: lines after the first share one indentation, are filled, and draw nothing;
    - `code`: everything else, layout kept. Tables drawn in text are `code`.
 
-   *Filled*: the next line's first word would not have fitted within 63 columns, on all lines or on three for every one that fails.
+   *Filled*: the next line's first word would not have fitted within 63 columns, on all lines or on three for every one that fails. Sentences count as filled within their own widest line too, since some pages are 52 columns wide. A sentence right above a figure or a definition in `::=` is a paragraph of its own.
 7. **Paragraph across a page break**: joined when the last line is at least 35 characters long, the next page's first line has the same indentation and no list marker, and either the last line doesn't end a sentence or the next begins in lowercase.
 8. **Joining lines**: with a space, but with nothing after a hyphen that follows a letter or digit: "application-" + "level" is "application-level". The space stays when the next word is exactly `and`, `or`, `nor`, or `to` (RFC 7540 § 6.8, "security- or privacy-sensitive"); "up-" + "to-date" has none (RFC 5545).
 9. **Author addresses**: in a section of that name, the e-mail address is dropped from its line, and the line with it when only a label such as `EMail:` is left.

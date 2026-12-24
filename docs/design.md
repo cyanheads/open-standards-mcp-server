@@ -396,7 +396,7 @@ The hint is replaced with a more exact one where the general one would not help:
 
 | Reason | When | Hint |
 |:-------|:-----|:-----|
-| `document_not_found` | The version doesn't exist | `Pass one of these as version: {versions}.` |
+| `document_not_found` | The version doesn't exist | `Pass one of these as version: {versions}.` For a version in the reference itself: `Pass one of these: {id}@{version}, …` |
 | `document_not_found` | Near matches were found | `Pass one of these ids: {ids}.` When the call has a `version` that none of them has: `Pass one of these ids as document and leave version out: {ids}.` |
 | `document_not_found` | The body isn't covered | `This server does not carry {body} documents. standards_list_reference with topic bodies lists what it covers.` |
 | `source_unavailable` | The list or document is still being read | `It is still being read. Call again in a minute.` |
@@ -1200,7 +1200,7 @@ A document that isn't fully read is completed first, within 40 seconds. What is 
 
 These counts come from rules 2 and 3 alone. Repeated headings are why rules 4 and 5 exist.
 
-**Changed** means the paired sections' text differs once whitespace is collapsed, or their heading or conformance level does, or the publisher withdrew one.
+**Changed** means the paired sections' text differs once whitespace is collapsed and the count in GraphQL's `Example № 12` is left out, or their heading or conformance level does, or the publisher withdrew one.
 
 **`detail: statements`** splits both sides with the extractor above and lists the sentences found on one side only. Before comparing, section numbers and numbered citations are masked (`Section 5.3`, `Section 5.3 of [RFC7230]`, `[12]`), so renumbering alone is not a change. A citation by name stays, since a rule that cites RFC 8446 in place of RFC 5246 has changed. An item that takes its keyword from an introduction is compared together with it. The sentences returned are verbatim.
 

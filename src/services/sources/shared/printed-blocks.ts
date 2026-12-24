@@ -50,7 +50,7 @@ const isSpacedOut = (line: string) =>
   (line.match(/[\p{L}\d,;)"']\s{2,5}(?=[\p{L}\d("'])/gu)?.length ?? 0) >= 2;
 
 /** Whether the lines were broken because they were full: the next word would not have fitted, on all lines or on three for every one that fails. */
-function isFilled(lines: readonly string[]): boolean {
+function isFilled(lines: readonly string[], column = FILL_COLUMN): boolean {
   let full = 0;
   let short = 0;
   for (const [i, line] of lines.entries()) {
@@ -58,13 +58,26 @@ function isFilled(lines: readonly string[]): boolean {
     if (next === undefined) break;
     const word = /\S+/.exec(next)?.[0] ?? '';
     const isFull =
-      line.length + 1 + word.length > FILL_COLUMN ||
+      line.length + 1 + word.length > column ||
       (line.length > 52 && /[.:?!]$/.test(line)) ||
       isSpacedOut(line);
     if (isFull) full++;
     else short++;
   }
   return short === 0 || full >= 3 * short;
+}
+
+/** How far from its widest line a typist ends another. */
+const RAGGED = 3;
+
+/** Whether lines are sentences, on however narrow a page: they begin with a capital, end as a sentence does, are nearly all plain words, and break only where the widest of them had no room for the next word. A poem breaks elsewhere, and so does a list of short lines. */
+function readsAsText(lines: readonly string[]): boolean {
+  const text = lines.map((line) => line.trim()).join(' ');
+  if (!/^["'(]?[A-Z]/.test(text) || !/[.:?!]["')]?$/.test(text)) return false;
+  const words = text.split(/\s+/);
+  const plain = words.filter((word) => /^["'(]?[A-Za-z][A-Za-z'-]*["'),.:;?!]*$/.test(word));
+  if (words.length < 8 || plain.length < 0.8 * words.length) return false;
+  return isFilled(lines, Math.max(...lines.map(({ length }) => length)) - RAGGED);
 }
 
 const DRAWN = /[+|]\s*[-=]{2,}|[-=]{5,}|^\s*\|.*\|\s*$|\+-|<-{2,}|-{2,}>|::=/;
@@ -130,7 +143,11 @@ function readDefinition(lines: readonly string[], body: number): LayoutBlock | u
   const [first = '', ...rest] = lines;
   const [second = ''] = rest;
   const indent = indentOf(second);
-  const isProse = isFilled(rest) && !/[{};=]|::/.test(second) && /[a-z]{2}/.test(second);
+  // A statement of code ends with a semicolon too, but not after five words in a row.
+  const isStatement =
+    /[{}=]|::|;(?=\S)|^\s*;|\);/.test(second) ||
+    (/;/.test(second) && !/(?:[a-z,'-]+ ){5}/i.test(second));
+  const isProse = isFilled(rest) && !isStatement && /[a-z]{2}/.test(second);
   if (!isProse) return undefined;
   const definition = (printed: string, description: readonly string[]): LayoutBlock => {
     const [whole = '', , mark] = BULLET.exec(first) ?? [];
@@ -156,6 +173,7 @@ function readDefinition(lines: readonly string[], body: number): LayoutBlock | u
   const isTerm =
     indent >= indentOf(first) + 2 &&
     alone.length <= 60 &&
+    /[\p{L}\p{N}]/u.test(alone) &&
     first.length + word.length < 62 &&
     !/[.,;=]$/.test(first) &&
     !isSpacedOut(first);
@@ -184,15 +202,25 @@ export function readLayout(
 ): LayoutBlock[] {
   const margin = marginOf(lines);
   const asCode = [keepLayout(lines)];
-  if (lines.some((line) => DRAWN.test(line))) return asCode;
+  const drawn = lines.findIndex((line) => DRAWN.test(line));
+  if (drawn !== -1) {
+    // A sentence right above a figure, where a new page has taken the blank line between them.
+    const above = lines.slice(0, drawn);
+    return readsAsText(above) && above.every((line) => indentOf(line) === margin)
+      ? [...readLayout(above, body, areReferences), keepLayout(lines.slice(drawn))]
+      : asCode;
+  }
   const isCitation = !areReferences && beginsWithCitation(lines);
   const items = isCitation ? undefined : readItems(lines, body);
   if (items) return items;
-  const isUniform = new Set(lines.slice(1).map(indentOf)).size <= 1;
+  // The first line of a term's description can stand a little deeper than the others.
+  const isIndented = lines.length > 3 && indentOf(lines[1] ?? '') - indentOf(lines[2] ?? '') === 1;
+  const isUniform = new Set(lines.slice(isIndented ? 2 : 1).map(indentOf)).size <= 1;
   if (!isUniform) return asCode;
   const definition = lines.length > 1 ? readDefinition(lines, body) : undefined;
   if (definition) return [definition];
-  if (!isFilled(lines)) return asCode;
+  const isText = readsAsText(lines);
+  if (!isText && !isFilled(lines)) return asCode;
   const [first = ''] = lines;
   const asParagraph: LayoutBlock[] = [{ kind: 'paragraph', text: joinLines(lines) }];
   // Text set to an even right edge has gaps anywhere.
@@ -204,5 +232,5 @@ export function readLayout(
     margin >= body + 3 &&
     !/[.:?!]$/.test(first) &&
     /[=<>{}/;"]|^\s*\S+$/.test(first);
-  return isSnippet || /[{};]$/.test(first) ? asCode : asParagraph;
+  return isSnippet || (!isText && /[{};]$/.test(first)) ? asCode : asParagraph;
 }

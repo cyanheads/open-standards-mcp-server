@@ -5,6 +5,7 @@
 
 import { canTextChange } from '../../domain/bodies.js';
 import type { CatalogEntry, DocumentVersion, Locator, ParsedDocument } from '../../domain/model.js';
+import { settleReferences } from '../../domain/reference-sections.js';
 import { documentDefinitions } from '../../domain/statements.js';
 import type { CatalogService } from '../catalog/catalog-service.js';
 import { withPublisher } from '../catalog/list-loader.js';
@@ -145,7 +146,7 @@ export class DocumentReader {
     }
     switch (result.state) {
       case 'read': {
-        const { document } = result;
+        const document = settleReferences(result.document);
         const isAnswer = hasAll(hold({ document }, addresses ?? [], target.entry.pages));
         const text = await this.#keep(target, document, seen, scope, (inMemory) =>
           onText({ ...inMemory, isAnswer }),
