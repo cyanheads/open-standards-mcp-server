@@ -117,12 +117,14 @@ export class FillService implements SearchFill {
   readonly #wantedRows: () => readonly StoredDocument[];
   /** Another process holds the lease. */
   #isElsewhere = false;
+  /** The machine has been asleep since the loop last made sure of the lease. */
+  #hasSlept = false;
   #isHolding = false;
   #isPlanStale = true;
   #isQueueing = false;
   #isShortOfRoom = false;
   #isWoken = false;
-  /** When the loop last looked around. This and the other times are in epoch milliseconds. */
+  /** When the time was last noted. This and the other times are in epoch milliseconds. */
   #lastPass = 0;
   /** Ends when the fill has stopped. Set once it has started. */
   #life: Promise<void> | undefined;
@@ -251,14 +253,16 @@ export class FillService implements SearchFill {
     this.#isHolding = true;
     this.#isPlanStale = true;
     this.#trouble = undefined;
+    this.#hasSlept = false;
     this.#lastPass = this.#clock.now();
     try {
       while (!signal.aborted) {
         // Whoever is waiting for this process goes first.
         await nextTurn();
-        const hasSlept = this.#noteTime();
+        this.#noteTime();
         // What this process remembers of the lease is as old as its last look.
-        if (!(hasSlept ? await lease.take(signal) : lease.held)) return;
+        if (!(this.#hasSlept ? await lease.take(signal) : lease.held)) return;
+        this.#hasSlept = false;
         this.#throwTrouble();
         if (await this.#hasRoom()) await this.#pass(signal);
         await this.#sleep(TICK_MS);
@@ -284,13 +288,14 @@ export class FillService implements SearchFill {
     }
   }
 
-  /** Notes that the loop has come round. @returns Whether the machine was asleep since the last time. */
-  #noteTime(): boolean {
+  /** Notes the time, and whether the machine was asleep since the last time. */
+  #noteTime(): void {
     const now = this.#clock.now();
     const hasSlept = Math.abs(now - this.#lastPass) >= SLEPT_MS;
     this.#lastPass = now;
-    if (hasSlept) this.#hosts.noteSleep();
-    return hasSlept;
+    if (!hasSlept) return;
+    this.#hasSlept = true;
+    this.#hosts.noteSleep();
   }
 
   #throwTrouble(): void {
@@ -483,7 +488,7 @@ export class FillService implements SearchFill {
           await database.write(() => undefined, { lease: true, signal });
           return {
             blame: { on: 'store', why: 'store_busy' },
-            why: `The text of ${id} could not be stored, and the store works again.`,
+            why: `The text of ${id} could not be stored.`,
           };
         }
         default:

@@ -112,16 +112,17 @@ export class Hosts {
     );
   }
 
-  /** Takes a new plan in place of the old one. What is being read goes on. */
+  /** Takes a new plan in place of the old one. What is being read goes on, and a document that is still in the plan keeps what is known of its failures: without that, one that its host refuses would come first again each time, and hold up the others for good. */
   adopt(plan: ReadonlyMap<string, readonly Job[]>): void {
-    for (const [name, host] of this.#hosts) {
-      host.jobs = [];
+    for (const name of new Set([...this.#hosts.keys(), ...plan.keys()])) {
+      const host = this.#named(name);
+      const known = new Map([...host.jobs, ...host.setAside].map((job) => [job.entry, job]));
+      host.jobs = (plan.get(name) ?? [])
+        .filter(({ entry }) => entry !== host.reading?.entry)
+        .map((job) => withSetback(job, known.get(job.entry)))
+        .sort(inOrder);
       host.setAside = [];
       if (!plan.has(name) && !host.reading && !isWaitedFor(host)) this.#hosts.delete(name);
-    }
-    for (const [name, jobs] of plan) {
-      const host = this.#named(name);
-      host.jobs = jobs.filter(({ entry }) => entry !== host.reading?.entry).sort(inOrder);
     }
   }
 
@@ -256,7 +257,10 @@ export class Hosts {
     this.#silent.clear();
     if (!this.isOffline) return;
     this.#offline.succeed();
-    for (const { outages } of this.#hosts.values()) outages.succeed();
+    for (const host of this.#hosts.values()) {
+      host.outages.succeed();
+      host.jobs = host.jobs.map(withoutHostWait);
+    }
     log('info', 'The publishers can be reached again.');
   }
 
@@ -312,6 +316,20 @@ export class Hosts {
 
 const isOpen = ({ broken, outages }: Host): boolean => outages.isOpen && broken.isOpen;
 const isWaitedFor = ({ broken, outages }: Host): boolean => outages.isDown || broken.isDown;
+
+/** A document of a new plan, with what the old one knew of a failure that may have been the host's. */
+function withSetback(job: Job, known: Job | undefined): Job {
+  if (!known?.setback) return job;
+  const { nextTryAt = job.nextTryAt, setback } = known;
+  return { ...job, setback, ...(nextTryAt !== undefined && { nextTryAt }) };
+}
+
+/** A document that waits only because its host did. */
+function withoutHostWait(job: Job): Job {
+  if (!job.setback) return job;
+  const { nextTryAt: _, ...rest } = job;
+  return rest;
+}
 
 function insert({ jobs }: Host, job: Job): void {
   const at = jobs.findIndex((other) => inOrder(job, other) < 0);

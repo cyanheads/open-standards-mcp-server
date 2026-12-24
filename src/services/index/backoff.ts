@@ -40,13 +40,13 @@ export class Backoff {
     return this.#waitMs;
   }
 
-  /** @param atLeastMs How long it has to be left alone, whatever the number of failures. */
+  /** @param atLeastMs How long it has to be left alone, whatever the number of failures. Then patience is over at once, and the next wait is the second one. */
   fail(atLeastMs?: number): void {
     const { clock, patience, waitsMs } = this.#options;
-    this.#failures += 1;
-    if (this.#failures < patience && atLeastMs === undefined) return;
-    const step = Math.max(0, this.#failures - patience);
-    const wait = waitsMs[Math.min(step, waitsMs.length - 1)] ?? waitsMs[0];
+    this.#failures = Math.max(this.#failures + 1, atLeastMs === undefined ? 0 : patience);
+    if (this.#failures < patience) return;
+    const step = Math.min(this.#failures - patience, waitsMs.length - 1);
+    const wait = waitsMs[step] ?? waitsMs[0];
     this.#since = clock.now();
     this.#waitMs = Math.max(wait, atLeastMs ?? 0);
   }
