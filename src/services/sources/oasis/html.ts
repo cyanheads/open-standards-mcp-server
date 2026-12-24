@@ -75,7 +75,7 @@ function highlightsOf({ keywords = [], text }: Block): Span[] {
 }
 
 const ENDS_SENTENCE = /[.!?:]["”)]?(?:\s|$)/;
-const hasKeyword = (text: string) => findKeywords(text, 'upper').length > 0;
+const hasKeyword = (text: string) => findKeywords(text).some(({ upper }) => upper);
 
 /** The last sentence of a text, without the punctuation left over from what stands before it. */
 function lastSentence(text: string): string {

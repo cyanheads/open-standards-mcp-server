@@ -192,7 +192,7 @@ export interface Block {
 export interface KeywordConvention {
   quote: string;           // the document's own sentence or sentences
   url: string;
-  caseRule: 'upper' | 'any';  // whether a lowercase keyword counts
+  caseRule: 'upper' | 'any';  // whether a lowercase keyword counts, of those the quote names
 }
 
 export interface Erratum {
@@ -595,7 +595,7 @@ Output: `document`, `version`, `documents`, `convention`, `statements`, `counts`
 | `algorithm_steps` | `Steps of an algorithm, which state requirements without a keyword. Read them with standards_get_sections.` |
 | `informative_text` | `Keyword sentences in sections, notes, and examples the document marks informative.` |
 | `code_blocks` | `Keywords inside code, grammar, or tables drawn in text, such as a comment that says a field MUST be present. Read these sections to check them.` |
-| `lowercase_keywords` | `This document gives lowercase keywords no special meaning.` |
+| `lowercase_keywords` | `This document gives these lowercase keywords no special meaning.` |
 | `conformance_rules` | `What a claim of conformance has to meet, stated outside the success criteria.` |
 | `withdrawn` | `The publisher withdrew these and left them in place.` |
 | `repeated_in_appendix` | `The same statements appear again in this appendix.` |

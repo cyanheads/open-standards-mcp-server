@@ -4,7 +4,7 @@
  */
 
 import { validationError } from '@cyanheads/mcp-ts-core/errors';
-import { findKeywords } from '../../domain/keywords.js';
+import { findKeywords, keywordRule } from '../../domain/keywords.js';
 import type {
   BodyId,
   CatalogEntry,
@@ -340,11 +340,14 @@ export class SearchService {
 
 function keywordsOf(section: ParsedSection, convention: KeywordConvention | undefined): string[] {
   if (section.informative) return [];
+  const isCounted = keywordRule(convention);
   const keywords = new Set<string>();
   for (const block of section.blocks) {
     if (block.informative || block.kind === 'code' || block.kind === 'note') continue;
     for (const keyword of block.keywords ?? []) keywords.add(keyword);
-    for (const { text } of findKeywords(block.text, convention?.caseRule)) keywords.add(text);
+    for (const keyword of findKeywords(block.text)) {
+      if (isCounted(keyword)) keywords.add(keyword.text);
+    }
   }
   return [...keywords];
 }

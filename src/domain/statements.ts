@@ -3,11 +3,10 @@
  * @module src/domain/statements
  */
 
-import { findKeywords, type KeywordMatch, strictest } from './keywords.js';
+import { findKeywords, type KeywordMatch, keywordRule, strictest } from './keywords.js';
 import type {
   Block,
   Definition,
-  KeywordConvention,
   ParsedDocument,
   ParsedSection,
   RequirementStrength,
@@ -25,7 +24,7 @@ export type NotListedReason =
   | 'informative_text'
   /** Code blocks that hold a keyword. */
   | 'code_blocks'
-  /** Lowercase keywords, where only capitals count. */
+  /** Lowercase keywords that the document's convention doesn't count. */
   | 'lowercase_keywords'
   /** Conformance requirements and keyword sentences outside WCAG's success criteria. */
   | 'conformance_rules'
@@ -138,12 +137,15 @@ function definitionUnits(block: Block): Unit[] {
   return [...units, ...sentencesOf(block.text.slice(at), at, terms)];
 }
 
+/** Finds the keywords of a text that count in its document. */
+type KeywordFinder = (text: string) => KeywordMatch[];
+
 /**
  * The sentences of each cell. A cell depends on its row's first cell and on its column's header. An empty first cell is covered by the one above it.
  *
  * Under a header that is nothing but a keyword, each mark says what the row's first cell asks for, as in RFC 9293's table of requirements.
  */
-function tableUnits(block: Block, caseRule: KeywordConvention['caseRule']): Unit[] {
+function tableUnits(block: Block, find: KeywordFinder): Unit[] {
   const units: Unit[] = [];
   const headers: string[] = [];
   const headerUnits = new Map<number, Unit>();
@@ -162,7 +164,7 @@ function tableUnits(block: Block, caseRule: KeywordConvention['caseRule']): Unit
         headers[c] = cell;
         givenBy.delete(c);
         const own = sentencesOf(cell, start, []);
-        const [keyword] = findKeywords(cell, caseRule);
+        const [keyword] = find(cell);
         if (keyword?.text === cell && own[0] !== undefined) {
           givenBy.set(c, keyword);
           headerUnits.set(c, own[0]);
@@ -173,7 +175,7 @@ function tableUnits(block: Block, caseRule: KeywordConvention['caseRule']): Unit
       if (c === 0) first = { text: cell, start, end: start + cell.length };
       const above = header === undefined ? [] : [header];
       const given = givenBy.get(c);
-      if (given !== undefined && c > 0 && findKeywords(cell, caseRule).length === 0) {
+      if (given !== undefined && c > 0 && find(cell).length === 0) {
         units.push({ start: first.start, end: first.end, context: above, given });
         const unit = headerUnits.get(c);
         if (unit !== undefined) marked.add(unit);
@@ -186,8 +188,8 @@ function tableUnits(block: Block, caseRule: KeywordConvention['caseRule']): Unit
   return units.filter((unit) => !marked.has(unit));
 }
 
-function unitsOf(block: Block, caseRule: KeywordConvention['caseRule']): Unit[] {
-  if (block.kind === 'table') return tableUnits(block, caseRule);
+function unitsOf(block: Block, find: KeywordFinder): Unit[] {
+  if (block.kind === 'table') return tableUnits(block, find);
   if (block.kind === 'definition') return definitionUnits(block);
   return sentencesOf(block.text, 0, []);
 }
@@ -234,15 +236,17 @@ class Extraction {
   readonly #counts = new Map<NotListedReason, { count: number; sections: Set<string> }>();
   readonly #document: ParsedDocument;
   readonly #sections: ReadonlyMap<string, ParsedSection>;
-  readonly #caseRule: KeywordConvention['caseRule'];
+  readonly #isCounted: (keyword: KeywordMatch) => boolean;
   readonly #hasCriteria: boolean;
 
   constructor(document: ParsedDocument) {
     this.#document = document;
     this.#sections = new Map(document.sections.map((section) => [section.id, section]));
-    this.#caseRule = document.convention?.caseRule ?? 'any';
+    this.#isCounted = keywordRule(document.convention);
     this.#hasCriteria = document.sections.some((s) => s.conformanceLevel !== undefined);
   }
+
+  readonly #find: KeywordFinder = (text) => findKeywords(text).filter(this.#isCounted);
 
   notListed(): NotListed[] {
     return [...this.#counts].map(([reason, { count, sections }]) => ({
@@ -285,12 +289,12 @@ class Extraction {
   /** Counts the keyword sentences of a block that gives none. */
   #countBlock(reason: NotListedReason, section: ParsedSection, block: Block): void {
     if (block.kind === 'code') {
-      this.#count(reason, section, findKeywords(block.text, this.#caseRule).length > 0 ? 1 : 0);
+      this.#count(reason, section, this.#find(block.text).length > 0 ? 1 : 0);
       return;
     }
     const hasKeyword = ({ start, end, given }: Unit) =>
-      given !== undefined || findKeywords(block.text.slice(start, end), this.#caseRule).length > 0;
-    const units = unitsOf(block, this.#caseRule).filter(hasKeyword);
+      given !== undefined || this.#find(block.text.slice(start, end)).length > 0;
+    const units = unitsOf(block, this.#find).filter(hasKeyword);
     const range = units.length > 0 && conventionRange(block, this.#document.convention?.quote);
     const about = range ? units.filter(({ start }) => within(start, [range])).length : 0;
     this.#count('surrounding_text', section, about);
@@ -380,7 +384,7 @@ class Extraction {
     introduction: Opening | undefined,
   ): { drafts: Draft[]; opening: Opening | undefined } {
     const { text } = block;
-    const units = unitsOf(block, this.#caseRule);
+    const units = unitsOf(block, this.#find);
     const lastUnit = units.at(-1);
     const drafts = this.#numbered(block, context, introduction);
     const numbered = drafts.map(({ start, end }): [number, number] => [start, end]);
@@ -402,8 +406,8 @@ class Extraction {
       for (const match of found) {
         const tag = [match.text, match.text.replace(/ .*/, '')].find((t) => tags.get(t));
         if (tag !== undefined) tags.set(tag, (tags.get(tag) ?? 0) - 1);
-        const counts = match.upper || tag !== undefined || this.#caseRule === 'any';
-        if (counts) keywords.push({ ...match, tagged: tag !== undefined });
+        if (tag !== undefined || this.#isCounted(match))
+          keywords.push({ ...match, tagged: tag !== undefined });
         else lowercase++;
       }
       if (keywords.length > 0 && convention === null) {
@@ -487,7 +491,7 @@ class Extraction {
       }
       const keywords = control
         ? []
-        : findKeywords(text, this.#caseRule).map((match) => ({ ...match, tagged: false }));
+        : this.#find(text).map((match) => ({ ...match, tagged: false }));
       return {
         block,
         start,

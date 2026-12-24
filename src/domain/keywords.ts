@@ -52,15 +52,8 @@ export function keywordStrength(keyword: string): RequirementStrength | undefine
 /** `May 2017`, `25 May, 2001`: a month, since the verb stands before a word in lowercase. */
 const isMonth = (keyword: string, rest: string) => keyword === 'May' && !/^\s+\p{Ll}/u.test(rest);
 
-/**
- * Every requirement keyword in a text, in order.
- *
- * With the case rule `upper`, only those in capitals. With `any`, or with no convention, a lowercase one counts too.
- */
-export function findKeywords(
-  text: string,
-  caseRule: KeywordConvention['caseRule'] = 'any',
-): KeywordMatch[] {
+/** Every requirement keyword in a text, in order and in any case. `keywordRule()` says which of them a document counts. */
+export function findKeywords(text: string): KeywordMatch[] {
   const matches: KeywordMatch[] = [];
   for (const { 0: written, index: start } of text.matchAll(KEYWORD)) {
     const keyword = written.replace(/\s+/g, ' ');
@@ -68,12 +61,28 @@ export function findKeywords(
     // The words are at most three letters of `not` and one keyword, which decides.
     const upper = /(?:MUST|SHALL|SHOULD|MAY|NEED|REQUIRED|RECOMMENDED|OPTIONAL)/.test(keyword);
     const end = start + written.length;
-    if (strength === undefined || (caseRule === 'upper' && !upper)) continue;
+    if (strength === undefined) continue;
     if (isMonth(keyword, text.slice(end, end + 8))) continue;
     if (!upper && /^need/i.test(keyword)) continue;
     matches.push({ start, end, text: keyword, strength, upper });
   }
   return matches;
+}
+
+/** `SHALL` of `shall not`: a document that names one of the two means both. */
+const plainForm = (keyword: string) => keyword.toUpperCase().replace(/^NOT\s+|\s+NOT$/, '');
+
+/**
+ * Whether a document counts a keyword found in it. One in capitals always counts. One in lowercase does in a document without a convention, and in one whose convention makes nothing of case, when it names the word: FAPI 2.0 names "shall", "should", "may", and "can", so that its "required" is plain prose.
+ */
+export function keywordRule(
+  convention: KeywordConvention | undefined,
+): (keyword: KeywordMatch) => boolean {
+  if (convention === undefined) return () => true;
+  const { caseRule, quote } = convention;
+  const words = caseRule === 'any' ? quote.matchAll(KEYWORD) : [];
+  const named = new Set(Array.from(words, ([written]) => plainForm(written)));
+  return ({ text, upper }) => upper || named.has(plainForm(text));
 }
 
 const RANK: Record<RequirementStrength, number> = {
