@@ -467,6 +467,29 @@ describe('what a request must still settle', () => {
     });
   });
 
+  // NIST's lists leave out what is withdrawn, so no member of such a series is marked as the usual one.
+  it('is nothing more once a number was read of which every revision is withdrawn', () => {
+    const revision = (id: string, published: string) => ({
+      id,
+      body: 'nist' as const,
+      series: 'SP800-16',
+      title: 'Information Technology Security Training Requirements',
+      status: 'Withdrawn',
+      published,
+      url: `https://csrc.nist.gov/pubs/${id}`,
+    });
+    const first = revision('SP800-16', '1998-04');
+    const alone = smallCatalog([...LISTINGS, first]);
+    expect(resolve('SP 800-16', alone)).toEqual(found('SP800-16'));
+    expect(resolve('NIST Special Publication 800-16', alone)).toEqual(found('SP800-16'));
+    const both = smallCatalog([
+      ...LISTINGS,
+      first,
+      { ...revision('SP800-16r1', '2009-03'), version: '1' },
+    ]);
+    expect(resolve('SP 800-16', both)).toEqual(found('SP800-16r1'));
+  });
+
   it('is the rest of a revision’s number, which only its text shows', () => {
     expect(resolve('SP 800-53 Rev. 5.2.0')).toEqual({
       ...found('SP800-53r5'),

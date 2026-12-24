@@ -49,8 +49,8 @@ export interface FakeList {
   entries?: ListedEntry[];
   /** A second list of the same publisher, `ietf-rfc-errata` beside `ietf-rfc`. `ids`: the documents it is kept for. */
   errata?: { fails?: 'error' | 'hang'; ids?: RegExp; list: Erratum[] };
-  /** How a load of it fails. `hang`: it answers only when it is told to stop. */
-  fails?: 'error' | 'hang';
+  /** How a load of it fails. `hang`: it answers only when it is told to stop. `quota`: its host takes no more requests for the next half hour and 20 seconds. */
+  fails?: 'error' | 'hang' | 'quota';
   gives?: readonly ListContent[];
   groups?: { id: string; members: string[] }[];
   ids?: RegExp;
@@ -183,6 +183,11 @@ function adapterOf(id: string, list: FakeList, world: World): SourceAdapter {
       world.note(`list ${wanted}`);
       const { fails } = wanted === errataId ? (list.errata ?? {}) : list;
       if (fails === 'hang') await forever(io);
+      if (fails === 'quota') {
+        const retryAt = new Date(Date.now() + 1_820_000).toISOString();
+        const message = `github.test takes no more requests until ${retryAt}.`;
+        throw serviceUnavailable(message, { reason: 'source_unavailable', retryAt });
+      }
       if (fails) throw silence(wanted);
       const stamp = { readAt: list.readAt ?? new Date().toISOString() };
       if (wanted === errataId) {

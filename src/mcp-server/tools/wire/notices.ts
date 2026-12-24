@@ -8,6 +8,7 @@ import { escapeMarkdownInline } from '@cyanheads/mcp-ts-core/utils';
 import { BODIES } from '../../../domain/bodies.js';
 import type { Block, BodyId, CatalogEntry, DocumentRef } from '../../../domain/model.js';
 import type { ListStatus } from '../../../services/catalog/catalog-service.js';
+import { quotaEndsAt } from '../../../services/http/host-client.js';
 import {
   accessTo,
   isOlderVersion,
@@ -49,6 +50,14 @@ export class Notices {
   send(ctx: { enrich: Pick<Context['enrich'], 'notice'> }): void {
     if (this.#sentences.size > 0) ctx.enrich.notice([...this.#sentences].join('\n'));
   }
+}
+
+/** When a call can succeed that something unread has spoiled. Without an error, the read is still going on. */
+export function whenToCallAgain(error?: unknown): string {
+  const at = quotaEndsAt(error);
+  return at === undefined
+    ? 'Call again in a minute.'
+    : `The site takes no more requests until ${at}. Call again then.`;
 }
 
 /** For the lists that could hold another document of the name a call gave, and could not be read. */

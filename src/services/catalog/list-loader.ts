@@ -79,6 +79,8 @@ export function withPublisher(error: unknown, [body]: readonly BodyId[]): unknow
 /** Loads the lists into the store. */
 export class ListLoader {
   readonly #options: ListLoaderOptions;
+  /** The last failure of each list in this process. Its row holds only the message, without when a used-up quota ends. */
+  readonly #failures = new Map<ListId, unknown>();
   readonly #listeners = new Set<ListListener>();
   readonly #loads: SharedLoads<void>;
   /** Statuses already logged as unknown. */
@@ -206,6 +208,8 @@ export class ListLoader {
   #recentFailure(list: ListId, bodies: readonly BodyId[], state: ListState | undefined) {
     if (!state || !this.#hasJustFailed(state)) return;
     if (this.#loads.startedAt(list) !== undefined) return;
+    const own = this.#failures.get(list);
+    if (own instanceof McpError && own.message === state.error) return own;
     const [body] = bodies;
     return serviceUnavailable(
       state.error ?? `The list of ${publishers(bodies)} could not be read.`,
@@ -374,6 +378,7 @@ export class ListLoader {
   async #noteFailure({ id }: PlannedList, failure: unknown): Promise<void> {
     const { clock, database, store } = this.#options;
     const message = failure instanceof Error ? failure.message : String(failure);
+    this.#failures.set(id, failure);
     try {
       // Without the load's signal, which has fired when the load ran out of time.
       await database.write(() => {

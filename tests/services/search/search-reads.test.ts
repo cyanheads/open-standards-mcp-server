@@ -3,7 +3,7 @@
  * @module tests/services/search/search-reads
  */
 
-import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
+import { JsonRpcErrorCode, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it } from 'vitest';
 import type { NotSearched } from '../../../src/services/search/search-reads.js';
 import { nothingSearched } from '../../../src/services/search/search-reads.js';
@@ -908,6 +908,20 @@ describe('a search with nothing to go through', () => {
     );
     expect(error?.data).toEqual({ reason: 'source_unavailable', isReading: false });
     expect(error?.cause).toBe(second);
+  });
+
+  it('says when a site takes requests again', () => {
+    const closed = serviceUnavailable('api.github.com takes no more requests.', {
+      reason: 'source_unavailable',
+      retryAt: '2026-12-24T13:07:20.000Z',
+    });
+    const mcp = { list: 'mcp', bodies: ['mcp' as const], error: closed };
+    const other = { list: 'w3c', bodies: ['w3c' as const], error: silence('w3c.test') };
+    expect(nothingSearched([], [other, mcp])?.data).toMatchObject({
+      recovery: {
+        hint: 'The site takes no more requests until 2026-12-24 13:08 UTC. Call again then.',
+      },
+    });
   });
 
   it.each<[string, NotSearched]>([

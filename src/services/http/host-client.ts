@@ -488,6 +488,14 @@ function unavailable(
   return serviceUnavailable(message, { reason: 'source_unavailable', host, ...data }, { cause });
 }
 
+/** When a host whose request quota is used up takes requests again, to the minute after: `2026-12-24 04:10 UTC`. Undefined for any other error. */
+export function quotaEndsAt(error: unknown): string | undefined {
+  const at = error instanceof McpError ? error.data?.retryAt : undefined;
+  if (typeof at !== 'string') return;
+  const minute = new Date(Math.ceil(Date.parse(at) / 60_000) * 60_000).toISOString();
+  return `${minute.slice(0, 16).replace('T', ' ')} UTC`;
+}
+
 function closedUntil(host: string, until: number): McpError {
   const retryAt = new Date(until).toISOString();
   return unavailable({ host }, `${host} takes no more requests until ${retryAt}.`, { retryAt });

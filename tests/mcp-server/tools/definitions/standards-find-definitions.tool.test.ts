@@ -478,6 +478,17 @@ describe('notices', () => {
     ]);
   });
 
+  it('says when a list of terms can be had again whose site takes no more requests', async () => {
+    const lists = library();
+    Object.assign(lists['nist-glossary'] ?? {}, { fails: 'quota' });
+    await startTools(lists);
+    await stock('RFC9110');
+    const { notice } = await find({ term: 'client', bodies: ['ietf', 'nist'] });
+    expect(notice).toContain(
+      'A list of NIST terms or documents could not be read, so what is on it is missing here. The site takes no more requests until 2026-12-24 12:31 UTC. Call again then.',
+    );
+  });
+
   it('says that a list of terms is still being read', async () => {
     const lists = library();
     Object.assign(lists['nist-glossary'] ?? {}, { fails: 'hang' });

@@ -639,7 +639,7 @@ describe('a version', () => {
       reason: 'source_unavailable',
       message:
         'The versions of whatwg-fetch could not be read, so "whatwg-fetch" could not be looked up.',
-      hint: 'Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after 2026-12-24 12:41 UTC.',
+      hint: 'Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after 2026-12-24 12:42 UTC.',
       retryable: true,
     });
     // The way round it: a commit needs no request there.

@@ -37,7 +37,13 @@ import {
 } from '../wire/inputs.js';
 import { known } from '../wire/known.js';
 import { clampLimit, limitInput } from '../wire/limits.js';
-import { lateListNotices, Notices, noticeEnrichment, noticeTrailer } from '../wire/notices.js';
+import {
+  lateListNotices,
+  Notices,
+  noticeEnrichment,
+  noticeTrailer,
+  whenToCallAgain,
+} from '../wire/notices.js';
 
 const PAGE = { standard: 20, cap: 1000 };
 
@@ -140,7 +146,7 @@ function searchNotices(
     ...unread.map(({ bodies: [body], error, list: name }) => {
       const which = body === undefined || body === name ? '' : ` "${name}"`;
       const publisher = body === undefined ? 'publisher' : BODIES[body].name;
-      return `The ${publisher} list${which} ${error === undefined ? 'is still being read' : 'could not be read'}, so its documents are missing here. Call again in a minute.`;
+      return `The ${publisher} list${which} ${error === undefined ? 'is still being read' : 'could not be read'}, so its documents are missing here. ${whenToCallAgain(error)}`;
     }),
     query && query.leftOut.length > 0
       ? `Only the first ${MAX_QUERY_WORDS} words were used. Left out: ${query.leftOut.join(' ')}`

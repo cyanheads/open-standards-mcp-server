@@ -3,8 +3,10 @@
  * @module src/mcp-server/tools/wire/unresolved
  */
 
-import { type ErrorFactoryOptions, McpError } from '@cyanheads/mcp-ts-core/errors';
+import type { ErrorFactoryOptions } from '@cyanheads/mcp-ts-core/errors';
 import type { CatalogAnswer } from '../../../services/catalog/catalog-service.js';
+import { quotaEndsAt } from '../../../services/http/host-client.js';
+import { whenToCallAgain } from './notices.js';
 
 /** An answer that doesn't settle on what was asked for. */
 export type Unresolved = Exclude<CatalogAnswer, { outcome: 'found' }>;
@@ -41,23 +43,17 @@ function unreadPart({ body, near, unread }: Missing): string {
   return `The ${body ?? "publisher's"} list`;
 }
 
-/** When a publisher whose quota is used up takes requests again, `2026-12-24 04:10 UTC`. */
-function opensAt({ unread }: Missing): string | undefined {
-  for (const { error } of unread) {
-    const at = error instanceof McpError ? error.data?.retryAt : undefined;
-    if (typeof at === 'string') return `${at.slice(0, 16).replace('T', ' ')} UTC`;
-  }
-  return;
-}
+/** The error of a site that takes no more requests for now, when that is why. */
+const quotaError = ({ unread }: Missing) =>
+  unread.find(({ error }) => quotaEndsAt(error) !== undefined)?.error;
 
 /** What to do about something that could not be read. */
 function afterUnread(answer: Missing): string {
-  const at = opensAt(answer);
-  if (at === undefined) return 'Call again in a minute.';
+  const error = quotaError(answer);
   const [entry] = answer.near;
-  return entry?.body === 'whatwg' && answer.unread[0]?.what === 'versions'
-    ? `Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after ${at}.`
-    : `The site takes no more requests until ${at}. Call again then.`;
+  return error !== undefined && entry?.body === 'whatwg' && answer.unread[0]?.what === 'versions'
+    ? `Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after ${quotaEndsAt(error)}.`
+    : whenToCallAgain(error);
 }
 
 /** What to do next about a reference, in a sentence or two. */
@@ -118,7 +114,7 @@ export function unresolvedFailure(
         reason: 'source_unavailable',
         message: `${unreadPart(answer)} could not be read, so "${reference}" could not be looked up.`,
         ...(failed === undefined && hinted('It is still being read. Call again in a minute.')),
-        ...(opensAt(answer) !== undefined && hinted(afterUnread(answer))),
+        ...(quotaError(answer) !== undefined && hinted(afterUnread(answer))),
         options: { cause: failed },
       };
     }

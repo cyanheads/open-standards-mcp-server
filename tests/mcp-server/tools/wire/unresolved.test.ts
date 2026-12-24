@@ -164,7 +164,8 @@ describe('something that could not be read', () => {
 
   it('comes with the time when a site takes no more requests', () => {
     const answer = unread('list', 'mcp', used);
-    const next = 'The site takes no more requests until 2026-12-24 04:10 UTC. Call again then.';
+    // Not a second too early, so to the minute after.
+    const next = 'The site takes no more requests until 2026-12-24 04:11 UTC. Call again then.';
     expect(guidanceFor('MCP', answer)).toBe(`The mcp list could not be read. ${next}`);
     expect(hintOf('MCP', answer)).toBe(next);
   });
@@ -172,7 +173,7 @@ describe('something that could not be read', () => {
   it('has a way round it for a date of a WHATWG standard', () => {
     const answer = unread('versions', 'whatwg', used, [entry('whatwg-url', 'whatwg')]);
     const next =
-      'Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after 2026-12-24 04:10 UTC.';
+      'Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after 2026-12-24 04:11 UTC.';
     expect(guidanceFor('URL as of 2026-06-01', answer)).toBe(
       `The versions of whatwg-url could not be read. ${next}`,
     );

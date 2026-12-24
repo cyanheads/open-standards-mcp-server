@@ -370,7 +370,10 @@ function resolveSeries(
   const usual = members.find(({ seriesDefault }) => seriesDefault);
   if (version === undefined) {
     if (parts.length > 0) return found([...parts]);
-    if (usual) return found([usual]);
+    // NIST's list has a usual member for every number it names, so the members of any other were all withdrawn.
+    const [last] = body === 'nist' ? members.toSorted(newestFirst) : [];
+    const one = usual ?? last;
+    if (one) return found([one]);
   } else {
     const wanted = version.toLowerCase();
     const at = versionInSeries(members, wanted, usual) ?? versionOfParts(parts, wanted, catalog);

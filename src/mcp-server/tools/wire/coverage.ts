@@ -5,9 +5,11 @@
 
 import { z } from '@cyanheads/mcp-ts-core';
 import { BODY_IDS } from '../../../domain/bodies.js';
+import { quotaEndsAt } from '../../../services/http/host-client.js';
 import type { BodyCoverage, NotSearched } from '../../../services/search/search-reads.js';
 import { candidate, candidateSchema } from './document-card.js';
 import { known } from './known.js';
+import { whenToCallAgain } from './notices.js';
 import { guidanceFor } from './unresolved.js';
 
 const coverageShape = {
@@ -91,7 +93,9 @@ function guidance(missed: NotSearched): string {
     case 'link_only':
       return 'This document has no text this server can read. Open its url.';
     case 'unavailable':
-      return 'The publisher did not answer. Call again in a minute.';
+      return quotaEndsAt(missed.error) === undefined
+        ? 'The publisher did not answer. Call again in a minute.'
+        : whenToCallAgain(missed.error);
     case 'out_of_time':
       return missed.isReading
         ? 'It is still being read. Call again in a minute.'

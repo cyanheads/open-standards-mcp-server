@@ -43,7 +43,13 @@ import {
 import { bodiesInput, cursorInput, flag, optionalReferences } from '../wire/inputs.js';
 import { known } from '../wire/known.js';
 import { clampLimit, limitInput } from '../wire/limits.js';
-import { documentNotices, Notices, noticeEnrichment, noticeTrailer } from '../wire/notices.js';
+import {
+  documentNotices,
+  Notices,
+  noticeEnrichment,
+  noticeTrailer,
+  whenToCallAgain,
+} from '../wire/notices.js';
 
 const PAGE = { standard: 10, cap: 1000 };
 
@@ -209,7 +215,7 @@ function searchNotices(
       : undefined,
     ...unread.map(({ bodies, error }) => {
       const publishers = listed.format(bodies.map((body) => BODIES[body].name));
-      return `A list of ${publishers} terms or documents ${error === undefined ? 'is still being read' : 'could not be read'}, so what is on it is missing here. Call again in a minute.`;
+      return `A list of ${publishers} terms or documents ${error === undefined ? 'is still being read' : 'could not be read'}, so what is on it is missing here. ${whenToCallAgain(error)}`;
     }),
     missed > 0
       ? `${missed} of the ${names ? 'named ' : ''}documents could not be searched; not_searched says why.`

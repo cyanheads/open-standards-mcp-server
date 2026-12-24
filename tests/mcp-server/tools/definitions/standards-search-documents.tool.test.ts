@@ -353,6 +353,23 @@ describe('notices', () => {
     ]);
   });
 
+  it('says when a site takes requests again whose hourly limit is used up, also on the next call', async () => {
+    const lists = shelf();
+    Object.assign(lists.nist ?? {}, { fails: 'quota' });
+    await startTools(lists);
+    const until = 'The site takes no more requests until 2026-12-24 12:31 UTC. Call again then.';
+    for (const call of ['first', 'second']) {
+      const { notice } = await search({ query: 'semantics' });
+      expect(notice, call).toEqual([
+        `The NIST list could not be read, so its documents are missing here. ${until}`,
+      ]);
+    }
+    expect(await refusal(standardsSearchDocuments, { bodies: ['nist'] })).toMatchObject({
+      reason: 'source_unavailable',
+      hint: until,
+    });
+  });
+
   it('says that a list is still being read', async () => {
     const lists = shelf();
     Object.assign(lists.oasis ?? {}, { fails: 'hang' });

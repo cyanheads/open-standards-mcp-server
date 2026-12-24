@@ -667,7 +667,7 @@ describe('a WHATWG standard', () => {
       reason: 'source_unavailable',
       message:
         'The versions of whatwg-url could not be read, so "URL Standard as of 2026-06-01" could not be looked up.',
-      hint: 'Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after 2026-12-24 12:41 UTC.',
+      hint: 'Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after 2026-12-24 12:42 UTC.',
       retryable: true,
     });
     // A commit needs no request there.

@@ -10,6 +10,7 @@ import { normaliseText } from '../../domain/text.js';
 import type { CatalogAnswer, CatalogService } from '../catalog/catalog-service.js';
 import type { UnreadList } from '../catalog/list-loader.js';
 import type { Clock } from '../catalog/shared-loads.js';
+import { quotaEndsAt } from '../http/host-client.js';
 import type { LibraryService, Miss, OpenOutcome } from '../library/library-service.js';
 import type { CallScope } from '../sources/source-adapter.js';
 import type { DocumentStore, StoredDocument } from '../store/document-store.js';
@@ -163,6 +164,7 @@ export function nothingSearched(
   );
   if (said.length === 0) return;
   const isReading = late.length > 0 && failed.length === 0 && !isAnyIdle;
+  const opensAt = errors.map(quotaEndsAt).find((at) => at !== undefined);
   return serviceUnavailable(
     `Nothing could be searched: ${said.join('; ')}.`,
     {
@@ -170,6 +172,9 @@ export function nothingSearched(
       isReading,
       ...(isReading && {
         recovery: { hint: 'It is still being read. Call again in a minute.' },
+      }),
+      ...(opensAt !== undefined && {
+        recovery: { hint: `The site takes no more requests until ${opensAt}. Call again then.` },
       }),
     },
     { cause: errors.find((error) => error !== undefined) },
