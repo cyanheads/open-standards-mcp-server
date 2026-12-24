@@ -5,12 +5,14 @@
 
 import { headingSlug, type Meaning, type PrintedHeading, type Profile } from '../html-reader.js';
 import type { HtmlElement } from '../html-walk.js';
+import { LEAD_ID } from '../word-html.js';
 
 const SKIP: Meaning = { as: 'skip' };
 const NOTE: Meaning = { as: 'block', note: true, informative: true };
 const NUMBERED: Meaning = { as: 'dl', holds: 'numbered' };
 const CODE: Meaning = { as: 'pre' };
 const KEYWORD: Meaning = { as: 'keyword' };
+const LEAD: Meaning = { as: 'dfn' };
 const TITLE: Meaning = { as: 'heading', level: 1 };
 const HEADINGS: readonly Meaning[] = [1, 2, 3, 4, 5, 6].map((level) => ({ as: 'heading', level }));
 
@@ -19,6 +21,10 @@ function meaningOf(element: HtmlElement): Meaning | undefined {
     case 'a':
       // The "←" beside each heading, which leads back to the contents.
       return element.has('toc') ? SKIP : undefined;
+    // Marked for whoever reads the terms of a document, and taken off again elsewhere.
+    case 'b':
+    case 'strong':
+      return element.id === LEAD_ID ? LEAD : undefined;
     case 'blockquote':
       return NOTE;
     case 'dl':

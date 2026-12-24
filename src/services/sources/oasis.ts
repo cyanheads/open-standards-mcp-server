@@ -8,6 +8,7 @@ import type { CatalogEntry, DocumentVersion, ParsedSection } from '../../domain/
 import { compareStages, readOasisFile, stageStatus } from '../../domain/reference/oasis-files.js';
 import { canonicalUrl } from '../../domain/reference/urls.js';
 import { nameKey } from '../../domain/text.js';
+import { readTopics, topicLines } from './oasis/dita.js';
 import { readOasisHtml } from './oasis/html.js';
 import { loadOasisList } from './oasis/list.js';
 import { isSamlPart, loadSamlErrata, readSaml } from './oasis/saml.js';
@@ -27,36 +28,78 @@ function stageAt(url: string): string {
 
 const pathOf = (url: string) => new URL(url).pathname.replace(/\.\w+$/, '');
 
-/** Where the stages of a document are kept side by side: `/mqtt/mqtt/v5.0/` of `/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html`. */
-const STAGE_FOLDER = /^(.*\/)(os|cos\d\d|cs\d\d|csprd\d\d|csd\d\d|ps\d\d|psd\d\d)(\/.*)$/;
+/** Where the text of another stage should be. */
+type AddressOfStage = (stage: string) => string;
 
-/** The address of another stage, when folder and file name both follow the usual pattern. */
-function addressOf(url: string, stage: string): string | undefined {
+/** Where the stages of a document are kept side by side: `/mqtt/mqtt/v5.0/` of `/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html`. */
+const STAGE_FOLDER = /^(.*\/)(os|cd\d\d|cos\d\d|cs\d\d|csprd\d\d|csd\d\d|ps\d\d|psd\d\d)\/(.*)$/;
+/** A text with its corrections merged in is one folder further down: `/mqtt/mqtt/v3.1.1/errata01/os/mqtt-v3.1.1-errata01-os-complete.html`. */
+const MERGED_FOLDER = /^(.*\/)(errata\d\d)\/os\/(complete\/)?(.*)$/;
+
+/** The folder with the stages of a document, and where in it each should be. Undefined when its address doesn't follow the usual pattern. */
+function stagesBeside(url: string): { addressOf: AddressOfStage; folder: string } | undefined {
+  const [, above, errata, complete = '', merged] = MERGED_FOLDER.exec(url) ?? [];
+  // The folder also has the list of the corrections, which is a document with stages of its own.
+  if (above !== undefined && merged !== undefined && stageAt(url) === errata) {
+    return {
+      folder: above,
+      addressOf: (stage) =>
+        stage.startsWith('errata')
+          ? `${above}${stage}/os/${complete}${merged.replaceAll(errata, stage)}`
+          : `${above}${stage}/${merged.replaceAll(`-${errata}-os`, `-${stage}`).replace(/-complete(?=\.)/, '')}`,
+    };
+  }
   const [, folder, own, rest] = STAGE_FOLDER.exec(url) ?? [];
   if (folder === undefined || own === undefined || rest === undefined) return undefined;
-  if (stage === own) return url;
-  const named = rest.replaceAll(new RegExp(`-${own}(?=[-./])`, 'g'), `-${stage}`);
-  return folder + stage + named;
+  const named = new RegExp(`-${own}(?=[-./])`, 'g');
+  return {
+    folder,
+    addressOf: (stage) => `${folder}${stage}/${rest.replaceAll(named, `-${stage}`)}`,
+  };
 }
 
-/** The stage folders in a listing: `<a href="cs01/">`. */
-function stagesIn(listing: string): string[] {
-  const found = new Set<string>();
-  walkHtml(listing, {
+/** The names in the listing of a folder. Those of folders end with a slash. Empty for a folder that isn't there. */
+async function listFolder(url: string, io: SourceIo): Promise<string[]> {
+  const answer = await io.http.text({ url, expect: [403, 404] }, io);
+  if (answer.state === 'status') return [];
+  const names: string[] = [];
+  walkHtml(answer.body, {
     open({ attributes, tag }) {
-      const name = tag === 'a' ? /^([a-z]+\d*)\/$/.exec(attributes.get('href') ?? '')?.[1] : '';
-      if (name && !name.startsWith('errata') && stageStatus(name) !== undefined) found.add(name);
+      const href = tag === 'a' ? attributes.get('href') : undefined;
+      if (href !== undefined && /^[^/?#]+\/?$/.test(href)) names.push(href);
       return;
     },
     close: () => undefined,
     text: () => undefined,
   });
-  return [...found];
+  return names;
 }
 
-/** The listed stage, and those that OASIS's server has beside it. The list of approvals leaves out drafts and candidates. */
+/** Looks up what the text of a stage is called, for files were renamed between stages: `ws-trust-1.4-spec-os.html` became `ws-trust-1.4-errata01-os-complete.html`. */
+async function findStage(
+  stage: string,
+  { addressOf, id }: { addressOf: AddressOfStage; id: string },
+  io: SourceIo,
+): Promise<DocumentVersion | undefined> {
+  const expected = addressOf(stage);
+  const folder = expected.slice(0, expected.lastIndexOf('/') + 1);
+  const pages = (await listFolder(folder, io)).filter((name) => /\.html?$/i.test(name));
+  const isStage = (name: string) => {
+    const file = readOasisFile(pathOf(folder + name));
+    return (
+      !file.isErrata && [id, `${id}-SPEC`].includes(file.id) && stageAt(folder + name) === stage
+    );
+  };
+  const found = pages.find((name) => folder + name === expected) ?? pages.find(isStage);
+  if (found === undefined) return undefined;
+  const url = folder + found;
+  const status = stageStatus(stage);
+  return { version: stage, isLatest: false, url, textUrl: url, ...(status && { status }) };
+}
+
+/** The listed stage, and those that OASIS's server has beside it as a page. The list of approvals leaves out drafts and candidates. */
 async function versions(entry: CatalogEntry, io: SourceIo): Promise<DocumentVersion[]> {
-  const { currency, published, textUrl, url } = entry;
+  const { currency, id, published, textUrl, url } = entry;
   const latest = stageAt(textUrl ?? url);
   const listed: DocumentVersion = {
     version: latest,
@@ -66,24 +109,14 @@ async function versions(entry: CatalogEntry, io: SourceIo): Promise<DocumentVers
     ...(published !== undefined && { published }),
     ...(textUrl !== undefined && { textUrl }),
   };
-  const folder = textUrl === undefined ? undefined : STAGE_FOLDER.exec(textUrl)?.[1];
-  if (textUrl === undefined || folder === undefined) return [listed];
-  const answer = await io.http.text({ url: folder, expect: [403, 404] }, io);
-  if (answer.state === 'status') return [listed];
-  const others = stagesIn(answer.body).flatMap((stage): DocumentVersion[] => {
-    const address = stage === latest ? undefined : addressOf(textUrl, stage);
-    if (address === undefined) return [];
-    const status = stageStatus(stage);
-    return [
-      {
-        version: stage,
-        isLatest: false,
-        url: address,
-        textUrl: address,
-        ...(status && { status }),
-      },
-    ];
-  });
+  const beside = textUrl === undefined ? undefined : stagesBeside(textUrl);
+  if (beside === undefined) return [listed];
+  const { addressOf, folder } = beside;
+  const stages = (await listFolder(folder, io))
+    .map((name) => /^([a-z]+\d*)\/$/.exec(name)?.[1] ?? '')
+    .filter((stage) => stage !== latest && stageStatus(stage) !== undefined);
+  const found = await Promise.all(stages.map((stage) => findStage(stage, { addressOf, id }, io)));
+  const others = found.filter((version) => version !== undefined);
   return [listed, ...others.toSorted((a, b) => compareStages(b.version, a.version))];
 }
 
@@ -112,6 +145,9 @@ function checkPage(
   // "This version: docs.oasis-open.org/soa-rm/v1.0/"
   const folder = url.slice(url.indexOf('//') + 2, url.lastIndexOf('/') + 1).toLowerCase();
   if (/\d\.\d/.test(folder) && opening.toLowerCase().includes(folder)) return;
+  // "Document identifier: docbook-4.5-spec (.xml, .html, .pdf)"
+  const file = pathOf(url).split('/').at(-1)?.toLowerCase() ?? '';
+  if (/\d\.\d/.test(file) && opening.toLowerCase().split(/\s+/).includes(file)) return;
   const names = [entry.title, ...entry.aliases].map(nameKey);
   const printed = nameKey(visibleText(title));
   const isNamed = names.some((name) => printed.includes(name) || name.includes(printed));
@@ -130,7 +166,7 @@ function statusLine(sections: readonly ParsedSection[], status: string): string 
   return [status, date].filter(Boolean).join(', ');
 }
 
-/** Whether a page only leads to the pages of its document, as DITA's do: most of it is contents, and no section has a number. */
+/** Whether a page only leads to the pages of its document: most of it is contents, and no section has a number. */
 function isIndex(sections: readonly ParsedSection[]): boolean {
   const count = (some: readonly ParsedSection[]) =>
     some.reduce((total, { blocks }) => total + blocks.length, 0);
@@ -140,12 +176,34 @@ function isIndex(sections: readonly ParsedSection[]): boolean {
   );
 }
 
-async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promise<ReadResult> {
+/** A line of a table of contents that names a section by its number: "4.3.1 Overview". */
+const NUMBERED_LINE =
+  /^(?:(?:appendix|annex)\s+)?((?:\d{1,3}|[A-Z]\.\d{1,3})(?:\.\d{1,3})*)[.:]?\s+\S/i;
+
+/** Fails when the outline lacks more than a quarter of the numbered sections that the page's own contents name. Then its headings are in markup that this reader takes for text, and a section would be said not to exist. Fewer can be the publisher's: it misprints a number here and there, and CAP 1.2 has 8 of 47 as rows of a table. */
+function checkOutline(sections: readonly ParsedSection[], { id }: CatalogEntry, url: string): void {
+  const printed = sections
+    .filter(({ heading, role }) => role === 'toc' && !/\b(?:figures|tables)\b/i.test(heading))
+    .flatMap(({ blocks }) => blocks)
+    .flatMap(({ marker = '', text }) => NUMBERED_LINE.exec(`${marker} ${text}`.trim())?.[1] ?? []);
+  const numbers = new Set(sections.map(({ number }) => number));
+  const missing = printed.filter((number) => !numbers.has(number));
+  if (missing.length * 4 <= printed.length) return;
+  throw broken(
+    url,
+    `The page of ${id} lists ${printed.length} numbered sections, and ${missing.length} of them were not found in its text.`,
+  );
+}
+
+async function read(
+  { addresses = [], entry, have, version }: ReadRequest,
+  io: SourceIo,
+): Promise<ReadResult> {
   const { textUrl } = entry;
   const url =
     version === undefined || version.isLatest
       ? textUrl
-      : (version.textUrl ?? (textUrl && addressOf(textUrl, version.version)));
+      : (version.textUrl ?? (textUrl && stagesBeside(textUrl)?.addressOf(version.version)));
   if (url === undefined) {
     return textUrl === undefined
       ? { state: 'unreadable', why: 'no_text' }
@@ -164,12 +222,20 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
   if (answer.contentType !== undefined && !/\bx?html\b/i.test(answer.contentType)) {
     return { state: 'unreadable', why: 'no_text' };
   }
-  const document = readOasisHtml({ html: decodeHtml(answer.body, answer.contentType), url });
+  const page = { html: decodeHtml(answer.body, answer.contentType), url };
+  const document = readOasisHtml(page);
   const stage = stageAt(url);
   if (!document.complete) throw broken(url, `The page of ${entry.id} was cut off.`);
   checkPage(document, entry, { stage, url });
-  const { sections } = document;
-  if (isIndex(sections)) return { state: 'unreadable', why: 'no_text' };
+  const lines = topicLines(page);
+  if (lines.length === 0) {
+    if (isIndex(document.sections)) return { state: 'unreadable', why: 'no_text' };
+    checkOutline(document.sections, entry, url);
+  }
+  const { partial, sections } =
+    lines.length > 0
+      ? await readTopics({ first: page, lines }, addresses, io)
+      : { partial: false, sections: document.sections };
   const status = isLatest ? entry.currency.status : (stageStatus(stage) ?? stage);
   return {
     state: 'read',
@@ -177,7 +243,7 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
       entryId: entry.id,
       version: stage,
       isLatest,
-      partial: false,
+      partial,
       sections,
       stamp: answer.stamp,
       statusText: statusLine(sections, status),

@@ -158,7 +158,7 @@ function approvedOn({ date, title }: Approval): string {
 const DOCUMENT = /^https:\/\/docs\.oasis-open(?:-projects)?\.org(\/.+)\.(html?|pdf)$/;
 /** Folders of a stage that hold a schema and what a tool wrote about it. */
 const BESIDE_TEXT = /\/(?:\w*schemas?|xsd|examples?|documentation|models?|testcases?)\/(?=[^?]*$)/i;
-const STAGE_FOLDER = /\/(?:os|cos\d\d|cs-?\d\d?|csprd\d\d|csd\d\d|ps\d\d|psd\d\d)(?=\/)/i;
+const STAGE_FOLDER = /\/(?:os|cd\d\d|cos\d\d|cs-?\d\d?|csprd\d\d|csd\d\d|ps\d\d|psd\d\d)(?=\/)/i;
 
 /** One file of an approval. */
 interface LinkedFile extends OasisFile {
@@ -376,10 +376,25 @@ const byVersion = (a: ListedEntry, b: ListedEntry) =>
   compareVersions(a.version ?? '', b.version ?? '') ??
   (a.published ?? '').localeCompare(b.published ?? '', 'en');
 
+/** The id of a list of corrections, after the id of what it corrects. */
+const ERRATA_ID = /^(.+)-ERRATA(?:-?\d\d)?$/;
+
+/** The standard of an approval whose only file in reach is the list of its corrections, as for CAP 1.1 and OpenDocument 1.0. It has a link and no text. */
+function correctedStandard(approval: Approval, stages: readonly Stage[]): ListedEntry | undefined {
+  const [errata] = stages;
+  const id = ERRATA_ID.exec(errata?.id ?? '')?.[1];
+  const url = approval.links.find((href) => /^https?:/.test(href));
+  if (errata === undefined || id === undefined || url === undefined) return undefined;
+  if (kindOf(approval) !== 'standard' || !stages.every(({ isErrata }) => isErrata))
+    return undefined;
+  const own = { files: [], id, isErrata: false, status: 'OASIS Standard', version: 'os' };
+  return { ...toEntry(id, [{ ...errata, ...own }]), url };
+}
+
 /** Points a document at the list of its corrections, unless its text has them. A list can be for all the parts of a document. */
 function withErrata(entries: readonly ListedEntry[]): ListedEntry[] {
   const lists = entries.flatMap(({ id, status }) => {
-    const [, base] = /^(.+)-ERRATA(?:-?\d\d)?$/.exec(id) ?? [];
+    const [, base] = ERRATA_ID.exec(id) ?? [];
     return base !== undefined && status.startsWith('Approved Errata') ? [{ base, id, status }] : [];
   });
   return entries.map((entry) => {
@@ -412,6 +427,8 @@ function readApprovals(html: string): ListedEntry[] {
   for (const approval of approvals) {
     const stages = stagesOf(approval);
     if (stages.length === 0) linkOnly.push(toLinkOnly(approval));
+    const corrected = correctedStandard(approval, stages);
+    if (corrected) linkOnly.push(corrected);
     for (const stage of stages) {
       const known = documents.get(stage.id);
       if (known) known.push(stage);
@@ -419,7 +436,9 @@ function readApprovals(html: string): ListedEntry[] {
     }
   }
   const entries = [...documents].map(([id, stages]) => toEntry(id, stages));
-  return withErrata(inSeries([...entries, ...samlEntries(entries), ...linkOnly]));
+  // Another approval can have the text of a corrected standard.
+  const unread = linkOnly.filter(({ id }) => !documents.has(id));
+  return withErrata(inSeries([...entries, ...samlEntries(entries), ...unread]));
 }
 
 /** Loads the page. Its `Last-Modified` is the time of the request, so there is nothing to compare a stored copy with. */

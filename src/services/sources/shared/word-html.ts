@@ -249,39 +249,76 @@ function markerKind(text: string): 'bullet' | 'number' | undefined {
     : undefined;
 }
 
-/** A piece of a line: text, or a tag that stands in it. */
+/**
+ * The id of the element around the bold text that opens a paragraph or a list item, where a document can print a term. Many elements of a page have it.
+ *
+ * `readHtml()` keeps ids that begin so out of `Block.ids`, and gives them to the terms in `Block.defines`.
+ */
+export const LEAD_ID = '_ref_lead';
+const LEAD = `<b id="${LEAD_ID}">`;
+
+/** A piece of a line: text, a tag that stands in it, or a tag of the lead. */
 interface Piece {
   html: string;
-  isText: boolean;
+  kind: 'text' | 'tag' | 'lead';
 }
 
 /** The text of one paragraph, heading, cell, or list item, as HTML. */
 class Line {
   #pieces: Piece[] = [];
   #isMarking = false;
+  /** How far the bold text at the beginning has come. */
+  #lead: 'awaited' | 'open' | 'over' = 'awaited';
 
-  /** Neighbouring highlights are one, and space between them belongs to it. */
-  text(text: string, isMarked: boolean): void {
-    if (isMarked !== this.#isMarking && /\S/.test(text)) this.#mark(isMarked);
-    this.#pieces.push({ html: escaped(text), isText: true });
+  /** Neighbouring highlights are one, and space between them belongs to it. So it is with the bold text at the beginning. */
+  text(text: string, isMarked: boolean, isBold: boolean): void {
+    if (/\S/.test(text)) {
+      if (isMarked !== this.#isMarking) this.#mark(isMarked);
+      if (!isBold) this.#endLead();
+      else if (this.#lead === 'awaited') {
+        this.#pieces.push({ html: LEAD, kind: 'lead' });
+        this.#lead = 'open';
+      }
+    }
+    this.#pieces.push({ html: escaped(text), kind: 'text' });
   }
 
+  /** Writes a tag that holds no text: `br`, or an anchor with its end tag. */
+  point(html: string): void {
+    this.#pieces.push({ html, kind: 'tag' });
+  }
+
+  /** Writes the start or the end of an element. The lead ends before it, so that no two elements overlap. */
   tag(html: string): void {
-    this.#pieces.push({ html, isText: false });
+    if (this.#lead === 'open') this.#endLead();
+    this.#pieces.push({ html, kind: 'tag' });
   }
 
   /** Forgets the text so far. Ids stay. */
   clearText(): void {
     this.#mark(false);
-    this.#pieces = this.#pieces.filter(({ html, isText }) => !isText && html.startsWith('<a '));
+    this.#pieces = this.#pieces.filter(
+      ({ html, kind }) => kind === 'tag' && html.startsWith('<a '),
+    );
+    this.#lead = 'awaited';
   }
 
   /** The line, which is empty again after it. */
-  take(): string {
+  take({ keepsLead = false } = {}): string {
     this.#mark(false);
-    const html = this.#pieces.map((piece) => piece.html).join('');
+    this.#endLead();
+    const html = this.#pieces
+      .filter(({ kind }) => keepsLead || kind !== 'lead')
+      .map((piece) => piece.html)
+      .join('');
     this.#pieces = [];
+    this.#lead = 'awaited';
     return html;
+  }
+
+  #endLead(): void {
+    if (this.#lead === 'open') this.#pieces.push({ html: '</b>', kind: 'lead' });
+    this.#lead = 'over';
   }
 
   #mark(isMarked: boolean): void {
@@ -424,7 +461,8 @@ class Rewriter implements HtmlVisitor {
         cell.isBold &&= isBold;
         cell.hasText = true;
       }
-      this.#keptLine.text(raw, isMarked);
+      const canLead = this.#tables === 0 && this.#heading === undefined;
+      this.#keptLine.text(raw, isMarked, isBold && canLead);
       return;
     }
     if (this.#paragraph === undefined) {
@@ -438,7 +476,7 @@ class Rewriter implements HtmlVisitor {
     // The line breaks of the source between two elements are in no font.
     if (!isBlank || /[^ \n]/.test(text)) paragraph.isMono &&= isMono;
     paragraph.text += text;
-    paragraph.line.text(text, isMarked);
+    paragraph.line.text(text, isMarked, isBold);
   }
 
   /** What the style sheet and the element's own attribute say together. */
@@ -501,7 +539,7 @@ class Rewriter implements HtmlVisitor {
   #beginInline(element: HtmlElement, line: Line | undefined): (() => void) | undefined {
     const { attributes, tag } = element;
     if (tag === 'br') {
-      line?.tag('<br>');
+      line?.point('<br>');
       if (this.#paragraph) this.#paragraph.text += '\n';
     }
     if (tag === 'a' && attributes.get('href')?.startsWith('#') && this.#paragraph) {
@@ -518,7 +556,7 @@ class Rewriter implements HtmlVisitor {
   /** A part of a heading, a cell, or an item. */
   #beginKeptInline(element: HtmlElement): (() => void) | undefined {
     const { attributes, id, tag } = element;
-    if (id !== undefined) this.#keptLine.tag(idTag(id));
+    if (id !== undefined) this.#keptLine.point(idTag(id));
     if (tag === 'a' && this.#heading !== undefined) {
       const start = this.#heading.length;
       return () => {
@@ -543,7 +581,7 @@ class Rewriter implements HtmlVisitor {
     const item = this.#items.at(-1);
     if (item === undefined || markerKind(printed) === 'bullet') return;
     if (this.#out[item] === '<dt></dt><dd>') this.#out[item] = `<dt>${escaped(printed)}</dt><dd>`;
-    else this.#keptLine.text(`${printed} `, false);
+    else this.#keptLine.text(`${printed} `, false, false);
   }
 
   /** Writes a list of OpenDocument's as numbered pairs, for its items print numbers such as `B.2.1)`. */
@@ -606,7 +644,7 @@ class Rewriter implements HtmlVisitor {
   }
 
   #endKeptLine(): void {
-    const html = this.#keptLine.take();
+    const html = this.#keptLine.take({ keepsLead: true });
     if (html !== '') this.#out.push(html);
   }
 
@@ -623,7 +661,7 @@ class Rewriter implements HtmlVisitor {
 
   #keepId(element: HtmlElement): void {
     if (element.id === undefined) return;
-    if (this.#paragraph) this.#paragraph.line.tag(idTag(element.id));
+    if (this.#paragraph) this.#paragraph.line.point(idTag(element.id));
     else this.#out.push(idTag(element.id));
   }
 
@@ -689,7 +727,8 @@ class Rewriter implements HtmlVisitor {
       this.#closeCode();
       this.#closeDefinitions();
       this.#openItem(margin, marker);
-      this.#out.push(isNote ? `<blockquote>${line.take()}</blockquote>` : line.take());
+      const html = line.take({ keepsLead: !isNote });
+      this.#out.push(isNote ? `<blockquote>${html}</blockquote>` : html);
       return;
     }
     if (className === 'Definitionterm' || (className === 'Definition' && this.#isInDefinitions)) {
@@ -710,7 +749,8 @@ class Rewriter implements HtmlVisitor {
       return;
     }
     this.#closeCode();
-    this.#out.push(isNote ? `<blockquote>${line.take()}</blockquote>` : `<p>${line.take()}</p>`);
+    const html = line.take({ keepsLead: !isNote });
+    this.#out.push(isNote ? `<blockquote>${html}</blockquote>` : `<p>${html}</p>`);
   }
 
   /** Writes a paragraph that is a heading, or the document's title. */
@@ -843,6 +883,7 @@ class Rewriter implements HtmlVisitor {
  * - `pre` for lines in a typewriter font. A blank line in another font ends it.
  * - `dl` for terms and their definitions, `blockquote` for notes, `th` for a row in bold.
  * - `mark` for text highlighted in yellow, `em.keyword` and `dfn` for the words that OpenDocument marks so.
+ * - `b` with the id `LEAD_ID` for the bold text that opens a paragraph or a list item, up to the first letter that isn't bold.
  *
  * Every other class, font, and box is dropped, and so is a table that is a frame around one cell. A letter in a symbol font becomes the symbol it shows. Text that Word hides, the page numbers of its contents, is left out. `</html>` is there when the page had it.
  */

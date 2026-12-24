@@ -345,11 +345,11 @@ Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. O
 
 `readOasisFile()` in `domain/reference/oasis-files.ts` is the one place that reads a file name, for the list and for an address a caller pastes.
 
-**PDFs that are read: SAML 2.0's eight, and no others.** Of the 203 OASIS Standards, 172 link HTML, 22 only a PDF, and 9 neither. HTML is read from `docs.oasis-open.org` and `docs.oasis-open-projects.org`, which hold it for 169. The other 34 are link only.
+**PDFs that are read: SAML 2.0's eight, and no others.** Of the 203 OASIS Standards, 172 link HTML, 22 only a PDF, and 9 neither. HTML is read from `docs.oasis-open.org` and `docs.oasis-open-projects.org`, which hold it for 169. The other 34 are link only, and so are CAP 1.1 and OpenDocument 1.0, which have HTML for the list of their corrections alone.
 
 `seriesDefault` is the highest version that is an OASIS Standard, or the highest of any type when none is.
 
-451 approvals give 493 documents. HTML exists for 454. `indexable` is true for the 265 OASIS Standard documents with HTML. 32 approvals link no file of a kind that is read. Each is an entry with a link only, whose id comes from its title (`RELAX-NG-SPECIFICATION`) and which has no `series`, so a bare "XACML" can't lead to one. That makes 525 entries. A name that a standard shares with the list of its corrections means the standard.
+451 approvals give 501 documents, SAML's eight among them. HTML exists for 454. `indexable` is true for 273: the 265 OASIS Standard documents with HTML, and SAML's eight. 32 approvals link no file of a kind that is read. Each is an entry with a link only, whose id comes from its title (`RELAX-NG-SPECIFICATION`) and which has no `series`, so a bare "XACML" can't lead to one. Two approvals, of CAP 1.1 and OpenDocument 1.0, link the text of their corrections alone: the standard has an entry with a link beside that of the list. That makes 535 entries. A name that a standard shares with the list of its corrections means the standard.
 
 `aliases` are the title, the name in brackets in "Cite as" (`mqtt-v5.0`, on 309 entries), and the file name.
 
@@ -372,8 +372,10 @@ Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. O
 
 ### Fetch
 
-- Current text: the dated address of the current version. Named version: the file of that stage. A document is one page, except DITA's: their file is a contents list over hundreds of pages, and gives `no_text`. A page with more contents than text and no numbered section is taken for one.
-- `https://docs.oasis-open.org/{committee}/{spec}/{version}/` lists the stage folders and gives versions the standards list omits.
+- Current text: the dated address of the current version. Named version: the file of that stage. A document is one page, except DITA's. A page with more contents than text and no numbered section leads to other pages, and gives `no_text`.
+- **DITA** 1.1 to 1.3 is a page for each topic, up to 982, behind one with the contents. A caller gets the topics asked for with those below them, or the page with the contents, and `partial` is set. The background fill reads the whole, in up to nine minutes. DITA 1.1 prints the numbers of its topics in the contents only.
+- `https://docs.oasis-open.org/{committee}/{spec}/{version}/` lists the stage folders and gives versions the standards list omits. The stages before corrections were merged are one folder up: `/v3.1.1/os/` beside `/v3.1.1/errata01/os/`. The listing of a stage's folder says what its file is called, since names changed between stages: `ws-trust-1.4-spec-os.html` became `ws-trust-1.4-errata01-os-complete.html`. A stage without a page isn't a version.
+- A page whose text lacks more than a quarter of the numbered sections that its own contents name fails, since its headings were not recognised. TOSCA 2.0 and WSRP 2.0 misprint one number each, and CAP 1.2 has 8 of 47 as rows of its data dictionary.
 - `ETag` is absent on HTML files; use `Last-Modified`.
 - 404 means that stage was never published there: try the version folder, then report the entry as link only.
 - Links use the dated address and the page's own anchor.
@@ -395,6 +397,7 @@ Four families, told apart by the page's markup. A word processor's export (Word,
 | a short marker followed by a `font:7.0pt "Times New Roman"` spacer | `list_item`. Bullet glyphs are removed, numbers and letters kept |
 | `p.Note`, and `blockquote` outside DocBook, where UBL has rules in it | `note`, `informative: true` |
 | `p.Definitionterm` with `p.Definition`, `dt` with `dd` | `definition` |
+| under a terminology heading: bold text that opens a paragraph or a list item, and a table of two columns | `definition` for each term. The mark between the term and its text is left out, and so is the header "Term", "Definition" |
 | `a.toc` holding "←" | left out |
 | AMQP's `table.pre` and `table.signature` | `code`: the layout of the lines carries the meaning |
 | text in `display:none` | left out: the page numbers Word hides in the contents |
@@ -466,11 +469,11 @@ A keyword block is a block outside notes and code, in a normative body section, 
 | SP 800-38D | 43 | 491 | 333 | 112 | 42 | 2 | 0 | 2 | 72 |
 | SP 800-61r3 | 17 | 258 | 191 | 64 | 0 | 0 | 0 | 3 | 26 |
 | SP 800-63B-4 | 146 | 958 | 472 | 291 | 171 | 19 | 0 | 5 | 253 |
-| MQTT 5.0 | 297 | 1,797 | 969 | 586 | 0 | 179 | 4 | 59 | 255 |
-| MQTT 3.1.1 | 169 | 1,035 | 544 | 369 | 0 | 61 | 3 | 58 | 144 |
-| STIX 2.1 | 314 | 2,150 | 1,344 | 497 | 0 | 0 | 159 | 150 | 290 |
+| MQTT 5.0 | 297 | 1,782 | 939 | 586 | 15 | 179 | 4 | 59 | 255 |
+| MQTT 3.1.1 | 169 | 1,033 | 533 | 369 | 9 | 61 | 3 | 58 | 144 |
+| STIX 2.1 | 314 | 2,150 | 1,319 | 497 | 25 | 0 | 159 | 150 | 290 |
 | SARIF 2.1.0 | 550 | 2,975 | 1,224 | 965 | 91 | 509 | 182 | 4 | 777 |
-| CSAF 2.0 | 316 | 2,380 | 881 | 966 | 0 | 197 | 333 | 3 | 268 |
+| CSAF 2.0 | 316 | 2,380 | 808 | 966 | 73 | 197 | 333 | 3 | 268 |
 | OData 4.01 Part 1 | 216 | 1,605 | 970 | 504 | 0 | 0 | 127 | 4 | 550 |
 | XACML 3.0 | 240 | 2,173 | 1,373 | 557 | 43 | 13 | 170 | 17 | 367 |
 | AMQP 1.0 Transport | 70 | 435 | 278 | 8 | 43 | 0 | 86 | 20 | 102 |

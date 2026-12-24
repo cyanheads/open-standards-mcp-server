@@ -564,7 +564,7 @@ export function extractStatements(
 }
 
 /** A heading over the terms a document defines. "Header Field Definitions" and "RR Definitions" stand over something else, and their definition lists hold fields and parameters. */
-const TERMINOLOGY =
+export const TERMINOLOGY =
   /\b(?:terminology|glossary|terms|term definitions)\b|^(?:(?:[\w-]+,? and|basic|common|general|key) )?definitions(?:$|[,:(]| and | for )/i;
 
 /**

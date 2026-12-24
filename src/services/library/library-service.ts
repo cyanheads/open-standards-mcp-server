@@ -30,8 +30,10 @@ import {
 import { type Held, hasAll, hasSome, hold, isComplete } from './held-text.js';
 import { isCheckDue, isListedVersion, isStillLatest } from './text-standing.js';
 
-/** How long a read may go on, whoever waits for it. */
+/** How long a read that a call began may go on, whoever waits for it. */
 const READ_LIMIT_MS = 300_000;
+/** How long a read of the background fill may go on. DITA 1.3 is 982 pages, at two a second. */
+export const FILL_READ_LIMIT_MS = 900_000;
 /** How long a call waits when what is stored would do. */
 const CHECK_WAIT_MS = 5000;
 /** A host has room for four requests, and the documents of one call are often of two publishers. */
@@ -135,7 +137,7 @@ export class LibraryService {
   /**
    * A document's text: the stored one while it answers for what is asked, else read from the publisher and stored.
    *
-   * Calls for the same text share one read. A call that runs out of time leaves the read going, for five minutes at most. When a stored text has to be checked or parsed again, a call waits five seconds for that and then takes what is stored.
+   * Calls for the same text share one read. A call that runs out of time leaves the read going, for five minutes at most, or fifteen when the background fill began it. When a stored text has to be checked or parsed again, a call waits five seconds for that and then takes what is stored.
    *
    * With `fill` as its priority it also reads a text again that is `pending`, writes under the lease, and never falls back on what is stored.
    *
@@ -340,7 +342,7 @@ export class LibraryService {
     wait: CallScope,
   ): Promise<Reading | { state: 'failed'; error: unknown } | { state: 'late' }> {
     try {
-      const arrival = await this.#reads.join(key, wait, readPolicy(target.entry.id), (own) =>
+      const arrival = await this.#reads.join(key, wait, readPolicy(target.entry.id, wait), (own) =>
         this.#run(target, key, wanted, own),
       );
       return arrival.state === 'late' ? arrival : arrival.value;
@@ -428,9 +430,9 @@ export class LibraryService {
   }
 }
 
-const readPolicy = (id: string): LoadPolicy => ({
+const readPolicy = (id: string, { priority }: Pick<CallScope, 'priority'>): LoadPolicy => ({
   goesOnAlone: false,
-  limitMs: READ_LIMIT_MS,
+  limitMs: priority === 'fill' ? FILL_READ_LIMIT_MS : READ_LIMIT_MS,
   name: nameOf(id),
 });
 
