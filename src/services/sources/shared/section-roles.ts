@@ -19,7 +19,7 @@ const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
   ],
   [
     'acknowledgements',
-    /^(?:acknowledge?ments?(?: (?:and|of) .*)?|contributors?|contributors and .*|credits|participants .*|enabling funders|authors and .*acknowledge?ments?)$/i,
+    /^(?:acknowledge?ments?(?: and .*| of (?:contributors|funders|funding|support))?|contributors?|contributors and .*|credits|participants .*|enabling funders|authors and .*acknowledge?ments?)$/i,
   ],
   [
     'boilerplate',
@@ -36,9 +36,9 @@ const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
   ],
 ];
 
-/** "Non-normative information", "Non normative example". */
+/** "Non-normative information", "B.1 Non normative text", "Variable header non normative example". */
 const NON_NORMATIVE =
-  /^(?:(?:appendix|annex) )?(?:[A-Z\d.]+ )?non[- ]?normative\b(?! (?:and|or|portions)\b)/i;
+  /^(?:(?:appendix|annex) )?(?:(?:[a-z]|\d+)[\d.]* )?non[- ]?normative\b(?! (?:and|or|portions)\b)|\bnon[- ]?normative examples?$/i;
 
 /** What stands before the name of an appendix, with its mark: "Appendix A: Revision History", "Appendix A. (Informative) Acknowledgments" in SARIF, and "Appendix: Copyright and Licensing" in GraphQL. */
 const PREFIX =
@@ -47,13 +47,36 @@ const PREFIX =
 /** The longest heading that is one of these is far shorter. */
 const MAX_LENGTH = 120;
 
+/** Where a section stands in its document. */
+interface SectionPlace {
+  number?: string | undefined;
+  /** The role that it has from the section around it. */
+  parent?: SectionRole | undefined;
+}
+
+/** Headings of numbered sections that are about what they name, by how deep they stand among sections of text: "4.6.3 References" in RFC 822 is a header field, "2.6 Index" in IndexedDB belongs to an object store, and "4.4.2 Notice" in RFC 1459 is a command. "1.3 Normative References" and "1.4 Acknowledgments" are what they say. */
+const SUBJECTS: readonly (readonly [depth: number, RegExp])[] = [
+  [1, /^reference$/i],
+  [2, /^(?:foreword|notices?|index|indices|terms? index|terms defined (?:by|in) .*)$/i],
+  [3, /^(?:acknowledge?ments?|(?:external )?references)$/i],
+];
+
+function namesSubject(heading: string, { number = '', parent }: SectionPlace): boolean {
+  // Elements of DITA 1.0 and eContracts, and attributes of XLIFF 2.1.
+  if (/^(?:copyright|reference)$/.test(heading)) return true;
+  if (parent !== 'body') return false;
+  const isNumbered = /^(?:\d|[IVX]{2})/.test(number);
+  const depth = isNumbered ? number.split('.').filter(Boolean).length : 1;
+  return SUBJECTS.some(([least, pattern]) => depth >= least && pattern.test(heading));
+}
+
 /**
  * What a section is for, from its heading without the number. Undefined when the heading names a subject: the section then has its parent's role, or `body`.
  *
  * Case, a final `.` or `:`, the letter of an appendix, and a mark such as `(Non-Normative)` before or after it make no difference.
  */
-export function sectionRole(heading: string): SectionRole | undefined {
-  if (heading.length > MAX_LENGTH) return undefined;
+export function sectionRole(heading: string, place: SectionPlace = {}): SectionRole | undefined {
+  if (heading.length > MAX_LENGTH || namesSubject(heading, place)) return undefined;
   const plain = heading
     .replace(/\s+/g, ' ')
     .replace(/[‘’]/g, "'")
@@ -65,9 +88,30 @@ export function sectionRole(heading: string): SectionRole | undefined {
 }
 
 const SUFFIX = /\((non[- ]?normative|informative|normative)\)[.:]?$/i;
-const INFORMATIVE =
-  /^(?:this|the following) (?:(?:sub-?)?section|appendix|annex|guideline|clause|chapter)(?: and (?:all )?(?:of )?its (?:sub-?sections|appendices))?,? (?:is|are) (?:informative|non[- ]?normative|not (?:a )?normative)\b|^this section [^.]{1,200}\. it(?:['’]s| is) (?:informative|non[- ]?normative)\b|^the [^.]{1,100} in this section are (?:informative|non[- ]?normative)\b|^non-normative[.:]?$|^\((?:non[- ]?normative|informative)\) \S/i;
-const NORMATIVE = /^this (?:section|appendix|annex|clause) is normative\b/i;
+
+/** What a paragraph calls the part of the document that it stands in. */
+const PART = '(?:(?:sub-?)?section|appendix|annex|guideline|clause|chapter)';
+const WHOLE_PART = `(?:this|the following|the contents? (?:in|of) this) (?:entire )?${PART}(?:['’]s (?:sub-?)?sections| and (?:all )?(?:of )?its (?:(?:sub-?)?sections|appendices))?,?`;
+const START = '^[_(]?(?:note: |unless specified otherwise, )?';
+const NOT_NORMATIVE = '(?:informative|non[- ]?normative)';
+
+/** Each is said of the whole section. "This section defines informative response codes" isn't. */
+const INFORMATIVE = new RegExp(
+  [
+    `${START}${WHOLE_PART} (?:is|are)(?: therefore)? (?:${NOT_NORMATIVE}|not (?:a )?normative)\\b`,
+    `${START}this ${NOT_NORMATIVE} ${PART}\\b`,
+    `${START}this ${PART} (?:is|contains|defines|gives|outlines|presents|provides|specifies)(?: are)? (?:(?:an?|the) )?(?:set of )?non[- ]?normative\\b`,
+    `${START}this ${PART} (?:is|gives|presents|provides|specifies) an informative\\b`,
+    `^this ${PART} [^.]{1,200}(?: and is(?: therefore)?|\\. it(?:['’]s| is)) ${NOT_NORMATIVE}\\b`,
+    `^the [^.]{1,100} in this section are ${NOT_NORMATIVE}\\b`,
+    `^non-normative[.:]?$|^\\(${NOT_NORMATIVE}\\)(?:[.:]?$| \\S)`,
+  ].join('|'),
+  'i',
+);
+const NORMATIVE = new RegExp(
+  `${START}(?:${WHOLE_PART} (?:is|are) (?:a )?normative|this normative ${PART})\\b`,
+  'i',
+);
 
 /** Whether a section says what conforming means. It isn't information only because the section around it is: DID Core has it under an introduction that is. */
 export const isConformance = (heading: string) => /^conformance$/i.test(heading);

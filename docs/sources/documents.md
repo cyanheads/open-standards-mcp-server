@@ -44,7 +44,7 @@ Types are the ones in [`../design.md`](../design.md) § Shared Model. HTML pages
 | Body | Licence | Address |
 |:-----|:--------|:--------|
 | NIST | No US copyright; NIST asks for a credit line | `https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications` |
-| OASIS | OASIS copyright notice: copies in whole or in part, with the notice and unmodified | the document's own `Notices` section |
+| OASIS | OASIS copyright notice: copies in whole or in part, with the notice and unmodified | the document's own `Notices` section, or what its title page prints from "Notices" on (AMQP 1.0, DITA 1.1, UBL 2.0), without the footnotes of a Word page |
 | CommonMark | CC BY-SA 4.0 | `https://creativecommons.org/licenses/by-sa/4.0/` |
 
 `copyright` is the line starting "Copyright ©" in OASIS Notices. NIST and CommonMark documents have none.
@@ -249,7 +249,7 @@ Read them as in [PDF text](#pdf-text). Further rules:
 - **Informative:** "(Informative)" in the heading, or alone in the first paragraph (FIPS 186-5 Appendix C). Subsections inherit it.
 - **Definitions:** a table with text in two columns, whatever others are empty from top to bottom, under a heading with glossary, definitions, terms, acronyms, abbreviations, or symbols becomes one `definition` per row. A row with an empty first cell continues the row above. FIPS 197 has a row for every printed line, so a word can go on in the next row. Lists set as alternating paragraphs (SP 800-61r3 Appendix A) stay paragraphs; the glossary export covers them.
 
-**Keywords.** FIPS and the cryptographic SPs use lowercase "shall". FIPS 186-5 § 2.1 defines "Shall" and "Should" and gives them no case, so its `caseRule` is `any`, and in lowercase only the words it defines count: its "may" and "required" are prose. Documents that define no keyword, such as SP 800-207 and SP 800-38D, have no `convention`, and every lowercase keyword in them counts.
+**Keywords.** FIPS and the cryptographic SPs use lowercase "shall". FIPS 186-5 § 2.1 defines "Shall" and "Should" and gives them no case, so its `caseRule` is `any`, and in lowercase only the words it defines count: its "may" and "required" are prose. FIPS 201-3 says that only its capitals count, and SP 800-52 Rev. 2 that "need", "can" and "may" aren't normative, which ends the quote. Documents that define no keyword, such as SP 800-207 and SP 800-38D, have no `convention`, and every lowercase keyword in them counts.
 
 ### OSCAL catalogs
 

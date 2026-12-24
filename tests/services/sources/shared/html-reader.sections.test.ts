@@ -545,6 +545,24 @@ describe('a heading in a box', () => {
 describe('informative', () => {
   const marks = (html: string) => sectionsOf(html).map(({ id, informative }) => [id, informative]);
 
+  it('is a chapter whose first section says so, as in MQTT 3.1.1', () => {
+    const chapter = (opening: string, sentence: string) =>
+      marks(
+        `<h2>5 Security</h2>${opening}<h3>5.1 Introduction</h3><p>${sentence}<h3>5.2 Solutions</h3><p>s</p><h2>6 Network</h2>`,
+      ).map(([, informative]) => informative);
+    const stated = 'This Chapter is provided for guidance only and is Non Normative.';
+    expect(chapter('', stated)).toEqual([true, true, true, false]);
+    // It has text of its own, or the sentence is about the section.
+    expect(chapter('<p>Text.', stated)).toEqual([false, true, false, false]);
+    expect(chapter('', 'This section is non-normative.')).toEqual([false, true, false, false]);
+    // A later section speaks for itself alone.
+    expect(
+      marks('<h2>5 A</h2><h3>5.1 B</h3><p>b<h3>5.2 C</h3><p>This chapter is informative.').map(
+        ([, informative]) => informative,
+      ),
+    ).toEqual([false, false, true]);
+  });
+
   it('is what the section element says, for the sections in it too, until one says otherwise', () => {
     expect(
       marks(
@@ -637,6 +655,15 @@ describe('informative', () => {
 describe('the role of a section', () => {
   const roles = (html: string, using?: Partial<Profile>) =>
     sectionsOf(html, using).map(({ heading, role }) => [heading, role]);
+
+  it('is that of text for a numbered one inside text that is about what it names', () => {
+    // IndexedDB § 2.6.
+    expect(roles('<h2>2 Constructs</h2><h3>2.6 Index</h3><h2>Index</h2>')).toEqual([
+      ['Constructs', 'body'],
+      ['Index', 'body'],
+      ['Index', 'back-index'],
+    ]);
+  });
 
   it('passes to the sections in it, unless they have their own', () => {
     expect(

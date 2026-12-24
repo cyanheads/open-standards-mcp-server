@@ -54,6 +54,25 @@ describe('ids and levels', () => {
   });
 });
 
+describe('roles', () => {
+  it('are that of text for a numbered section inside text that is about what it names', () => {
+    // SAML 2.0 Core § 5.4.2 is about the references in a signature.
+    expect(
+      heads(
+        heading('5 Signatures'),
+        heading('5.4 Profile', 2),
+        heading('5.4.2 References', 3),
+        heading('8 References'),
+      ),
+    ).toEqual([
+      '# 5 Signatures (5, body) p1',
+      '## 5.4 Profile (5.4 in 5, body) p1',
+      '### 5.4.2 References (5.4.2 in 5.4, body) p1',
+      '# 8 References (8, references) p1',
+    ]);
+  });
+});
+
 describe('informative', () => {
   it('is a section that says so, with those inside it', () => {
     // FIPS 186-5, Appendix C.

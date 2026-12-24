@@ -1258,6 +1258,20 @@ describe('a section', () => {
     ]);
   });
 
+  it('has the role of text when it is about what its heading names', () => {
+    // RFC 1459 § 4.4.2 is about a command.
+    const { sections } = fromLines(
+      ...['1.  Messages', '', ...lines(1), '1.1  Sending messages', '', ...lines(1)],
+      ...['1.1.1  Notice', '', ...lines(1), '2.  Notices', '', ...lines(1)],
+    );
+    expect(sections.map(({ id, role }) => [id, role])).toEqual([
+      ['1', 'body'],
+      ['1.1', 'body'],
+      ['1.1.1', 'body'],
+      ['2', 'boilerplate'],
+    ]);
+  });
+
   // The RFC Editor marks an anchor in the text of a section too, as RFC 768 does for its references.
   it('lists every fragment that leads to it, and its link names the first', () => {
     const { sections } = fromFixture('rfc768');

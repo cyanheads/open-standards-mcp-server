@@ -184,7 +184,7 @@ By the whole heading, without its number or a final `.` or `:`, in any case. Sub
 | `changes` | `Changes`, `Changelog`, `Change Log`, `Revision History`; the whole MCP page `changelog` |
 | `body` | everything else |
 
-`informative` is true for a section, and its subsections, when one of its first three blocks begins "This section is" or "This subsection is" and goes on "non-normative", "not normative", or "informative": MCP `server/tools#stateful-tools`. It is true for the whole document when one of the first three blocks begins "This non-normative document": the CloudEvents Primer.
+`informative` is true for a section, and its subsections, when one of its first three blocks says so, in the words of [`web.md` § Informative](web.md#informative): MCP `server/tools#stateful-tools`. It is true for the whole document when one of the first three blocks begins "This non-normative document": the CloudEvents Primer.
 
 ### Left out of the text
 

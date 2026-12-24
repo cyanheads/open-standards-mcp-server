@@ -95,22 +95,24 @@ The heading, without its number, a trailing `.` or `:`, and a `(Non-Normative)` 
 |:--|:--|
 | `toc` | `Table of Contents`, `Contents`, `Appendices`, `List of Figures`, `List of Tables`, each with `Short`, `Full`, `Detailed`, `Abbreviated` in front |
 | `references` | `References`, `Bibliography`, `Citations`, `Literature`, optionally after `Normative`, `Informative`, `Non-Normative`, `Informational`, `Other`, `External`, `Additional`, `General`, `Cited`, `Selected`. Not one with a requirement keyword in capitals, nor the sections around it with the same role: that one is about references, as SAML Core § 5.4.2 is |
-| `acknowledgements` | `Acknowledg(e)ment(s)`, also with `and …` or `of …`; `Contributors`; `Credits`; `Participants …`; `Enabling funders` |
+| `acknowledgements` | `Acknowledg(e)ment(s)`, also with `and …` or `of Contributors`; `Contributors`; `Credits`; `Participants …`; `Enabling funders` |
 | `boilerplate` | `Status of This Memo` or `Document`; `Copyright …`; `Full Copyright Statement`; `Licensing`; `Software License`; `Intellectual property …`; `Disclaimer of Validity`; `Author's`, `Authors'`, `Editors' Address(es)`; `Notices`; `Note to Readers`; `Foreword`; `IESG Note`; `Colophon`; `Expiration Date` |
 | `back-index` | `Index`; `Index of …`; `Terms defined by …`; `Terms defined in …`; `Property Index`; `IDL Index` |
 | `changes` | `Changes`, `Differences`, `Modifications`, `Additions`, `Corrections and Clarifications`, alone or followed by `since`, `from`, `between`, `in`, `to`, `made`, `introduced`, `for`, `that introduce`; `Change Log`; `Revision History`; `Errata`; `Comparison with …`; `New Features in …` |
 
 The match is on the whole heading because a prefix match is wrong on real documents: OpenAPI § 4.23 "Reference Object", WCAG 3.2.5 "Change on Request", HTML § 15.3.8 "Tables", JSON Schema § 9.4.2 "References to Possible Non-Schemas".
 
+A numbered section inside one of text can be about the thing itself, and is `body` then. From the second level on that holds for an index, `Terms defined by …`, `Notice` and `Foreword` (IndexedDB § 2.6 "Index", RFC 1459 § 4.4.2 "Notice", RDF Canonicalization § 3.1), and from the third for `References` and `Acknowledgments` (RFC 822 § 4.6.3 is a header field, RFC 9116 § 2.5.1 a field of a file). `Reference` inside a section of text and the lowercase names `reference` and `copyright` are elements and attributes, in DITA 1.0, eContracts and XLIFF 2.1.
+
 ### Informative
 
 `informative` is true when any of these holds, and false otherwise:
 
 - the family marks the element (`section.informative` in ReSpec, a top-level `emu-annex` without `normative`);
-- the heading ends in `(Non-Normative)` or `(Informative)`;
-- one of the section's first three blocks begins "This section is non-normative", "not normative", or "informative" (also `appendix`, `annex`, `guideline`, and "and all its subsections", with "is" or "are").
+- the heading ends in `(Non-Normative)` or `(Informative)` or in "non-normative example", or begins "Non-normative";
+- one of the section's first three blocks says it of the whole section: "This section is non-normative", "This non-normative section …", "This section contains a non-normative overview …" (every edition of ECMA-262), "The content in this section is non-normative", or "(non-normative)" alone. The part can be a `subsection`, `appendix`, `annex`, `chapter`, `clause` or `guideline`, with "and all its subsections" or without. MQTT 3.1.1 says it of its chapter 5 in § 5.1, before any other text of the chapter.
 
-Subsections inherit it. `section.normative` and "This section is normative" end it, and so does the heading "Conformance" outside a list of changes: DID Core § 1.4 has the keyword convention, and § 1 around it is an introduction that isn't normative.
+Subsections inherit it. `section.normative` and "This section is normative", in as many forms, end it, and so does the heading "Conformance" outside a list of changes: DID Core § 1.4 has the keyword convention, and § 1 around it is an introduction that isn't normative.
 
 ### Markup families
 
@@ -305,7 +307,7 @@ Where a page doesn't tell two things apart, the text is whole and its division c
 
 ### Keywords and definitions
 
-- **Convention**: the first passage that says the keywords are "to be interpreted" in some way, else the first that names at least two and what they mean. Contents, references, acknowledgements, indexes, and lists of changes are not looked at. `caseRule` is `any` when the document gives lowercase the same weight (RFC 2865, "whether capitalized or not"), or defines the words in lowercase and says nothing of case. Otherwise it is `upper`. RFC 1122, 1123, 1288, 1661, 1812, 2131, and 2821 define the words themselves. RFC 791, 1035, and 3986 declare none, and neither does RFC 2181, which says it doesn't use them. Under `any`, a lowercase keyword counts only when the quote names the word.
+- **Convention**: the first passage that says the keywords are "to be interpreted" in some way, else the first that names at least two and what they mean. Contents, references, acknowledgements, indexes, and lists of changes are not looked at. `caseRule` is `any` when the document gives lowercase the same weight (RFC 2865, "whether capitalized or not"), or defines the words in lowercase and says nothing of case. Otherwise it is `upper`. RFC 1122, 1123, 1288, 1661, 1812, 2131, and 2821 define the words themselves. RFC 791, 1035, and 3986 declare none, and neither does RFC 2181, which says it doesn't use them. A convention inside a program, such as the comment of a YANG module, is that program's. Under `any`, a lowercase keyword counts only when the quote names the word.
 - **Tagged keywords**: `span.bcp14`, in RFC 8650 and later. 445 in RFC 9110, 511 in RFC 9846. Earlier RFCs match in text, outside `code`.
 - **Definitions**: `definition` blocks in sections whose heading names terminology, by the rule in [`design.md`](../design.md#definitions). RFC 2616 § 1.3 yields its terms this way; RFC 5280 yields none.
 
@@ -438,7 +440,7 @@ Three profiles: `respec`, `bikeshed`, `xmlspec`. A page without a generator is c
 - **`label`**, in both: `example` on every block inside `.example`; `issue` on `.issue` and `.ednote`; `warning` on `.warning`, `.critical`, and `.advisement`. The printed word ("Example 3", "Warning") stays in the text.
 - **`xmlspec`**: anchors are `<a name>` inside the heading. XML 1.0 marks the word "Definition" and gives the term as the link's `title`, and XSLT 3.0 does so on an empty link. `em.RFC2119` (OWL 2), `span.rfc2119` (XML Schema 1.1, the Character Model), and `span.verb` are tagged keywords too: XSLT 3.0 writes the last in lowercase and shows them in capitals. The names above its productions ("Encoding Declaration") are paragraphs, so that § 4.3.3 keeps its text. `.illegal-example` in HTML 4.01 and CSS 2 is a `counter-example`, and `.annotation` in SVG 2 a note. A chapter that opens with its own contents takes the text after them. A single capital before a heading is a number only inside `div.back` ("D Expansion of Entity and Character References").
 - **WCAG**: a success criterion is a section with number `1.4.11`. WCAG 2.0 has no heading element for them: `div.sc` is the section and its first `strong.sc-handle` the heading. WCAG 2.0 declares no keyword convention, so it has no `convention`. `profiles` is every level whose claim includes the criterion: `A` gives `A`, `AA`, `AAA`; `AA` gives `AA`, `AAA`. `conformanceLevel` is the `(Level AA)` in its first blocks: 61, 78, and 86 criteria in 2.0, 2.1, and 2.2. Criterion 4.1.1 in 2.2 has no level and is `withdrawn`. The page carries all of it, so no separate WCAG data file is read.
-- `legal` is the copyright paragraph of `front`. `licence` is the W3C Software and Document License when that paragraph links it and not the document licence. 15 of 130 pages compared link both, XPath 1.0 and HTML 4.01 among them: their text is under the document licence, and the software beside it under the other. `attribution.statusText` is the status and date line, which the W3C licence requires.
+- `legal` is the copyright paragraph of `front`, or the paragraphs when each holder has one (Identity for WebRTC 1.0). `copyright` has the line of every holder. `licence` is the W3C Software and Document License when that paragraph links it and not the document licence. 15 of 130 pages compared link both, XPath 1.0 and HTML 4.01 among them: their text is under the document licence, and the software beside it under the other. `attribution.statusText` is the status and date line, which the W3C licence requires.
 
 ### Keywords and definitions
 

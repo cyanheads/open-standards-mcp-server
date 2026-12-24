@@ -32,26 +32,35 @@ const BCP14 = /\bRFC[ -]?(?:2119|8174)\b|\bBCP[ -]?14\b/i;
 /** "These key words may appear in lowercase", "Several words are used to signify the requirements". */
 const ABOUT_WORDS =
   /\bthese (?:capitali[sz]ed )?(?:key[ -]?)?words\b|\b(?:words|terms) (?:that )?are used to\b/i;
-/** What one keyword stands for, as RFC 2119 puts it. */
-const WORD_MEANS = /\bthis (?:word|phrase|term)\b.{0,80}\bmean/is;
+/** SP 800-52 Rev. 2: "the words “need,” “can,” and “may” are used in this document but are not intended to be normative." */
+const NOT_NORMATIVE = /\bnot (?:intended to be )?normative\b/i;
 /** Goes on about the words of the sentence before it. */
-const CONTINUES = /\bthese terms\b|^\[[^\]]{1,40}\]\.?$/i;
+const CONTINUES = /\bthese terms\b/i;
 
 /** Says how the words are to be read, and doesn't only use them. */
 const READING =
-  /\b(?:interpret(?:ed|ation)|describe[ds]?|defined?|explained|mean(?:s|ing|ings)?|indicates?|signify)\b/i;
+  /\b(?:interpret(?:ed|ation)|describe[ds]?|defined?|explained|mean(?:s|ing|ings)?|indicates?|signify|used to identify)\b/i;
 /** RFC 2181 "does not use the oft used expressions MUST, SHOULD, MAY". */
 const DISCLAIMER = /\b(?:does|do) not use\b/i;
 
 /** `MUST:`, `"SHOULD"`, or `o MAY` at the start of a block, followed by what it means or by nothing. */
 const DEFINED_KEYWORD =
-  /^(?:o\s+|\d+\.\s+)?["“'‘]?(?:MUST|SHALL|SHOULD|MAY|NEED|REQUIRED|RECOMMENDED|OPTIONAL)(?: NOT)?["”'’]?(?: IMPLEMENT)?\s*[:.–—-]?\s*(?:$|this (?:word|phrase|term)\b|(?:is )?used to\b|means\b|indicates\b|denotes\b)/i;
+  /^(?:\d+\.\s+)?["“'‘]?(?:MUST|SHALL|SHOULD|MAY|NEED|REQUIRED|RECOMMENDED|OPTIONAL)(?: NOT)?["”'’]?(?: IMPLEMENT)?\s*[:.–—-]?\s*(?:$|this (?:word|phrase|term)\b|(?:is )?used to\b|means\b|indicates\b|denotes\b)/i;
+
+/** RFC 1717: "MUST, SHALL or MANDATORY -- the item is an absolute requirement of the specification." */
+const DEFINED_ITEM =
+  /^["“]?(?:MUST|SHALL|SHOULD|MAY)\b.{0,40}?(?:--|[–—:]) ?the item (?:is|should)\b/i;
 
 const QUOTE = /["“”'‘’`]/;
-const LIST_GAP = /^["”'’`]?\s*[,/]?\s*(?:and\/or|and|or)?\s*["“'‘`]?$/;
+/** FIPS 201-3 has spaces inside the quotation marks: "“ SHALL ” and “ SHALL NOT ”". */
+const LIST_GAP = /^ ?["”'’`]?\s*[,/]?\s*(?:and\/or|and|or)?\s*["“'‘`]?\s?$/;
 
 const isQuoted = (text: string, { end, start }: KeywordMatch) =>
   QUOTE.test(text[start - 1] ?? '') || QUOTE.test(text[end] ?? '');
+
+/** XPath and XQuery Functions 3.1: "The auxiliary verb must, when rendered in small capitals, indicates a precondition for conformance." */
+const isNamed = (text: string, { start }: KeywordMatch) =>
+  /\bauxiliary verb $/i.test(text.slice(Math.max(0, start - 20), start));
 
 /** Nothing but a comma or "and" stands between two keywords. A rule uses one at a time. */
 function areListed(
@@ -70,6 +79,7 @@ function mentions(text: string): KeywordMatch[] {
   return found.filter(
     (keyword, i) =>
       isQuoted(text, keyword) ||
+      isNamed(text, keyword) ||
       areListed(text, found[i - 1], keyword) ||
       areListed(text, keyword, found[i + 1]) ||
       (i === 0 && DEFINED_KEYWORD.test(text)),
@@ -77,15 +87,20 @@ function mentions(text: string): KeywordMatch[] {
 }
 
 const isAboutKeywords = (sentence: string) =>
-  BCP14.test(sentence) ||
-  ABOUT_WORDS.test(sentence) ||
-  WORD_MEANS.test(sentence) ||
-  (CASE.test(sentence) && WORDS.test(sentence)) ||
-  ((CASE.test(sentence) || WORDS.test(sentence)) && mentions(sentence).length > 0);
+  !NOT_NORMATIVE.test(sentence) &&
+  (BCP14.test(sentence) ||
+    ABOUT_WORDS.test(sentence) ||
+    (CASE.test(sentence) && WORDS.test(sentence)) ||
+    ((CASE.test(sentence) || WORDS.test(sentence)) && mentions(sentence).length > 0));
 
 /** Whether a block says what one keyword means: "MUST This word means …", or that sentence after a line with the keyword alone. */
 const definesKeyword = ({ text }: Block) =>
-  DEFINED_KEYWORD.test(text) || /^this (?:word|phrase|term)\b.{0,80}\bmean/is.test(text);
+  DEFINED_KEYWORD.test(text) ||
+  DEFINED_ITEM.test(text) ||
+  /^this (?:word|phrase|term)\b.{0,80}\bmean/is.test(text);
+
+/** XHTML 1.0 has a definition of "May" and one of "Must". */
+const KEYWORD_TERM = /^(?:MUST|SHALL|SHOULD|MAY)\b/i;
 
 /** What a block says about the keywords. */
 interface Remarks {
@@ -99,7 +114,8 @@ function remarksOf(block: Block): Remarks {
   const { kind, text } = block;
   if (definesKeyword(block)) return { runs: [text], whole: true };
   const isConcerned = WORDS.test(text) || CASE.test(text) || BCP14.test(text);
-  if (kind === 'table' || !isConcerned) return { runs: [], whole: false };
+  // A program can have the paragraph in a comment: that is about the program.
+  if (kind === 'table' || kind === 'code' || !isConcerned) return { runs: [], whole: false };
   const runs: string[] = [];
   let open: [start: number, end: number] | undefined;
   let whole = true;
@@ -114,7 +130,9 @@ function remarksOf(block: Block): Remarks {
     if (findKeywords(sentence).length > 0) whole = false;
   }
   if (open) runs.push(text.slice(...open));
-  return { runs, whole: whole && runs.length > 0 };
+  // XML 1.0 defines "error" below its convention, by what the keywords require.
+  const isOther = kind === 'definition' && !KEYWORD_TERM.test(text);
+  return { runs, whole: whole && runs.length > 0 && !isOther };
 }
 
 /**
@@ -142,7 +160,7 @@ const ONE_KEYWORD = /^the key ?word \W/i;
 
 /** Whether a passage declares a convention for the document: it speaks of its keywords, a verb among them, and of how they are read. XSL 1.1 does so for its conformance section alone, and uses lowercase words in the others. */
 function declares(passage: readonly string[]): boolean {
-  if (!passage.some((text) => READING.test(text))) return false;
+  if (!passage.some((text) => READING.test(text) || DEFINED_ITEM.test(text))) return false;
   if (passage.some((text) => /^in this section\b/i.test(text))) return false;
   if (passage.some((text) => DISCLAIMER.test(text))) return false;
   const keywords = new Set(
@@ -154,8 +172,7 @@ function declares(passage: readonly string[]): boolean {
 
 /** A sentence that gives lowercase keywords the same weight. */
 const SAME_WEIGHT =
-  /\bretain their\b|\b(?:have|has|mean|carry) (?:the |an )?(?:equivalent|same)\b|\bdo not appear in all upper/i;
-const NO_WEIGHT = /\bnot (?:have|retain|mean|carry)\b/i;
+  /\bretain their\b|\b(?:have|has|mean|carry) (?:the |an )?(?:equivalent|same)\b|\bdo not (?:necessarily )?appear in all upper/i;
 /** DocBook 4.5: "Note that for reasons of style, these words are not capitalized in this document." */
 const NEVER_CAPITALS = /\bthese (?:key ?)?words are not capitali[sz]ed in this document\b/i;
 
@@ -164,8 +181,7 @@ function caseRuleOf(passage: readonly string[]): KeywordConvention['caseRule'] {
     splitSentences(text).map(([start, end]) => text.slice(start, end)),
   );
   const giveSameWeight = (sentence: string) =>
-    NEVER_CAPITALS.test(sentence) ||
-    (CASE.test(sentence) && SAME_WEIGHT.test(sentence) && !NO_WEIGHT.test(sentence));
+    NEVER_CAPITALS.test(sentence) || (CASE.test(sentence) && SAME_WEIGHT.test(sentence));
   if (sentences.some(giveSameWeight)) return 'any';
   const isAboutCase = passage.some((text) => CASE.test(text));
   const isInCapitals = passage.some((text) => mentions(text).some(({ upper }) => upper));
@@ -214,72 +230,71 @@ const isCopyrightLine = (line: string) =>
   /^\s*(?:copyright\b|©|\(c\)\s)/i.test(line) &&
   /©|\(c\)|\b(?:19|20)\d\d\b/i.test(line.slice(0, 120));
 
-/** The copyright line in a block, with "All rights reserved" when that follows it. */
-function copyrightIn({ text }: Block): string | undefined {
-  const line = text.split('\n').find(isCopyrightLine);
-  if (line === undefined) return undefined;
-  const [first, second] = splitSentences(line);
-  if (first === undefined) return undefined;
-  const isReserved = second && /^all rights reserved/i.test(line.slice(...second));
-  return line.slice(first[0], isReserved ? second[1] : first[1]);
+/** The copyright lines in a block, each with "All rights reserved" when that follows it. WebRTC 1.0 has one for each of its two holders. */
+const copyrightsIn = ({ text }: Block): string[] =>
+  text
+    .split('\n')
+    .filter(isCopyrightLine)
+    .flatMap((line) => {
+      const [first, second] = splitSentences(line);
+      if (first === undefined) return [];
+      const isReserved = second && /^all rights reserved/i.test(line.slice(...second));
+      return [line.slice(first[0], isReserved ? second[1] : first[1])];
+    });
+
+/** The first paragraph with a copyright line, and those right after it that have one, too: GraphQL has one for each holder. */
+function holdersIn(blocks: readonly Block[]): Block[] {
+  const at = blocks.findIndex((block) => copyrightsIn(block).length > 0);
+  if (at === -1) return [];
+  const end = blocks.findIndex((block, i) => i > at && copyrightsIn(block).length === 0);
+  return blocks.slice(at, end === -1 ? undefined : end);
 }
 
-/** The first copyright line of a section, and those in the paragraphs right after it: GraphQL has one for each of its two holders. */
-function copyrightFrom(blocks: readonly Block[]): string {
-  const lines: string[] = [];
-  for (const block of blocks) {
-    const line = copyrightIn(block);
-    if (line === undefined) break;
-    lines.push(line);
-  }
-  return lines.join(' ');
-}
-
-/** The line of a title page above the copyright line, when the whole notice follows: that of ECMAScript 2015. */
-const NOTICE_LINE = /^copyright notice$/i;
+/** The line of a title page above the copyright line, when the whole notice follows: "COPYRIGHT NOTICE" in ECMAScript 2015, and "Notices" in AMQP 1.0. UBL 2.0 has it in one paragraph with the other. */
+const NOTICE_LINE = /^(?:copyright notice|notices):?(?:\n|$)/i;
 
 const TERMS_HEADING =
   /\bcopyright\b|\blicen[cs](?:e|ing)\b|^notices?\b|^intellectual property rights\b/i;
 
-/** With its number: a licence's conditions are numbered. */
-const asPrinted = ({ marker, text }: Block) => (marker === undefined ? text : `${marker} ${text}`);
+/** The paragraphs of a notice, with their numbers: a licence's conditions are numbered. In a document from Word the footnotes of the whole text follow the last section, which can be this one. */
+const asPrinted = (blocks: readonly Block[]) =>
+  blocks
+    .filter(({ anchor }) => !/^_?ftn\d/.test(anchor ?? ''))
+    .map(({ marker, text }) => (marker === undefined ? text : `${marker} ${text}`));
 
 /**
  * A document's keyword convention, copyright line, and terms, to be spread into its `ParsedDocument`.
  *
- * The last two come from sections with the role `front` or `boilerplate` only, since a program printed in a document can carry a notice of its own. `legal` is every section given to the copyright notice, with what is under it, or all that a title page prints from the line "Copyright notice" on. When there is neither, it is the paragraph with the copyright line, as on the title page of a W3C specification. Paragraphs are separated by blank lines.
+ * The last two come from sections with the role `front` or `boilerplate` only, since a program printed in a document can carry a notice of its own. `legal` is every section given to the copyright notice, with what is under it, or all that a title page prints from the line "Copyright notice" or "Notices" on. When there is neither, it is the paragraph with the copyright line, as on the title page of a W3C specification, or the paragraphs when each holder has one. Paragraphs are separated by blank lines.
  *
  * @param sections The whole document.
  */
 export function documentNotices(sections: readonly ParsedSection[]): DocumentNotices {
   const convention = keywordConvention(sections);
-  let copyright: string | undefined;
-  let paragraph: string | undefined;
+  let holders: Block[] = [];
   const legalIds = new Set<string>();
   const legal: string[] = [];
   for (const { blocks, heading, id, parent, role } of sections) {
     if (role !== 'front' && role !== 'boilerplate') continue;
-    const at = blocks.findIndex((block) => copyrightIn(block) !== undefined);
-    const holder = blocks[at];
-    if (holder) {
-      copyright ??= copyrightFrom(blocks.slice(at));
-      paragraph ??= holder.text;
-    }
+    const own = holdersIn(blocks);
+    if (holders.length === 0) holders = own;
+    const [holder] = own;
     if (role === 'front') {
-      const from = blocks.findIndex(({ text }, i) => i === at - 1 && NOTICE_LINE.test(text));
-      if (from !== -1) legal.push(...blocks.slice(from).map(asPrinted));
+      const at = holder === undefined ? -1 : blocks.indexOf(holder);
+      const from = [at - 1, at].find((i) => NOTICE_LINE.test(blocks[i]?.text ?? ''));
+      if (from !== undefined) legal.push(...asPrinted(blocks.slice(from)));
       continue;
     }
     const isUnderOne = parent !== undefined && legalIds.has(parent);
     const isTerms = TERMS_HEADING.test(heading) && (holder || /\bcopyright\b/i.test(heading));
     if (!isUnderOne && !isTerms) continue;
     legalIds.add(id);
-    legal.push(...blocks.map(asPrinted));
+    legal.push(...asPrinted(blocks));
   }
-  const terms = legal.length > 0 ? legal.join('\n\n') : paragraph;
+  const terms = legal.length > 0 ? legal : holders.map(({ text }) => text);
   return {
     ...(convention && { convention }),
-    ...(copyright !== undefined && { copyright }),
-    ...(terms !== undefined && { legal: terms }),
+    ...(holders.length > 0 && { copyright: holders.flatMap(copyrightsIn).join(' ') }),
+    ...(terms.length > 0 && { legal: terms.join('\n\n') }),
   };
 }

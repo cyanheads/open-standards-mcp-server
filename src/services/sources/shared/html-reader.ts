@@ -1056,7 +1056,8 @@ class Reader implements HtmlVisitor {
     const parent = up?.section;
     // "Appendices" is a list of them, and also a heading over them.
     const inherited = parent?.role === 'toc' ? 'body' : parent?.role;
-    const role = meaning.role ?? sectionRole(heading) ?? inherited ?? 'body';
+    const role =
+      meaning.role ?? sectionRole(heading, { number, parent: inherited }) ?? inherited ?? 'body';
     const inheritsMark = !(role === 'body' && isConformance(heading));
     const section: ParsedSection = {
       id: this.#uniqueId(meaning.id || headingSlug(heading) || 'section'),
@@ -1204,7 +1205,15 @@ class Reader implements HtmlVisitor {
     }
     section.blocks.push(block);
     if (section.blocks.length > 3 || (kind !== 'paragraph' && kind !== 'note')) return;
-    section.informative = statedInformative(text) ?? section.informative;
+    const stated = statedInformative(text);
+    if (stated === undefined) return;
+    section.informative = stated;
+    // MQTT 3.1.1 says it of its chapter 5 in § 5.1.
+    const chapter = this.#section?.up?.section;
+    const isFirst = chapter !== undefined && this.#sections.at(-2) === chapter;
+    if (isFirst && chapter.blocks.length === 0 && /^this chapter\b/i.test(text)) {
+      chapter.informative = stated;
+    }
   }
 
   #frontSection(): ParsedSection {

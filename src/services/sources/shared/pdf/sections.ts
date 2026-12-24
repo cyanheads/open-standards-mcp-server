@@ -196,7 +196,6 @@ function toBlock(block: PageBlock, hyphens: HyphenRule): Block | undefined {
 function isInformative(heading: string, blocks: readonly Block[]): boolean | undefined {
   const inHeading = markedInformative(heading);
   if (inHeading !== undefined) return inHeading;
-  if (/^\(informative\)$/i.test(blocks[0]?.text.trim() ?? '')) return true;
   for (const { text } of blocks.slice(0, 3)) {
     const stated = statedInformative(text);
     if (stated !== undefined) return stated;
@@ -249,7 +248,7 @@ export function buildSections(
     const role =
       headings.length === 0
         ? 'body'
-        : (sectionRole(heading) ??
+        : (sectionRole(heading, { number, parent: inherited }) ??
           draft.role ??
           (isBeforeContents ? 'front' : (inherited ?? 'body')));
     const section: ParsedSection = {

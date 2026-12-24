@@ -165,7 +165,7 @@ class PagedReader {
       heading,
       level: (parent?.level ?? 0) + 1,
       informative: parent?.informative ?? false,
-      role: sectionRole(heading) ?? inherited ?? 'body',
+      role: sectionRole(heading, { number, parent: inherited }) ?? inherited ?? 'body',
       url: landing === undefined ? this.#url : `${this.#url}#${encodeURI(landing)}`,
       blocks: [],
       ...(number !== undefined && { number }),
