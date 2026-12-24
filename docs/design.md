@@ -630,7 +630,7 @@ Notices: those about a document, and these. The words "the spec does not require
 | Condition | Notice |
 |:----------|:-------|
 | No readable text | `An empty list says nothing here of what {id} requires.` |
-| Nothing matched | `No requirement statement in {id} contains {words}. It has {total_unfiltered} in all. not_listed names what this list cannot show. For any mention at all, use standards_search_sections with documents set to {id}.` |
+| Nothing matched | `No requirement statement in {id} contains "{words}". It has {total_unfiltered} in all. not_listed names what this list cannot show. For any mention at all, use standards_search_sections with documents set to {id}.` The sentence about `not_listed` is left out when it is empty and every page was read |
 | Nothing matched, and one of the words alone does | `{n} contain {word}.` |
 | Nothing matched because of one filter | `Without {filter} there are {n}.` |
 | Nothing matched, and no single filter is why | `Leaving out one filter does not help. By itself, {filter} finds {n}, …` |
@@ -698,7 +698,7 @@ Output: `old` (`document`, `version`, `published?`), `new` (an array of the same
 |:----------|:-------|
 | No rows, and `changes` is empty | `No section differs in the {n} pairs compared.` |
 | No rows because of `changes` | `No row is {changes}. counts gives the others.` |
-| A date before the first version | `The earliest version available is {date}. That one was compared.` |
+| A date before the first version | `The earliest version available is {date}. That one was compared: {id}@{version}.` |
 | Several successors | `{old} was replaced by {n} documents. Each row names the one it pairs with.` |
 | Any added or removed row | `An added or removed section may have been renamed, split, or merged.` |
 | Any `withdrawn` row | `{n} sections were withdrawn and keep their numbers. They are among the changed rows.` |
@@ -1089,7 +1089,7 @@ The cursor carries the watermark and the rowids already returned. The next page 
 | `get_sections`, `list_requirements` | entry id, version, document hash, offset |
 | `compare_versions` | both sides' id, version, and hash; offset |
 
-A document whose hash no longer matches is `invalid_cursor`: "The document changed since the first page."
+A document whose hash no longer matches is `invalid_cursor`: "{id} has changed since the first page."
 
 ## Requirements Extraction
 
@@ -1477,6 +1477,7 @@ tests/                              mirrors src/; excerpts of real pages in test
 - `current_sections` and `heading` pairs rest on identical headings. 110 of RFC 2616's 259 sections share a heading with RFC 9110. For the others only the replacing documents are named.
 - An update to an RFC isn't merged into the text it updates. 1,065 RFCs that nothing has obsoleted have at least one.
 - Requirements stated as algorithm steps are counted and not listed.
+- The announcement at the front of a FIPS ("This standard shall be used…") is read as its title pages, so its sentences aren't listed as requirements. Its text can be read and searched.
 - RFC definitions come only from terminology sections.
 - 27 of the 203 OASIS Standards are link only. Most of them are ZIP files or stand on `www.oasis-open.org`, one is over the size limit for PDFs, and CAP 1.1 and OpenDocument 1.0 have only their corrections as text.
 - **Some PDFs hold wrong text.** FIPS 197's has no `i` after an `f`, so a search for "finite field" misses it there. Formula letters in FIPS 186-5 come through as U+FFFD, because the file names the wrong ones. Every passage from a PDF names its page. A page that is only a picture has no text, such as § 4.3 of SP 800-92, and a file that is a scan throughout, such as SP 800-16, is link only.
