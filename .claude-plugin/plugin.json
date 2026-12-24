@@ -43,7 +43,7 @@
     "standards_index": {
       "type": "boolean",
       "title": "Background index",
-      "description": "Reads the standards into a local search index in the background, about 1.2 GB when complete. When off, a search covers what is stored already and the documents it reads for the call.",
+      "description": "Reads the standards into a local search index in the background, about 2 GB when complete. When off, a search covers what is stored already and the documents it reads for the call.",
       "default": true
     },
     "standards_clamp_limits": {
@@ -55,7 +55,7 @@
     "github_token": {
       "type": "string",
       "title": "GitHub token",
-      "description": "Optional. Raises the GitHub API limit from 60 requests an hour, for WHATWG comparisons by date and release checks. Needs no scopes, and is sent only to api.github.com.",
+      "description": "Optional. Raises the GitHub API limit from 60 requests an hour, which the MCP, CloudEvents, and OCI lists and WHATWG comparisons by date use. Needs no scopes, and is sent only to api.github.com.",
       "sensitive": true,
       "default": ""
     }

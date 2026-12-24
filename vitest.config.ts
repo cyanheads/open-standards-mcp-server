@@ -23,7 +23,8 @@ export default mergeConfig(
           test: {
             name: 'unit',
             include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
-            exclude: ['tests/smoke/**', 'tests/integration/**', 'tests/fuzz/**'],
+            // tests/live has a config of its own, since it reads the publishers' sites.
+            exclude: ['tests/smoke/**', 'tests/integration/**', 'tests/fuzz/**', 'tests/live/**'],
           },
         },
         {

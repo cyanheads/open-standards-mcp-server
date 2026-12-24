@@ -30,7 +30,7 @@
         },
         {
           "name": "STANDARDS_INDEX",
-          "description": "Reads the standards into a local search index in the background, about 1.2 GB when complete. When off, a search covers what is stored already and the documents it reads for the call.",
+          "description": "Reads the standards into a local search index in the background, about 2 GB when complete. When off, a search covers what is stored already and the documents it reads for the call.",
           "format": "string",
           "isRequired": false,
           "default": "on",
@@ -45,7 +45,7 @@
         },
         {
           "name": "GITHUB_TOKEN",
-          "description": "Raises the GitHub API limit from 60 requests an hour, for WHATWG comparisons by date and release checks. Needs no scopes, and is sent only to api.github.com.",
+          "description": "Raises the GitHub API limit from 60 requests an hour, which the MCP, CloudEvents, and OCI lists and WHATWG comparisons by date use. Needs no scopes, and is sent only to api.github.com.",
           "format": "string",
           "isRequired": false,
           "isSecret": true
@@ -111,7 +111,7 @@
         },
         {
           "name": "STANDARDS_INDEX",
-          "description": "Reads the standards into a local search index in the background, about 1.2 GB when complete. When off, a search covers what is stored already and the documents it reads for the call.",
+          "description": "Reads the standards into a local search index in the background, about 2 GB when complete. When off, a search covers what is stored already and the documents it reads for the call.",
           "format": "string",
           "isRequired": false,
           "default": "on",
@@ -126,7 +126,7 @@
         },
         {
           "name": "GITHUB_TOKEN",
-          "description": "Raises the GitHub API limit from 60 requests an hour, for WHATWG comparisons by date and release checks. Needs no scopes, and is sent only to api.github.com.",
+          "description": "Raises the GitHub API limit from 60 requests an hour, which the MCP, CloudEvents, and OCI lists and WHATWG comparisons by date use. Needs no scopes, and is sent only to api.github.com.",
           "format": "string",
           "isRequired": false,
           "isSecret": true
