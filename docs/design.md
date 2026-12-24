@@ -139,6 +139,7 @@ export interface ParsedDocument {
   isLatest: boolean;
   sections: ParsedSection[];     // document order, every section of what was read
   partial: boolean;              // only some pages of a multi-page document were read
+  lacksChapters?: 'no_text' | 'too_large' | 'too_long' | 'broken_link'; // the text is a publication's controls alone: why the file with its chapters can't be read
   convention?: KeywordConvention; // absent when the document declares none
   legal?: string;                // the document's own copyright or licence section, whole
   copyright?: string;            // its copyright line
@@ -360,7 +361,7 @@ A currency block is 157 bytes for a plain document and 1,677 for RFC 5280, which
 
 **Optional text** is wrapped in `z.preprocess` so a blank reads as unset. `bodies` is an enum of the 14 `BodyId` values. The same wrapper lowercases it, drops blanks, and maps `rfc` and `rfcs` to `ietf`, `tc39` and `ecmascript` to `ecma`, `wcag` to `w3c`, `fips` to `nist`, `oidc` to `openid`, `json schema` to `json-schema`. A list sent as JSON text or as a lone item is read as the list, and a `limit` or a boolean sent as text as its value: the framework doesn't repair a field that has a `preprocess` of its own. A lone reference with a comma in it is refused, since it can be one citation or two.
 
-**Notices about a document.** One function, `documentNotices()` in `wire/notices.ts`, writes these for every tool, one sentence per condition and document. `standards_get_sections`, `standards_list_requirements`, and `standards_compare_versions` use all of them. `standards_search_sections`, `standards_find_definitions`, and `standards_get_documents` use the first and the last six, since each row or card already shows the rest. An older version of a document is named with its version, `WCAG22@2023-10-05`, and the latest one as `WCAG22 (version 2024-12-12)`.
+**Notices about a document.** One function, `documentNotices()` in `wire/notices.ts`, writes these for every tool, one sentence per condition and document. `standards_get_sections`, `standards_list_requirements`, and `standards_compare_versions` use all of them. `standards_search_sections`, `standards_find_definitions`, and `standards_get_documents` use the first and the last seven, since each row or card already shows the rest. An older version of a document is named with its version, `WCAG22@2023-10-05`, and the latest one as `WCAG22 (version 2024-12-12)`.
 
 | Condition | Notice |
 |:----------|:-------|
@@ -377,6 +378,7 @@ A currency block is 157 bytes for a plain document and 1,677 for RFC 5280, which
 | `publisher_note` is set | `The publisher prints a note about {id}. Read publisher_note before relying on it.` |
 | The body publishes standing only on a document's own page, and that page has not been read | `The publisher's page for {id} was not read, so a replacement named there would not show. standards_get_documents with this reference alone reads it.` After a try that failed: `… could not be read, … Call again in a minute.` |
 | No readable text | `{id} has no text this server can read: {reason}. Open the link.` The reason is one of `the publisher offers none in a form it reads`, `the file is larger than this server takes`, `it has more pages than this server takes`, `the publisher's link is broken`. After the last of them: `Its url may still lead to it.` |
+| The file with a publication's chapters can't be read, SP 800-53's for one | `This server has only the controls of {id}, not its chapters and appendices: {reason}. Open the link for them.` The reasons are the same. After a broken link: `Its url may still lead to them.` |
 | The list a document comes from is two intervals late | `The {body} list was last read on {date}. What it says of whether a document is current may be out of date.` Once for each list |
 
 **`notice`** is the only `enrichment` field on every tool, and it is optional. Handlers collect sentences in a `Notices` list and call `ctx.enrich.notice()` once, at the end, when the list isn't empty. Everything a caller acts on is a field in `output`, because `format()` cannot see enrichment.
@@ -670,6 +672,7 @@ Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 | Nothing matched, and `similar_terms` isn't empty | In the middle of that: `Other terms contain it: call again with one of similar_terms.` |
 | `superseded_matches` > 0 | `{n} more definitions are in documents that are no longer current. Set include_superseded to see them.` |
 | Marked definitions are still being read | `Marked definitions were read for {n} of {m} specs. The rest are being read now: call again in a minute.` |
+| Marked definitions are missing and none are being read | `Marked definitions were read for {n} of {m} specs. The rest could not be read. Call again in a minute.` |
 | A list of terms could not be read | `A list of {bodies} terms or documents could not be read, so what is on it is missing here. Call again in a minute.` |
 
 ### standards_compare_versions
@@ -843,7 +846,7 @@ A name that nothing has is tried twice more: without its publisher (`W3C Encodin
 5. **Collapse a series** to its `seriesDefault`, when that has the name too. W3C's `css` series holds CSS 2.1 beside the yearly snapshots, and `CSS Snapshot` is not CSS 2.1.
 6. **One left** is `found`. More than one is `ambiguous`.
 7. **A group with a section** is looked up in each member: `SAML 2.0 §2.5.1` is `found` in the one member that has it, and `ambiguous` when several do.
-8. **A name found while another list could not be read** is `found`, and the notice names that list. With no match, it is `unavailable`.
+8. **A name found while another list could not be read** is `found`, and the notice names that list. With no match, it is `unavailable`. The list of numbers never issued doesn't count: when only that one is missing, the answer is `not_found`.
 
 Across 11,639 entries of the RFC, W3C, and WHATWG lists, 701 of 15,445 keys fit more than one. 629 of those are an RFC and the ones it replaced, which steps 3 and 4 settle. 16 cross publishers.
 
@@ -898,12 +901,12 @@ On a miss, `nearest` holds up to five sections: siblings of the longest number p
 - **The unit of loading is a list, not a body.** `RFC 9110` needs the RFC index and nothing else. A name needs every list that holds entries, except the Internet-Drafts, which are named by `draft-…`.
 - **A list is replaced in one transaction**: entries, aliases, groups, URLs, errata, and definitions together. Rows keep their `rowid` when their `id` survives. `is_current` is computed in the same pass. An entry belongs to the list it came from, and two lists never hold the same `id`.
 - **First use** waits for the list, up to 15 seconds. The load goes on after that, owned by the server and stopped by `teardown()`, and the call says that the list is still being read. **Later uses** answer from the store. A list older than its interval is refreshed in the `fill` lane by the process that noticed, with `If-None-Match` or `If-Modified-Since` where the source honours one.
-- **A first load that fails** isn't tried again for 30 seconds. Calls in that time get the reason at once. After a run over a list's parts in which one failed, the missing parts wait as long.
+- **A first load that fails** isn't tried again for 30 seconds. Calls in that time get the reason at once. A list that was read and can't be stored counts as failed too, and is remembered in memory when its row can't be written. After a run over a list's parts in which one failed, the missing parts wait as long.
 - **A refresh that fails keeps the stored list,** and is tried again after an hour. `checked_at` shows its age.
 - **Two checks stand between a page and the store.** The adapter checks a page against what the page itself says (a printed total, a least number of rows) and fails the read when it falls short. The catalog then rejects a list with fewer than 90% of its previous entries, logs it, and tries again at the next interval. Losing entries would turn documents that exist into `not_found`. The third rejection in a row is accepted, so a publisher that really shortens its list is not ignored for good.
 - **A list can come in parts.** The marked definitions are one small file per spec. The list names its parts, most useful first. The first call that needs them takes what arrives in 15 seconds, and the rest follow in the `fill` lane, each in its own transaction with its own validator.
-- **One document's own page.** Some lists leave out part of a document's standing. NIST's name no replacement and leave out withdrawn documents. The Internet-Draft list has no abstract and an inexact expiry date. `detail()` reads the publisher's page or record for one document. It completes an entry, or finds one the list lacks. The catalog calls it when `standards_get_documents` names the document, before a document is read for a call or for the index, and when a reference parses and no entry has its id. The result is stored over the list's entry, marked with `detailReadAt`, and read again after the list's interval. It is kept through list refreshes, except for a field that the list itself has changed. An entry that leaves its list is kept when its own page was read.
-- **Nothing is held in memory** except list dates and coverage counts, which are re-read when `PRAGMA data_version` moves. Lookups are indexed reads of the store.
+- **One document's own page.** Some lists leave out part of a document's standing. NIST's name no replacement and leave out withdrawn documents. The Internet-Draft list has no abstract and an inexact expiry date. `detail()` reads the publisher's page or record for one document. It completes an entry, or finds one the list lacks. The catalog calls it when `standards_get_documents` names the document, before a document is read for a call or for the index, and when a reference parses and no entry has its id. The result is stored over the list's entry, marked with `detailReadAt`, and read again after the list's interval. When the store can't take it, the call still gets what the page says. It is kept through list refreshes, except for a field that the list itself has changed. An entry that leaves its list is kept when its own page was read.
+- **Nothing is held in memory** except list dates and coverage counts, which are re-read when `PRAGMA data_version` moves, and the last failure of each list. Lookups are indexed reads of the store.
 
 | List | Interval | Entries |
 |:-----|:---------|--:|
@@ -952,9 +955,9 @@ CREATE VIRTUAL TABLE entries_fts USING fts5(title, names, abstract, keywords,
 CREATE TABLE documents (
   rowid INTEGER PRIMARY KEY, entry INTEGER NOT NULL, version TEXT NOT NULL, latest INTEGER NOT NULL,
   scope TEXT NOT NULL,                       -- 'index' (corpus-wide search) or 'named' (only when named)
-  state TEXT NOT NULL, priority INTEGER, attempts INTEGER, next_try_at INTEGER, error TEXT,
+  state TEXT NOT NULL, priority INTEGER, attempts INTEGER, next_try_at INTEGER, error TEXT, failed_parser INTEGER,  -- failed_parser: the parser that error is from
   parser INTEGER, hash TEXT, etag TEXT, last_modified TEXT, read_at TEXT, used_at TEXT,
-  json TEXT,                                 -- convention, legal, copyright, statusText, licence, partial
+  json TEXT,                                 -- convention, legal, copyright, statusText, licence, partial, lacksChapters
   UNIQUE (entry, version));
 CREATE TABLE sections (
   rowid INTEGER PRIMARY KEY, document INTEGER NOT NULL, position INTEGER NOT NULL, id TEXT NOT NULL,
@@ -1013,15 +1016,16 @@ When a stored text only has to be checked, or parsed again by a later release, a
 |--:|:----------|--:|--:|
 | 0 | Documents a search wanted and ran out of time to read | — | — |
 | 1 | WHATWG, Ecma, OpenID, OpenAPI, JSON Schema, GraphQL, NIST, MCP, CloudEvents, OCI, CommonMark; 407 Internet Standards and Best Current Practices | 22 MB of RFC text, plus the small bodies | about 0.2 GB |
-| 2 | 3,917 current standards-track RFCs; 730 W3C specs; OASIS Standards | 235 MB, about 94 MB, about 65 MB | about 1.2 GB |
-| 3 | 3,969 other current RFCs | 182 MB | about 1.7 GB |
+| 2 | 3,917 current standards-track RFCs; 325 W3C Recommendations and Statements; OASIS Standards | 235 MB, about 42 MB, about 65 MB | about 1.1 GB |
+| 3 | 3,969 other current RFCs; 405 W3C drafts | 182 MB, about 52 MB | about 1.7 GB |
 | 4 | 1,586 superseded and Historic RFCs | 103 MB | about 2 GB |
 
   RFC sizes are the published `.txt` files. Their text is 0.86 of that once page layout is gone, and the file is about 2.6 times the text it holds: 1.4 GB for 5,974 RFCs. The sizes are worked out from partly filled files. The W3C figure is 730 specs at the 128 KB average of a 36-spec sample.
 - **One document, one transaction.** Fetch, parse, then `BEGIN IMMEDIATE`, check the lease, write everything, commit. A document is searchable the moment it commits. Building 265,540 sections took 27 seconds of write time in all, and the longest single transaction was 330 ms.
 - **Pace.** The background lane of the HTTP client: one request at a time per host, at the host's published `Crawl-delay`, one in 3 seconds at `www.w3.org`, or two a second where a host publishes none. Hosts are read side by side, eight documents at most and one from NIST or in a PDF, so a slow one holds up only itself. The RFCs take about 82 minutes. A document of many pages has 15 minutes, for DITA 1.3's 982.
 - **Paths a publisher asks crawlers to skip are never filled.** `*.spec.whatwg.org` disallows `/commit-snapshots/` and `/review-drafts/`. The fill and refresh read only the living text. A snapshot is read when a caller names it, or when a comparison needs one for the caller's date, and is stored as `named`.
-- **A document's own failure** (a page that is gone, is another one, or has no text) is tried again after 1 hour, 1 day, and 7 days. After the third of those the document counts as `unreadable` in `coverage` and is tried again when its list entry changes.
+- **A document's own failure** (a page that is gone, is another one, or has no text) is tried again after 1 hour, 1 day, and 7 days. After the third of those the document counts as `unreadable` in `coverage` and is tried again when its list entry changes or its source has a later parser.
+- **A mistake of this server** counts against the document and is logged. It is neither an answer of the publisher nor its failure.
 - **A publisher that is down is not a thousand broken documents.** After three failures in a row, or one 403 or 429, a host is left alone for 1 minute, then 5, 30, and 120, or as long as its `Retry-After` says when that is longer. Nothing is noted against its documents. One that fails twice more while its host answers for others counts as at fault itself, which a new plan, made once an hour and whenever a list changes, doesn't forget. Ten pages in a row that aren't what they should be also pause a host, since a maintenance page can come with status 200.
 - **Offline.** Three hosts that don't answer, and none that does, mean that this machine is offline. Then one request at a time finds out when that is over, at most 30 minutes apart. After a sleep the failures of requests that began before it are ignored.
 - **A list that can't be read** has waits of its own. A refresh that keeps failing is tried again after as long as it has been failing, between 1 and 6 hours.

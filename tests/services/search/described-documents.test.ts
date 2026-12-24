@@ -129,6 +129,7 @@ describe('documents by their row numbers', () => {
       world.documents.markUnreadable(world.rowOf('b'), {
         why: 'no_text',
         scope: 'index',
+        parser: 1,
         at: '2026-12-24T12:00:00Z',
       }),
     );

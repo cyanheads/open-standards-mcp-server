@@ -158,6 +158,8 @@ export interface ParsedDocument {
   copyright?: string;
   entryId: string;
   isLatest: boolean;
+  /** Set when the text has the publication's controls alone, for as long as the file with its chapters can't be read: why that is. A file that only didn't come this time makes the text `partial`. */
+  lacksChapters?: 'no_text' | 'too_large' | 'too_long' | 'broken_link';
   /** The document's own copyright or licence section, whole. */
   legal?: string;
   /** Set when the document links another licence than its body's. */

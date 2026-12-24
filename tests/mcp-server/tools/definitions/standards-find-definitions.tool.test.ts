@@ -473,8 +473,32 @@ describe('notices', () => {
     expect(s.coverage?.find(({ body }) => body === 'whatwg')).toMatchObject({ complete: false });
     expect(notice).toEqual([
       'No definition of "module map" is marked in what was searched. Terminology sections were read in 0 documents. For uses of the phrase, search it in quotes with standards_search_sections.',
-      'Marked definitions were read for 1 of 2 specs. The rest are being read now: call again in a minute.',
+      'Marked definitions were read for 1 of 2 specs. The rest could not be read. Call again in a minute.',
       'A list of NIST terms or documents could not be read, so what is on it is missing here. Call again in a minute.',
+    ]);
+  });
+
+  it('says that the rest of the marked terms are being read only while they are', async () => {
+    const lists = library();
+    Object.assign(lists.webref?.parts ?? {}, { 'webref/html': 'hang' });
+    const world = await startTools(lists, { isTimeHeld: true });
+    await stock('whatwg-fetch');
+    const isAsked = world.until('list webref/html');
+    const input: Input = { term: 'fetch', bodies: ['whatwg'] };
+
+    const pending = find(input);
+    await isAsked;
+    await vi.advanceTimersByTimeAsync(15_000);
+
+    const reading =
+      'Marked definitions were read for 1 of 2 specs. The rest are being read now: call again in a minute.';
+    expect((await pending).notice).toEqual([reading]);
+    // The run over the parts has half an hour.
+    await vi.advanceTimersByTimeAsync(1_770_000);
+    expect((await find(input)).notice).toEqual([reading]);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect((await find(input)).notice).toEqual([
+      'Marked definitions were read for 1 of 2 specs. The rest could not be read. Call again in a minute.',
     ]);
   });
 

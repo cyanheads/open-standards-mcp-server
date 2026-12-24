@@ -159,6 +159,7 @@ describe('coverage', () => {
       world.documents.markUnreadable(world.rowOf('RFC3'), {
         why: 'no_text',
         scope: 'index',
+        parser: 1,
         at: '2026-12-24T12:00:00Z',
       }),
     );

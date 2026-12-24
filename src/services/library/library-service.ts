@@ -3,7 +3,7 @@
  * @module src/services/library/library-service
  */
 
-import { McpError, notFound, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
+import { notFound, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { BODIES } from '../../domain/bodies.js';
 import type { CatalogEntry, DocumentVersion, Locator, ParsedDocument } from '../../domain/model.js';
 import {
@@ -11,7 +11,6 @@ import {
   isStopping,
   type LoadPolicy,
   type LoadScope,
-  logFailure,
   SharedLoads,
   SYSTEM_CLOCK,
   throwIfCancelled,
@@ -22,6 +21,7 @@ import type { StoredDocument } from '../store/document-store.js';
 import {
   DocumentReader,
   type FreshText,
+  hasLaterParser,
   isParsedAlike,
   type ReaderOptions,
   type Reading,
@@ -182,9 +182,7 @@ export class LibraryService {
     const waiting = requests.entries();
     const work = async () => {
       for (const [i, request] of waiting) {
-        const outcome = await this.#open(request, scope);
-        if (outcome.state === 'failed') logMistake(outcome.error, outcome.entry);
-        outcomes[i] = outcome;
+        outcomes[i] = await this.#open(request, scope);
       }
     };
     const ends = await Promise.allSettled(Array.from({ length: MOST_AT_ONCE }, work));
@@ -260,7 +258,10 @@ export class LibraryService {
     const why = state === 'unreadable' ? REASONS.get(stored.error) : undefined;
     // Asking for a broken link again costs one request, and it can have been mended.
     const isNoted =
-      why !== undefined && why !== 'broken_link' && this.#age(stored.usedAt) < refreshMs;
+      why !== undefined &&
+      why !== 'broken_link' &&
+      !hasLaterParser(stored, adapter) &&
+      this.#age(stored.usedAt) < refreshMs;
     if (!stamp || !isStillLatest({ stamp, version: stored.version }, entry, now)) {
       return isNoted ? { isSound: true, why } : undefined;
     }
@@ -340,7 +341,6 @@ export class LibraryService {
       if (!best || !hasSome(best) || scope.priority === 'fill') {
         return { ...miss, entry: this.#entryNow(entry) };
       }
-      if (miss.state === 'failed') logMistake(miss.error, entry);
       return this.#opened(best, target, scope, miss);
     }
   }
@@ -445,7 +445,7 @@ export class LibraryService {
 const readPolicy = (id: string, { priority }: Pick<CallScope, 'priority'>): LoadPolicy => ({
   goesOnAlone: false,
   limitMs: priority === 'fill' ? FILL_READ_LIMIT_MS : READ_LIMIT_MS,
-  name: nameOf(id),
+  name: `The text of ${id}`,
 });
 
 const USE_POLICY: LoadPolicy = {
@@ -453,11 +453,3 @@ const USE_POLICY: LoadPolicy = {
   limitMs: READ_LIMIT_MS,
   name: 'The list of documents just used',
 };
-
-/** For the log. */
-const nameOf = (id: string) => `The text of ${id}`;
-
-/** A failure that ends up in a result is the publisher's or the store's. Anything else is a mistake in this server, and nobody would hear of it. */
-function logMistake(error: unknown, { id }: CatalogEntry): void {
-  if (!(error instanceof McpError)) logFailure(nameOf(id), error);
-}

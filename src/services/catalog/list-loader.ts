@@ -22,6 +22,7 @@ import type { DefinitionStore } from '../store/definition-store.js';
 import type { ListPlan, PlannedList } from './list-plan.js';
 import {
   type Clock,
+  isMistake,
   isStopping,
   isTimeUp,
   type LoadScope,
@@ -76,11 +77,13 @@ export function withPublisher(error: unknown, [body]: readonly BodyId[]): unknow
   return new McpError(error.code, error.message, { ...error.data, body }, { cause: error });
 }
 
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 /** Loads the lists into the store. */
 export class ListLoader {
   readonly #options: ListLoaderOptions;
-  /** The last failure of each list in this process. Its row holds only the message, without when a used-up quota ends. */
-  readonly #failures = new Map<ListId, unknown>();
+  /** The last failure of each list in this process, and when it was, ISO 8601, until the list is read. Its row holds only the message, without when a used-up quota ends, and not even that when the store can't be written. */
+  readonly #failures = new Map<ListId, { at: string; error: unknown }>();
   readonly #listeners = new Set<ListListener>();
   readonly #loads: SharedLoads<void>;
   /** Statuses already logged as unknown. */
@@ -147,10 +150,10 @@ export class ListLoader {
   async readParts(list: ListId, scope: CallScope): Promise<void> {
     const { clock, plan, store } = this.#options;
     const planned = plan.list(list);
-    const parts = store.parts(list);
+    const parts = store.parts(list).flatMap((row) => this.#withFailure(row.list, row) ?? []);
     const due = parts.filter((part) => !part.stamp || this.#isDue(part, planned));
     if (due.length === 0 || isTimeUp(scope, clock)) return;
-    const key = `${list}/*`;
+    const key = partsOf(list);
     const isResting = parts.some((part) => this.#hasJustFailed(part));
     if (isResting && this.#loads.startedAt(key) === undefined) return;
     const policy = {
@@ -175,13 +178,37 @@ export class ListLoader {
     );
   }
 
+  /** Whether a run over the parts of a list is under way. */
+  isReadingParts(list: ListId): boolean {
+    return this.#loads.startedAt(partsOf(list)) !== undefined;
+  }
+
   /** Stops every load and waits for it. */
   async close(): Promise<void> {
     await this.#loads.close();
   }
 
-  #state(list: ListId): ListState | undefined {
+  #row(list: ListId): ListState | undefined {
     return this.#options.store.lists().get(list);
+  }
+
+  #state(list: ListId): ListState | undefined {
+    return this.#withFailure(list, this.#row(list));
+  }
+
+  /** What is known of a list: its row, and over that the last failure of this process while the row lacks it, since the store could not be written. */
+  #withFailure(list: ListId, row: ListState | undefined): ListState | undefined {
+    const own = this.#failures.get(list);
+    if (!own || (row?.errorAt !== undefined && row.errorAt >= own.at)) return row;
+    const { at, error } = own;
+    return {
+      list,
+      rejected: 0,
+      ...row,
+      error: messageOf(error),
+      errorAt: at,
+      isRefusal: false,
+    };
   }
 
   #join(list: ListId, scope: CallScope) {
@@ -209,14 +236,14 @@ export class ListLoader {
     if (!state || !this.#hasJustFailed(state)) return;
     if (this.#loads.startedAt(list) !== undefined) return;
     const own = this.#failures.get(list);
-    if (own instanceof McpError && own.message === state.error) return own;
+    // Another process can have tried since.
+    const cause = own?.at === state.errorAt ? own?.error : undefined;
+    if (cause instanceof McpError || (cause !== undefined && isMistake(cause))) return cause;
     const [body] = bodies;
     return serviceUnavailable(
       state.error ?? `The list of ${publishers(bodies)} could not be read.`,
-      {
-        reason: 'source_unavailable',
-        body,
-      },
+      { reason: 'source_unavailable', body },
+      { cause },
     );
   }
 
@@ -246,7 +273,8 @@ export class ListLoader {
           inARow = 0;
         } catch (error) {
           throwIfCancelled(scope);
-          failures.push(error);
+          if (isMistake(error)) logFailure(`The list ${part}`, error);
+          else failures.push(error);
           inARow += 1;
         }
       }
@@ -260,7 +288,7 @@ export class ListLoader {
 
   /** Reads one list or part, and stores what it gave or why it failed. */
   async #read(planned: PlannedList, scope: CallScope): Promise<void> {
-    const { http, store } = this.#options;
+    const { http } = this.#options;
     const { adapter, bodies, id } = planned;
     const io: SourceIo = {
       deadlineAt: scope.deadlineAt,
@@ -270,25 +298,24 @@ export class ListLoader {
         return scope.priority;
       },
     };
-    let load: ListLoad;
-    let have: ListState | undefined;
     try {
       await this.#readNeeds(planned, scope);
-      have = store.lists().get(id);
-      load = await adapter.loadList(id, have?.stamp, io);
+      const have = this.#row(id);
+      const load = await adapter.loadList(id, have?.stamp, io);
+      if (load.state === 'loaded') await this.#store(planned, load, have, scope.signal);
+      else await this.#confirm(planned, load, have, scope.signal);
+      this.#failures.delete(id);
     } catch (error) {
       throwIfCancelled(scope);
-      const failure = withPublisher(error, bodies);
+      const failure = storeFailure(error) === undefined ? withPublisher(error, bodies) : error;
       await this.#noteFailure(planned, failure);
       throw failure;
     }
-    if (load.state === 'loaded') await this.#store(planned, load, have, scope.signal);
-    else await this.#confirm(planned, load, have, scope.signal);
   }
 
   async #readNeeds({ bodies, id, needs }: PlannedList, scope: CallScope): Promise<void> {
     const { plan } = this.#options;
-    for (const need of needs.filter((list) => !this.#state(list)?.stamp)) {
+    for (const need of needs.filter((list) => !this.#row(list)?.stamp)) {
       const missing = (cause?: unknown) => {
         const [body] = plan.list(need).bodies;
         return serviceUnavailable(
@@ -302,7 +329,8 @@ export class ListLoader {
         if (state === 'late') throw missing();
       } catch (error) {
         throwIfCancelled(scope);
-        throw isStopping(error) ? error : missing(error);
+        // A mistake made over that list is not its publisher's failure.
+        throw isStopping(error) || isMistake(error) ? error : missing(error);
       }
     }
   }
@@ -317,7 +345,7 @@ export class ListLoader {
     const { database, store } = this.#options;
     await database.write(
       () => {
-        if (this.#state(id)?.stamp?.readAt === have?.stamp?.readAt) store.checkList(id, stamp);
+        if (this.#row(id)?.stamp?.readAt === have?.stamp?.readAt) store.checkList(id, stamp);
       },
       { signal },
     );
@@ -334,7 +362,7 @@ export class ListLoader {
     const count = prepared.entries.size;
     const outcome = await database.write(
       () => {
-        const now = this.#state(id);
+        const now = this.#row(id);
         // Its list no longer names the part.
         if (id.includes('/') && now === undefined) return;
         const isOvertaken =
@@ -370,39 +398,42 @@ export class ListLoader {
         context,
       );
     }
-    this.#reportStatuses(load.entries);
+    this.reportStatuses(load.entries);
     for (const listener of this.#listeners) listener(id, outcome.change);
   }
 
   /** The row only says when to try again, so trouble with the store must not hide why the list failed. */
   async #noteFailure({ id }: PlannedList, failure: unknown): Promise<void> {
     const { clock, database, store } = this.#options;
-    const message = failure instanceof Error ? failure.message : String(failure);
-    this.#failures.set(id, failure);
+    const at = new Date(clock.now()).toISOString();
+    this.#failures.set(id, { at, error: failure });
     try {
       // Without the load's signal, which has fired when the load ran out of time.
       await database.write(() => {
-        if (id.includes('/') && this.#state(id) === undefined) return;
-        store.failList(id, message, new Date(clock.now()).toISOString());
+        if (id.includes('/') && this.#row(id) === undefined) return;
+        store.failList(id, messageOf(failure), at);
       });
     } catch (error) {
       if (storeFailure(error) === undefined) throw error;
     }
   }
 
-  /** A status the table doesn't have leaves its documents without a standing, so somebody has to add it. */
-  #reportStatuses(entries: readonly ListedEntry[]): void {
+  /** Logs each status that the table doesn't have, once, whether a list has it or a document's own page. It leaves its documents without a standing, so somebody has to add it. */
+  reportStatuses(entries: readonly ListedEntry[]): void {
     const seen = new Map(entries.map((entry) => [`${entry.body}: ${entry.status}`, entry]));
     for (const [name, { body, status }] of seen) {
       if (this.#reported.has(name) || statusRule(body, status)) continue;
       this.#reported.add(name);
       logger.error(
         `"${status}" is not a status this server knows, so documents of ${BODIES[body].name} that have it are shown without saying whether they are current.`,
-        requestContextService.createRequestContext({ operation: 'storeList' }),
+        requestContextService.createRequestContext({ operation: 'reportStatuses' }),
       );
     }
   }
 }
+
+/** The key of a run over the parts of a list. */
+const partsOf = (list: ListId) => `${list}/*`;
 
 const listPolicy = (list: ListId) => ({
   goesOnAlone: true,

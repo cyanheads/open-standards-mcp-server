@@ -52,6 +52,10 @@ export function isStopping(error: unknown): boolean {
   return error instanceof McpError && error.code === JsonRpcErrorCode.RequestCancelled;
 }
 
+/** Whether an error is this server's own fault. A publisher's failure and the store's are `McpError`s, and a spent time limit is nobody's mistake. */
+export const isMistake = (error: unknown): boolean =>
+  !(error instanceof McpError) && !isTimeout(error);
+
 /** What a caller gets. `late`: its deadline came first, and the load goes on without it. */
 export type Arrival<T> = { state: 'arrived'; value: T } | { state: 'late' };
 
@@ -176,7 +180,7 @@ export class SharedLoads<T> {
     return load;
   }
 
-  /** Never rejects: a failure goes to the callers, and to the log when none is left. */
+  /** Never rejects: a failure goes to the callers, and to the log when none is left. A mistake of this server goes to the log in any case, since an answer to a caller doesn't tell of it. */
   async #run(load: Load<T>, work: (scope: LoadScope) => Promise<T>): Promise<void> {
     const { policy, scope, stop, waiting } = load;
     const clearLimit = this.#clock.after(policy.limitMs, () => {
@@ -196,7 +200,9 @@ export class SharedLoads<T> {
     } catch (error) {
       const isStopped = stop.signal.aborted && !isTimeout(stop.signal.reason);
       const failure = isTimeout(error) ? outOfTime(policy, error) : error;
-      if (waiting.size === 0 && !isStopped) logFailure(policy.name, failure);
+      if (!isStopped && (waiting.size === 0 || isMistake(failure))) {
+        logFailure(policy.name, failure);
+      }
       settle((waiter) => waiter.fail(failure));
     }
   }
@@ -255,17 +261,21 @@ function outOfTime({ limitMs, name }: LoadPolicy, cause: unknown): McpError {
   );
 }
 
-/** Notes a failure that no caller hears of. One that is neither a publisher's nor the store's is a mistake in this server. */
+/** Mistakes that are in the log. One ends every load that it was part of: that of a page, and that of the text which needed the page. */
+const logged = new WeakSet<Error>();
+
+/** Notes a failure that no caller hears of, and any mistake of this server, once. */
 export function logFailure(name: string, error: unknown): void {
   const message = `${name} could not be read: ${error instanceof Error ? error.message : String(error)}`;
-  const isExpected = error instanceof McpError;
+  const isOwn = isMistake(error);
+  if (isOwn && error instanceof Error) {
+    if (logged.has(error)) return;
+    logged.add(error);
+  }
   const context = requestContextService.createRequestContext({
     operation: 'loadInBackground',
-    additionalContext: {
-      name,
-      ...(!isExpected && error instanceof Error && { stack: error.stack }),
-    },
+    additionalContext: { name, ...(isOwn && error instanceof Error && { stack: error.stack }) },
   });
-  if (isExpected) logger.warning(message, context);
-  else logger.error(message, context);
+  if (isOwn) logger.error(message, context);
+  else logger.warning(message, context);
 }

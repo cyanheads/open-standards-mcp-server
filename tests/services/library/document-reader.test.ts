@@ -216,6 +216,34 @@ describe('a source that finds nothing changed', () => {
   });
 });
 
+describe('a text that lacks its chapters', () => {
+  it('is stored as whole, and is no copy to compare with when it is checked', async () => {
+    const answers: Partial<ParsedDocument>[] = [{ lacksChapters: 'broken_link' }, {}, {}];
+    const world: World = await openLists([
+      living(() => atCommit(world, 'aaa', answers[world.times('read whatwg-url') - 1])),
+    ]);
+    const { document, stored } = textIn(await open(world, 'whatwg-url'));
+    expect(document).toMatchObject({ lacksChapters: 'broken_link', partial: false });
+    expect(stored).toMatchObject({ lacksChapters: 'broken_link', partial: false, state: 'stored' });
+    expect(world.documents.load(stored?.rowid ?? 0)).toEqual(document);
+    // Until then it answers as it is.
+    await open(world, 'whatwg-url');
+    expect(world.asked()).toEqual(['read whatwg-url']);
+
+    world.clock.pass(DAY);
+    expect(textIn(await open(world, 'whatwg-url')).document).not.toHaveProperty('lacksChapters');
+    expect(storedOf(world, 'whatwg-url')).not.toHaveProperty('lacksChapters');
+    world.clock.pass(DAY);
+    await open(world, 'whatwg-url');
+    // Only the last read had a whole text to compare with.
+    expect(world.requests.map(({ request }) => request?.have !== undefined)).toEqual([
+      false,
+      false,
+      true,
+    ]);
+  });
+});
+
 describe('the definitions of a text', () => {
   const EVERYWHERE = { includeSuperseded: true, includeUncatalogued: true };
   const defining = (term: string) =>

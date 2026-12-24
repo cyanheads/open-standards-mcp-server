@@ -4,7 +4,7 @@
  */
 
 import { McpError } from '@cyanheads/mcp-ts-core/errors';
-import { isStopping } from '../catalog/shared-loads.js';
+import { isMistake, isStopping } from '../catalog/shared-loads.js';
 import { type StoreFailure, storeFailure } from '../store/database.js';
 
 /** A failure that says nothing certain about the document. */
@@ -22,6 +22,8 @@ export type Blame =
   /** It counts: the page is gone, or isn't what it should be. */
   | { on: 'document' }
   | HostBlame
+  /** A mistake in this server. It counts against the document as well, and says nothing about the host. */
+  | { on: 'server' }
   /** No memory was left, which the document can have caused. */
   | { on: 'memory' }
   | { on: 'store'; why: StoreFailure }
@@ -52,9 +54,9 @@ export function blameFor(error: unknown, now: number): Blame {
   if (why === 'store_closed' || isStopping(error)) return { on: 'stop' };
   if (why !== undefined) return { on: 'store', why };
   if (isOutOfMemory(error)) return { on: 'memory' };
-  if (!(error instanceof McpError)) {
-    return isTimeout(error) ? { on: 'host', how: 'failing' } : { on: 'document' };
-  }
+  if (isMistake(error)) return { on: 'server' };
+  // What is left beside an `McpError` is a time limit.
+  if (!(error instanceof McpError)) return { on: 'host', how: 'failing' };
 
   const { data = {} } = error;
   const { host, isReading, reason, retryAfter, retryable, retryAt } = data;

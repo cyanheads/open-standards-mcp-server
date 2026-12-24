@@ -23,6 +23,7 @@ import {
   newFolder,
   numbered,
   refusal,
+  silence,
   textOf,
   type WorldOptions,
   watchLog,
@@ -164,6 +165,43 @@ function otherProcess(folder: string) {
         .run(Date.now() + ms),
   };
 }
+
+describe('a mistake of the server', () => {
+  it('over a list is no answer of its publisher', async () => {
+    const log = watchLog();
+    const gate = new Gate();
+    const silent = (host: string) => () => Promise.reject(silence(host));
+    const world = await fillWorld({
+      lists: {
+        rfc: list('ietf', ['RFC1'], { load: ({ signal }, id) => gate.wait(id, signal) }),
+        w3c: list('w3c', ['w3c-a'], { load: silent('w3c.test') }),
+        whatwg: list('whatwg', ['whatwg-a'], { load: silent('whatwg.test') }),
+        nist: list('nist', ['SP1'], { load: silent('nist.test') }),
+      },
+    });
+    expect(linesWith(log, 'No publisher can be reached')).toBe(1);
+    gate.fail('rfc', new TypeError('x is undefined'));
+    await world.settle();
+    expect(linesWith(log, 'The list rfc could not be read: x is undefined')).toBe(1);
+    expect(linesWith(log, 'The publishers can be reached again')).toBe(0);
+  });
+
+  it('over one document after another is counted against each, and never against their host', async () => {
+    const log = watchLog();
+    const world = await fillWorld({
+      lists: { rfc: list('ietf', numbered('RFC', 12)) },
+      read({ id }) {
+        if (id === 'RFC12') return;
+        throw new TypeError('x is undefined');
+      },
+    });
+    expect(world.marked()).toHaveLength(11);
+    expect(world.stored()).toEqual(['RFC12']);
+    expect(linesWith(log, 'is left alone for a while')).toBe(0);
+    await world.pass(HOUR);
+    expect(world.minutes('RFC1')).toEqual([0, 60]);
+  });
+});
 
 describe('starting', () => {
   it('waits for a first search, and is resumed by any call from then on', async () => {

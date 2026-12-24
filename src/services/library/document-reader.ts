@@ -86,6 +86,12 @@ function isAhead(
 export const isParsedAlike = ({ parser = 0 }: StoredDocument, { parserVersion }: SourceAdapter) =>
   parser >= parserVersion;
 
+/** Whether the last failure of a document is an earlier parser's, so that the present one can fare better. */
+export const hasLaterParser = (
+  { failedParser }: StoredDocument,
+  { parserVersion }: SourceAdapter,
+): boolean => failedParser !== undefined && failedParser < parserVersion;
+
 /** The only caller of `SourceAdapter.read()`. */
 export class DocumentReader {
   readonly #options: ReaderOptions;
@@ -128,6 +134,8 @@ export class DocumentReader {
         !version &&
         kept?.stamp !== undefined &&
         !kept.partial &&
+        // The controls can be the same as ever when the file with the chapters can be read again.
+        kept.lacksChapters === undefined &&
         isParsedAlike(kept, adapter) &&
         isStillLatest({ version: kept.version, stamp: kept.stamp }, entry, clock.now());
       have = canStand ? kept : undefined;
@@ -288,16 +296,17 @@ export class DocumentReader {
 
   /** Remembers that the latest text can't be read, unless another process has stored one since the read began. */
   async #noteUnreadable(
-    { entry, row }: Target,
+    { adapter, entry, row }: Target,
     why: string,
     seen: string | undefined,
-    scope: LoadScope,
+    load: LoadScope,
   ): Promise<void> {
     const { documents } = this.#options;
-    await this.#write(scope, () => {
+    await this.#write(load, () => {
       if (documents.find(row)?.stamp?.readAt !== seen) return;
       const at = this.#now();
-      documents.markUnreadable(row, { at, scope: entry.indexable ? 'index' : 'named', why });
+      const scope = entry.indexable ? 'index' : 'named';
+      documents.markUnreadable(row, { at, parser: adapter.parserVersion, scope, why });
       // `usedAt` then says since when, also for a document that was in the store before.
       const noted = documents.find(row);
       if (noted) documents.markUsed([noted.rowid], at);

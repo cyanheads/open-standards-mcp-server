@@ -53,11 +53,12 @@ CREATE VIRTUAL TABLE entries_fts USING fts5(title, names, abstract, keywords,
   content='entries', content_rowid='rowid', tokenize='porter unicode61 remove_diacritics 2');
 
 -- scope: 'index' (corpus-wide search) or 'named' (only when named).
--- json: convention, legal, copyright, statusText, licence, partial.
+-- parser: the one that made the text. failed_parser: the one that error is from.
+-- json: convention, legal, copyright, statusText, licence, partial, lacksChapters.
 CREATE TABLE documents (
   rowid INTEGER PRIMARY KEY, entry INTEGER NOT NULL, version TEXT NOT NULL, latest INTEGER NOT NULL,
   scope TEXT NOT NULL,
-  state TEXT NOT NULL, priority INTEGER, attempts INTEGER, next_try_at INTEGER, error TEXT,
+  state TEXT NOT NULL, priority INTEGER, attempts INTEGER, next_try_at INTEGER, error TEXT, failed_parser INTEGER,
   parser INTEGER, hash TEXT, etag TEXT, last_modified TEXT, read_at TEXT, used_at TEXT,
   json TEXT,
   UNIQUE (entry, version));

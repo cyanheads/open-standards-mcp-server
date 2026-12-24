@@ -29,7 +29,7 @@ it('gives its version to the name of the file', () => {
 it('has the tables that belong to its version', () => {
   const tables = SCHEMA_SQL.replace(/--.*/g, '').replace(/\s+/g, ' ');
   const digest = createHash('sha256').update(tables).digest('hex').slice(0, 16);
-  expect({ [SCHEMA_VERSION]: digest }).toEqual({ 1: '030743f0a2d1988a' });
+  expect({ [SCHEMA_VERSION]: digest }).toEqual({ 1: 'da4e2204cc38c279' });
 });
 
 it('is used by connections that let others read during a write and wait 200 ms for a turn', async () => {

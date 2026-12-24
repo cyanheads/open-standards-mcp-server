@@ -3,6 +3,7 @@
  * @module src/services/catalog/catalog-service
  */
 
+import { logger, requestContextService } from '@cyanheads/mcp-ts-core/utils';
 import { BODIES } from '../../domain/bodies.js';
 import type {
   BodyId,
@@ -25,7 +26,7 @@ import type {
   StatedChange,
 } from '../sources/source-adapter.js';
 import type { CatalogStore, StoredEntry } from '../store/catalog-store.js';
-import type { Database } from '../store/database.js';
+import { type Database, storeFailure } from '../store/database.js';
 import type { DefinitionStore } from '../store/definition-store.js';
 import { CatalogReader } from './catalog-reader.js';
 import { type ListListener, ListLoader, type UnreadList, withPublisher } from './list-loader.js';
@@ -138,16 +139,19 @@ export type ChangeList =
 /** What is known of one list. */
 export interface ListStatus {
   bodies: readonly BodyId[];
-  /** What went wrong at the last try, when that was after the last success. */
-  error?: string;
   gives: readonly ListContent[];
   /** Its refresh is two intervals late. */
   isLate: boolean;
   list: ListId;
-  /** For a list that comes in parts. */
-  parts?: { read: number; total: number };
+  /** For a list that comes in parts. `isReading`: this process is reading them now, one after the other. */
+  parts?: { isReading?: true; read: number; total: number };
   /** ISO 8601. Absent when it has never been read. */
   readAt?: string;
+}
+
+/** A page that was read. What it says is in the store, or else in `unstored`, when the store could not be written. */
+interface PageRead {
+  unstored?: StoredEntry;
 }
 
 /** The lists, as the tools use them. */
@@ -155,7 +159,7 @@ export class CatalogService {
   readonly #clock: Clock;
   readonly #database: Database;
   readonly #changes: SharedLoads<{ changes: StatedChange[]; more?: string }>;
-  readonly #details: SharedLoads<ListedEntry | undefined>;
+  readonly #details: SharedLoads<PageRead | undefined>;
   readonly #http: HostClient;
   readonly #loader: ListLoader;
   readonly #onDate: SharedLoads<DocumentVersion | undefined>;
@@ -200,17 +204,19 @@ export class CatalogService {
       .all()
       .filter((list) => bodies === undefined || list.bodies.some((body) => bodies.includes(body)))
       .map(({ bodies: own, gives, id, refreshMs }) => {
-        const state = states.get(id);
-        const readAt = state?.stamp?.readAt;
+        const readAt = states.get(id)?.stamp?.readAt;
         const parts = this.#store.parts(id);
         return {
           bodies: own,
           gives: [...gives],
           isLate: readAt !== undefined && this.#age(readAt) >= 3 * refreshMs,
           list: id,
-          ...(state?.error !== undefined && { error: state.error }),
           ...(parts.length > 0 && {
-            parts: { read: parts.filter(({ stamp }) => stamp).length, total: parts.length },
+            parts: {
+              ...(this.#loader.isReadingParts(id) && { isReading: true }),
+              read: parts.filter(({ stamp }) => stamp).length,
+              total: parts.length,
+            },
           }),
           ...(readAt !== undefined && { readAt }),
         };
@@ -328,9 +334,14 @@ export class CatalogService {
     );
     const now = this.entry(entry.id) ?? entry;
     if (read.state === 'unread') return { entry: now, isChecked: false, ...read.why };
-    return read.value
-      ? { entry: now, isChecked: true }
-      : { entry: now, isChecked: false, isGone: true };
+    if (!read.value) return { entry: now, isChecked: false, isGone: true };
+    const { unstored } = read.value;
+    return {
+      entry: unstored
+        ? this.#database.read(() => new CatalogReader(this.#store).toEntry(unstored))
+        : now,
+      isChecked: true,
+    };
   }
 
   /** The versions of an entry. One whose publisher keeps a single text has that one. */
@@ -443,7 +454,7 @@ export class CatalogService {
     });
   }
 
-  /** Those of the lists that have never been read, with why. */
+  /** Those of the lists that have never been read and can hold a document, with why. That a number was never issued only explains why no list has it. */
   #unreadLists(
     lists: ReadonlySet<ListId>,
     failures: ReadonlyMap<ListId, unknown> = new Map(),
@@ -452,7 +463,9 @@ export class CatalogService {
     return [...lists]
       .filter((list) => !states.get(list)?.stamp)
       .flatMap((list) => {
-        const [body] = this.#plan.list(list).bodies;
+        const { bodies, gives } = this.#plan.list(list);
+        if (!gives.has('entries')) return [];
+        const [body] = bodies;
         const error = failures.get(list);
         return body ? [{ what: 'list', body, ...(error !== undefined && { error }) }] : [];
       });
@@ -502,7 +515,7 @@ export class CatalogService {
     { adapter, bodies, id: list }: PlannedList,
     target: StoredEntry | string,
     scope: CallScope,
-  ): Promise<ListedEntry | undefined> {
+  ): Promise<PageRead | undefined> {
     const given = typeof target === 'string' ? undefined : target;
     let page: ListedEntry | undefined;
     try {
@@ -518,17 +531,31 @@ export class CatalogService {
     }
     if (!page) return;
     const found = page;
+    this.#loader.reportStatuses([found]);
     const readAt = new Date(this.#clock.now()).toISOString();
-    await this.#database.write(
-      () => {
-        const now = this.#store.byId(found.id);
-        // Another process has read the page since.
-        if (now?.detailReadAt !== undefined && now.detailReadAt >= readAt) return;
-        this.#store.putDetail(now?.list ?? list, onTop(found, given?.entry, now?.entry), readAt);
-      },
-      { signal: scope.signal },
-    );
-    return found;
+    try {
+      await this.#database.write(
+        () => {
+          const now = this.#store.byId(found.id);
+          // Another process has read the page since.
+          if (now?.detailReadAt !== undefined && now.detailReadAt >= readAt) return;
+          this.#store.putDetail(now?.list ?? list, onTop(found, given?.entry, now?.entry), readAt);
+        },
+        { signal: scope.signal },
+      );
+      return {};
+    } catch (error) {
+      throwIfCancelled(scope);
+      // A document that no list has can only be found in the store.
+      if (!given || storeFailure(error) === undefined || isStopping(error)) throw error;
+      logger.warning(
+        `The page of ${found.id} was read and could not be stored: ${error instanceof Error ? error.message : String(error)}`,
+        requestContextService.createRequestContext({ operation: 'storePage' }),
+      );
+      const now = this.#store.byId(found.id) ?? given;
+      const entry = onTop(found, given.entry, now.entry);
+      return { unstored: { ...now, detailReadAt: readAt, entry } };
+    }
   }
 
   /** The answer for a resolution, once the version or the date it needs has been looked up. */

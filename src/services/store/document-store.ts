@@ -33,8 +33,12 @@ export interface StoredDocument {
   entry: number;
   /** Why the last try failed, or why there is no text. */
   error?: string;
+  /** `SourceAdapter.parserVersion` at the time of `error`. It is kept apart from `parser`: a text that a later parser failed on is still the earlier one's, and has to be read whole. */
+  failedParser?: number;
   /** Of everything a reader sees, in `documentHash()`'s form. Absent while no text is stored. A `pending` document can have text, which stays in use until the new text is stored. */
   hash?: string;
+  /** As in the stored text. */
+  lacksChapters?: ParsedDocument['lacksChapters'];
   latest: boolean;
   /** Epoch milliseconds. The fill leaves the document alone until then. */
   nextTryAt?: number;
@@ -158,12 +162,16 @@ const SectionJson = z.strictObject({
 >;
 type SectionJson = z.infer<typeof SectionJson>;
 
+/** Why the file with a publication's chapters can't be read. */
+const LacksChapters = z.enum(['no_text', 'too_large', 'too_long', 'broken_link']);
+
 /** What a document has besides its sections and its stamp. */
 const DocumentJson = z.strictObject({
   convention: z
     .strictObject({ caseRule: z.enum(['upper', 'any']), quote: z.string(), url: z.string() })
     .exactOptional(),
   copyright: text,
+  lacksChapters: LacksChapters.exactOptional(),
   legal: text,
   licence: z.strictObject({ name: z.string(), url: z.string() }).exactOptional(),
   partial: z.boolean(),
@@ -183,6 +191,7 @@ const DocumentRow = z.object({
   attempts: z.number().nullable(),
   next_try_at: z.number().nullable(),
   error: z.string().nullable(),
+  failed_parser: z.number().nullable(),
   parser: z.number().nullable(),
   hash: z.string().nullable(),
   etag: z.string().nullable(),
@@ -191,6 +200,8 @@ const DocumentRow = z.object({
   used_at: z.string().nullable(),
   /** 1 or 0, read out of `json`. */
   partial: z.number().nullable(),
+  /** Read out of `json`. */
+  lacks_chapters: LacksChapters.nullable(),
 });
 
 const SectionRow = z.object({
@@ -225,7 +236,7 @@ const CoverageRow = z.object({
 const SEARCHED = ['heading', 'context', 'body'] as const;
 
 const DOCUMENT_COLUMNS =
-  "d.rowid, d.entry, d.version, d.latest, d.scope, d.state, d.priority, d.attempts, d.next_try_at, d.error, d.parser, d.hash, d.etag, d.last_modified, d.read_at, d.used_at, d.json ->> 'partial' AS partial";
+  "d.rowid, d.entry, d.version, d.latest, d.scope, d.state, d.priority, d.attempts, d.next_try_at, d.error, d.failed_parser, d.parser, d.hash, d.etag, d.last_modified, d.read_at, d.used_at, d.json ->> 'partial' AS partial, d.json ->> 'lacksChapters' AS lacks_chapters";
 
 function decodeDocument(stored: unknown): StoredDocument {
   const row = readRow(DocumentRow, stored);
@@ -238,9 +249,11 @@ function decodeDocument(stored: unknown): StoredDocument {
     state: row.state,
     attempts: row.attempts ?? 0,
     partial: row.partial === 1,
+    ...(row.lacks_chapters !== null && { lacksChapters: row.lacks_chapters }),
     ...(row.priority !== null && { priority: row.priority }),
     ...(row.next_try_at !== null && { nextTryAt: row.next_try_at }),
     ...(row.error !== null && { error: row.error }),
+    ...(row.failed_parser !== null && { failedParser: row.failed_parser }),
     ...(row.parser !== null && { parser: row.parser }),
     ...(row.hash !== null && { hash: row.hash }),
     ...(row.used_at !== null && { usedAt: row.used_at }),
@@ -312,8 +325,16 @@ function decodeSection(row: z.infer<typeof SectionRow>): ParsedSection {
 }
 
 function encodeDocument(document: ParsedDocument) {
-  const { convention, copyright, legal, licence, partial, statusText } = document;
-  const json = canonicalJson({ convention, copyright, legal, licence, partial, statusText });
+  const { convention, copyright, lacksChapters, legal, licence, partial, statusText } = document;
+  const json = canonicalJson({
+    convention,
+    copyright,
+    lacksChapters,
+    legal,
+    licence,
+    partial,
+    statusText,
+  });
   const sections = document.sections.map(encodeSection);
   const hash = createHash('sha256').update(json);
   for (const { id, heading, body, json: rest } of sections) {
@@ -477,7 +498,7 @@ export class DocumentStore {
     const staysQueued = partial && old?.state === 'pending';
     this.#database
       .prepare(
-        'INSERT INTO documents (rowid, entry, version, latest, scope, state, priority, attempts, next_try_at, parser, hash, etag, last_modified, read_at, used_at, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (rowid) DO UPDATE SET version = excluded.version, latest = excluded.latest, scope = excluded.scope, state = excluded.state, priority = excluded.priority, attempts = excluded.attempts, next_try_at = excluded.next_try_at, error = NULL, parser = excluded.parser, hash = excluded.hash, etag = excluded.etag, last_modified = excluded.last_modified, read_at = excluded.read_at, used_at = coalesce(used_at, excluded.used_at), json = excluded.json',
+        'INSERT INTO documents (rowid, entry, version, latest, scope, state, priority, attempts, next_try_at, parser, hash, etag, last_modified, read_at, used_at, json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (rowid) DO UPDATE SET version = excluded.version, latest = excluded.latest, scope = excluded.scope, state = excluded.state, priority = excluded.priority, attempts = excluded.attempts, next_try_at = excluded.next_try_at, error = NULL, failed_parser = NULL, parser = excluded.parser, hash = excluded.hash, etag = excluded.etag, last_modified = excluded.last_modified, read_at = excluded.read_at, used_at = coalesce(used_at, excluded.used_at), json = excluded.json',
       )
       .run(
         rowid,
@@ -510,7 +531,7 @@ export class DocumentStore {
   confirm(rowid: number, stamp: SourceStamp): void {
     this.#database
       .prepare(
-        "UPDATE documents SET state = 'stored', priority = NULL, attempts = 0, next_try_at = NULL, error = NULL, etag = ?, last_modified = ?, read_at = ? WHERE rowid = ?",
+        "UPDATE documents SET state = 'stored', priority = NULL, attempts = 0, next_try_at = NULL, error = NULL, failed_parser = NULL, etag = ?, last_modified = ?, read_at = ? WHERE rowid = ?",
       )
       .run(stamp.etag ?? null, stamp.lastModified ?? null, stamp.readAt, rowid);
   }
@@ -578,7 +599,7 @@ export class DocumentStore {
    */
   enqueue(items: readonly { entry: number; priority: number }[]): void {
     const update = this.#database.prepare(
-      "UPDATE documents SET state = 'pending', priority = ?, attempts = 0, next_try_at = NULL, error = NULL WHERE entry = ? AND latest = 1",
+      "UPDATE documents SET state = 'pending', priority = ?, attempts = 0, next_try_at = NULL, error = NULL, failed_parser = NULL WHERE entry = ? AND latest = 1",
     );
     const missing = items.filter(
       ({ entry, priority }) => Number(update.run(priority, entry).changes) === 0,
@@ -610,13 +631,13 @@ export class DocumentStore {
       .map(decodeDocument);
   }
 
-  /** Notes that a document could not be read. It is tried again after an hour, a day, and a week, and after that it is `unreadable`. Call it inside `write()`. */
-  fail(rowid: number, error: string, now: number): void {
+  /** Notes that a document could not be read. It is tried again after an hour, a day, and a week, and after that it is `unreadable`. `parser` is the adapter's `parserVersion`: a later one tries again. Call it inside `write()`. */
+  fail(rowid: number, error: string, now: number, parser?: number): void {
     const row = this.#database
       .prepare(
-        'UPDATE documents SET attempts = coalesce(attempts, 0) + 1, error = ? WHERE rowid = ? RETURNING attempts',
+        'UPDATE documents SET attempts = coalesce(attempts, 0) + 1, error = ?, failed_parser = ? WHERE rowid = ? RETURNING attempts',
       )
-      .get(error, rowid);
+      .get(error, parser ?? null, rowid);
     if (row == null) return;
     const wait = RETRY_AFTER_MS[Number(row.attempts) - 1];
     this.#database
@@ -629,23 +650,23 @@ export class DocumentStore {
   }
 
   /**
-   * Notes that an entry's latest text can't be read at all, and why: the `why` of a `ReadResult`. Text stored before that stays. `at` is ISO 8601. Call it inside `write()`.
+   * Notes that an entry's latest text can't be read at all, and why: the `why` of a `ReadResult`. Text stored before that stays. `at` is ISO 8601, and `parser` as in `fail()`. Call it inside `write()`.
    */
   markUnreadable(
     entry: number,
-    { why, scope, at }: { why: string; scope: DocumentScope; at: string },
+    { why, scope, at, parser }: { why: string; scope: DocumentScope; at: string; parser: number },
   ): void {
     const { changes } = this.#database
       .prepare(
-        "UPDATE documents SET state = 'unreadable', priority = NULL, next_try_at = NULL, error = ? WHERE entry = ? AND latest = 1",
+        "UPDATE documents SET state = 'unreadable', priority = NULL, next_try_at = NULL, error = ?, failed_parser = ? WHERE entry = ? AND latest = 1",
       )
-      .run(why, entry);
+      .run(why, parser, entry);
     if (Number(changes) > 0) return;
     this.#database
       .prepare(
-        "INSERT INTO documents (rowid, entry, version, latest, scope, state, attempts, error, used_at) VALUES (?, ?, '', 1, ?, 'unreadable', 0, ?, ?)",
+        "INSERT INTO documents (rowid, entry, version, latest, scope, state, attempts, error, failed_parser, used_at) VALUES (?, ?, '', 1, ?, 'unreadable', 0, ?, ?, ?)",
       )
-      .run(this.#database.takeRowids('documents', 1), entry, scope, why, at);
+      .run(this.#database.takeRowids('documents', 1), entry, scope, why, parser, at);
   }
 
   /** Makes the stored sections of a document these, writing only what differs. Ids are unique in a document. */

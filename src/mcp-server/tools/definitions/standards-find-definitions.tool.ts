@@ -198,10 +198,10 @@ function emptyNotice({ coverage = [], similarTerms }: DefinitionResults, term: s
   return `No definition of "${term}" is marked in what was searched. Terminology sections were read in ${read}${all} documents.${similar} For uses of the phrase, search it in quotes with standards_search_sections.`;
 }
 
-/** What the counts and the gaps of a page mean for its reader. `names`: whether the call names documents. */
+/** What the counts and the gaps of a page mean for its reader. `isReading`: whether marked definitions are being read at this moment. `names`: whether the call names documents. */
 function searchNotices(
   found: DefinitionResults,
-  { names, term }: { names: boolean; term: string },
+  { isReading, names, term }: { isReading: boolean; names: boolean; term: string },
 ): (string | undefined)[] {
   const { marked, notSearched, supersededMatches, total, unread } = found;
   const missed = notSearched.length;
@@ -211,7 +211,7 @@ function searchNotices(
       ? `${supersededMatches} more ${supersededMatches === 1 ? 'definition is' : 'definitions are'} in documents that are no longer current. Set include_superseded to see them.`
       : undefined,
     marked && marked.read < marked.total
-      ? `Marked definitions were read for ${marked.read} of ${marked.total} specs. The rest are being read now: call again in a minute.`
+      ? `Marked definitions were read for ${marked.read} of ${marked.total} specs. The rest ${isReading ? 'are being read now: call' : 'could not be read. Call'} again in a minute.`
       : undefined,
     ...unread.map(({ bodies, error }) => {
       const publishers = listed.format(bodies.map((body) => BODIES[body].name));
@@ -339,13 +339,15 @@ export const standardsFindDefinitions = tool('standards_find_definitions', {
       hasPage: catalog.sourceOf(document.entry.id)?.adapter.detail !== undefined,
     }));
 
+    const lists = catalog.lists();
     const notices = new Notices();
     notices.add(
       ...searchNotices(found, {
+        isReading: lists.some(({ parts }) => parts?.isReading),
         names: input.documents !== undefined,
         term: input.term.trim(),
       }),
-      ...documentNotices(shown, { lists: catalog.lists(), showsStanding: true }),
+      ...documentNotices(shown, { lists, showsStanding: true }),
       notice,
     );
     notices.send(ctx);

@@ -59,6 +59,13 @@ const load = (world: World, who: Caller = caller(world.clock)) =>
 const statusOf = (world: World, list = 'ietf-rfc') =>
   world.catalog.lists().find((each) => each.list === list);
 
+/** Why the last try failed, as the store has it for every process. */
+const errorOf = (world: World) => world.entries.lists().get('ietf-rfc')?.error;
+
+/** Makes every write of this process fail, as a file does that can't be written any more, or ends that. */
+const setReadOnly = ({ database }: World, isReadOnly: boolean) =>
+  database.prepare(`PRAGMA query_only = ${isReadOnly ? 1 : 0}`).get();
+
 describe('a list that has never been read', () => {
   it('is waited for once, and answers from the store after that', async () => {
     const world = await openWorld([publisher('ietf-rfc', 'ietf', numbered('ietf', 'RFC', 3))]);
@@ -164,9 +171,9 @@ describe('a first read that fails', () => {
       expect(unread[0]).toMatchObject({ list: 'ietf-rfc', bodies: ['ietf'], error: failure });
     }
     expect(world.clock.timers).toBe(0);
+    expect(errorOf(world)).toBe('www.rfc-editor.org did not answer.');
     expect(statusOf(world)).toEqual({
       bodies: ['ietf'],
-      error: 'www.rfc-editor.org did not answer.',
       gives: ['entries'],
       isLate: false,
       list: 'ietf-rfc',
@@ -181,7 +188,7 @@ describe('a first read that fails', () => {
     const call = load(world);
     (await copy(1)).give(numbered('ietf', 'RFC', 1));
     expect(await call).toEqual([]);
-    expect(statusOf(world)?.error).toBeUndefined();
+    expect(errorOf(world)).toBeUndefined();
   });
 
   it('ends after ten minutes, which is a failure like any other', async () => {
@@ -201,8 +208,31 @@ describe('a first read that fails', () => {
       'warning: The list ietf-rfc could not be read: The list ietf-rfc could not be read within 10 minutes.',
     ]);
     const [unread] = await load(world);
-    expect(unread?.error).toMatchObject({ data: { reason: 'source_unavailable', body: 'ietf' } });
+    expect(unread?.error).toMatchObject({
+      data: { reason: 'source_unavailable', body: 'ietf' },
+      cause: { name: 'TimeoutError' },
+    });
     expect(copies).toHaveLength(1);
+  });
+
+  it('gives a mistake of the server as it is for those 30 seconds, and logs it once', async () => {
+    const log = watchLog();
+    const mistake = new TypeError('undefined is not a function');
+    const world = await openWorld([
+      publisher('ietf-rfc', 'ietf', [], { load: () => Promise.reject(mistake) }),
+      publisher('w3c', 'w3c', [listed('w3c', 'w3c-xml')]),
+    ]);
+    // The list beside it is there all the same.
+    const both = await Promise.all([load(world), load(world)]);
+    for (const unread of [...both, await load(world)]) {
+      expect(unread).toStrictEqual([{ list: 'ietf-rfc', bodies: ['ietf'], error: mistake }]);
+      expect(unread[0]?.error).toBe(mistake);
+    }
+    expect(world.times('list ietf-rfc')).toBe(1);
+    expect(world.entry('w3c-xml').id).toBe('w3c-xml');
+    expect(log).toEqual([
+      'error: The list ietf-rfc could not be read: undefined is not a function',
+    ]);
   });
 
   it('keeps a mistake in an adapter as it is', () => {
@@ -316,7 +346,8 @@ describe('a refresh', () => {
     expect(log).toEqual(['warning: The list ietf-rfc could not be read: The host did not answer.']);
     expect(await load(world)).toEqual([]);
     expect(world.entry('RFC20').currency.checkedAt).toBe(at(0));
-    expect(statusOf(world)).toMatchObject({ error: 'The host did not answer.', readAt: at(0) });
+    expect(errorOf(world)).toBe('The host did not answer.');
+    expect(statusOf(world)?.readAt).toBe(at(0));
 
     world.clock.pass(HOUR - 1);
     await load(world);
@@ -367,6 +398,93 @@ describe('a refresh', () => {
   });
 });
 
+describe('a list that can’t be stored', () => {
+  const UNSTORED = {
+    message: 'The local database could not be used.',
+    // It is not its publisher's failure, so none is named.
+    data: { reason: 'store_failed' },
+  };
+
+  it('is asked for again after 30 seconds when it is the first copy', async () => {
+    const world = await openWorld([publisher('ietf-rfc', 'ietf', numbered('ietf', 'RFC', 2))]);
+    setReadOnly(world, true);
+    const [first] = await load(world);
+    expect(first?.error).toMatchObject(UNSTORED);
+    expect(first?.error).toHaveProperty('data', UNSTORED.data);
+    world.clock.pass(30 * SECOND - 1);
+    const [soon] = await load(world);
+    expect(soon?.error).toBe(first?.error);
+    expect(world.times('list ietf-rfc')).toBe(1);
+    world.clock.pass(1);
+    expect(await load(world)).toHaveLength(1);
+    expect(world.times('list ietf-rfc')).toBe(2);
+    setReadOnly(world, false);
+    world.clock.pass(30 * SECOND);
+    expect(await load(world)).toEqual([]);
+    expect(world.times('list ietf-rfc')).toBe(3);
+  });
+
+  it.each<[string, (now: string) => ListLoad]>([
+    [
+      'a new copy',
+      (readAt) => ({ state: 'loaded', stamp: { readAt }, entries: numbered('ietf', 'RFC', 2) }),
+    ],
+    ['the word that nothing has changed', (readAt) => ({ state: 'unchanged', stamp: { readAt } })],
+  ])('is asked for again after an hour when it is a refresh that gave %s', async (_, answer) => {
+    const world = await openWorld([
+      publisher('ietf-rfc', 'ietf', [], {
+        load: (_, { times }) =>
+          times === 1
+            ? numbered('ietf', 'RFC', 2)
+            : answer(new Date(world.clock.now()).toISOString()),
+      }),
+    ]);
+    const log = watchLog();
+    /** Lets time go by, asks, and gives how often the publisher has been asked. */
+    const later = async (ms: number) => {
+      world.clock.pass(ms);
+      expect(await load(world)).toEqual([]);
+      await world.clock.idle();
+      return world.times('list ietf-rfc');
+    };
+    await load(world);
+    setReadOnly(world, true);
+    expect(await later(DAY)).toBe(2);
+    expect(log).toEqual([
+      'warning: The list ietf-rfc could not be read: The local database could not be used.',
+    ]);
+    expect(await later(HOUR - 1)).toBe(2);
+    expect(await later(1)).toBe(3);
+    setReadOnly(world, false);
+    expect(await later(HOUR)).toBe(4);
+    expect(statusOf(world)?.readAt).toBe(at(DAY + 2 * HOUR));
+    expect(await later(DAY - 1)).toBe(4);
+    expect(await later(1)).toBe(5);
+  });
+
+  // The refusal is in the row, and says when to ask again.
+  it('waits for its next interval once a later copy was refused', async () => {
+    const world = await openWorld([
+      publisher('ietf-rfc', 'ietf', [], {
+        load: (_, { times }) => numbered('ietf', 'RFC', times < 3 ? 100 : 10),
+      }),
+    ]);
+    const later = async (ms: number) => {
+      world.clock.pass(ms);
+      await load(world);
+      await world.clock.idle();
+      return world.times('list ietf-rfc');
+    };
+    await load(world);
+    setReadOnly(world, true);
+    expect(await later(DAY)).toBe(2);
+    setReadOnly(world, false);
+    expect(await later(HOUR)).toBe(3);
+    expect(await later(DAY - 1)).toBe(3);
+    expect(await later(1)).toBe(4);
+  });
+});
+
 describe('a list that comes back shorter', () => {
   /** A list that has 100 entries, and then as many as `sizes` says, one for each interval. */
   async function shrinking(...sizes: number[]) {
@@ -396,10 +514,8 @@ describe('a list that comes back shorter', () => {
     const { later, world } = await shrinking(89, 89, 89);
     const log = watchLog();
     expect(await later(DAY)).toBe(100);
-    expect(statusOf(world)).toMatchObject({
-      error: 'The new copy has 89 entries and the stored one 100.',
-      readAt: at(0),
-    });
+    expect(errorOf(world)).toBe('The new copy has 89 entries and the stored one 100.');
+    expect(statusOf(world)?.readAt).toBe(at(0));
     // It waits for its next interval, and not for an hour as after a failure.
     expect(await later(DAY - 1)).toBe(100);
     expect(world.times('list ietf-rfc')).toBe(2);
@@ -411,8 +527,8 @@ describe('a list that comes back shorter', () => {
       ),
     );
     expect(await later(DAY)).toBe(89);
-    expect(statusOf(world)).toMatchObject({ readAt: at(3 * DAY) });
-    expect(statusOf(world)?.error).toBeUndefined();
+    expect(statusOf(world)?.readAt).toBe(at(3 * DAY));
+    expect(errorOf(world)).toBeUndefined();
   });
 
   // A refresh that fails is tried again after an hour, whatever came before it.
@@ -577,6 +693,15 @@ describe('a list that needs another', () => {
     expect(world.asked()).toEqual(['list whatwg']);
   });
 
+  it('passes on a mistake that the server made over the other one, and names no publisher for it', async () => {
+    const log = watchLog();
+    const mistake = new TypeError('undefined is not a function');
+    const world = await openWorld([w3c, whatwg({ load: () => Promise.reject(mistake) })]);
+    const [unread] = await world.catalog.load(W3C_ONLY, caller(world.clock).scope);
+    expect(unread?.error).toBe(mistake);
+    expect(log).toEqual(['error: The list whatwg could not be read: undefined is not a function']);
+  });
+
   it('lets a call join the new try of a list that failed a moment ago', async () => {
     const second = new Owed<ListedEntry[]>();
     const world = await openWorld([
@@ -651,7 +776,7 @@ describe('a list that comes in parts', () => {
     await part(5).asked;
     expect(world.asked()).toHaveLength(6);
     expect(world.requests.map(({ io }) => io.priority)).toEqual(Array(6).fill('call'));
-    expect(partsRead(world)).toEqual({ read: 1, total: 6 });
+    expect(partsRead(world)).toEqual({ isReading: true, read: 1, total: 6 });
     expect(await isSettled(call)).toBe(false);
 
     world.clock.pass(15 * SECOND);
@@ -711,6 +836,24 @@ describe('a list that comes in parts', () => {
     expect(log).toContain(
       'warning: 5 parts of the list webref could not be read: The host did not answer.',
     );
+  });
+
+  it('has each mistake of the server in the log, whatever else failed before it', async () => {
+    const log = watchLog();
+    const { give, part, webref } = inParts(4);
+    const world = await openWorld([webref]);
+    const call = loadParts(world);
+    await part(4).asked;
+    part(1).fail(silence());
+    part(2).fail(new TypeError('x is not a function'));
+    give(3);
+    part(4).fail(new RangeError('Invalid array length'));
+    expect(await call).toEqual([]);
+    expect(log.sort()).toEqual([
+      'error: The list webref/2 could not be read: x is not a function',
+      'error: The list webref/4 could not be read: Invalid array length',
+      'warning: 1 parts of the list webref could not be read: The host did not answer.',
+    ]);
   });
 
   it('asks a host that fails three times in a row for no more', async () => {
@@ -783,6 +926,28 @@ describe('a list that comes in parts', () => {
     world.clock.pass(SECOND);
     await loadParts(world);
     expect(world.asked()).toEqual(['list webref', 'list webref/1']);
+  });
+
+  it('leaves a part alone as well that could not be stored a moment ago', async () => {
+    const world = await openWorld([
+      {
+        id: 'webref',
+        bodies: ['w3c'],
+        gives: ['definitions'],
+        load: (_, { id }) => {
+          if (id === 'webref') return loaded({ parts: names(1) });
+          setReadOnly(world, true);
+          return loaded();
+        },
+      },
+    ]);
+    await loadParts(world);
+    world.clock.pass(30 * SECOND - 1);
+    await loadParts(world);
+    expect(world.times('list webref/1')).toBe(1);
+    world.clock.pass(1);
+    await loadParts(world);
+    expect(world.times('list webref/1')).toBe(2);
   });
 
   it('is refreshed part by part without anyone waiting, each with its own stamp', async () => {

@@ -151,11 +151,11 @@ describe('any other failure', () => {
   const late = new DOMException('The time has run out.', 'TimeoutError');
   it.each<[string, unknown, Blame]>([
     ['a page that is another one', broken(PAGE, 'it is another page'), { on: 'document' }],
-    ['a mistake in the code', new TypeError('x is undefined'), { on: 'document' }],
+    ['a mistake in the code', new TypeError('x is undefined'), { on: 'server' }],
     [
       'a page nested too deep',
       new RangeError('Maximum call stack size exceeded'),
-      { on: 'document' },
+      { on: 'server' },
     ],
     ['a time limit', late, { on: 'host', how: 'failing' }],
     [

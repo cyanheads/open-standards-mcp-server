@@ -218,6 +218,13 @@ const textRules: readonly Rule[] = [
     const next = cause === 'broken_link' ? 'Its url may still lead to it.' : 'Open the link.';
     return `${entry.id} has no text this server can read: ${reason}. ${next}`;
   },
+  ({ document, entry, stored }) => {
+    const cause = (document ?? stored)?.lacksChapters;
+    if (cause === undefined) return;
+    const next =
+      cause === 'broken_link' ? 'Its url may still lead to them.' : 'Open the link for them.';
+    return `This server has only the controls of ${entry.id}, not its chapters and appendices: ${REASONS.get(cause)}. ${next}`;
+  },
   ({ entry }, lists) => lateList(entry, lists),
 ];
 

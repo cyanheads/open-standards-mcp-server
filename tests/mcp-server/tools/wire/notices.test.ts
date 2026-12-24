@@ -4,7 +4,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { BodyId, Currency, DocumentRef } from '../../../../src/domain/model.js';
+import type {
+  BodyId,
+  Currency,
+  DocumentRef,
+  ParsedDocument,
+} from '../../../../src/domain/model.js';
 import type { ShownDocument } from '../../../../src/mcp-server/tools/wire/document-card.js';
 import {
   documentNotices,
@@ -242,6 +247,22 @@ describe('the text of a document', () => {
   ])('%s', (_name, document, notice) => {
     expect(said([document])).toEqual([notice]);
     expect(said([document], true)).toEqual([notice]);
+  });
+
+  it.each<[why: ParsedDocument['lacksChapters'], end: string]>([
+    ['no_text', 'the publisher offers none in a form it reads. Open the link for them.'],
+    ['too_large', 'the file is larger than this server takes. Open the link for them.'],
+    ['too_long', 'it has more pages than this server takes. Open the link for them.'],
+    ['broken_link', "the publisher's link is broken. Its url may still lead to them."],
+  ])('without the chapters around its controls says so, and why: %s', (lacksChapters, end) => {
+    const text = { lacksChapters, stamp: { readAt: CHECKED_AT }, version: '5.2.0' };
+    const notice = `This server has only the controls of SP800-53r5, not its chapters and appendices: ${end}`;
+    // Of a text that was opened, and of one that a search found.
+    for (const known of [{ document: text }, { stored: text }]) {
+      const controls = shown('SP800-53r5', known as Case);
+      expect(said([controls])).toEqual([notice]);
+      expect(said([controls], true)).toEqual([notice]);
+    }
   });
 
   it('has both warnings about a page whose characters were lost', () => {

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type Asked,
   DAY,
+  type FillWorld,
   fillWorld,
   Gate,
   HOUR,
@@ -16,6 +17,7 @@ import {
   numbered,
   refusal,
   textOf,
+  type WorldOptions,
   wrongPage,
 } from './fill-world.js';
 
@@ -27,7 +29,9 @@ describe('the order', () => {
     async (order) => {
       const rows = [
         listed('oasis', 'OASIS:X'),
-        listed('w3c', 'w3c-x'),
+        listed('w3c', 'w3c-x', { published: '2026-12-01', status: 'Working Draft' }),
+        listed('w3c', 'w3c-y', { published: '2021-04-08', status: 'Recommendation' }),
+        listed('w3c', 'w3c-z', { published: '2021-05-06', status: 'Statement' }),
         listed('ietf', 'RFC10', { published: '2020-01-10', supersededBy: ['RFC4'] }),
         listed('ietf', 'RFC9', { published: '2020-01-09', status: 'Historic' }),
         listed('ietf', 'RFC8', { published: '2020-01-08', status: 'Experimental' }),
@@ -46,11 +50,11 @@ describe('the order', () => {
 
       expect(idsOf(world.reads)).toEqual([
         ...['RFC3', 'RFC2', 'whatwg-x'],
-        ...['RFC5', 'RFC4', 'w3c-x', 'OASIS:X'],
-        ...['RFC8', 'RFC7'],
+        ...['RFC5', 'RFC4', 'w3c-z', 'w3c-y', 'OASIS:X'],
+        ...['RFC8', 'RFC7', 'w3c-x'],
         ...['RFC10', 'RFC9'],
       ]);
-      expect(world.reads.map(({ lane }) => lane)).toEqual(Array(11).fill('fill'));
+      expect(world.reads.map(({ lane }) => lane)).toEqual(Array(13).fill('fill'));
     },
   );
 
@@ -129,6 +133,39 @@ describe('what is read again', () => {
     gate.open('RFC2');
     await second.settle();
     expect(idsOf(second.reads)).toEqual(['RFC1', 'RFC2', 'RFC3']);
+  });
+
+  it('is a document that an earlier parser failed on, and none that the present one did', async () => {
+    const broken = new Set(['RFC2', 'RFC3']);
+    const lists = { rfc: list('ietf', numbered('RFC', 3)) };
+    const read: NonNullable<WorldOptions['read']> = ({ id }) => {
+      if (broken.has(id)) throw wrongPage(id);
+      return;
+    };
+    const giveUp = async (world: FillWorld) => {
+      for (const wait of [HOUR, DAY, 7 * DAY]) {
+        await world.leap(wait);
+        await world.pass(MINUTE);
+      }
+    };
+    const first = await fillWorld({ lists, read });
+    await giveUp(first);
+    expect(['RFC2', 'RFC3'].map((id) => first.row(id)?.state)).toEqual(Array(2).fill('unreadable'));
+    await first.close();
+    const { clock, folder } = first;
+    const again = await fillWorld({ clock, folder, lists, read });
+    expect(again.reads).toEqual([]);
+    await again.close();
+
+    broken.delete('RFC2');
+    const later = await fillWorld({ clock, folder, lists, parserVersion: 2, read });
+    expect(later.row('RFC2')).toMatchObject({ state: 'stored', parser: 2 });
+    expect(later.row('RFC3')).toMatchObject({ state: 'pending', attempts: 1 });
+    await giveUp(later);
+    expect(later.row('RFC3')).toMatchObject({ state: 'unreadable', attempts: 4 });
+    // The plan is made again once an hour.
+    await later.pass(2 * HOUR);
+    expect(later.minutes('RFC3')).toHaveLength(4);
   });
 
   it('is not a document that a call has read meanwhile', async () => {

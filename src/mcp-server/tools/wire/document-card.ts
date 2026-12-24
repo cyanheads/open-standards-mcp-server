@@ -28,7 +28,7 @@ export interface ShownDocument
   /** The blocks of its text that the result shows. Absent: none. */
   blocks?: readonly Pick<Block, 'page' | 'text'>[];
   /** The text that was read, `Opened.document`. Absent for a document known from the lists alone, and for one that `stored` describes. */
-  document?: Pick<ParsedDocument, 'stamp' | 'version'>;
+  document?: Pick<ParsedDocument, 'lacksChapters' | 'stamp' | 'version'>;
   /** Whether its publisher has a page of its own for each document: `catalog.sourceOf(id)?.adapter.detail !== undefined`. */
   hasPage: boolean;
   /** Why there is no text, when a read has just found that out. */

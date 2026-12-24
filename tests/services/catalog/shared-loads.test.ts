@@ -126,6 +126,32 @@ describe('callers who arrive together', () => {
     await expect(call).rejects.toBe(mistake);
     expectAtRest(world);
   });
+
+  it('are not alone in hearing of a mistake in the server, which goes to the log once', async () => {
+    const { clock, join, run, turn } = setUp();
+    const log = watchLog();
+    const mistake = new TypeError('undefined is not a function');
+    const both = [join(caller(clock)), join(caller(clock))];
+    await turn();
+    run(0).answer.fail(mistake);
+    for (const call of both) await expect(call).rejects.toBe(mistake);
+    expect(log).toEqual(['error: The list x could not be read: undefined is not a function']);
+  });
+
+  it('find a mistake in the log once, under the load it was made in, when that was part of another', async () => {
+    const { clock, loads } = setUp();
+    const log = watchLog();
+    const mistake = new TypeError('undefined is not a function');
+    const { scope } = caller(clock);
+    const call = loads.join('text', scope, { ...POLICY, name: 'The text of x' }, async (own) => {
+      await loads.join('page', own, { ...POLICY, name: 'The page of x' }, () =>
+        Promise.reject(mistake),
+      );
+      return 'text';
+    });
+    await expect(call).rejects.toBe(mistake);
+    expect(log).toEqual(['error: The page of x could not be read: undefined is not a function']);
+  });
 });
 
 describe('a caller who cancels', () => {

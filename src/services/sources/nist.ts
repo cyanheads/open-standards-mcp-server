@@ -5,12 +5,12 @@
 
 import { McpError } from '@cyanheads/mcp-ts-core/errors';
 import { findAddress, indexAddresses } from '../../domain/address.js';
-import type { CatalogEntry, ParsedSection, SourceStamp } from '../../domain/model.js';
+import type { CatalogEntry, ParsedDocument, ParsedSection } from '../../domain/model.js';
 import { loadGlossary } from './nist/glossary.js';
 import { loadPublications, readPublication } from './nist/list.js';
 import { CONTROL_SOURCES, type ControlSource, readControls } from './nist/oscal.js';
 import { PUBLICATION_PAGES, readPublicationPage } from './nist/pages.js';
-import { aroundControls, readPublicationText } from './nist/pdf.js';
+import { aroundControls, type PublicationText, readPublicationText } from './nist/pdf.js';
 import { documentNotices } from './shared/document-notices.js';
 import type {
   ListedEntry,
@@ -80,7 +80,12 @@ async function detail(
 const asDocument = (
   entry: CatalogEntry,
   sections: ParsedSection[],
-  { partial = false, stamp, version }: { partial?: boolean; stamp: SourceStamp; version: string },
+  {
+    lacksChapters,
+    partial = false,
+    stamp,
+    version,
+  }: Pick<ParsedDocument, 'lacksChapters' | 'stamp' | 'version'> & { partial?: boolean },
 ): ReadResult => ({
   state: 'read',
   document: {
@@ -90,15 +95,15 @@ const asDocument = (
     partial,
     sections,
     stamp,
+    ...(lacksChapters && { lacksChapters }),
     ...documentNotices(sections),
   },
 });
 
-/** The chapters around the controls. Undefined when the PDF can't be had now or at all: the controls are worth having without them. */
-async function readChapters(url: string, io: SourceIo): Promise<ParsedSection[] | undefined> {
+/** The chapters around the controls. Undefined when the PDF can't be had now: the controls are worth having without them. */
+async function readChapters(url: string, io: SourceIo): Promise<PublicationText | undefined> {
   try {
-    const text = await readPublicationText(url, undefined, io);
-    return text.state === 'read' ? text.sections : undefined;
+    return await readPublicationText(url, undefined, io);
   } catch (error) {
     io.signal.throwIfAborted();
     if (error instanceof McpError && error.data?.reason === 'source_unavailable') return undefined;
@@ -126,8 +131,12 @@ async function readControlDocument(
     }
   }
   const chapters = await readChapters(source.pdfUrl, io);
-  return chapters
-    ? asDocument(entry, aroundControls(chapters, sections), { stamp, version })
+  if (chapters?.state === 'read') {
+    return asDocument(entry, aroundControls(chapters.sections, sections), { stamp, version });
+  }
+  // A file that can't be read at all leaves nothing to ask for again, and the controls are the whole of what there is.
+  return chapters?.state === 'unreadable'
+    ? asDocument(entry, sections, { lacksChapters: chapters.why, stamp, version })
     : asDocument(entry, sections, { partial: true, stamp, version });
 }
 

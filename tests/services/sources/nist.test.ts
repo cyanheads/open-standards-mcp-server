@@ -4,13 +4,15 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { CatalogEntry, Locator } from '../../../src/domain/model.js';
+import type { CatalogEntry, Locator, ParsedDocument } from '../../../src/domain/model.js';
 import { CONTROL_SOURCES } from '../../../src/services/sources/nist/oscal.js';
 import { nistAdapter } from '../../../src/services/sources/nist.js';
+import { MOST_BYTES } from '../../../src/services/sources/shared/pdf-reader.js';
 import type { ListedEntry, ReadRequest } from '../../../src/services/sources/source-adapter.js';
 import { type FakePage, fakeHosts, READ_AT, unreachable } from '../../helpers/fake-hosts.js';
 import { fixtureBytes } from '../../helpers/fixtures.js';
 import { CSRC, csrcPages, oscalFiles } from '../../helpers/nist-site.js';
+import { smallPdf } from '../../helpers/small-pdf.js';
 
 const { detail, loadList, read } = nistAdapter;
 if (!detail || !read) throw new Error('The source for NIST has lost a method.');
@@ -273,11 +275,23 @@ describe('the text of a publication with controls', () => {
 
   it.each<[string, FakePage]>([
     ['can not be reached', { fails: unreachable(pdfUrl) }],
-    ['is gone', { status: 404 }],
     ['does not answer', { status: 503 }],
-  ])('is the data alone, and says so, when the PDF %s', async (_, chapters) => {
+    ['is damaged', { body: '<html>Service unavailable</html>' }],
+  ])('is the data alone, as a part of it, when the PDF %s', async (_, chapters) => {
     const { document } = await readControls({}, chapters);
     expect(document.partial).toBe(true);
+    expect(document).not.toHaveProperty('lacksChapters');
+    expect(document.sections.map(({ id }) => id)).toEqual(CONTROLS);
+  });
+
+  it.each<[ParsedDocument['lacksChapters'], () => FakePage]>([
+    ['broken_link', () => ({ status: 404 })],
+    ['no_text', () => pdf('sp800-16')],
+    ['too_large', () => ({ body: new Uint8Array(MOST_BYTES + 1) })],
+    ['too_long', () => ({ body: smallPdf({ pages: Array.from({ length: 1001 }, () => []) }) })],
+  ])('is whole without the chapters when their PDF can never be read: %s', async (why, page) => {
+    const { document } = await readControls({}, page());
+    expect(document).toMatchObject({ partial: false, lacksChapters: why, version: '5.2.0' });
     expect(document.sections.map(({ id }) => id)).toEqual(CONTROLS);
   });
 

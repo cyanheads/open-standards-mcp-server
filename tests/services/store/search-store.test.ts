@@ -824,7 +824,7 @@ describe('what is still unread', () => {
         { entry: 2, priority: 1 },
       ]);
       documents.fail(1, 'broken', NOW);
-      documents.markUnreadable(3, { why: 'no_text', scope: 'index', at: READ_AT });
+      documents.markUnreadable(3, { why: 'no_text', scope: 'index', at: READ_AT, parser: 1 });
     });
     expect(unread('zebra')).toEqual([2]);
     expect(unread('zebra', { now: NOW + HOUR - 1 })).toEqual([2]);

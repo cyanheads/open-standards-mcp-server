@@ -142,6 +142,7 @@ const full: Required<ParsedDocument> = {
   copyright: '© 2026 Example',
   entryId: 'RFC1',
   isLatest: true,
+  lacksChapters: 'too_large',
   legal: 'All rights\nreserved.',
   licence: { name: 'CC BY 4.0', url: 'https://creativecommons.org/licenses/by/4.0/' },
   partial: true,
@@ -170,6 +171,7 @@ describe('a document', () => {
       attempts: 0,
       entry: 1,
       hash: documentHash(full),
+      lacksChapters: 'too_large',
       latest: true,
       parser: 7,
       partial: true,
@@ -521,8 +523,9 @@ describe('the queue', () => {
   beforeEach(() => list(...entries));
   const enqueue = (...items: [entry: number, priority: number][]) =>
     database.write(() => store.enqueue(items.map(([entry, priority]) => ({ entry, priority }))));
+  /** A failure of the source's second parser. What `put()` stores is of the first. */
   const fail = (rowid: number, now = NOW, why = 'No text.') =>
-    database.write(() => store.fail(rowid, why, now));
+    database.write(() => store.fail(rowid, why, now, 2));
   const next = (limit = 10, now = NOW) =>
     store.queue(now, ['w3c', 'ietf'], limit).map(({ entry }) => entry);
 
@@ -565,6 +568,8 @@ describe('the queue', () => {
     expect(next()).toEqual([2]);
     const stamp = { readAt: '2026-12-25T00:00:00.000Z', etag: '"2"' };
     await fail(rowid);
+    // The text is still the first parser's.
+    expect(store.find(2)).toMatchObject({ failedParser: 2, parser: 1 });
     await database.write(() => store.confirm(rowid, stamp));
     expect(store.find(2)).toStrictEqual({
       rowid,
@@ -602,7 +607,12 @@ describe('the queue', () => {
     }
     await fail(1, now, 'Try 4');
     const givenUp = store.find(2);
-    expect(givenUp).toMatchObject({ attempts: 4, error: 'Try 4', state: 'unreadable' });
+    expect(givenUp).toMatchObject({
+      attempts: 4,
+      error: 'Try 4',
+      failedParser: 2,
+      state: 'unreadable',
+    });
     expect(givenUp?.nextTryAt).toBeUndefined();
     expect(next(10, now + 365 * DAY)).toEqual([]);
 
@@ -627,13 +637,14 @@ describe('the queue', () => {
   it('leaves a document out that has no text to read, and says why', async () => {
     const at = '2026-12-24T13:00:00.000Z';
     const mark = (entry: number, scope: DocumentScope) =>
-      database.write(() => store.markUnreadable(entry, { why: 'too_large', scope, at }));
+      database.write(() => store.markUnreadable(entry, { why: 'too_large', scope, at, parser: 3 }));
     await mark(1, 'named');
     expect(store.find(1)).toStrictEqual({
       rowid: 1,
       attempts: 0,
       entry: 1,
       error: 'too_large',
+      failedParser: 3,
       latest: true,
       partial: false,
       scope: 'named',
@@ -644,7 +655,12 @@ describe('the queue', () => {
     await enqueue([2, 1]);
     await fail(2);
     await mark(2, 'index');
-    expect(store.find(2)).toMatchObject({ rowid: 2, state: 'unreadable', error: 'too_large' });
+    expect(store.find(2)).toMatchObject({
+      rowid: 2,
+      state: 'unreadable',
+      error: 'too_large',
+      failedParser: 3,
+    });
     expect(store.find(2)).not.toHaveProperty('nextTryAt');
     expect(store.find(2)).not.toHaveProperty('priority');
     expect(next(10, NOW + 30 * 24 * HOUR)).toEqual([]);
@@ -653,8 +669,8 @@ describe('the queue', () => {
     await mark(2, 'index');
     expect(store.load(2)?.sections).toHaveLength(1);
     const stored = await put(textOf([section('1', 'beta')]));
-    expect(stored).toMatchObject({ rowid: 2, state: 'stored' });
-    expect(stored.error).toBeUndefined();
+    expect(stored).toMatchObject({ rowid: 2, state: 'stored', parser: 1 });
+    expect([stored.error, stored.failedParser]).toEqual([undefined, undefined]);
   });
 
   it('is counted for each publisher, with what is stored and what is given up on', async () => {
@@ -666,7 +682,7 @@ describe('the queue', () => {
     await put(text('draft-a'), 'named');
     await put(text('w3c-old', { isLatest: false }), 'named');
     await enqueue([2, 1], [6, 1]);
-    const unreadable = { why: 'no_text', scope: 'index', at: READ_AT } as const;
+    const unreadable = { why: 'no_text', scope: 'index', at: READ_AT, parser: 1 } as const;
     await database.write(() => {
       // One has a text from before, and still counts as indexed.
       for (const entry of [2, 4, 6]) store.markUnreadable(entry, unreadable);

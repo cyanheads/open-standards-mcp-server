@@ -58,8 +58,8 @@ export interface FakeList {
   /** Lists that must be stored first: a definition finds its document only when that is there. */
   needs?: string[];
   neverIssued?: string[];
-  /** Further lists by their ids, each with the definitions it holds. One without any fails to load. */
-  parts?: Record<string, Definition[] | undefined>;
+  /** Further lists by their ids, each with the definitions it holds. One without any fails to load. `hang`: as in `fails`. */
+  parts?: Record<string, Definition[] | 'hang' | undefined>;
   /** When it was read. */
   readAt?: string;
   statedChanges?: SourceAdapter['statedChanges'];
@@ -201,6 +201,7 @@ function adapterOf(id: string, list: FakeList, world: World): SourceAdapter {
       }
       if (wanted !== id) {
         const definitions = list.parts?.[wanted];
+        if (definitions === 'hang') return await forever(io);
         if (!definitions) throw silence(wanted);
         return { state: 'loaded', stamp, entries: [], definitions };
       }

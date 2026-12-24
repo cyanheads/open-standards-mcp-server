@@ -4,7 +4,7 @@
  */
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { DocumentVersion, Erratum } from '../../../src/domain/model.js';
 import type { ListedEntry } from '../../../src/services/sources/source-adapter.js';
 import {
@@ -26,6 +26,7 @@ import {
   textOf,
   until,
   type World,
+  watchLog,
 } from './catalog-world.js';
 
 const rfc = (more: Partial<Publisher> = {}) =>
@@ -221,9 +222,19 @@ describe('resolve() when a list can’t be read', () => {
     });
   });
 
-  it('counts the list of numbers never issued as well', async () => {
+  it('answers from the RFC index alone when only the numbers never issued are missing', async () => {
     const world = await openWorld([rfc(), { ...neverIssued(), load: refuse }]);
-    const answer = await resolve(world, 'RFC 26');
+    for (const reference of ['RFC 99999', 'RFC 26']) {
+      expect(await resolve(world, reference)).toMatchObject({
+        outcome: 'not_found',
+        highestRfc: 3,
+        unread: [],
+      });
+    }
+    expect(world.asked()).toEqual(['list ietf-rfc', 'list ietf-never-issued']);
+
+    const without = await openWorld([rfc({ load: refuse }), neverIssued('RFC26')]);
+    const answer = await resolve(without, 'RFC 99999');
     expect(answer).toMatchObject({ outcome: 'unavailable', body: 'IETF' });
     expect(answer.unread).toHaveLength(1);
     expect(answer.unread[0]).toMatchObject({ what: 'list', body: 'ietf' });
@@ -517,6 +528,53 @@ describe('detail()', () => {
     // It isn't remembered as an answer.
     await detail(world);
     expect(world.times('page SP800-1')).toBe(2);
+  });
+
+  it('gives what the page says although it could not be stored, which the log has', async () => {
+    const world = await stocked(nist(async () => PAGE));
+    const log = watchLog();
+    world.database.prepare('PRAGMA query_only = 1').get();
+    const answer = await detail(world);
+    expect(answer).toStrictEqual({
+      entry: {
+        ...world.entry('SP800-1'),
+        abstract: 'From its page.',
+        detailReadAt: at(0),
+        published: '2020-01-15',
+      },
+      isChecked: true,
+    });
+    expect(world.entry('SP800-1')).not.toHaveProperty('abstract');
+    expect(log).toEqual([
+      'warning: The page of SP800-1 was read and could not be stored: The local database could not be used.',
+    ]);
+    // Once it can be, it is.
+    world.database.prepare('PRAGMA query_only = 0').get();
+    await detail(world);
+    expect(world.entry('SP800-1').abstract).toBe('From its page.');
+  });
+
+  it('doesn’t take a mistake made while storing the page for trouble with the store', async () => {
+    const world = await stocked(nist(async () => PAGE));
+    const log = watchLog();
+    const mistake = new TypeError('x is not a function');
+    vi.spyOn(world.entries, 'putDetail').mockImplementationOnce(() => {
+      throw mistake;
+    });
+    expect(await detail(world)).toMatchObject({ isChecked: false, error: mistake });
+    expect(log).toEqual(['error: The page of SP800-1 could not be read: x is not a function']);
+  });
+
+  it('logs a status that the server doesn’t know once, however often the page has it', async () => {
+    const world = await stocked(nist(async () => ({ ...PAGE, status: 'Mysterious' })));
+    const log = watchLog();
+    await detail(world);
+    world.clock.pass(DAY);
+    await detail(world);
+    expect(world.times('page SP800-1')).toBe(2);
+    expect(log).toEqual([
+      'error: "Mysterious" is not a status this server knows, so documents of NIST that have it are shown without saying whether they are current.',
+    ]);
   });
 
   it('says that a page that isn’t there wasn’t checked, without an error', async () => {

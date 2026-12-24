@@ -379,8 +379,7 @@ export class FillService implements SearchFill {
         const { document, entry: rowid } = row;
         const entry = entries.get(rowid);
         const source = this.#sources.get(row.list);
-        // One that was given up on waits for its list entry to change.
-        if (!entry || !source || document?.state === 'unreadable') continue;
+        if (!entry || !source) continue;
         const isQueued = document?.state === 'pending';
         if (!isQueued && !needsReading(document, entry, source, this.#clock.now())) continue;
         const priority = isQueued && document.priority === 0 ? 0 : priorityOf(row);
@@ -520,6 +519,9 @@ export class FillService implements SearchFill {
         if (error !== undefined || why === 'broken_link') this.#hosts.answered(host, false);
         await this.#count(reading, why, signal);
         return;
+      case 'server':
+        await this.#count(reading, why, signal);
+        return;
       case 'host':
       case 'memory': {
         // The time that has passed tells of a sleep before the loop does.
@@ -535,11 +537,15 @@ export class FillService implements SearchFill {
 
   /** Counts a failure against its document, which is then tried again after an hour, a day, and a week. */
   async #count({ host, job }: Reading, why: string, signal: AbortSignal): Promise<void> {
-    const { database, documents } = this.#options;
+    const { catalog, database, documents } = this.#options;
     const before = documents.find(job.entry);
     if (!before) return;
     const now = this.#clock.now();
-    await database.write(() => documents.fail(before.rowid, why, now), { lease: true, signal });
+    const parser = catalog.sourceOf(job.id)?.adapter.parserVersion;
+    await database.write(() => documents.fail(before.rowid, why, now, parser), {
+      lease: true,
+      signal,
+    });
     if (before.attempts === 0) {
       logger.warning(
         `${job.id} could not be read for the index: ${why}`,
@@ -614,7 +620,7 @@ export class FillService implements SearchFill {
           const document = documents.find(rowid);
           const entry = catalog.entry(id);
           const source = this.#sources.get(list);
-          if (!entry || !source || document?.state === 'unreadable') return [];
+          if (!entry || !source) return [];
           // It can have been stored meanwhile, and one that failed has its own time for another try.
           const isWanted =
             document?.state === 'pending'

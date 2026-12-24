@@ -10,6 +10,7 @@ import {
   parseLocator,
   parseReference,
   placeOnPage,
+  requireLocator,
 } from '../../../src/domain/reference/parse.js';
 
 const RFC9110: ReferenceTarget = { kind: 'id', body: 'ietf', id: 'RFC9110' };
@@ -400,5 +401,9 @@ describe('parseLocator', () => {
 
   it('gives nothing for a blank one', () => {
     expect(['', ' ', '[]'].map(parseLocator)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('is what was written where an answer needs one', () => {
+    expect(['4.2', '""'].map(requireLocator)).toEqual([at('number', '4.2'), at('text', '""')]);
   });
 });

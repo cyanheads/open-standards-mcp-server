@@ -238,7 +238,7 @@ Stages in the lists: Final 208, Initial Public Draft 22, Initial Preliminary Dra
 | SP 800-63-4, 63A-4, 63B-4, 63C-4 | `pages.nist.gov/800-63-4/sp800-63.html`, `sp800-63a.html`, `sp800-63b.html`, `sp800-63c.html` |
 | everything else | the PDF |
 
-A 404 on a PDF or catalog makes the document link only. PDFs send `ETag` and `Last-Modified`; use both. A section's link is the PDF with `#page={n}`. A control's is the publication page, since the catalog is a data file and no page has an address for each control.
+A 404 on a PDF or catalog makes the document link only. Where the controls come from a catalog, a PDF that can't be read leaves the controls alone, and the result says why. PDFs send `ETag` and `Last-Modified`; use both. A section's link is the PDF with `#page={n}`. A control's is the publication page, since the catalog is a data file and no page has an address for each control.
 
 ### PDF documents
 
@@ -457,7 +457,7 @@ Paragraphs that begin "Note:" are `note`, `informative: true`: § 1 of each part
 
 ### Fetch
 
-`/{version}/` for the text, `/{version}/spec.json` for the examples, `/changelog.txt` for the stated changes, which go back to 0.13. All send `ETag` and `Last-Modified`. A 404 means there is no such version. Versions up to 0.12 have no `spec.json`, though the list links one for 0.11 and 0.12.
+`/{version}/` for the text, `/{version}/spec.json` for the examples, `/changelog.txt` for the stated changes, which go back to 0.13. All send `ETag` and `Last-Modified`. A 404 means there is no such version. Versions up to 0.12 have no `spec.json`, though the list links one for 0.11 and 0.12. It isn't asked for there. For a later version a 404 is a failure.
 
 ### Parse
 

@@ -5,7 +5,7 @@
 
 import { BODY_IDS } from '../../domain/bodies.js';
 import type { BodyId, CatalogEntry } from '../../domain/model.js';
-import { isParsedAlike } from '../library/document-reader.js';
+import { hasLaterParser, isParsedAlike } from '../library/document-reader.js';
 import { isCheckDue, isStillLatest } from '../library/text-standing.js';
 import type { SourceAdapter } from '../sources/source-adapter.js';
 import type { IndexedEntry, StoredDocument } from '../store/document-store.js';
@@ -47,7 +47,9 @@ export function priorityOf({
   isCurrent,
   status,
 }: Pick<IndexedEntry, 'body' | 'isCurrent' | 'status'>): 1 | 2 | 3 | 4 {
-  if (body === 'w3c' || body === 'oasis') return 2;
+  if (body === 'oasis') return 2;
+  // W3C's site has to be read slowly, so what is finished comes before the drafts.
+  if (body === 'w3c') return status === 'Recommendation' || status === 'Statement' ? 2 : 3;
   if (body !== 'ietf') return 1;
   if (isCurrent === false) return 4;
   switch (status) {
@@ -69,6 +71,8 @@ export function needsReading(
   { adapter, refreshMs }: Source,
   now: number,
 ): boolean {
+  // One that was given up on waits for a later parser, or for its list entry to change.
+  if (document?.state === 'unreadable') return hasLaterParser(document, adapter);
   if (!document?.stamp || document.partial || document.scope !== 'index') return true;
   const text = { stamp: document.stamp, version: document.version };
   return (

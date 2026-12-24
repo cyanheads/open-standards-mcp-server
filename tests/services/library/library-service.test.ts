@@ -265,6 +265,28 @@ describe('a text that isn’t stored', () => {
     expect(world.times('read RFC1')).toBe(2);
   });
 
+  it('gives a caller the server’s own mistake as it is, and has it in the log once', async () => {
+    const log = watchLog();
+    const mistake = new TypeError('x is not a function');
+    const inText = await openLists(rfc(() => Promise.reject(mistake)));
+    await expect(open(inText, 'RFC1')).rejects.toBe(mistake);
+    expect(log.splice(0)).toEqual([
+      'error: The text of RFC1 could not be read: x is not a function',
+    ]);
+
+    // Only its own page says where the text of this one is.
+    const { textUrl: _, ...unplaced } = listed('nist', 'SP800-1');
+    const onPage = await openLists(
+      publisher('nist', 'nist', [unplaced], {
+        detail: () => Promise.reject(new TypeError('y is not a function')),
+        read: ({ entry }) => textOf(entry, at(0)),
+      }),
+    );
+    await expect(open(onPage, 'SP800-1')).rejects.toThrow('y is not a function');
+    expect(onPage.asked()).toEqual(['page SP800-1']);
+    expect(log).toEqual(['error: The page of SP800-1 could not be read: y is not a function']);
+  });
+
   it('can’t be had of an entry that has left the catalog', async () => {
     const world = await openLists(rfc(() => textOf({ id: 'RFC1' }, at(0))));
     const entry = { ...world.entry('RFC1'), id: 'RFC99' };
@@ -565,6 +587,33 @@ describe('a text parsed by an earlier release', () => {
     await open(later, 'RFC1', { version });
     await open(later, 'RFC1', { version });
     expect(later.asked()).toEqual(['read RFC1@1']);
+  });
+
+  it('is read again whole after the later parser has failed on it as well', async () => {
+    const first = await openLists(rfc(({ entry }) => textOf(entry, at(0))));
+    await open(first, 'RFC1');
+    await first.close();
+    const later = await openLater(first, ({ entry }) => textOf(entry, at(0)));
+    const { rowid = 0 } = storedOf(later, 'RFC1') ?? {};
+    await later.database.write(() => {
+      later.documents.enqueue([{ entry: later.entries.byId('RFC1')?.rowid ?? 0, priority: 1 }]);
+      later.documents.fail(rowid, 'The page is another one.', START, 2);
+    });
+    // Asked with the stamp, the publisher would say that nothing has changed.
+    await open(later, 'RFC1');
+    expect(later.requests[0]?.request).not.toHaveProperty('have');
+    expect(storedOf(later, 'RFC1')?.parser).toBe(2);
+  });
+
+  it('has none that can be read only until a later parser has tried', async () => {
+    const none = { state: 'unreadable', why: 'no_text' } as const;
+    const first = await openLists(rfc(() => none));
+    expect(await open(first, 'RFC1')).toMatchObject(none);
+    expect(await open(first, 'RFC1')).toMatchObject(none);
+    expect(first.asked()).toEqual(['read RFC1']);
+    await first.close();
+    const later = await openLater(first, ({ entry }) => textOf(entry, at(0)));
+    expect((await open(later, 'RFC1')).state).toBe('open');
   });
 
   /** The same file, opened by a release with a later parser. */
