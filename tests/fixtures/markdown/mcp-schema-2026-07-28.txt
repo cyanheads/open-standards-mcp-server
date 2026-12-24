@@ -1,0 +1,412 @@
+/* JSON types */
+
+/**
+ * @category Common Types
+ */
+export type JSONValue =
+  string | number | boolean | null | JSONObject | JSONArray;
+
+/**
+ * @category Common Types
+ */
+export type JSONObject = { [key: string]: JSONValue };
+
+/**
+ * @category Common Types
+ */
+export type JSONArray = JSONValue[];
+
+/* JSON-RPC types */
+
+/**
+ * Refers to any valid JSON-RPC object that can be decoded off the wire, or encoded to be sent.
+ *
+ * @category JSON-RPC
+ */
+export type JSONRPCMessage =
+  JSONRPCRequest | JSONRPCNotification | JSONRPCResponse;
+
+/** @internal */
+export const LATEST_PROTOCOL_VERSION = "2026-07-28";
+/** @internal */
+export const JSONRPC_VERSION = "2.0";
+
+/**
+ * Extends {@link MetaObject} with additional request-specific fields. All key naming rules from `MetaObject` apply.
+ *
+ * @see {@link MetaObject} for key naming rules and reserved prefixes.
+ * @see [General fields: `_meta`](/specification/2026-07-28/basic/index#_meta) for more details.
+ * @category Common Types
+ */
+export interface RequestMetaObject extends MetaObject {
+  /**
+   * If specified, the caller is requesting out-of-band progress notifications for this request (as represented by {@link ProgressNotification | notifications/progress}). The value of this parameter is an opaque token that will be attached to any subsequent notifications. The receiver is not obligated to provide these notifications.
+   */
+  progressToken?: ProgressToken;
+  /**
+   * The MCP Protocol Version being used for this request. Required.
+   *
+   * For the HTTP transport, this value MUST match the `MCP-Protocol-Version`
+   * header; otherwise the server MUST return a `400 Bad Request`. If the
+   * server does not support the requested version, it MUST return an
+   * {@link UnsupportedProtocolVersionError}.
+   */
+  "io.modelcontextprotocol/protocolVersion": string;
+  /**
+   * The desired log level for this request. Optional.
+   *
+   * If absent, the server MUST NOT send any {@link LoggingMessageNotification | notifications/message}
+   * notifications for this request. The client opts in to log messages by
+   * explicitly setting a level. Replaces the former `logging/setLevel` RPC.
+   *
+   * @deprecated Deprecated as of protocol version 2026-07-28 (SEP-2577).
+   * Remains in the specification for at least twelve months; see the
+   * deprecated features registry.
+   */
+  "io.modelcontextprotocol/logLevel"?: LoggingLevel;
+}
+
+/** @internal */
+export interface Request {
+  method: string;
+  // Allow unofficial extensions of `Request.params` without impacting `RequestParams`.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  params?: { [key: string]: any };
+}
+
+/**
+ * Common result fields.
+ *
+ * @category Common Types
+ */
+export interface Result {
+  _meta?: ResultMetaObject;
+  /**
+   * Indicates the type of the result, which allows the client to determine
+   * how to parse the result object.
+   *
+   * Servers implementing this protocol version MUST include this field.
+   * For backward compatibility, when a client receives a result from a
+   * server implementing an earlier protocol version (which does not include
+   * `resultType`), the client MUST treat the absent field as `"complete"`.
+   */
+  resultType: ResultType;
+  [key: string]: unknown;
+}
+
+// Standard JSON-RPC error codes
+export const PARSE_ERROR = -32700;
+export const INVALID_REQUEST = -32600;
+export const METHOD_NOT_FOUND = -32601;
+export const INVALID_PARAMS = -32602;
+export const INTERNAL_ERROR = -32603;
+
+/**
+ * A JSON-RPC error indicating that invalid JSON was received by the server. This error is returned when the server cannot parse the JSON text of a message.
+ *
+ * @see {@link https://www.jsonrpc.org/specification#error_object | JSON-RPC 2.0 Error Object}
+ *
+ * @example Invalid JSON
+ * {@includeCode ./examples/ParseError/invalid-json.json}
+ *
+ * @category Errors
+ */
+export interface ParseError extends Error {
+  code: typeof PARSE_ERROR;
+}
+
+/*
+ * MCP error codes.
+ *
+ * JSON-RPC 2.0 reserves `-32000` to `-32099` for implementation-defined
+ * server errors. MCP partitions that range:
+ *
+ * - `-32000` to `-32019`: implementation-defined. Existing SDKs and
+ *   implementations use codes here for their own purposes; the specification
+ *   will never define codes in this sub-range, and receivers must not assign
+ *   cross-implementation semantics to them.
+ * - `-32020` to `-32099`: reserved for error codes defined by the MCP
+ *   specification. Every code allocated here is recorded in this file.
+ *   Codes are allocated sequentially starting at `-32020` and proceeding
+ *   toward `-32099`.
+ *
+ * Codes defined by earlier protocol versions remain reserved and are never
+ * reused: `-32002` (resource not found, 2025-11-25 and earlier; replaced by
+ * `-32602`) and `-32042` (URL elicitation required, 2025-11-25 only).
+ */
+
+/**
+ * Error code returned when the HTTP headers of a request do not match the
+ * corresponding values in the request body, or required headers are
+ * missing or malformed.
+ *
+ * @category Errors
+ */
+export const HEADER_MISMATCH = -32020;
+/**
+ * Error code returned when the request's protocol version is not supported
+ * by the server.
+ *
+ * @category Errors
+ */
+export const UNSUPPORTED_PROTOCOL_VERSION = -32022;
+
+/**
+ * Returned when the request's protocol version is unknown to the server or
+ * unsupported (e.g., a known experimental or draft version the server has
+ * chosen not to implement). For HTTP, the response status code MUST be
+ * `400 Bad Request`.
+ *
+ * @example Unsupported protocol version
+ * {@includeCode ./examples/UnsupportedProtocolVersionError/unsupported-version.json}
+ *
+ * @category Errors
+ */
+export interface UnsupportedProtocolVersionError extends Omit<
+  JSONRPCErrorResponse,
+  "error"
+> {
+  error: Error & {
+    code: typeof UNSUPPORTED_PROTOCOL_VERSION;
+    data: {
+      /**
+       * Protocol versions the server supports. The client should choose a
+       * mutually supported version from this list and retry.
+       */
+      supported: string[];
+      /**
+       * The protocol version that was requested by the client.
+       */
+      requested: string;
+    };
+  };
+}
+
+/* Empty result */
+/**
+ * A result that indicates success but carries no data.
+ *
+ * @category Common Types
+ */
+export type EmptyResult = Result;
+
+
+/**
+ * An InputRequiredResult sent by the server to indicate that additional input is needed
+ * before the request can be completed.
+ *
+ * At least one of `inputRequests` or `requestState` MUST be present.
+ * @example InputRequiredResult with elicitation and sampling input requests and request state
+ * {@includeCode ./examples/InputRequiredResult/input-required-result-with-elicitation-and-sampling-and-request-state.json}
+ *
+ * @example InputRequiredResult with request state only (load shedding)
+ * {@includeCode ./examples/InputRequiredResult/input-required-result-with-request-state-only.json}
+ *
+ * @category Multi Round-Trip
+ */
+export interface InputRequiredResult extends Result {
+  /* Requests issued by the server that must be complete before the
+   * client can retry the original request.
+   */
+  inputRequests?: InputRequests;
+  /* Request state to be passed back to the server when the client
+   * retries the original request.
+   * Note: The client must treat this as an opaque blob; it must not
+   * interpret it in any way.
+   */
+  requestState?: string;
+}
+
+/* Request parameter type that includes input responses and request state.
+ * These parameters may be included in `prompts/get`, `resources/read`, and
+ * `tools/call` requests.
+ */
+export interface InputResponseRequestParams extends RequestParams {
+  /* New field to carry the responses for the server's requests from the
+   * InputRequiredResult message.  For each key in the response's inputRequests
+   * field, the same key must appear here with the associated response.
+   */
+  inputResponses?: InputResponses;
+  /* Request state passed back to the server from the client.
+   */
+  requestState?: string;
+}
+
+/* Cancellation */
+/**
+ * Parameters for a `notifications/cancelled` notification.
+ *
+ * @example User-requested cancellation
+ * {@includeCode ./examples/CancelledNotificationParams/user-requested-cancellation.json}
+ *
+ * @category `notifications/cancelled`
+ */
+export interface CancelledNotificationParams extends NotificationParams {
+  /**
+   * The ID of the request to cancel.
+   *
+   * This MUST correspond to the ID of a request the client previously issued.
+   */
+  requestId: RequestId;
+}
+
+/**
+ * Capabilities a client may support. Known capabilities are defined here, in this schema, but this is not a closed set: any client can define its own, additional capabilities.
+ *
+ * @category `server/discover`
+ */
+export interface ClientCapabilities {
+  /**
+   * Experimental, non-standard capabilities that the client supports.
+   */
+  experimental?: { [key: string]: JSONObject };
+  /**
+   * Present if the client supports listing roots.
+   *
+   * @deprecated Deprecated as of protocol version 2026-07-28 (SEP-2577).
+   * Remains in the specification for at least twelve months; see the
+   * deprecated features registry.
+   *
+   * @example Roots — minimum baseline support
+   * {@includeCode ./examples/ClientCapabilities/roots-minimum-baseline-support.json}
+   */
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
+  roots?: {};
+  /**
+   * Present if the client supports sampling from an LLM.
+   *
+   * @deprecated Deprecated as of protocol version 2026-07-28 (SEP-2577).
+   * Remains in the specification for at least twelve months; see the
+   * deprecated features registry.
+   *
+   * @example Sampling — minimum baseline support
+   * {@includeCode ./examples/ClientCapabilities/sampling-minimum-baseline-support.json}
+   *
+   * @example Sampling — tool use support
+   * {@includeCode ./examples/ClientCapabilities/sampling-tool-use-support.json}
+   *
+   * @example Sampling — context inclusion support (deprecated)
+   * {@includeCode ./examples/ClientCapabilities/sampling-context-inclusion-support-deprecated.json}
+   */
+  sampling?: {
+    /**
+     * Whether the client supports context inclusion via `includeContext` parameter.
+     * If not declared, servers SHOULD only use `includeContext: "none"` (or omit it).
+     */
+    context?: JSONObject;
+    /**
+     * Whether the client supports tool use via `tools` and `toolChoice` parameters.
+     */
+    tools?: JSONObject;
+  };
+  /**
+   * Present if the client supports elicitation from the server.
+   *
+   * @example Elicitation — form and URL mode support
+   * {@includeCode ./examples/ClientCapabilities/elicitation-form-and-url-mode-support.json}
+   *
+   * @example Elicitation — form mode only (implicit)
+   * {@includeCode ./examples/ClientCapabilities/elicitation-form-only-implicit.json}
+   */
+  elicitation?: {
+    form?: JSONObject;
+    url?: JSONObject;
+  };
+}
+
+/**
+ * An optionally-sized icon that can be displayed in a user interface.
+ *
+ * @category Common Types
+ */
+export interface Icon {
+  /**
+   * A standard URI pointing to an icon resource. May be an HTTP/HTTPS URL or a
+   * `data:` URI with Base64-encoded image data.
+   *
+   * Consumers SHOULD take steps to ensure URLs serving icons are from the
+   * same domain as the client/server or a trusted domain.
+   *
+   * Consumers SHOULD take appropriate precautions when consuming SVGs as they can contain
+   * executable JavaScript.
+   *
+   * @format uri
+   */
+  src: string;
+}
+
+/**
+ * A result that supports a time-to-live (TTL) hint for client-side caching.
+ *
+ * @internal
+ */
+export interface CacheableResult extends Result {
+  /**
+   * A hint from the server indicating how long (in milliseconds) the
+   * client MAY cache this response before re-fetching. Semantics are
+   * analogous to HTTP Cache-Control max-age.
+   *
+   * - If 0, The response SHOULD be considered immediately stale,
+   *   The client MAY re-fetch every time the result is needed.
+   * - If positive, the client SHOULD consider the result fresh for this many
+   *   milliseconds after receiving the response.
+   *
+   * @minimum 0
+   */
+  ttlMs: number;
+
+  /**
+   * Indicates the intended scope of the cached response, analogous to HTTP
+   * `Cache-Control: public` vs `Cache-Control: private`.
+   *
+   * - `"public"`: The response does not contain user-specific data. Any
+   *   client or intermediary (e.g., shared gateway, caching proxy) MAY cache
+   *   the response and serve it across authorization contexts.
+   * - `"private"`: The response MAY be cached and reused only within the
+   *   same authorization context. Caches MUST NOT be shared across
+   *   authorization contexts (e.g., a different access token requires a
+   *   different cache).
+   *
+   */
+  cacheScope: "public" | "private";
+}
+
+
+/**
+ * The result returned by the server for a {@link CallToolRequest | tools/call} request.
+ *
+ * @example Result with unstructured text
+ * {@includeCode ./examples/CallToolResult/result-with-unstructured-text.json}
+ *
+ * @category `tools/call`
+ */
+export interface CallToolResult extends Result {
+  /**
+   * A list of content objects that represent the unstructured result of the tool call.
+   */
+  content: ContentBlock[];
+
+  /**
+   * An optional JSON value that represents the structured result of the tool call.
+   *
+   * This can be any JSON value (object, array, string, number, boolean, or null)
+   * that conforms to the tool's outputSchema if one is defined.
+   */
+  structuredContent?: unknown;
+
+  /**
+   * Whether the tool call ended in an error.
+   *
+   * If not set, this is assumed to be false (the call was successful).
+   *
+   * Any errors that originate from the tool SHOULD be reported inside the result
+   * object, with `isError` set to true, _not_ as an MCP protocol-level error
+   * response. Otherwise, the LLM would not be able to see that an error occurred
+   * and self-correct.
+   *
+   * However, any errors in _finding_ the tool, an error indicating that the
+   * server does not support tool calls, or any other exceptional conditions,
+   * should be reported as an MCP error response.
+   */
+  isError?: boolean;
+}

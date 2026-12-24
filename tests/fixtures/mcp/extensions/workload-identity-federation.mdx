@@ -1,0 +1,21 @@
+# Workload Identity Federation
+
+**Authors**: Paul Carleton (Anthropic), Pieter Kasselman (Defakto)
+
+## Introduction
+
+Workload identity federation (WIF) is an established industry pattern for workloads, including agents, that authenticate as a distinct principal to obtain access to systems across a trust boundary. The WIF pattern can be implemented in several different ways, so MCP adopts the pattern and bases it on the [Workload Authorization Grant](https://pcarleton.github.io/draft-carleton-workload-authz-grant/draft-carleton-workload-authz-grant.html) (WAG), in order to have a common mechanism across MCP clients and MCP servers.
+
+This extension lets an MCP client that runs as a workload, acting as itself rather than on behalf of a user, obtain an access token for an MCP server without requiring client registration, a `client_id` or a long-lived credential.
+
+Anything not stated here is as defined in WAG and in the [MCP Authorization](https://modelcontextprotocol.io/specification/draft/basic/authorization) specification. Section numbers refer to the linked editor's copy of WAG.
+
+This does not preclude other WIF implementations. Clients and servers can already use their own WIF implementations through MCP's extensibility, and MCP may adopt other implementations in the future.
+
+## Roles
+
+- **MCP Client**: the Agent in WAG.
+- **Authorization Server**: the OAuth 2.0 authorization server protecting the MCP server.
+- **MCP Server**: the Resource Server in WAG.
+- **Workload Identity Provider**: the issuer that signs the grant that is used by the MCP client. An administrator registers it at the authorization server once ([Section 6](https://pcarleton.github.io/draft-carleton-workload-authz-grant/draft-carleton-workload-authz-grant.html#section-6)). Individual MCP clients are not registered.
+

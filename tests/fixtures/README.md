@@ -90,6 +90,31 @@ From the dated addresses below `https://www.w3.org/TR/`, a directory for each. C
 | `svg2/` | `2026/CR-SVG2-20261006/` | Chapters 1 and 2, and appendix K | "Chapter 2: Conformance Criteria"; a decision of the working group beside the text |
 | `mathml3/` | `2014/REC-MathML3-20140410/` | Chapters 1 and 4, and appendices A and C | "A Parsing MathML"; contents in lines; no keyword convention |
 
+## `w3c/kinds/`: first pages of each kind of W3C specification
+
+From the dated addresses below `https://www.w3.org/TR/`. Copyright © W3C. Licence: [W3C Document License](https://www.w3.org/copyright/document-license/), and for IndexedDB, WoT, P3P, and VoiceXML, whose notices link it, the [W3C Software and Document Licence](https://www.w3.org/copyright/software-license/). Whole lines are cut out, the style sheets and every editor's address among them. `xslt-30.html` and those after it are parts without a title page.
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `ldp-acr.html` | `2014/NOTE-ldp-acr-20140916/` | Title page, contents, §§ 1 and 2 | ReSpec's marks without its name |
+| `cors.html` | `2020/SPSD-cors-20200602/` | Title page, half of the contents, the start of §§ 1 and 2 | Marked numbers without sections; no `</html>` |
+| `indexeddb-3.html` | `2026/WD-IndexedDB-3-20261030/` | Title page, parts of the contents, §§ 1 and Conformance | Bikeshed with a `section`; the software licence; no `</html>` |
+| `wot-td11.html` | `2023/REC-wot-thing-description11-20231205/` | Title page, parts of the contents, the start of § 1 | HTML Tidy named before ReSpec |
+| `xpath-31.html` | `2017/REC-xpath-31-20170321/` | Title page, parts of the contents, the start of § 1 | Marked numbers in the contents and none in headings; two links in one item |
+| `uaag20.html` | `2015/NOTE-UAAG20-20151215/` | Title page and contents | A companion document linked above the title |
+| `rif-bld.html` | `2013/REC-rif-bld-20130205/` | Title page, parts of the contents, a paragraph of § 1 | Contents in a table |
+| `inkml.html` | `2011/REC-InkML-20110920/` | Title page, parts of the contents, §§ 1 and 2.1 | "Contents:" over what an element holds |
+| `p3p.html` | `2018/OBSL-P3P-20180830/` | Title page, parts of the contents, the start of § 1.1 | CR LF; lists that count beside printed appendix numbers |
+| `voicexml20.html` | `2004/REC-voicexml20-20040316/` | Title page, parts of both contents, the start of § 1 and Appendix A | Short and full contents under one heading; "Appendix A — Glossary of Terms" |
+| `wd-proxy.html` | `WD-proxy-960221.html` | Title page | An address that names a file; a dated name above the title |
+| `rec-smil.html` | `1998/REC-smil-19980615` | Title page, parts of the contents, §§ 1 and 2 | Tags in capitals; no box around the title page |
+| `xml10.html` | `2008/REC-xml-20081126/` | Parts of §§ 1 to 4 and of appendices A to D | Terms in the titles of links; productions; a constraint; lettered appendices |
+| `xslt-30.html` | `2017/REC-xslt-30-20170608/` | Three paragraphs of §§ 1.1 and 2.1 | Terms on empty links; keywords tagged in lowercase |
+| `xquery-31.html` | `2017/REC-xquery-31-20170321/` | One list | Capitals and Roman numerals |
+| `xmlschema11-1.html` | `2012/REC-xmlschema11-1-20120405/` | Parts of §§ G.1.4 and 1.5 | Lists in lists; a term in bold; keywords in `span.rfc2119` |
+| `charmod.html` | `2005/REC-charmod-20050215/` | Parts of §§ 3.2 and 3.3 | Terms and keywords in spans |
+| `sparql11-query.html`, `owl2-syntax.html` | `2013/REC-sparql11-query-20130321/`, `2012/REC-owl2-syntax-20121211/` | A few paragraphs each | A term in a span; keywords in `em.RFC2119` |
+
 ## `w3c/lists/`: answers of W3C's API, and pages of single publications
 
 From `https://api.w3.org/specifications` and the addresses below it, and for `pages/` from the dated addresses below `https://www.w3.org/TR/`. Copyright © W3C. Licence: [W3C Document License](https://www.w3.org/copyright/document-license/). Whole records are cut out, in the layout of the answers, and `tests/helpers/w3c-api.ts` puts them at their addresses. The addresses of editors and authors are left out of the pages.
@@ -123,6 +148,22 @@ From the addresses below. The standards: copyright © WHATWG (Apple, Google, Moz
 | `html/fragment-links.json` | The same address | 9 of 73,591 ids | The page of a term |
 | `html/review-draft-2026-07.html` | `https://html.spec.whatwg.org/review-drafts/2026-07/` | The title page, 5 lines of the contents, §§ 1 to 1.3, and the copyright notice | A Review Draft |
 | `url-commits.json` | `https://api.github.com/repos/whatwg/url/commits?per_page=30` | 10 of 30 commits, without signatures, e-mail addresses, and most links of their authors | A commit made four days after it was written; one without a body |
+
+## `ecma/`: ECMA-262 and ECMA-402
+
+From the addresses below. Copyright © Ecma International. Each file keeps the start of the notice that its page prints, and the whole notice is in the document's own `Copyright & Software License`. The menus are cut to a few entries. The editors' addresses, and Ecma's postal address, are left out.
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `262-5.1.html` | `https://262.ecma-international.org/5.1/` | The title page and parts of §§ 1, 8.12.8, 12.9, 15.9.1.15, A.1, C, and the bibliography | A page written by hand; code in a note; a bibliography in the class of an algorithm |
+| `262-6.html` | `https://262.ecma-international.org/6.0/` | The title page, a part of the contents, and parts of §§ 1, 7.1.2, 7.3.14, 13.10, 20.1.2.6, 21.2.2.3, A.1, B, and C | Steps five levels deep; "(informative)" before the name of an annex |
+| `262-7.html` | `https://262.ecma-international.org/7.0/` | The title page and parts of §§ 1, 13.10, A.1, B.3.3.2, and B.3.3.3 | No space between symbols; steps eight levels deep; no `</html>` |
+| `262-16.html` | `https://262.ecma-international.org/16.0/` | Parts of the title page and of §§ B.3.2.6 and B.3.4 | Steps that replace others; CRLF line endings |
+| `262-17.html` | `https://262.ecma-international.org/17.0/` | The title page and parts of §§ 2, 5.1.5, 6.1.6, 7.1.2, 14.10, 21.1.2, 21.1.3.2, 21.4.1.2, A.1, B.1.1, and the back matter | "Normative Optional" above a heading and on a step; grammars; hidden signs of powers; a table with spans |
+| `402-13.html` | `https://402.ecma-international.org/13.0/` | The title page and parts of §§ 1, 6.5.1, 10.1, 11.1.1, C, and the notice | Steps eight levels deep with their numbers; a note after a subclause |
+| `402-draft.html` | `https://tc39.es/ecma402/` | The title page, § 1, and the notice | A draft on one page |
+| `262-draft/index.html` | `https://tc39.es/ecma262/multipage/` | The title page, and 49 lines of the menu: the first of each page and those of the pages here | A draft of 39 pages |
+| `262-draft/*.html` | The same address, by name | Parts of §§ 21.1.2.6, 23.1.3.13, B to B.1.1, and the notice | Attributes without quotes; powers without a sign; a list that counts in Roman numbers |
 
 ## `webref/`: the terms that specifications mark
 
@@ -348,6 +389,20 @@ From `https://json-schema.org/specification-links` and the addresses it gives, s
 | `core-draft-04.html` | The title page and parts of §§ 1 to 4 | A date that is only a year; "Core terminology"; lists in a list |
 | `validation-draft-04.html` | The title page and §§ 5.5.6 and 5.5.7 | A keyword named `definitions` |
 | `core-draft-01.html` | The title page and parts of §§ 1 to 4, 9, and A | xml2rfc 1.35: the file name in the title; no names for sections but those the tool made; code in boxes |
+| `error-404.html` | The title and the message | The page for an address that isn't there |
+
+## `graphql/`: GraphQL's list of releases and pages of its specification
+
+From `https://spec.graphql.org/` and the addresses it gives, such as `https://spec.graphql.org/September2026/`. Copyright © 2015-2018, Facebook, Inc., and © 2019-present, GraphQL contributors. Licence: OWFa 1.0, and BSD 3-Clause for `july-2015.html`. Whole lines are cut out, and in `june-2018.html`, whose lines are too long for that, whole elements. The style sheets and scripts are left out.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `index.html` | Whole, without its style sheet | Eight releases and the draft, with the mark of the latest one |
+| `september-2026.html` | The title page and parts of the contents, §§ 1, 2, 3.5.1, 3.6, 3.13, 7.1.4, A, and E, the index, and the menu | Sections without numbers; examples with numbers and languages; a power; numbered rules four deep; the old name of a section; the convention for lowercase keywords; two holders of the copyright |
+| `september-2026-grammar.html` | Parts of §§ 2.1, 2.10, B, and C.2 of the same edition | Notation that only the style sheet prints; "one of" in one row and in three; steps four deep; steps under one alternative of a production; a counter-example |
+| `june-2018.html` | The title page and parts of the contents, §§ 2.9.4, 3.5.1, and 3.8, the index, and the menu | Headings that are paragraphs in bold; notes without a label; a word in bold in a sentence |
+| `july-2015.html` | The title page and parts of the contents and of §§ 1 to 3 and 6 to 8 | The first release: another markup for grammar, with line breaks in it; six levels of headings; the text of the BSD licence |
+| `draft.html` | The title page, a paragraph, and parts of §§ 3.4.1 and 3.4.2 | A marked term that no release has |
 | `error-404.html` | The title and the message | The page for an address that isn't there |
 
 ## `oasis/list/`: OASIS's list of what it has approved, and the folders of its document server

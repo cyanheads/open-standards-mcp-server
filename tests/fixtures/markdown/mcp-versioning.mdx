@@ -1,0 +1,25 @@
+---
+title: Versioning and Compatibility
+---
+
+<div id="enable-section-numbers" />
+
+## Terminology
+
+This page uses the following terms for interoperability across protocol
+revisions:
+
+- **Modern**: protocol versions that convey version, identity, and
+  capabilities as per-request metadata (revision `2026-07-28` and later).
+- **Legacy**: protocol versions that establish a session with an
+  `initialize` handshake (`2025-11-25` and earlier).
+- **Dual-era**: an implementation that supports both modern and legacy
+  versions.
+
+## Protocol Version Negotiation
+
+Every request declares the protocol version it is using in its
+[`_meta`](/specification/2026-07-28/basic/index#_meta) field. On HTTP, this is
+also carried in the
+[`MCP-Protocol-Version` header](/specification/2026-07-28/basic/transports/streamable-http#protocol-version-header).
+

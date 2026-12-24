@@ -1,0 +1,217 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8">
+<title>OpenAPI Specification v3.2.1</title>
+</head>
+<body class="h-entry"><div class="head">
+    <p class="logos"><a class="logo" href="https://openapis.org/"><img crossorigin="" alt="OpenAPI Initiative" height="48" src="https://raw.githubusercontent.com/OAI/OpenAPI-Style-Guide/master/graphics/bitmap/OpenAPI_Logo_Pantone.png">
+  </a></p>
+    <h1 id="title" class="title">OpenAPI Specification v3.2.1 </h1> <h2 id="subtitle" class="subtitle">Version 3.2.1</h2>
+    <p id="w3c-state"> <time class="dt-published" datetime="2026-09-10">10 September 2026</time></p>
+    <details open="">
+      <summary>More details about this document</summary>
+      <dl>
+        <dt>This version:</dt><dd>
+                  <a class="u-url" href="https://spec.openapis.org/oas/v3.2.1.html">https://spec.openapis.org/oas/v3.2.1.html</a>
+                </dd>
+        <dt>Latest published version:</dt><dd>
+                  <a href="https://spec.openapis.org/oas/latest.html">https://spec.openapis.org/oas/latest.html</a>
+                </dd>
+        <dt>Latest editor's draft:</dt><dd><a href="https://github.com/OAI/OpenAPI-Specification/">https://github.com/OAI/OpenAPI-Specification/</a></dd>
+        
+        
+        
+        
+        
+        
+        <dt>
+                  Editors:
+                </dt><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Henry Andrews </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Jeremy Whitlock </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Karen Etheridge </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Lorna Mitchell </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Marsh Gardiner </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Miguel Quintero </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Mike Kistler </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Ralf Handl </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Vincent Biret </span>
+  </dd>
+        <dt>
+                  Former editors:
+                </dt><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Ron Ratovsky </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Darrel Miller </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Mike Ralphson </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Uri Sarid </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Jason Harmon </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Tony Tam </span>
+  </dd>
+        
+        
+        
+        <dt>Other versions:</dt><dd>
+    <a href="https://spec.openapis.org/oas/v3.2.0.html">https://spec.openapis.org/oas/v3.2.0.html</a>
+  </dd><dt>Participate</dt><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/">GitHub OAI/OpenAPI-Specification</a>
+  </dd><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/issues">File a bug</a>
+  </dd><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/commits/main/versions/3.2.1.md">Commit history</a>
+  </dd><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/pulls">Pull requests</a>
+  </dd>
+      </dl>
+    </details>
+    
+    
+    <p class="copyright">Copyright © 2026 the Linux Foundation</p>
+    <hr title="Separator for header">
+  </div><section class="notoc introductory" id="abstract"><h2>What is the OpenAPI Specification?</h2>The OpenAPI Specification (OAS) defines a standard, programming language-agnostic interface description for HTTP APIs, which allows both humans and computers to discover and understand the capabilities of a service without requiring access to source code, additional documentation, or inspection of network traffic. When properly defined via OpenAPI, a consumer can understand and interact with the remote service with a minimal amount of implementation logic. Similar to what interface descriptions have done for lower-level programming, the OpenAPI Specification removes guesswork in calling a service.</section><section class="override introductory notoc" id="sotd" data-max-toc="0"><h2>Status of This Document</h2>The source-of-truth for this specification is the HTML file referenced above as <em>This version</em>.</section><nav id="toc"><h2 class="introductory" id="table-of-contents">Table of Contents</h2><ol class="toc"><li class="tocline"><a class="tocxref" href="#openapi-specification"><bdi class="secno">1. </bdi>OpenAPI Specification</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#conformance"><bdi class="secno">1.1 </bdi>Version 3.2.1</a></li></ol></li><li class="tocline"><a class="tocxref" href="#introduction"><bdi class="secno">2. </bdi>Introduction</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#versions-and-deprecation"><bdi class="secno">2.1 </bdi>Versions and Deprecation</a></li><li class="tocline"><a class="tocxref" href="#undefined-and-implementation-defined-behavior"><bdi class="secno">2.2 </bdi>Undefined and Implementation-Defined Behavior</a></li></ol></li><li class="tocline"><a class="tocxref" href="#objects-and-fields"><bdi class="secno">4. </bdi>Objects and Fields</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#path-item-object"><bdi class="secno">4.9 </bdi>Path Item Object</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#fixed-fields-6"><bdi class="secno">4.9.1 </bdi>Fixed Fields</a></li></ol></li><li class="tocline"><a class="tocxref" href="#parameter-object"><bdi class="secno">4.12 </bdi>Parameter Object</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#fixed-fields-9"><bdi class="secno">4.12.2 </bdi>Fixed Fields</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#common-fixed-fields"><bdi class="secno">4.12.2.1 </bdi>Common Fixed Fields</a></li><li class="tocline"><a class="tocxref" href="#fixed-fields-for-use-with-schema"><bdi class="secno">4.12.2.2 </bdi>Fixed Fields for use with <code>schema</code></a></li></ol></li></ol></li></ol></li><li class="tocline"><a class="tocxref" href="#references"><bdi class="secno">H. </bdi>References</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#normative-references"><bdi class="secno">H.1 </bdi>Normative references</a></li><li class="tocline"><a class="tocxref" href="#informative-references"><bdi class="secno">H.2 </bdi>Informative references</a></li></ol></li></ol></nav>
+<section id="openapi-specification"><div class="header-wrapper"><h2 id="x1-openapi-specification"><bdi class="secno">1. </bdi>OpenAPI Specification</h2><a class="self-link" href="#openapi-specification" aria-label="Permalink for Section 1."></a></div>
+<section class="override" id="conformance"><div class="header-wrapper"><h3 id="x1-1-version-3-2-1"><bdi class="secno">1.1 </bdi>Version 3.2.1</h3><a class="self-link" href="#conformance" aria-label="Permalink for Section 1.1"></a></div>
+<p>The key words “<em class="rfc2119">MUST</em>”, “<em class="rfc2119">MUST NOT</em>”, “<em class="rfc2119">REQUIRED</em>”, “<em class="rfc2119">SHALL</em>”, “<em class="rfc2119">SHALL NOT</em>”, “<em class="rfc2119">SHOULD</em>”, “<em class="rfc2119">SHOULD NOT</em>”, “<em class="rfc2119">RECOMMENDED</em>”, “<em class="rfc2119">NOT RECOMMENDED</em>”, “<em class="rfc2119">MAY</em>”, and “<em class="rfc2119">OPTIONAL</em>” in this document are to be interpreted as described in <a href="https://tools.ietf.org/html/bcp14">BCP 14</a> [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc2119" title="Key words for use in RFCs to Indicate Requirement Levels">RFC2119</a></cite>] [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8174" title="Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words">RFC8174</a></cite>] when, and only when, they appear in all capitals, as shown here.</p>
+<p>This document is licensed under <a href="https://www.apache.org/licenses/LICENSE-2.0.html">The Apache License, Version 2.0</a>.</p>
+</section></section><section id="introduction"><div class="header-wrapper"><h2 id="x2-introduction"><bdi class="secno">2. </bdi>Introduction</h2><a class="self-link" href="#introduction" aria-label="Permalink for Section 2."></a></div>
+<p>The OpenAPI Specification (OAS) defines a standard, language-agnostic interface to HTTP APIs which allows both humans and computers to discover and understand the capabilities of the service without access to source code, documentation, or through network traffic inspection. When properly defined, a consumer can understand and interact with the remote service by <a href="#parsing-and-serializing">parsing and serializing</a> HTTP messages to and from a <a href="#data-types">data model</a> with a minimal amount of implementation logic.</p>
+<p>An <a href="#openapi-description-structure">OpenAPI Description</a> (OAD) can then be used by documentation generation tools to display the API, code generation tools to generate servers and clients in various programming languages, testing tools, and many other use cases.</p>
+<p>For examples of OpenAPI usage and additional documentation, please visit [<cite><a class="bibref" data-link-type="biblio" href="#bib-openapi-learn" title="OpenAPI - Getting started, and the specification explained">OpenAPI-Learn</a></cite>].</p>
+<p>For extension registries and other specifications published by the OpenAPI Initiative, as well as the authoritative rendering of this specification, please visit <a href="https://spec.openapis.org/">spec.openapis.org</a>.</p>
+<section id="versions-and-deprecation"><div class="header-wrapper"><h3 id="x2-1-versions-and-deprecation"><bdi class="secno">2.1 </bdi>Versions and Deprecation</h3><a class="self-link" href="#versions-and-deprecation" aria-label="Permalink for Section 2.1"></a></div>
+<p>The OpenAPI Specification is versioned using a <code>major</code>.<code>minor</code>.<code>patch</code> versioning scheme. The <code>major</code>.<code>minor</code> portion of the version string (for example <code>3.1</code>) <em class="rfc2119">SHALL</em> designate the OAS feature set. <em><code>.patch</code></em> versions address errors in, or provide clarifications to, this document, not the feature set. Tooling which supports OAS 3.1 <em class="rfc2119">SHOULD</em> be compatible with all OAS 3.1.* versions. The patch version <em class="rfc2119">SHOULD NOT</em> be considered by tooling, making no distinction between <code>3.1.0</code> and <code>3.1.1</code> for example.</p>
+<p>Certain fields or features may be marked <strong>Deprecated</strong>.
+These fields and features remain part of the specification and can be used like any other field or feature.
+However, OpenAPI Description authors should use newer fields and features documented to replace the deprecated ones whenever possible.</p>
+<p>At this time, such elements are expected to remain part of the OAS until the next major version, although a future minor version of this specification may define a policy for later removal of deprecated elements.</p>
+<p>Occasionally, non-backwards compatible changes may be made in <code>minor</code> versions of the OAS where impact is believed to be low relative to the benefit provided.</p>
+</section><section id="undefined-and-implementation-defined-behavior"><div class="header-wrapper"><h3 id="x2-2-undefined-and-implementation-defined-behavior"><bdi class="secno">2.2 </bdi>Undefined and Implementation-Defined Behavior</h3><a class="self-link" href="#undefined-and-implementation-defined-behavior" aria-label="Permalink for Section 2.2"></a></div>
+<p>This specification deems certain situations to have either <em>undefined</em> or <em>implementation-defined</em> behavior.</p>
+<p>Behavior described as <em>undefined</em> is likely, at least in some circumstances, to result in outcomes that contradict the specification.
+This description is used when detecting the contradiction is impossible or impractical.
+Implementations <em class="rfc2119">MAY</em> support undefined scenarios for historical reasons, including ambiguous text in prior versions of the specification.
+This support might produce correct outcomes in many cases, but relying on it is <em class="rfc2119">NOT RECOMMENDED</em> as there is no guarantee that it will work across all tools or with future specification versions, even if those versions are otherwise strictly compatible with this one.</p>
+<p>Behavior described as <em>implementation-defined</em> allows implementations to choose which of several different-but-compliant approaches to a requirement to implement.
+This documents ambiguous requirements that API description authors are <em class="rfc2119">RECOMMENDED</em> to avoid in order to maximize interoperability.
+Unlike undefined behavior, it is safe to rely on implementation-defined behavior if <em>and only if</em> it can be guaranteed that all relevant tools support the same behavior.</p>
+</section></section><section id="objects-and-fields"><div class="header-wrapper"><h2 id="x4-objects-and-fields"><bdi class="secno">4. </bdi>Objects and Fields</h2><a class="self-link" href="#objects-and-fields" aria-label="Permalink for Section 4."></a></div>
+<p>This section describes the structure of the OpenAPI Description format.
+This text is the only normative description of the format.
+A JSON Schema is hosted on <a href="https://spec.openapis.org">spec.openapis.org</a> for informational purposes.
+If the JSON Schema differs from this section, then this section <em class="rfc2119">MUST</em> be considered authoritative.</p>
+<p>In the following description, if a field is not explicitly <strong><em class="rfc2119">REQUIRED</em></strong> or described with a <em class="rfc2119">MUST</em> or <em class="rfc2119">SHALL</em>, it can be considered <em class="rfc2119">OPTIONAL</em>.</p>
+<section id="path-item-object"><div class="header-wrapper"><h3 id="x4-9-path-item-object"><bdi class="secno">4.9 </bdi>Path Item Object</h3><a class="self-link" href="#path-item-object" aria-label="Permalink for Section 4.9"></a></div>
+<p>Describes the operations available on a single path.
+A Path Item <em class="rfc2119">MAY</em> be empty, due to <a href="#security-filtering">ACL constraints</a>.
+The path itself is still exposed to the documentation viewer but they will not know which operations and parameters are available.</p>
+<section id="fixed-fields-6"><div class="header-wrapper"><h4 id="x4-9-1-fixed-fields"><bdi class="secno">4.9.1 </bdi>Fixed Fields</h4><a class="self-link" href="#fixed-fields-6" aria-label="Permalink for Section 4.9.1"></a></div>
+<table>
+<thead>
+<tr>
+<th>Field Name</th>
+<th style="text-align:center">Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span id="path-item-ref"></span>$ref</td>
+<td style="text-align:center"><code>string</code></td>
+<td>Allows for a referenced definition of this path item. The value <em class="rfc2119">MUST</em> be in the form of a URI, and the referenced structure <em class="rfc2119">MUST</em> be in the form of a <a href="#path-item-object">Path Item Object</a>. In case a Path Item Object field appears both in the defined object and the referenced object, the behavior is undefined. See the rules for resolving <a href="#relative-references-in-api-description-uris">Relative References</a>. <br><br><em><strong>Note:</strong> The behavior of <code>$ref</code> with adjacent properties is likely to change in future versions of this specification to bring it into closer alignment with the behavior of the <a href="#reference-object">Reference Object</a>.</em></td>
+</tr>
+<tr>
+<td><span id="path-item-summary"></span>summary</td>
+<td style="text-align:center"><code>string</code></td>
+<td>An optional string summary, intended to apply to all operations in this path.</td>
+</tr>
+</tbody>
+</table>
+<p>This object <em class="rfc2119">MAY</em> be extended with <a href="#specification-extensions">Specification Extensions</a>.</p>
+</section></section><section id="parameter-object"><div class="header-wrapper"><h3 id="x4-12-parameter-object"><bdi class="secno">4.12 </bdi>Parameter Object</h3><a class="self-link" href="#parameter-object" aria-label="Permalink for Section 4.12"></a></div>
+<p>Describes a single operation parameter.</p>
+<p>A unique parameter is defined by a combination of a <a href="#parameter-name">name</a> and <a href="#parameter-in">location</a>.</p>
+<p>See <a href="#appendix-e-percent-encoding-and-form-media-types">Appendix E</a> for a detailed examination of percent-encoding concerns, including interactions with the <code>application/x-www-form-urlencoded</code> query string format.</p>
+<section id="fixed-fields-9"><div class="header-wrapper"><h4 id="x4-12-2-fixed-fields"><bdi class="secno">4.12.2 </bdi>Fixed Fields</h4><a class="self-link" href="#fixed-fields-9" aria-label="Permalink for Section 4.12.2"></a></div>
+<p>The rules for serialization and deserialization of the parameter are specified in one of two ways.
+Parameter Objects <em class="rfc2119">MUST</em> include either a <code>content</code> field or a <code>schema</code> field, but not both.
+See <a href="#appendix-b-data-type-conversion">Appendix B</a> for a discussion of converting values of various types to string representations.</p>
+<section id="common-fixed-fields"><div class="header-wrapper"><h5 id="x4-12-2-1-common-fixed-fields"><bdi class="secno">4.12.2.1 </bdi>Common Fixed Fields</h5><a class="self-link" href="#common-fixed-fields" aria-label="Permalink for Section 4.12.2.1"></a></div>
+<p>These fields <em class="rfc2119">MAY</em> be used with either <code>content</code> or <code>schema</code>.</p>
+<p>The <code>example</code> and <code>examples</code> fields are mutually exclusive; see <a href="#working-with-examples">Working with Examples</a> for guidance on validation requirements.</p>
+<table>
+<thead>
+<tr>
+<th>Field Name</th>
+<th style="text-align:center">Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span id="parameter-name"></span>name</td>
+<td style="text-align:center"><code>string</code></td>
+<td><strong><em class="rfc2119">REQUIRED</em></strong>. The name of the parameter. Parameter names are <em>case-sensitive</em>. <ul><li>If <a href="#parameter-in"><code>in</code></a> is <code>"path"</code>, the <code>name</code> field <em class="rfc2119">MUST</em> correspond to a single template expression occurring within the <a href="#paths-path">path</a> field in the <a href="#paths-object">Paths Object</a>. See <a href="#path-templating">Path Templating</a> for further information.</li><li>If <a href="#parameter-in"><code>in</code></a> is <code>"header"</code> and the <code>name</code> field is <code>"Accept"</code>, <code>"Content-Type"</code> or <code>"Authorization"</code>, the parameter definition <em class="rfc2119">SHALL</em> be ignored.</li><li>If <code>in</code> is <code>"querystring"</code>, or for <a href="#style-examples">certain combinations</a> of <a href="#parameter-style"><code>style</code></a> and <a href="#parameter-explode"><code>explode</code></a>, the value of <code>name</code> is not used in the parameter serialization.</li><li>For all other cases, the <code>name</code> corresponds to the parameter name used by the <a href="#parameter-in"><code>in</code></a> field.</li></ul></td>
+</tr>
+<tr>
+<td><span id="parameter-allow-empty-value"></span> allowEmptyValue</td>
+<td style="text-align:center"><code>boolean</code></td>
+<td>If <code>true</code>, clients <em class="rfc2119">MAY</em> pass a zero-length string value in place of parameters that would otherwise be omitted entirely, which the server <em class="rfc2119">SHOULD</em> interpret as the parameter being unused. Default value is <code>false</code>. If <a href="#parameter-style"><code>style</code></a> is used, and if <a href="#style-examples">behavior is <em>n/a</em> (cannot be serialized)</a>, the value of <code>allowEmptyValue</code> <em class="rfc2119">SHALL</em> be ignored. Interactions between this field and the parameter’s <a href="#schema-object">Schema Object</a> are implementation-defined. This field is valid only for <code>query</code> parameters. <br><br><strong>Deprecated:</strong> Use of this field is <em class="rfc2119">NOT RECOMMENDED</em>, and it is likely to be removed in a later revision.</td>
+</tr>
+</tbody>
+</table>
+<p>This object <em class="rfc2119">MAY</em> be extended with <a href="#specification-extensions">Specification Extensions</a>.</p>
+<p>Note that while <code>"Cookie"</code> as a <code>name</code> is not forbidden if <code>in</code> is <code>"header"</code>, the effect of defining a cookie parameter that way is undefined; use <code>in: "cookie"</code> instead.</p>
+</section><section id="fixed-fields-for-use-with-schema"><div class="header-wrapper"><h5 id="x4-12-2-2-fixed-fields-for-use-with-schema"><bdi class="secno">4.12.2.2 </bdi>Fixed Fields for use with <code>schema</code></h5><a class="self-link" href="#fixed-fields-for-use-with-schema" aria-label="Permalink for Section 4.12.2.2"></a></div>
+<p>For simpler scenarios, a <a href="#parameter-schema"><code>schema</code></a> and <a href="#parameter-style"><code>style</code></a> can describe the structure and syntax of the parameter.</p>
+<p>These fields <em class="rfc2119">MUST NOT</em> be used with <code>in: "querystring"</code>.</p>
+<p>Care is needed for parameters with <code>schema</code> that have <code>in: "header"</code> or <code>in: "cookie", style: "cookie"</code>:</p>
+<ul>
+<li>When serializing these values, URI percent-encoding <em class="rfc2119">MUST NOT</em> be applied.</li>
+<li>The Cookie header prohibits unencoded commas (see
+[<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc6265" title="HTTP State Management Mechanism">RFC6265</a></cite>] <a href="https://datatracker.ietf.org/doc/html/rfc6265#section-4.2.1">Section 4.2.1</a> for the complete ABNF),
+therefore <code>"explode": false</code> is invalid with <code>"in": "cookie"</code> (both <code>"style": "form"</code> and <code>"style": "cookie"</code>).</li>
+<li>When parsing these parameters, any apparent percent-encoding <em class="rfc2119">MUST NOT</em> be decoded.</li>
+<li>If using an RFC6570 implementation that automatically performs encoding or decoding steps, the steps <em class="rfc2119">MUST</em> be undone before use.</li>
+</ul>
+<p>In these cases, implementations <em class="rfc2119">MUST</em> pass values through unchanged rather than attempting to quote or escape them, as the quoting rules for headers and escaping conventions for cookies vary too widely to be performed automatically; see <a href="#appendix-d-serializing-headers-and-cookies">Appendix D</a> for guidance on quoting and escaping.</p>
+<table>
+<thead>
+<tr>
+<th>Field Name</th>
+<th style="text-align:center">Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span id="parameter-style"></span>style</td>
+<td style="text-align:center"><code>string</code></td>
+<td>Describes how the parameter value will be serialized depending on the type of the parameter value. Default values (based on value of <code>in</code>): for <code>"query"</code> - <code>"form"</code>; for <code>"path"</code> - <code>"simple"</code>; for <code>"header"</code> - <code>"simple"</code>; for <code>"cookie"</code> - <code>"form"</code> (for compatibility reasons; note that <code>style: "cookie"</code> <em class="rfc2119">SHOULD</em> be used with <code>in: "cookie"</code>; see <a href="#appendix-d-serializing-headers-and-cookies">Appendix D</a> for details).</td>
+</tr>
+</tbody>
+</table>
+<p>See also <a href="#appendix-c-using-rfc6570-based-serialization">Appendix C: Using RFC6570-Based Serialization</a> for additional guidance.</p>
+</section></section></section></section><section id="references" class="appendix"><div class="header-wrapper"><h2 id="h-references"><bdi class="secno">H. </bdi>References</h2><a class="self-link" href="#references" aria-label="Permalink for Appendix H."></a></div><section id="normative-references"><div class="header-wrapper"><h3 id="h-1-normative-references"><bdi class="secno">H.1 </bdi>Normative references</h3><a class="self-link" href="#normative-references" aria-label="Permalink for Appendix H.1"></a></div>
+    
+    <dl class="bibliography"><dt id="bib-rfc2119">[RFC2119]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc2119/"><cite>Key words for use in RFCs to Indicate Requirement Levels</cite></a>. S. Bradner.  IETF. March 1997. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc2119/">https://www.rfc-editor.org/info/rfc2119/</a>
+    </dd></dl>
+  </section><section id="informative-references"><div class="header-wrapper"><h3 id="h-2-informative-references"><bdi class="secno">H.2 </bdi>Informative references</h3><a class="self-link" href="#informative-references" aria-label="Permalink for Appendix H.2"></a></div>
+    
+    <dl class="bibliography"><dt id="bib-openapi-learn">[OpenAPI-Learn]</dt><dd>
+      <a href="https://learn.openapis.org/"><cite>OpenAPI - Getting started, and the specification explained</cite></a>.  OpenAPI Initiative. URL: <a href="https://learn.openapis.org/">https://learn.openapis.org/</a>
+    </dd></dl>
+  </section></section><p role="navigation" id="back-to-top">
+    <a href="#title"><abbr title="Back to Top">↑</abbr></a>
+  </p></body></html>

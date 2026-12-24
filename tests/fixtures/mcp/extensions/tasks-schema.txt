@@ -1,0 +1,37 @@
+/**
+ * MCP Tasks Extension Schema (spec.types.ts)
+ * Extension Identifier: io.modelcontextprotocol/tasks
+ *
+ * This file contains pure TypeScript interface definitions for the MCP Tasks extension.
+ * These types are the source of truth and are used to generate Zod schemas via `ts-to-zod`.
+ *
+ * - Use `@description` JSDoc tags to generate `.describe()` calls on schemas
+ * - This released snapshot is immutable; make changes in schema/draft/ instead
+ *
+ * @see https://modelcontextprotocol.io/seps/2663-tasks-extension
+ */
+
+import type {
+  Error as JSONRPCErrorObject,
+  InputRequests,
+  InputResponses,
+  JSONRPCNotification,
+  JSONRPCRequest,
+  NotificationParams,
+  Result,
+} from "./spec.types.js";
+
+/* Tasks */
+
+/**
+ * The status of a task.
+ *
+ * @category `tasks`
+ */
+export type TaskStatus =
+  | "working" // The request is currently being processed
+  | "input_required" // The task is waiting for input (e.g., elicitation or sampling)
+  | "completed" // The request completed successfully and results are available
+  | "failed" // The associated request failed due to a JSON-RPC error during execution
+  | "cancelled"; // The request was cancelled before completion
+

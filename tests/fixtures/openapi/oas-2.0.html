@@ -1,0 +1,185 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8">
+<title>OpenAPI Specification v2.0</title>
+</head>
+<body class="h-entry"><div class="head">
+    <p class="logos"><a class="logo" href="https://openapis.org/"><img crossorigin="" alt="OpenAPI Initiative" height="48" src="https://raw.githubusercontent.com/OAI/OpenAPI-Style-Guide/master/graphics/bitmap/OpenAPI_Logo_Pantone.png">
+  </a></p>
+    <h1 id="title" class="title">OpenAPI Specification v2.0 </h1> <h2 id="subtitle" class="subtitle">Version 2.0</h2>
+    <p id="w3c-state"> <time class="dt-published" datetime="2014-09-08">08 September 2014</time></p>
+    <details open="">
+      <summary>More details about this document</summary>
+      <dl>
+        <dt>This version:</dt><dd>
+                  <a class="u-url" href="https://spec.openapis.org/oas/v2.0.html">https://spec.openapis.org/oas/v2.0.html</a>
+                </dd>
+        <dt>Latest published version:</dt><dd>
+                  <a href="https://spec.openapis.org/oas/latest.html">https://spec.openapis.org/oas/latest.html</a>
+                </dd>
+        <dt>Latest editor's draft:</dt><dd><a href="https://github.com/OAI/OpenAPI-Specification/">https://github.com/OAI/OpenAPI-Specification/</a></dd>
+        
+        
+        
+        
+        
+        
+        <dt>
+                  Editors:
+                </dt><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Jeremy Whitlock </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Marsh Gardiner </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Ron Ratovsky </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Tony Tam </span>
+  </dd>
+        
+        
+        
+        
+        <dt>Other versions:</dt><dd>
+    <a href="https://spec.openapis.org/oas/v3.2.1.html">https://spec.openapis.org/oas/v3.2.1.html</a>
+  </dd><dt>Participate</dt><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/">GitHub OAI/OpenAPI-Specification</a>
+  </dd><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/issues">File a bug</a>
+  </dd><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/commits/main/versions/2.0.md">Commit history</a>
+  </dd><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/pulls">Pull requests</a>
+  </dd>
+      </dl>
+    </details>
+    
+    
+    <p class="copyright">Copyright © 2014 the Linux Foundation</p>
+    <hr title="Separator for header">
+  </div><section class="notoc introductory" id="abstract"><h2>What is the OpenAPI Specification?</h2>The OpenAPI Specification (OAS) defines a standard, programming language-agnostic interface description for HTTP APIs, which allows both humans and computers to discover and understand the capabilities of a service without requiring access to source code, additional documentation, or inspection of network traffic. When properly defined via OpenAPI, a consumer can understand and interact with the remote service with a minimal amount of implementation logic. Similar to what interface descriptions have done for lower-level programming, the OpenAPI Specification removes guesswork in calling a service.</section><section class="override introductory notoc" id="sotd" data-max-toc="0"><h2>Status of This Document</h2>The source-of-truth for this specification is the HTML file referenced above as <em>This version</em>.</section><nav id="toc"><h2 class="introductory" id="table-of-contents">Table of Contents</h2><ol class="toc"><li class="tocline"><a class="tocxref" href="#openapi-specification"><bdi class="secno">1. </bdi>OpenAPI Specification</a></li><li class="tocline"><a class="tocxref" href="#fka-swagger-restful-api-documentation-specification"><bdi class="secno">2. </bdi>(fka Swagger RESTful API Documentation Specification)</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#conformance"><bdi class="secno">2.1 </bdi>Version 2.0</a></li></ol></li><li class="tocline"><a class="tocxref" href="#revision-history"><bdi class="secno">4. </bdi>Revision History</a></li><li class="tocline"><a class="tocxref" href="#definitions"><bdi class="secno">5. </bdi><span>Definitions</span></a><ol class="toc"><li class="tocline"><a class="tocxref" href="#path-templating"><bdi class="secno">5.1 </bdi><span>Path Templating</span></a></li><li class="tocline"><a class="tocxref" href="#mime-types"><bdi class="secno">5.2 </bdi><span>Mime Types</span></a></li></ol></li><li class="tocline"><a class="tocxref" href="#specification"><bdi class="secno">6. </bdi>Specification</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#schema"><bdi class="secno">6.4 </bdi>Schema</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#parameter-object"><bdi class="secno">6.4.9 </bdi>Parameter Object</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#fixed-fields-6"><bdi class="secno">6.4.9.1 </bdi>Fixed Fields</a></li></ol></li></ol></li></ol></li><li class="tocline"><a class="tocxref" href="#references"><bdi class="secno">A. </bdi>References</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#normative-references"><bdi class="secno">A.1 </bdi>Normative references</a></li></ol></li></ol></nav>
+<section id="openapi-specification"><div class="header-wrapper"><h2 id="x1-openapi-specification"><bdi class="secno">1. </bdi>OpenAPI Specification</h2><a class="self-link" href="#openapi-specification" aria-label="Permalink for Section 1."></a></div>
+</section><section id="fka-swagger-restful-api-documentation-specification"><div class="header-wrapper"><h2 id="x2-fka-swagger-restful-api-documentation-specification"><bdi class="secno">2. </bdi>(fka Swagger RESTful API Documentation Specification)</h2><a class="self-link" href="#fka-swagger-restful-api-documentation-specification" aria-label="Permalink for Section 2."></a></div>
+<section class="override" id="conformance"><div class="header-wrapper"><h3 id="x2-1-version-2-0"><bdi class="secno">2.1 </bdi>Version 2.0</h3><a class="self-link" href="#conformance" aria-label="Permalink for Section 2.1"></a></div>
+<p>The key words “<em class="rfc2119">MUST</em>”, “<em class="rfc2119">MUST NOT</em>”, “<em class="rfc2119">REQUIRED</em>”, “<em class="rfc2119">SHALL</em>”, “<em class="rfc2119">SHALL NOT</em>”, “<em class="rfc2119">SHOULD</em>”, “<em class="rfc2119">SHOULD NOT</em>”, “<em class="rfc2119">RECOMMENDED</em>”, “<em class="rfc2119">MAY</em>”, and “<em class="rfc2119">OPTIONAL</em>” in this document are to be interpreted as described in [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc2119" title="Key words for use in RFCs to Indicate Requirement Levels">RFC2119</a></cite>].</p>
+<p>The Swagger specification is licensed under <a href="https://www.apache.org/licenses/LICENSE-2.0.html">The Apache License, Version 2.0</a>.</p>
+</section></section><section id="revision-history"><div class="header-wrapper"><h2 id="x4-revision-history"><bdi class="secno">4. </bdi>Revision History</h2><a class="self-link" href="#revision-history" aria-label="Permalink for Section 4."></a></div>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.0</td>
+<td>2014-09-08</td>
+<td>Release of Swagger 2.0</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>2014-03-14</td>
+<td>Initial release of the formal document.</td>
+</tr>
+<tr>
+<td>1.1</td>
+<td>2012-08-22</td>
+<td>Release of Swagger 1.1</td>
+</tr>
+<tr>
+<td>1.0</td>
+<td>2011-08-10</td>
+<td>First release of the Swagger Specification</td>
+</tr>
+</tbody>
+</table>
+</section><section id="definitions"><div class="header-wrapper"><h2 id="x5-definitions"><bdi class="secno">5. </bdi><dfn id="dfn-definitions" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">Definitions</dfn></h2><a class="self-link" href="#definitions" aria-label="Permalink for Section 5."></a></div>
+<section id="path-templating"><div class="header-wrapper"><h3 id="x5-1-path-templating"><bdi class="secno">5.1 </bdi><dfn id="dfn-path-templating" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">Path Templating</dfn></h3><a class="self-link" href="#path-templating" aria-label="Permalink for Section 5.1"></a></div>
+<p>Path templating refers to the usage of curly braces ({}) to mark a section of a URL path as replaceable using path parameters.</p>
+</section><section id="mime-types"><div class="header-wrapper"><h3 id="x5-2-mime-types"><bdi class="secno">5.2 </bdi><dfn id="dfn-mime-types" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">Mime Types</dfn></h3><a class="self-link" href="#mime-types" aria-label="Permalink for Section 5.2"></a></div>
+<p>Mime type definitions are spread across several resources. The mime type definitions should be in compliance with [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc6838" title="Media Type Specifications and Registration Procedures">RFC6838</a></cite>].</p>
+<p>Some examples of possible mime type definitions:</p>
+<pre class="nohighlight" tabindex="0"><code>  text/plain; charset=utf-8
+  application/json
+  application/vnd.github+json
+  application/vnd.github.v3+json
+  application/vnd.github.v3.raw+json
+  application/vnd.github.v3.text+json
+  application/vnd.github.v3.html+json
+  application/vnd.github.v3.full+json
+  application/vnd.github.v3.diff
+  application/vnd.github.v3.patch
+</code></pre>
+</section></section><section id="specification"><div class="header-wrapper"><h2 id="x6-specification"><bdi class="secno">6. </bdi>Specification</h2><a class="self-link" href="#specification" aria-label="Permalink for Section 6."></a></div>
+<section id="schema"><div class="header-wrapper"><h3 id="x6-4-schema"><bdi class="secno">6.4 </bdi>Schema</h3><a class="self-link" href="#schema" aria-label="Permalink for Section 6.4"></a></div>
+<section id="parameter-object"><div class="header-wrapper"><h4 id="x6-4-9-parameter-object"><bdi class="secno">6.4.9 </bdi>Parameter Object</h4><a class="self-link" href="#parameter-object" aria-label="Permalink for Section 6.4.9"></a></div>
+<p>Describes a single operation parameter.</p>
+<p>A unique parameter is defined by a combination of a <a href="#parameterName">name</a> and <a href="#parameterIn">location</a>.</p>
+<p>There are five possible parameter types.</p>
+<ul>
+<li>Path - Used together with <a href="#path-templating">Path Templating</a>, where the parameter value is actually part of the operation’s URL. This does not include the host or base path of the API. For example, in <code>/items/{itemId}</code>, the path parameter is <code>itemId</code>.</li>
+<li>Query - Parameters that are appended to the URL. For example, in <code>/items?id=###</code>, the query parameter is <code>id</code>.</li>
+<li>Header - Custom headers that are expected as part of the request.</li>
+<li>Body - The payload that’s appended to the HTTP request. Since there can only be one payload, there can only be <em>one</em> body parameter. The name of the body parameter has no effect on the parameter itself and is used for documentation purposes only. Since Form parameters are also in the payload, body and form parameters cannot exist together for the same operation.</li>
+<li>Form - Used to describe the payload of an HTTP request when either <code>application/x-www-form-urlencoded</code>, <code>multipart/form-data</code> or both are used as the content type of the request (in Swagger’s definition, the <a href="#operationConsumes"><code>consumes</code></a> property of an operation). This is the only parameter type that can be used to send files, thus supporting the <code>file</code> type. Since form parameters are sent in the payload, they cannot be declared together with a body parameter for the same operation. Form parameters have a different format based on the content-type used (for further details, consult [<cite><a class="bibref" data-link-type="biblio" href="#bib-html401" title="HTML 4.01 Specification">HTML401</a></cite>] <a href="http://www.w3.org/TR/html401/interact/forms.html#h-17.13.4">Section 17.13.4</a>:
+<ul>
+<li><code>application/x-www-form-urlencoded</code> - Similar to the format of Query parameters but as a payload. For example, <code>foo=1&amp;bar=swagger</code> - both <code>foo</code> and <code>bar</code> are form parameters. This is normally used for simple parameters that are being transferred.</li>
+<li><code>multipart/form-data</code> - each parameter takes a section in the payload with an internal header. For example, for the header <code>Content-Disposition: form-data; name="submit-name"</code> the name of the parameter is <code>submit-name</code>. This type of form parameters is more commonly used for file transfers.</li>
+</ul>
+</li>
+</ul>
+<section id="fixed-fields-6"><div class="header-wrapper"><h5 id="x6-4-9-1-fixed-fields"><bdi class="secno">6.4.9.1 </bdi>Fixed Fields</h5><a class="self-link" href="#fixed-fields-6" aria-label="Permalink for Section 6.4.9.1"></a></div>
+<table>
+<thead>
+<tr>
+<th>Field Name</th>
+<th style="text-align:center">Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span id="parameterName"></span>name</td>
+<td style="text-align:center"><code>string</code></td>
+<td><strong>Required.</strong> The name of the parameter. Parameter names are <em>case sensitive</em>. <ul><li>If <a href="#parameterIn"><code>in</code></a> is <code>"path"</code>, the <code>name</code> field <em class="rfc2119">MUST</em> correspond to the associated path segment from the <a href="#pathsPath">path</a> field in the <a href="#paths-object">Paths Object</a>. See <a href="#path-templating">Path Templating</a> for further information.</li><li>For all other cases, the <code>name</code> corresponds to the parameter name used based on the <a href="#parameterIn"><code>in</code></a> property.</li></ul></td>
+</tr>
+</tbody>
+</table>
+<p>If <a href="#parameterIn"><code>in</code></a> is any value other than <code>"body"</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Field Name</th>
+<th style="text-align:center">Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span id="parameterCollectionFormat"></span>collectionFormat</td>
+<td style="text-align:center"><code>string</code></td>
+<td>Determines the format of the array if type array is used. Possible values are: <ul><li><code>csv</code> - comma separated values <code>foo,bar</code>. </li><li><code>ssv</code> - space separated values <code>foo bar</code>. </li><li><code>tsv</code> - tab separated values <code>foo\tbar</code>. </li><li><code>pipes</code> - pipe separated values <code>foo|bar</code>. </li><li><code>multi</code> - corresponds to multiple parameter instances instead of multiple values for a single instance <code>foo=bar&amp;foo=baz</code>. This is valid only for parameters <a href="#parameterIn"><code>in</code></a> “query” or “formData”. </li></ul> Default value is <code>csv</code>.</td>
+</tr>
+</tbody>
+</table>
+</section></section></section></section><section id="references" class="appendix"><div class="header-wrapper"><h2 id="a-references"><bdi class="secno">A. </bdi>References</h2><a class="self-link" href="#references" aria-label="Permalink for Appendix A."></a></div><section id="normative-references"><div class="header-wrapper"><h3 id="a-1-normative-references"><bdi class="secno">A.1 </bdi>Normative references</h3><a class="self-link" href="#normative-references" aria-label="Permalink for Appendix A.1"></a></div>
+    
+    <dl class="bibliography"><dt id="bib-rfc2119">[RFC2119]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc2119/"><cite>Key words for use in RFCs to Indicate Requirement Levels</cite></a>. S. Bradner.  IETF. March 1997. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc2119/">https://www.rfc-editor.org/info/rfc2119/</a>
+    </dd><dt id="bib-rfc6838">[RFC6838]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc6838/"><cite>Media Type Specifications and Registration Procedures</cite></a>. N. Freed; J. Klensin; T. Hansen.  IETF. January 2013. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc6838/">https://www.rfc-editor.org/info/rfc6838/</a>
+    </dd></dl>
+  </section></section><p role="navigation" id="back-to-top">
+    <a href="#title"><abbr title="Back to Top">↑</abbr></a>
+  </p><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-definitions" aria-label="Links in this document to definition: Definitions">
+      <span class="caret"></span>
+      <div>
+        <a class="self-link" href="#dfn-definitions" aria-label="Permalink for definition: Definitions. Activate to close this dialog.">Permalink</a>
+         
+        
+      </div>
+      <p><b>Referenced in:</b></p>
+      <ul>
+      <li>Not referenced in this document.</li>
+    </ul>
+    </div></body></html>

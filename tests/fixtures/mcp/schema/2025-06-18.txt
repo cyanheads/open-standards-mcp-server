@@ -1,0 +1,29 @@
+/* JSON-RPC types */
+
+/**
+ * Refers to any valid JSON-RPC object that can be decoded off the wire, or encoded to be sent.
+ *
+ * @category JSON-RPC
+ */
+export type JSONRPCMessage =
+  JSONRPCRequest | JSONRPCNotification | JSONRPCResponse | JSONRPCError;
+
+/** @internal */
+export const LATEST_PROTOCOL_VERSION = "2025-06-18";
+/** @internal */
+export const JSONRPC_VERSION = "2.0";
+
+/**
+ * A progress token, used to associate progress notifications with the original request.
+ *
+ * @category Common Types
+ */
+export type ProgressToken = string | number;
+
+/**
+ * An opaque token used to represent a cursor for pagination.
+ *
+ * @category Common Types
+ */
+export type Cursor = string;
+

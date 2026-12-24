@@ -21,6 +21,8 @@ import { markedInformative, sectionRole, statedInformative } from './section-rol
 
 /** One file of a document. */
 export interface MarkdownFile {
+  /** The site that `url` is on, when it isn't the one whose anchors the ids are made from. */
+  anchors?: AnchorStyle;
   /** The page's id, `server/tools`. Absent for a document's main file, whose sections have their bare slugs as ids and whose text before the first heading is the section `front`. */
   id?: string;
   /** The file is named `.mdx`. */
@@ -364,8 +366,8 @@ const TERMINOLOGY = /^(?:terminology|definitions|glossary)$/i;
 const PRINTED_NUMBER = /^(\d+(?:\.\d+)*)\.?\s+(?=\S)/;
 const NON_NORMATIVE_DOCUMENT = /^this non-normative document\b/i;
 
-/** Headings that name a subject here, though they are lists of names and legal text elsewhere: a message of MCP, and roles and rules in its proposals. */
-const SUBJECTS = /^(?:acknowledge?ment|contributors?|licensing)$/i;
+/** Headings that name a subject here, though they are lists of names, legal text, and records of changes elsewhere: a message of MCP, and roles, rules, and new behaviour in its proposals. */
+const SUBJECTS = /^(?:acknowledge?ment|contributors?|licensing|summary of changes)$/i;
 
 const roleOf = (heading: string): SectionRole | undefined =>
   SUBJECTS.test(heading) ? undefined : sectionRole(heading);
@@ -400,6 +402,13 @@ export function uniqueIds(): (id: string) => string {
   };
 }
 
+/** Gives the headings of a page their anchors on a site. The one of MCP makes none below its fourth level. */
+function headingAnchors(style: AnchorStyle) {
+  const anchorOf = anchorsOf(style);
+  const last = style === 'mcp-site' ? 4 : 6;
+  return (text: string, tag: number) => (tag <= last ? anchorOf(text) : undefined);
+}
+
 function readPage(
   file: MarkdownFile,
   style: AnchorStyle,
@@ -412,14 +421,14 @@ function readPage(
   const isCounted = content.isCounted && style === 'mcp-site';
   const first = events.find((event) => event.type === 'heading');
   const isTitle = first?.tag === 1 && (content.title === undefined || content.title === first.text);
-  const title = content.title ?? (isTitle ? first.text : pageId);
+  // OCI has a page without a title. A page without any heading is another site's message.
+  const title = content.title ?? (isTitle ? first.text : first && pageId);
   if (title === undefined || events.length === 0) {
     throw cannotRead(url, 'The page came back without its title or its text.');
   }
 
-  const anchorOf = anchorsOf(style);
-  // The site makes no anchors below its fourth level.
-  const lastAnchored = style === 'mcp-site' ? 4 : 6;
+  const nameOf = headingAnchors(style);
+  const anchorOf = file.anchors && headingAnchors(file.anchors);
   const hasPrintedNumbers = isNumbered(events);
   const counters = [0, 0, 0, 0, 0];
 
@@ -466,7 +475,8 @@ function readPage(
       continue;
     }
     const { ids, tag, text } = event;
-    const anchor = tag <= lastAnchored ? anchorOf(text) : undefined;
+    const name = nameOf(text, tag);
+    const anchor = anchorOf ? anchorOf(text, tag) : name;
     const link = anchor === undefined ? undefined : `${url}#${encodeURI(anchor)}`;
     if (event === first && isTitle) {
       if (anchor !== undefined && link !== undefined) Object.assign(top, { anchor, url: link });
@@ -476,7 +486,7 @@ function readPage(
     while (open.length > 0 && (open.at(-1)?.tag ?? 0) >= tag) open.pop();
     const above = open.at(-1);
     const { heading, number } = numberOf(tag, text);
-    const fragment = anchor ?? githubSlug(text);
+    const fragment = name ?? githubSlug(text);
     const isTerminology = TERMINOLOGY.test(heading.replace(/[.:]$/, ''));
     const section: ParsedSection = {
       id: uniqueId(pageId === undefined ? fragment : `${pageId}#${fragment}`),

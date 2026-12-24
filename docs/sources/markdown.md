@@ -130,8 +130,9 @@ The visible text of the children, in order. Collect the parts in an array and jo
 | Any other file, and every MCP page | one level-1 section with the page's title, whose `id` is the page's | page id, `#`, slug: `server/tools#tool-names` |
 
 - The title is the front matter's `title`, else the `h1` when it is the first heading. An `h1` equal to the title is the title. Any other `h1` is a section.
+- A further page without a title is headed by its id (OCI Distribution `content-negotiation`). One without any heading either is no page of a specification but some message, and fails as `source_unavailable`.
 - **A page id is its path** without the version folder and extension. `basic/index` is `basic`, the root page is `index`, `extensions/README` is `extensions`.
-- **The slug is the anchor of the page a person opens.** Both functions take the heading's visible text.
+- **The slug is the anchor of the page a person opens.** Both functions take the heading's visible text. An MCP page or proposal at another commit than the listed one is opened on GitHub: its sections keep their ids, and `anchor` and `url` take GitHub's slug (127 of 2,586 headings differ).
 
 ```ts
 /** modelcontextprotocol.io, h1 to h4. Later uses of a slug in a page add -2, -3. */
@@ -179,7 +180,7 @@ By the whole heading, without its number or a final `.` or `:`, in any case. Sub
 | `front` | text before the first section of a main file |
 | `toc` | `Table of Contents`, `Contents` |
 | `references` | `References`, also after `Normative`, `Informative`, or `Other` |
-| `acknowledgements` | `Acknowledg(e)ments`, plural only. `Contributors` and `Licensing` are subjects in MCP's proposals, and stay `body` |
+| `acknowledgements` | `Acknowledg(e)ments`, plural only. `Contributors`, `Licensing`, and `Summary of changes` are subjects in MCP's proposals, and stay `body` |
 | `changes` | `Changes`, `Changelog`, `Change Log`, `Revision History`; the whole MCP page `changelog` |
 | `body` | everything else |
 
@@ -530,7 +531,7 @@ Compare versions by number, not by date. An older release has the highest one in
 
 - `spec.md` is the main file, so its ids are bare slugs: `pulling-manifests`. Other pages carry theirs: `manifest#image-manifest-property-descriptions`.
 - **Headings in Runtime carry a second name**: `# <a name="configuration" />Configuration`, `## <a name="configRoot" />Root`. The slug is the `anchor`, and the name goes in `ids`. Both work on GitHub.
-- **`statedChanges`**: the notes of every release after the older one, up to the newer one, oldest first, from the list of releases. One API request. `more` is `https://github.com/opencontainers/{repo}/releases`. The notes of Runtime list changes; those of Image and Distribution mostly link the vote.
+- **`statedChanges`**: the notes of every release after the older one, up to the newer one, oldest first, from the list of releases. One API request. `more` is `https://github.com/opencontainers/{repo}/releases`. The notes of Runtime list changes; those of Image and Distribution mostly link the vote. The notes of Runtime 1.2.1 name 15 people with their e-mail addresses, which are left out.
 
 ### Keywords and definitions
 

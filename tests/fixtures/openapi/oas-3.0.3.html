@@ -1,0 +1,369 @@
+<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8">
+<title>OpenAPI Specification v3.0.3</title>
+</head>
+<body class="h-entry"><div class="head">
+    <p class="logos"><a class="logo" href="https://openapis.org/"><img crossorigin="" alt="OpenAPI Initiative" height="48" src="https://raw.githubusercontent.com/OAI/OpenAPI-Style-Guide/master/graphics/bitmap/OpenAPI_Logo_Pantone.png">
+  </a></p>
+    <h1 id="title" class="title">OpenAPI Specification v3.0.3 </h1> <h2 id="subtitle" class="subtitle">Version 3.0.3</h2>
+    <p id="w3c-state"> <time class="dt-published" datetime="2020-02-20">20 February 2020</time></p>
+    <details open="">
+      <summary>More details about this document</summary>
+      <dl>
+        <dt>This version:</dt><dd>
+                  <a class="u-url" href="https://spec.openapis.org/oas/v3.0.3.html">https://spec.openapis.org/oas/v3.0.3.html</a>
+                </dd>
+        <dt>Latest published version:</dt><dd>
+                  <a href="https://spec.openapis.org/oas/latest.html">https://spec.openapis.org/oas/latest.html</a>
+                </dd>
+        <dt>Latest editor's draft:</dt><dd><a href="https://github.com/OAI/OpenAPI-Specification/">https://github.com/OAI/OpenAPI-Specification/</a></dd>
+        
+        
+        
+        
+        
+        
+        <dt>
+                  Editors:
+                </dt><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Darrel Miller </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Jeremy Whitlock </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Marsh Gardiner </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Mike Ralphson </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Ron Ratovsky </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Uri Sarid </span>
+  </dd>
+        <dt>
+                  Former editors:
+                </dt><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Jason Harmon </span>
+  </dd><dd class="editor p-author h-card vcard">
+    <span class="p-name fn">Tony Tam </span>
+  </dd>
+        
+        
+        
+        <dt>Other versions:</dt><dd>
+    <a href="https://spec.openapis.org/oas/v3.2.1.html">https://spec.openapis.org/oas/v3.2.1.html</a>
+  </dd><dd>
+    <a href="https://spec.openapis.org/oas/v3.2.0.html">https://spec.openapis.org/oas/v3.2.0.html</a>
+  </dd><dt>Participate</dt><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/">GitHub OAI/OpenAPI-Specification</a>
+  </dd><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/issues">File a bug</a>
+  </dd><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/commits/main/versions/3.0.3.md">Commit history</a>
+  </dd><dd>
+    <a href="https://github.com/OAI/OpenAPI-Specification/pulls">Pull requests</a>
+  </dd>
+      </dl>
+    </details>
+    
+    
+    <p class="copyright">Copyright © 2020 the Linux Foundation</p>
+    <hr title="Separator for header">
+  </div><section class="notoc introductory" id="abstract"><h2>What is the OpenAPI Specification?</h2>The OpenAPI Specification (OAS) defines a standard, programming language-agnostic interface description for HTTP APIs, which allows both humans and computers to discover and understand the capabilities of a service without requiring access to source code, additional documentation, or inspection of network traffic. When properly defined via OpenAPI, a consumer can understand and interact with the remote service with a minimal amount of implementation logic. Similar to what interface descriptions have done for lower-level programming, the OpenAPI Specification removes guesswork in calling a service.</section><section class="override introductory notoc" id="sotd" data-max-toc="0"><h2>Status of This Document</h2>The source-of-truth for this specification is the HTML file referenced above as <em>This version</em>.</section><nav id="toc"><h2 class="introductory" id="table-of-contents">Table of Contents</h2><ol class="toc"><li class="tocline"><a class="tocxref" href="#openapi-specification"><bdi class="secno">1. </bdi>OpenAPI Specification</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#conformance"><bdi class="secno">1.1 </bdi>Version 3.0.3</a></li></ol></li><li class="tocline"><a class="tocxref" href="#introduction"><bdi class="secno">2. </bdi>Introduction</a></li><li class="tocline"><a class="tocxref" href="#definitions"><bdi class="secno">3. </bdi><span>Definitions</span></a><ol class="toc"><li class="tocline"><a class="tocxref" href="#openapi-document"><bdi class="secno">3.1 </bdi><span>OpenAPI Document</span></a></li><li class="tocline"><a class="tocxref" href="#path-templating"><bdi class="secno">3.2 </bdi><span>Path Templating</span></a></li><li class="tocline"><a class="tocxref" href="#media-types"><bdi class="secno">3.3 </bdi><span>Media Types</span></a></li><li class="tocline"><a class="tocxref" href="#http-status-codes"><bdi class="secno">3.4 </bdi><span>HTTP Status Codes</span></a></li></ol></li><li class="tocline"><a class="tocxref" href="#specification"><bdi class="secno">4. </bdi>Specification</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#versions"><bdi class="secno">4.1 </bdi>Versions</a></li><li class="tocline"><a class="tocxref" href="#data-types"><bdi class="secno">4.4 </bdi>Data Types</a></li><li class="tocline"><a class="tocxref" href="#schema"><bdi class="secno">4.7 </bdi>Schema</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#info-object"><bdi class="secno">4.7.2 </bdi>Info Object</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#fixed-fields-0"><bdi class="secno">4.7.2.1 </bdi>Fixed Fields</a></li></ol></li><li class="tocline"><a class="tocxref" href="#reference-object"><bdi class="secno">4.7.23 </bdi>Reference Object</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#fixed-fields-18"><bdi class="secno">4.7.23.1 </bdi>Fixed Fields</a></li><li class="tocline"><a class="tocxref" href="#reference-object-example"><bdi class="secno">4.7.23.2 </bdi>Reference Object Example</a></li></ol></li></ol></li></ol></li><li class="tocline"><a class="tocxref" href="#appendix-a-revision-history"><bdi class="secno">A. </bdi>Appendix A: Revision History</a></li><li class="tocline"><a class="tocxref" href="#references"><bdi class="secno">B. </bdi>References</a><ol class="toc"><li class="tocline"><a class="tocxref" href="#normative-references"><bdi class="secno">B.1 </bdi>Normative references</a></li></ol></li></ol></nav>
+<section id="openapi-specification"><div class="header-wrapper"><h2 id="x1-openapi-specification"><bdi class="secno">1. </bdi>OpenAPI Specification</h2><a class="self-link" href="#openapi-specification" aria-label="Permalink for Section 1."></a></div>
+<section class="override" id="conformance"><div class="header-wrapper"><h3 id="x1-1-version-3-0-3"><bdi class="secno">1.1 </bdi>Version 3.0.3</h3><a class="self-link" href="#conformance" aria-label="Permalink for Section 1.1"></a></div>
+<p>The key words “<em class="rfc2119">MUST</em>”, “<em class="rfc2119">MUST NOT</em>”, “<em class="rfc2119">REQUIRED</em>”, “<em class="rfc2119">SHALL</em>”, “<em class="rfc2119">SHALL NOT</em>”, “<em class="rfc2119">SHOULD</em>”, “<em class="rfc2119">SHOULD NOT</em>”, “<em class="rfc2119">RECOMMENDED</em>”, “<em class="rfc2119">NOT RECOMMENDED</em>”, “<em class="rfc2119">MAY</em>”, and “<em class="rfc2119">OPTIONAL</em>” in this document are to be interpreted as described in <a href="https://tools.ietf.org/html/bcp14">BCP 14</a> [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc2119" title="Key words for use in RFCs to Indicate Requirement Levels">RFC2119</a></cite>] [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc8174" title="Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words">RFC8174</a></cite>] when, and only when, they appear in all capitals, as shown here.</p>
+<p>This document is licensed under <a href="https://www.apache.org/licenses/LICENSE-2.0.html">The Apache License, Version 2.0</a>.</p>
+</section></section><section id="introduction"><div class="header-wrapper"><h2 id="x2-introduction"><bdi class="secno">2. </bdi>Introduction</h2><a class="self-link" href="#introduction" aria-label="Permalink for Section 2."></a></div>
+<p>The OpenAPI Specification (OAS) defines a standard, language-agnostic interface to RESTful APIs which allows both humans and computers to discover and understand the capabilities of the service without access to source code, documentation, or through network traffic inspection. When properly defined, a consumer can understand and interact with the remote service with a minimal amount of implementation logic.</p>
+<p>An OpenAPI definition can then be used by documentation generation tools to display the API, code generation tools to generate servers and clients in various programming languages, testing tools, and many other use cases.</p>
+</section><section id="definitions"><div class="header-wrapper"><h2 id="x3-definitions"><bdi class="secno">3. </bdi><dfn id="dfn-definitions" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">Definitions</dfn></h2><a class="self-link" href="#definitions" aria-label="Permalink for Section 3."></a></div>
+<section id="openapi-document"><div class="header-wrapper"><h3 id="x3-1-openapi-document"><bdi class="secno">3.1 </bdi><dfn id="dfn-openapi-document" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">OpenAPI Document</dfn></h3><a class="self-link" href="#openapi-document" aria-label="Permalink for Section 3.1"></a></div>
+<p>A document (or set of documents) that defines or describes an API. An OpenAPI definition uses and conforms to the OpenAPI Specification.</p>
+</section><section id="path-templating"><div class="header-wrapper"><h3 id="x3-2-path-templating"><bdi class="secno">3.2 </bdi><dfn id="dfn-path-templating" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">Path Templating</dfn></h3><a class="self-link" href="#path-templating" aria-label="Permalink for Section 3.2"></a></div>
+<p>Path templating refers to the usage of template expressions, delimited by curly braces ({}), to mark a section of a URL path as replaceable using path parameters.</p>
+<p>Each template expression in the path <em class="rfc2119">MUST</em> correspond to a path parameter that is included in the <a href="#path-item-object">Path Item</a> itself and/or in each of the Path Item’s <a href="#operation-object">Operations</a>.</p>
+</section><section id="media-types"><div class="header-wrapper"><h3 id="x3-3-media-types"><bdi class="secno">3.3 </bdi><dfn id="dfn-media-types" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">Media Types</dfn></h3><a class="self-link" href="#media-types" aria-label="Permalink for Section 3.3"></a></div>
+<p>Media type definitions are spread across several resources.
+The media type definitions <em class="rfc2119">SHOULD</em> be in compliance with [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc6838" title="Media Type Specifications and Registration Procedures">RFC6838</a></cite>].</p>
+<p>Some examples of possible media type definitions:</p>
+<pre class="nohighlight" tabindex="0"><code>  text/plain; charset=utf-8
+  application/json
+  application/vnd.github+json
+  application/vnd.github.v3+json
+  application/vnd.github.v3.raw+json
+  application/vnd.github.v3.text+json
+  application/vnd.github.v3.html+json
+  application/vnd.github.v3.full+json
+  application/vnd.github.v3.diff
+  application/vnd.github.v3.patch
+</code></pre>
+</section><section id="http-status-codes"><div class="header-wrapper"><h3 id="x3-4-http-status-codes"><bdi class="secno">3.4 </bdi><dfn id="dfn-http-status-codes" tabindex="0" aria-haspopup="dialog" data-dfn-type="dfn">HTTP Status Codes</dfn></h3><a class="self-link" href="#http-status-codes" aria-label="Permalink for Section 3.4"></a></div>
+<p>The HTTP Status Codes are used to indicate the status of the executed operation.
+The available status codes are defined by [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc7231" title="Hypertext Transfer Protocol (HTTP/1.1): Semantics and Content">RFC7231</a></cite>] <a href="https://datatracker.ietf.org/doc/html/rfc7231#section-6">Section 6</a> and registered status codes are listed in the <cite><a class="bibref" data-link-type="biblio" href="#bib-iana-http-status-codes" title="Hypertext Transfer Protocol (HTTP) Status Code Registry">IANA Status Code Registry</a></cite>.</p>
+</section></section><section id="specification"><div class="header-wrapper"><h2 id="x4-specification"><bdi class="secno">4. </bdi>Specification</h2><a class="self-link" href="#specification" aria-label="Permalink for Section 4."></a></div>
+<section id="versions"><div class="header-wrapper"><h3 id="x4-1-versions"><bdi class="secno">4.1 </bdi>Versions</h3><a class="self-link" href="#versions" aria-label="Permalink for Section 4.1"></a></div>
+<p>The OpenAPI Specification is versioned using <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning 2.0.0</a> (semver) and follows the semver specification.</p>
+<p>The <code>major</code>.<code>minor</code> portion of the semver (for example <code>3.0</code>) <em class="rfc2119">SHALL</em> designate the OAS feature set. Typically, <em><code>.patch</code></em> versions address errors in this document, not the feature set. Tooling which supports OAS 3.0 <em class="rfc2119">SHOULD</em> be compatible with all OAS 3.0.* versions. The patch version <em class="rfc2119">SHOULD NOT</em> be considered by tooling, making no distinction between <code>3.0.0</code> and <code>3.0.1</code> for example.</p>
+<p>Each new minor version of the OpenAPI Specification <em class="rfc2119">SHALL</em> allow any OpenAPI document that is valid against any previous minor version of the Specification, within the same major version, to be updated to the new Specification version with equivalent semantics. Such an update <em class="rfc2119">MUST</em> only require changing the <code>openapi</code> property to the new minor version.</p>
+<p>For example, a valid OpenAPI 3.0.2 document, upon changing its <code>openapi</code> property to <code>3.1.0</code>, <em class="rfc2119">SHALL</em> be a valid OpenAPI 3.1.0 document, semantically equivalent to the original OpenAPI 3.0.2 document. New minor versions of the OpenAPI Specification <em class="rfc2119">MUST</em> be written to ensure this form of backward compatibility.</p>
+<p>An OpenAPI document compatible with OAS 3.*.* contains a required <a href="#oasVersion"><code>openapi</code></a> field which designates the semantic version of the OAS that it uses. (OAS 2.0 documents contain a top-level version field named <a href="https://github.com/OAI/OpenAPI-Specification/blob/master/versions/2.0.md#swaggerObject"><code>swagger</code></a> and value <code>"2.0"</code>.)</p>
+</section><section id="data-types"><div class="header-wrapper"><h3 id="x4-4-data-types"><bdi class="secno">4.4 </bdi>Data Types</h3><a class="self-link" href="#data-types" aria-label="Permalink for Section 4.4"></a></div>
+<p>Primitive data types in the OAS are based on the types supported by the <a href="https://tools.ietf.org/html/draft-wright-json-schema-00#section-4.2">JSON Schema Specification Wright Draft 00</a>.
+Note that <code>integer</code> as a type is also supported and is defined as a JSON number without a fraction or exponent part.
+<code>null</code> is not supported as a type (see <a href="#schemaNullable"><code>nullable</code></a> for an alternative solution).
+Models are defined using the <a href="#schema-object">Schema Object</a>, which is an extended subset of JSON Schema Specification Wright Draft 00.</p>
+<p><span id="dataTypeFormat"></span>Primitives have an optional modifier property: <code>format</code>.
+OAS uses several known formats to define in fine detail the data type being used.
+However, to support documentation needs, the <code>format</code> property is an open <code>string</code>-valued property, and can have any value.
+Formats such as <code>"email"</code>, <code>"uuid"</code>, and so on, <em class="rfc2119">MAY</em> be used even though undefined by this specification.
+Types that are not accompanied by a <code>format</code> property follow the type definition in the JSON Schema. Tools that do not recognize a specific <code>format</code> <em class="rfc2119">MAY</em> default back to the <code>type</code> alone, as if the <code>format</code> is not specified.</p>
+<p>The formats defined by the OAS are:</p>
+<table>
+<thead>
+<tr>
+<th><a href="#data-types"><code>type</code></a></th>
+<th><a href="#dataTypeFormat"><code>format</code></a></th>
+<th>Comments</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>integer</code></td>
+<td><code>int32</code></td>
+<td>signed 32 bits</td>
+</tr>
+<tr>
+<td><code>integer</code></td>
+<td><code>int64</code></td>
+<td>signed 64 bits (a.k.a long)</td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td><code>float</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>number</code></td>
+<td><code>double</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>string</code></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>string</code></td>
+<td><code>byte</code></td>
+<td>base64 encoded characters</td>
+</tr>
+<tr>
+<td><code>string</code></td>
+<td><code>binary</code></td>
+<td>any sequence of octets</td>
+</tr>
+<tr>
+<td><code>boolean</code></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>string</code></td>
+<td><code>date</code></td>
+<td>As defined by <code>full-date</code> - [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc3339" title="Date and Time on the Internet: Timestamps">RFC3339</a></cite>] <a href="https://datatracker.ietf.org/doc/html/rfc3339#section-5.6">Section 5.6</a></td>
+</tr>
+<tr>
+<td><code>string</code></td>
+<td><code>date-time</code></td>
+<td>As defined by <code>date-time</code> - [<cite><a class="bibref" data-link-type="biblio" href="#bib-rfc3339" title="Date and Time on the Internet: Timestamps">RFC3339</a></cite>] <a href="https://datatracker.ietf.org/doc/html/rfc3339#section-5.6">Section 5.6</a></td>
+</tr>
+<tr>
+<td><code>string</code></td>
+<td><code>password</code></td>
+<td>A hint to UIs to obscure input.</td>
+</tr>
+</tbody>
+</table>
+</section><section id="schema"><div class="header-wrapper"><h3 id="x4-7-schema"><bdi class="secno">4.7 </bdi>Schema</h3><a class="self-link" href="#schema" aria-label="Permalink for Section 4.7"></a></div>
+<p>In the following description, if a field is not explicitly <strong><em class="rfc2119">REQUIRED</em></strong> or described with a <em class="rfc2119">MUST</em> or <em class="rfc2119">SHALL</em>, it can be considered <em class="rfc2119">OPTIONAL</em>.</p>
+<section id="info-object"><div class="header-wrapper"><h4 id="x4-7-2-info-object"><bdi class="secno">4.7.2 </bdi>Info Object</h4><a class="self-link" href="#info-object" aria-label="Permalink for Section 4.7.2"></a></div>
+<p>The object provides metadata about the API.
+The metadata <em class="rfc2119">MAY</em> be used by the clients if needed, and <em class="rfc2119">MAY</em> be presented in editing or documentation generation tools for convenience.</p>
+<section id="fixed-fields-0"><div class="header-wrapper"><h5 id="x4-7-2-1-fixed-fields"><bdi class="secno">4.7.2.1 </bdi>Fixed Fields</h5><a class="self-link" href="#fixed-fields-0" aria-label="Permalink for Section 4.7.2.1"></a></div>
+<table>
+<thead>
+<tr>
+<th>Field Name</th>
+<th style="text-align:center">Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span id="infoTitle"></span>title</td>
+<td style="text-align:center"><code>string</code></td>
+<td><strong><em class="rfc2119">REQUIRED</em></strong>. The title of the API.</td>
+</tr>
+<tr>
+<td><span id="infoDescription"></span>description</td>
+<td style="text-align:center"><code>string</code></td>
+<td>A short description of the API. [<cite><a class="bibref" data-link-type="biblio" href="#bib-commonmark" title="CommonMark Spec">CommonMark</a></cite>] syntax <em class="rfc2119">MAY</em> be used for rich text representation.</td>
+</tr>
+<tr>
+<td><span id="infoTermsOfService"></span>termsOfService</td>
+<td style="text-align:center"><code>string</code></td>
+<td>A URL to the Terms of Service for the API. <em class="rfc2119">MUST</em> be in the format of a URL.</td>
+</tr>
+<tr>
+<td><span id="infoContact"></span>contact</td>
+<td style="text-align:center"><a href="#contact-object">Contact Object</a></td>
+<td>The contact information for the exposed API.</td>
+</tr>
+<tr>
+<td><span id="infoLicense"></span>license</td>
+<td style="text-align:center"><a href="#license-object">License Object</a></td>
+<td>The license information for the exposed API.</td>
+</tr>
+<tr>
+<td><span id="infoVersion"></span>version</td>
+<td style="text-align:center"><code>string</code></td>
+<td><strong><em class="rfc2119">REQUIRED</em></strong>. The version of the OpenAPI document (which is distinct from the <a href="#oasVersion">OpenAPI Specification version</a> or the API implementation version).</td>
+</tr>
+</tbody>
+</table>
+<p>This object <em class="rfc2119">MAY</em> be extended with <a href="#specification-extensions">Specification Extensions</a>.</p>
+</section></section><section id="reference-object"><div class="header-wrapper"><h4 id="x4-7-23-reference-object"><bdi class="secno">4.7.23 </bdi>Reference Object</h4><a class="self-link" href="#reference-object" aria-label="Permalink for Section 4.7.23"></a></div>
+<p>A simple object to allow referencing other components in the specification, internally and externally.</p>
+<p>The Reference Object is defined by <cite><a class="bibref" data-link-type="biblio" href="#bib-json-reference" title="JSON Reference">JSON Reference</a></cite> and follows the same structure, behavior and rules.</p>
+<p>For this specification, reference resolution is accomplished as defined by the JSON Reference specification and not by the JSON Schema specification.</p>
+<section id="fixed-fields-18"><div class="header-wrapper"><h5 id="x4-7-23-1-fixed-fields"><bdi class="secno">4.7.23.1 </bdi>Fixed Fields</h5><a class="self-link" href="#fixed-fields-18" aria-label="Permalink for Section 4.7.23.1"></a></div>
+<table>
+<thead>
+<tr>
+<th>Field Name</th>
+<th style="text-align:center">Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span id="referenceRef"></span>$ref</td>
+<td style="text-align:center"><code>string</code></td>
+<td><strong><em class="rfc2119">REQUIRED</em></strong>. The reference string.</td>
+</tr>
+</tbody>
+</table>
+<p>This object cannot be extended with additional properties and any properties added <em class="rfc2119">SHALL</em> be ignored.</p>
+</section><section id="reference-object-example"><div class="header-wrapper"><h5 id="x4-7-23-2-reference-object-example"><bdi class="secno">4.7.23.2 </bdi>Reference Object Example</h5><a class="self-link" href="#reference-object-example" aria-label="Permalink for Section 4.7.23.2"></a></div>
+<pre class="nohighlight" tabindex="0"><code><span class="hljs-punctuation">{</span>
+	<span class="hljs-attr">"$ref"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"#/components/schemas/Pet"</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+<pre class="nohighlight" tabindex="0"><code><span class="hljs-string">$ref:</span> <span class="hljs-string">'#/components/schemas/Pet'</span>
+</code></pre>
+</section></section></section></section><section class="appendix" id="appendix-a-revision-history"><div class="header-wrapper"><h2 id="a-appendix-a-revision-history"><bdi class="secno">A. </bdi>Appendix A: Revision History</h2><a class="self-link" href="#appendix-a-revision-history" aria-label="Permalink for Appendix A."></a></div>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.0.3</td>
+<td>2020-02-20</td>
+<td>Patch release of the OpenAPI Specification 3.0.3</td>
+</tr>
+<tr>
+<td>3.0.2</td>
+<td>2018-10-08</td>
+<td>Patch release of the OpenAPI Specification 3.0.2</td>
+</tr>
+<tr>
+<td>3.0.1</td>
+<td>2017-12-06</td>
+<td>Patch release of the OpenAPI Specification 3.0.1</td>
+</tr>
+<tr>
+<td>3.0.0</td>
+<td>2017-07-26</td>
+<td>Release of the OpenAPI Specification 3.0.0</td>
+</tr>
+<tr>
+<td>3.0.0-rc2</td>
+<td>2017-06-16</td>
+<td>rc2 of the 3.0 specification</td>
+</tr>
+<tr>
+<td>3.0.0-rc1</td>
+<td>2017-04-27</td>
+<td>rc1 of the 3.0 specification</td>
+</tr>
+<tr>
+<td>3.0.0-rc0</td>
+<td>2017-02-28</td>
+<td>Implementer’s Draft of the 3.0 specification</td>
+</tr>
+<tr>
+<td>2.0</td>
+<td>2015-12-31</td>
+<td>Donation of Swagger 2.0 to the OpenAPI Initiative</td>
+</tr>
+<tr>
+<td>2.0</td>
+<td>2014-09-08</td>
+<td>Release of Swagger 2.0</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>2014-03-14</td>
+<td>Initial release of the formal document.</td>
+</tr>
+<tr>
+<td>1.1</td>
+<td>2012-08-22</td>
+<td>Release of Swagger 1.1</td>
+</tr>
+<tr>
+<td>1.0</td>
+<td>2011-08-10</td>
+<td>First release of the Swagger Specification</td>
+</tr>
+</tbody>
+</table>
+
+</section><section id="references" class="appendix"><div class="header-wrapper"><h2 id="b-references"><bdi class="secno">B. </bdi>References</h2><a class="self-link" href="#references" aria-label="Permalink for Appendix B."></a></div><section id="normative-references"><div class="header-wrapper"><h3 id="b-1-normative-references"><bdi class="secno">B.1 </bdi>Normative references</h3><a class="self-link" href="#normative-references" aria-label="Permalink for Appendix B.1"></a></div>
+    
+    <dl class="bibliography"><dt id="bib-json-reference">[JSON-Reference]</dt><dd>
+      <a href="https://datatracker.ietf.org/doc/html/draft-pbryan-zyp-json-ref-03"><cite>JSON Reference</cite></a>. Paul Bryan; Kris Zyp.  Internet Engineering Task Force (IETF). 16 September 2012. Internet-Draft. URL: <a href="https://datatracker.ietf.org/doc/html/draft-pbryan-zyp-json-ref-03">https://datatracker.ietf.org/doc/html/draft-pbryan-zyp-json-ref-03</a>
+    </dd><dt id="bib-rfc2119">[RFC2119]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc2119/"><cite>Key words for use in RFCs to Indicate Requirement Levels</cite></a>. S. Bradner.  IETF. March 1997. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc2119/">https://www.rfc-editor.org/info/rfc2119/</a>
+    </dd><dt id="bib-rfc6838">[RFC6838]</dt><dd>
+      <a href="https://www.rfc-editor.org/info/rfc6838/"><cite>Media Type Specifications and Registration Procedures</cite></a>. N. Freed; J. Klensin; T. Hansen.  IETF. January 2013. Best Current Practice. URL: <a href="https://www.rfc-editor.org/info/rfc6838/">https://www.rfc-editor.org/info/rfc6838/</a>
+    </dd></dl>
+  </section></section><p role="navigation" id="back-to-top">
+    <a href="#title"><abbr title="Back to Top">↑</abbr></a>
+  </p><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-definitions" aria-label="Links in this document to definition: Definitions">
+      <span class="caret"></span>
+      <div>
+        <a class="self-link" href="#dfn-definitions" aria-label="Permalink for definition: Definitions. Activate to close this dialog.">Permalink</a>
+         
+        
+      </div>
+      <p><b>Referenced in:</b></p>
+      <ul>
+      <li>Not referenced in this document.</li>
+    </ul>
+    </div><div class="dfn-panel" hidden="" role="dialog" aria-modal="true" id="dfn-panel-for-dfn-openapi-document" aria-label="Links in this document to definition: OpenAPI Document">
+      <span class="caret"></span>
+      <div>
+        <a class="self-link" href="#dfn-openapi-document" aria-label="Permalink for definition: OpenAPI Document. Activate to close this dialog.">Permalink</a>
+         
+        
+      </div>
+      <p><b>Referenced in:</b></p>
+      <ul>
+      <li>Not referenced in this document.</li>
+    </ul>
+    </div></body></html>

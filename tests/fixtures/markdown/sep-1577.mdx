@@ -1,0 +1,57 @@
+---
+title: "SEP-1577: Sampling With Tools"
+sidebarTitle: "SEP-1577: Sampling With Tools"
+description: "Sampling With Tools"
+---
+### Protocol changes
+
+- `sampling/createMessage`
+  - ~~MUST throw an error when `includeContext is “thisServer” | “allServers”` but `clientCapabilities.sampling.context` is missing~~
+  - MUST throw an error when `tool` or `toolChoice` are defined but `clientCapabilities.sampling.tools` is missing
+  - Servers SHOULD avoid `[includeContext](https://modelcontextprotocol.io/specification/2025-06-18/schema#createmessagerequest)` != ‘none’`as values`“thisServer”`and`“allServers”` may be removed in future spec releases.
+  - `CreateMessageRequest.messages` MUST balance any “assistant” message w/ a `ToolUseContent` (and `id: $id1`) w/ a “user” message w/ a ToolResultContent (and `tool_result_id: $id1`)
+    - Note: this is a requirement for Claude API implementation (parallel tool call must all be responded to in one go)
+  - SamplingMessage with tool result content blocks MUST NOT contain other content types.
+
+### Schema changes
+
+- [ClientCapabilities](https://modelcontextprotocol.io/specification/2025-06-18/schema#clientcapabilities)
+
+  ```typescript
+  interface ClientCapabilities {
+    ...
+    sampling?: {
+      context?: object; // NEW: Allows CreateMessageRequest.params.includeContext != "none"
+      tools?: object;   // NEW: Allows CreateMessageRequest.params.{tools,toolChoice}
+    };
+  }
+  ```
+
+- Notes:
+  - Differences of role vs. content type when it comes to tool calling between APIs:
+    - OpenAI: `role: “system" | “user" | “assistant" | “tool"` (where tool is for tool results), while tool calls are nested in assistant messages, content is then typically null but some “OpenAI compatible” APIs accept non-null values
+      - ```typescript
+        [
+          { role: "user", content: "what is the temperature in london?" },
+          {
+            role: "assistant",
+            content: "Let me use a tool...",
+            tool_calls: [
+              {
+                id: "call_1",
+                type: "function",
+                function: {
+                  name: "get_weather",
+                  arguments: '{"location": "London"}',
+                },
+              },
+            ],
+          },
+          {
+            role: "tool",
+            content: '{"temperature": 20, "condition": "sunny"}',
+            tool_call_id: "call_1",
+          },
+        ];
+        ```
+    - Claude API: `role: “user" | “assistant"`, tool use and result are passed through specially-typed message content parts:

@@ -1,0 +1,80 @@
+/* JSON types */
+
+/**
+ * @category Common Types
+ */
+export type JSONValue =
+  string | number | boolean | null | JSONObject | JSONArray;
+
+/**
+ * @category Common Types
+ */
+export type JSONObject = { [key: string]: JSONValue };
+
+/**
+ * @category Common Types
+ */
+export type JSONArray = JSONValue[];
+
+/* JSON-RPC types */
+
+/**
+ * Refers to any valid JSON-RPC object that can be decoded off the wire, or encoded to be sent.
+ *
+ * @category JSON-RPC
+ */
+export type JSONRPCMessage =
+  JSONRPCRequest | JSONRPCNotification | JSONRPCResponse;
+
+/** @internal */
+export const LATEST_PROTOCOL_VERSION = "2026-07-28";
+/** @internal */
+export const JSONRPC_VERSION = "2.0";
+
+/**
+ * The result returned by the server for a {@link CallToolRequest | tools/call} request.
+ *
+ * @example Result with unstructured text
+ * {@includeCode ./examples/CallToolResult/result-with-unstructured-text.json}
+ *
+ * @example Result with structured content
+ * {@includeCode ./examples/CallToolResult/result-with-structured-content.json}
+ *
+ * @example Invalid tool input error
+ * {@includeCode ./examples/CallToolResult/invalid-tool-input-error.json}
+ *
+ * @example Missing required tool argument
+ * {@includeCode ./examples/CallToolResult/missing-required-argument-error.json}
+ *
+ * @category `tools/call`
+ */
+export interface CallToolResult extends Result {
+  /**
+   * A list of content objects that represent the unstructured result of the tool call.
+   */
+  content: ContentBlock[];
+
+  /**
+   * An optional JSON value that represents the structured result of the tool call.
+   *
+   * This can be any JSON value (object, array, string, number, boolean, or null)
+   * that conforms to the tool's outputSchema if one is defined.
+   */
+  structuredContent?: unknown;
+
+  /**
+   * Whether the tool call ended in an error.
+   *
+   * If not set, this is assumed to be false (the call was successful).
+   *
+   * Any errors that originate from the tool SHOULD be reported inside the result
+   * object, with `isError` set to true, _not_ as an MCP protocol-level error
+   * response. Otherwise, the LLM would not be able to see that an error occurred
+   * and self-correct.
+   *
+   * However, any errors in _finding_ the tool, an error indicating that the
+   * server does not support tool calls, or any other exceptional conditions,
+   * should be reported as an MCP error response.
+   */
+  isError?: boolean;
+}

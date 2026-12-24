@@ -46,12 +46,15 @@ const Releases = z.array(
 
 /** A release that is out and not marked as a pre-release. Its tag can still say that it is one. */
 export interface Release {
-  /** Markdown. */
+  /** Markdown, without e-mail addresses. */
   notes: string;
   /** `YYYY-MM-DD`. */
   published: string;
   tag: string;
 }
+
+/** ` <jane@example.org>` behind the name of someone who took part in a release. */
+const ADDRESS = / ?<[^<>@\s]+@[^<>@\s]+>/g;
 
 /** The releases of a repository, newest first. One API request. */
 export async function releasesOf(repo: string, io: SourceIo): Promise<Release[]> {
@@ -64,7 +67,7 @@ export async function releasesOf(repo: string, io: SourceIo): Promise<Release[]>
   return parsed.data.flatMap((release) => {
     const { body: notes, prerelease, published_at: published, tag_name: tag } = release;
     if (prerelease || published === null) return [];
-    return [{ tag, published: published.slice(0, 10), notes: notes ?? '' }];
+    return [{ tag, published: published.slice(0, 10), notes: (notes ?? '').replace(ADDRESS, '') }];
   });
 }
 
@@ -154,7 +157,7 @@ async function readFiles(
   if (top.state !== 'ok') return { state: top.state };
 
   const pages = pagesIn?.(top.body, main) ?? [];
-  if (pagesIn && pages.length === 0) {
+  if (pagesIn && pages.every(({ isOptional }) => isOptional)) {
     throw broken(rawUrl(main), `The main file of ${entry.id} links none of its other files.`);
   }
   const wanted = pagesHolding(addresses, pages);

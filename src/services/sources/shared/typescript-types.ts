@@ -218,15 +218,24 @@ function readDeclarations(source: string, url: string): FileOfTypes {
   let comment: string | undefined;
   let remarks: string[] = [];
   let statement: Statement | undefined;
+  /** The statement that has ended on this line. A comment behind it is about it. */
+  let ended: { at: number; declaration?: Declaration } | undefined;
   for (const { 0: token, index } of source.matchAll(TOKEN)) {
     const isOpenEnded = token === '`' || (token === '/' && source[index + 1] === '*');
     if (isOpenEnded) throw cannotRead(url, 'The file of types was cut off.');
     if (!statement) {
       if (/^\s/.test(token)) {
+        if (token.includes('\n')) ended = undefined;
         // A plain comment with an empty line after it heads a group of declarations.
         if (!/\n[ \t]*\n/.test(token)) continue;
         remarks = [];
         if (comment !== undefined && !isDocComment(comment)) comment = undefined;
+        continue;
+      }
+      if (ended && /^\/[/*]/.test(token) && !isDocComment(token)) {
+        const { at, declaration } = ended;
+        ended.at = index + token.length;
+        if (declaration) declaration.code += source.slice(at, ended.at);
         continue;
       }
       if (token.startsWith('//')) {
@@ -244,10 +253,14 @@ function readDeclarations(source: string, url: string): FileOfTypes {
       throw cannotRead(url, 'The file of types is nested too deeply to be read whole.');
     }
     if (!isEnd) continue;
-    const declaration = statement.finish(index + token.length);
+    const at = index + token.length;
+    const declaration = statement.finish(at);
     const remark = remarks.join('\n');
-    if (declaration) found.push({ ...declaration, ...(remark !== '' && { remark }) });
-    else if (isTop) header = comment;
+    if (declaration) {
+      if (remark !== '') declaration.remark = remark;
+      found.push(declaration);
+    } else if (isTop) header = comment;
+    ended = { at, ...(declaration && { declaration }) };
     isTop = false;
     comment = undefined;
     remarks = [];

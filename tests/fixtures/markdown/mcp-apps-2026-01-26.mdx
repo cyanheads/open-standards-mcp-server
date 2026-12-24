@@ -1,0 +1,16 @@
+<!-- For full edit history, see specification/draft/apps.mdx -->
+
+# SEP-1865: MCP Apps: Interactive User Interfaces for MCP
+
+**Track:** Extensions
+
+**Authors:** Ido Salomon, Liad Yosef, Olivier Chafik, Jerome Swannack, Jonathan Hefner, Anton Pidkuiko, Nick Cooper, Bryan Ashley, Alexi Christakis
+
+**Status:** Stable (2026-01-26)
+
+**Created:** 2025-11-21
+
+## Abstract
+
+This SEP proposes an extension (per SEP-1724) to MCP that enables servers to deliver interactive user interfaces to hosts. MCP Apps introduces a standardized pattern for declaring UI resources via the `ui://` URI scheme, associating them with tools through metadata, and facilitating bidirectional communication between the UI and the host using MCP's JSON-RPC base protocol. This extension addresses the growing community need for rich, interactive experiences in MCP-enabled applications, maintaining security, auditability, and alignment with MCP's core architecture. The initial specification focuses on HTML resources (`text/html;profile=mcp-app`) with a clear path for future extensions.
+

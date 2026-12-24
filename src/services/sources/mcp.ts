@@ -69,16 +69,14 @@ const broken = (file: GitHubFile, message: string) =>
 const protocolVersion = (entryId: string) =>
   /^MCP-(\d{4}-\d\d-\d\d|draft)$/i.exec(entryId)?.[1]?.toLowerCase();
 
-const pageFile = ({
-  file,
-  ...page
-}: {
-  file: GitHubFile;
-  id: string;
-  text: string;
-  url: string;
-}): MarkdownFile => ({
+/** A page as it is on the site, or in the repository when it is of another commit. */
+const pageFile = (
+  file: GitHubFile,
+  page: { id?: string; text: string },
+  siteUrl: string | undefined,
+): MarkdownFile => ({
   ...page,
+  ...(siteUrl === undefined ? { anchors: 'github', url: blobUrl(file) } : { url: siteUrl }),
   isMdx: file.path.endsWith('.mdx'),
   ...(page.id === 'changelog' && { role: 'changes' }),
 });
@@ -122,11 +120,14 @@ async function readVersion(
     const { body: text } = answer;
     const isTypes = id === TYPES_PAGE;
     const isOnSite = isListed && (!isTypes || name >= FIRST_WITH_TYPES_PAGE);
-    const url = isOnSite ? pageUrl(name, id) : blobUrl(file);
-    const page = isTypes
-      ? readTypes({ id, text, url, title: 'Schema Reference', hasAnchors: isOnSite }, uniqueId)
-      : readMarkdown([pageFile({ id, file, text, url })], 'mcp-site', uniqueId);
-    sections.push(...page);
+    const siteUrl = isOnSite ? pageUrl(name, id) : undefined;
+    if (isTypes) {
+      const url = siteUrl ?? blobUrl(file);
+      const types = { id, text, url, title: 'Schema Reference', hasAnchors: isOnSite };
+      sections.push(...readTypes(types, uniqueId));
+    } else {
+      sections.push(...readMarkdown([pageFile(file, { id, text }, siteUrl)], 'mcp-site', uniqueId));
+    }
   }
   if (readAt === undefined) throw new Error(`${entry.id} has no pages.`);
   const isOnFirstPage = ({ id }: ParsedSection) =>
@@ -174,13 +175,7 @@ async function readSingle(
   const uniqueId = uniqueIds();
   const ref = isListed ? 'main' : commit;
   const sections = readMarkdown(
-    [
-      {
-        text: answer.body,
-        isMdx: main.path.endsWith('.mdx'),
-        url: isListed ? entry.url : blobUrl(main),
-      },
-    ],
+    [pageFile(main, { text: answer.body }, isListed ? entry.url : undefined)],
     isProposal ? 'mcp-site' : 'github',
     uniqueId,
   );
@@ -293,8 +288,8 @@ async function statedChanges(
   const read = await Promise.all(
     logs.map(async ({ file, name }) => {
       const { text } = await requireFile(file, io);
-      const url = newer.isLatest ? pageUrl(name, 'changelog') : blobUrl(file);
-      const page = { id: 'changelog', isMdx: true, text, url };
+      const siteUrl = newer.isLatest ? pageUrl(name, 'changelog') : undefined;
+      const page = pageFile(file, { id: 'changelog', text }, siteUrl);
       const links = linkedBlocks(page).filter(({ heading }) => heading === 'Full changelog');
       return {
         changes: changesIn(name, readMarkdown([page], 'mcp-site')),

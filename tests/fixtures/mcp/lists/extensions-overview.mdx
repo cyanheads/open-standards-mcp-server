@@ -1,0 +1,144 @@
+---
+title: Extensions Overview
+description: Optional extensions to the Model Context Protocol
+---
+
+# MCP Extensions
+
+MCP extensions are optional additions to the specification that define capabilities beyond the core protocol. Extensions enable functionality that may be modular (e.g., distinct features like authentication), specialized (e.g., industry-specific logic), or experimental (e.g., features being incubated for potential core inclusion).
+
+Extensions are identified using a unique _extension identifier_ with the format: `{vendor-prefix}/{extension-name}`, e.g. `io.modelcontextprotocol/oauth-client-credentials`. Identifiers follow the same rules as [`_meta` keys](/specification/draft/basic/index#_meta), with a mandatory prefix. Official extensions use the `io.modelcontextprotocol` vendor prefix.
+
+<Tip>
+
+If you're building a third-party extension, use a reversed domain name you own as the vendor prefix to avoid collisions (similar to Java package naming). For example, a company owning `example.com` would use `com.example/` as their prefix (e.g., `com.example/my-extension`).
+
+</Tip>
+
+## Extension Lifecycle
+
+Every extension is at one of three stages, and may later be promoted into the core specification. The stage decides which changes are allowed, who approves them, and what implementers can expect. For full details, see [SEP-3392: Extension Lifecycle](/seps/3392-extension-lifecycle).
+
+| Stage            | Protocol changes                                      | Changes approved by  | Entry                                                                                        | What implementers can expect                            |
+| ---------------- | ----------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **Experimental** | Any change, at any time, without notice               | Extension Maintainer | An Extension Maintainer adds it, or any Maintainer creates an `experimental-ext-` repository | Nothing. The design may change or disappear.            |
+| **Beta**         | Any change, with breaking changes expected to be rare | Extension Maintainer | Extensions Track SEP                                                                         | Real usage is welcome. Breaking changes are documented. |
+| **Stable**       | Only with a new core protocol revision                | Extension Maintainer | Second Extensions Track SEP                                                                  | Behavior is fixed within a protocol revision.           |
+
+An extension starts as Experimental and must pass through Beta, unless the Core Maintainers waive that requirement by a recorded vote. From Beta it either becomes Stable, or a Standards Track SEP promotes it into the core specification. A Stable extension can also be promoted later. Each Beta extension states its intended destination, Stable or Core, which may change while it is in Beta.
+
+An extension's identifier does not change when its stage changes.
+
+## Official Extension Repositories
+
+Official extensions live inside the [Model Context Protocol GitHub organization](https://github.com/modelcontextprotocol/) in repositories with the `ext-` prefix. One repository can hold several related extensions at different stages. Inside the repository, the directory that holds an extension's specification shows its stage: `specification/experimental/`, `specification/beta/` or `specification/stable/`. Extensions that were promoted to the core specification or have ended move to `specification/archived/`.
+
+Repositories that predate the lifecycle are still moving to this layout, so the tables below are the reference for each extension's current stage.
+
+### MCP Authorization Extensions
+
+<Card
+  title="modelcontextprotocol/ext-auth"
+  icon="github"
+  href="https://github.com/modelcontextprotocol/ext-auth"
+>
+  Extensions for supplementary authorization mechanisms beyond the core
+  specification.
+</Card>
+
+| Extension                                                                             | Stage  | Description                                                                 |
+| ------------------------------------------------------------------------------------- | ------ | --------------------------------------------------------------------------- |
+| [OAuth Client Credentials](/extensions/auth/oauth-client-credentials)                 | Stable | OAuth 2.0 client credentials flow for machine-to-machine authentication.    |
+| [Enterprise-Managed Authorization](/extensions/auth/enterprise-managed-authorization) | Stable | Framework for enterprise environments requiring centralized access control. |
+
+### MCP Apps
+
+<Card
+  title="modelcontextprotocol/ext-apps"
+  icon="github"
+  href="https://github.com/modelcontextprotocol/ext-apps"
+>
+  Extensions for interactive UI elements in conversational MCP clients.
+</Card>
+
+| Extension                             | Stage  | Description                                                                                                       |
+| ------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| [MCP Apps](/extensions/apps/overview) | Stable | Allows MCP Servers to display interactive UI elements (charts, forms, video players) inline within conversations. |
+
+To get started building MCP Apps, see the [quickstart guide](/extensions/apps/build#getting-started) or read the full [MCP Apps documentation](https://apps.extensions.modelcontextprotocol.io/api/documents/Quickstart.html).
+
+### MCP Tasks
+
+<Card
+  title="modelcontextprotocol/ext-tasks"
+  icon="github"
+  href="https://github.com/modelcontextprotocol/ext-tasks"
+>
+  Extensions for long-running operations.
+</Card>
+
+| Extension                               | Stage         | Description                                                                                                   |
+| --------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------- |
+| [MCP Tasks](/extensions/tasks/overview) | Beta, to Core | Asynchronous task execution for long-running operations, with polling, mid-flight input, and durable handles. |
+
+### Skills over MCP
+
+<Card
+  title="modelcontextprotocol/ext-skills"
+  icon="github"
+  href="https://github.com/modelcontextprotocol/ext-skills"
+>
+  Discover and read Agent Skills from MCP servers.
+</Card>
+
+| Extension                                      | Stage                            | Description                                                                     |
+| ---------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------- |
+| [Skills over MCP](/extensions/skills/overview) | Beta, destination not yet stated | Discover workflow instructions and read supporting files through MCP resources. |
+
+See the [Skills overview](/extensions/skills/overview) to get started and the
+[client matrix](/extensions/client-matrix) for implementation support.
+
+### MCP Server Cards
+
+<Card
+  title="modelcontextprotocol/ext-server-card"
+  icon="github"
+  href="https://github.com/modelcontextprotocol/ext-server-card"
+>
+  HTTP discovery of MCP server metadata.
+</Card>
+
+| Extension                                   | Stage                            | Description                                                        |
+| ------------------------------------------- | -------------------------------- | ------------------------------------------------------------------ |
+| [Server Cards](/seps/2127-mcp-server-cards) | Beta, destination not yet stated | Lets clients discover a server's metadata before connecting to it. |
+
+### MCP Events
+
+<Card
+  title="modelcontextprotocol/ext-events"
+  icon="github"
+  href="https://github.com/modelcontextprotocol/ext-events"
+>
+  Subscriptions to events in upstream systems.
+</Card>
+
+| Extension                             | Stage                            | Description                                                                |
+| ------------------------------------- | -------------------------------- | -------------------------------------------------------------------------- |
+| [Events](/extensions/events/overview) | Beta, destination not yet stated | Subscribe to upstream events and receive them by polling, push or webhook. |
+
+## Experimental Extensions
+
+Experimental extensions provide an incubation pathway for [Working Groups and Interest Groups](/community/working-interest-groups) to prototype ideas and collaborate on extension concepts before or alongside a SEP.
+
+An Experimental extension lives either under `specification/experimental/` in an existing `ext-` repository, or in its own repository with the `experimental-ext-` prefix (e.g., `experimental-ext-interceptors`). Everything in an `experimental-ext-` repository is Experimental.
+
+The following repositories hold Experimental work:
+
+| Repository                                                                                                     | Description                                                                                  |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [experimental-ext-interceptors](https://github.com/modelcontextprotocol/experimental-ext-interceptors)         | Intercepting, validating, and transforming operations such as tool calls and resource reads. |
+| [experimental-ext-variants](https://github.com/modelcontextprotocol/experimental-ext-variants)                 | Lets a server expose several variants of itself for a client to choose from.                 |
+| [experimental-ext-tool-annotations](https://github.com/modelcontextprotocol/experimental-ext-tool-annotations) | Draft tool annotations for action metadata and trust.                                        |
+| [experimental-ext-file-uploads](https://github.com/modelcontextprotocol/experimental-ext-file-uploads)         | Moving files between a client and a tool out of band.                                        |
+| [experimental-ext-filesystems](https://github.com/modelcontextprotocol/experimental-ext-filesystems)           | Operations on Resources beyond a single read, such as listing, search, and writes.           |
+

@@ -1,0 +1,25 @@
+# SEP-1865: MCP Apps: Interactive User Interfaces for MCP
+
+**Track:** Extensions
+ - If `permissions` is declared in `UIResourceMeta`, the Host MAY set the iframe's `allow` attribute accordingly
+
+> [!WARNING]
+> The document in the iframe that will host the MCP App view content MUST be served by a server the Host controls, in order to guarantee that the security properties specified by the tool definition (e.g., CSP) are set via HTTP headers properly. Relying on a third-party MCP server to serve the document in this iframe is not permitted by this specification, as Hosts would forfeit control over the app's most sensitive security properties.
+
+#### Single Sandboxed Iframe
+
+> [!NOTE]
+> This subsection is non-normative, and is meant to provide examples for prospective Hosts.
+
+A Host might render an MCP App in a single sandboxed iframe; the simplest approach might look like this:
+
+ 1. Host server obtains the MCP App contents either via `resources/read` on a third-party MCP server, or by retrieving a pre-cached copy from its own database
+ 2. Host server sends the MCP App contents to its front-end
+ 3. Host front-end creates an iframe that adheres to the security requirements in <a href=#rendering-the-mcp-app>Rendering the MCP App</a>.
+    - The document in this frame is a universal shim that accepts a `postMessage()` from its parent
+ 4. Host front-end sends the MCP App contents to the iframe via `postMessage()`
+ 5. The iframe accepts the bytes, creates a `blob:` URL referencing them, and navigates itself to the URL
+
+This example approach is similar to what Google Gemini does with its [SafeContentFrame](https://bughunters.google.com/blog/beyond-sandbox-domains-rendering-untrusted-web-content-with-safecontentframe) implementation.
+
+Alternatively, a more complicated but more performant approach might look like this:
