@@ -23,7 +23,7 @@ const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
   ],
   [
     'boilerplate',
-    /^(?:status of (?:(?:this|the) )?(?:memo|document)|(?:full )?copyright(?: notices?| statements?)?|copyright (?:and|&) .*|licens(?:e|ing)|software licen[cs]e|intellectual property(?: rights)?(?: (?:statement|notice|considerations))?(?: and copyright statements?)?|disclaimer(?: of validity)?|(?:author|editor|chair|contributor|working group chair)s?'?s?'? address(?:es)?|notices?|note to readers|foreword|iesg note|working group information|expiration(?: date)?|colophon)$/i,
+    /^(?:status of (?:(?:this|the) )?(?:memo|document)|(?:full )?copyright(?: notices?| statements?)?(?: (?:and|&) .*)?|licens(?:e|ing)|software licen[cs]e|intellectual property(?: rights)?(?: (?:statement|notice|considerations))?(?: and copyright statements?)?|disclaimer(?: of validity)?|(?:author|editor|chair|contributor|working group chair)s?'?s?'? address(?:es)?|notices?|note to readers|foreword|iesg note|working group information|expiration(?: date)?|colophon)$/i,
   ],
   [
     'back-index',
@@ -36,8 +36,9 @@ const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
   ],
 ];
 
-/** SARIF has "Appendix A. (Informative) Acknowledgments". */
-const PREFIX = /^(?:appendix [a-z][.:]? ?)?\((non-?normative|informative|normative)\) ?/i;
+/** What stands before the name of an appendix, with its mark: "Appendix A: Revision History", and "Appendix A. (Informative) Acknowledgments" in SARIF. */
+const PREFIX =
+  /^(?:(?:appendix|annex) [a-z](?: ?[.:–—-] ?| |$))?(?:\((non-?normative|informative|normative)\) ?)?/i;
 
 /** The longest heading that is one of these is far shorter. */
 const MAX_LENGTH = 120;
@@ -45,7 +46,7 @@ const MAX_LENGTH = 120;
 /**
  * What a section is for, from its heading without the number. Undefined when the heading names a subject: the section then has its parent's role, or `body`.
  *
- * Case, a final `.` or `:`, and a mark such as `(Non-Normative)` before or after it make no difference.
+ * Case, a final `.` or `:`, the letter of an appendix, and a mark such as `(Non-Normative)` before or after it make no difference.
  */
 export function sectionRole(heading: string): SectionRole | undefined {
   if (heading.length > MAX_LENGTH) return undefined;
@@ -61,7 +62,7 @@ export function sectionRole(heading: string): SectionRole | undefined {
 
 const SUFFIX = /\((non-?normative|informative|normative)\)[.:]?$/i;
 const INFORMATIVE =
-  /^(?:this|the following) (?:section|appendix|annex|guideline|clause|chapter)(?: and (?:all )?(?:of )?its (?:sub-?sections|appendices))?,? is (?:informative|non-?normative|not (?:a )?normative)\b|^non-normative[.:]?$/i;
+  /^(?:this|the following) (?:(?:sub-?)?section|appendix|annex|guideline|clause|chapter)(?: and (?:all )?(?:of )?its (?:sub-?sections|appendices))?,? is (?:informative|non-?normative|not (?:a )?normative)\b|^non-normative[.:]?$/i;
 const NORMATIVE = /^this (?:section|appendix|annex|clause) is normative\b/i;
 
 /** Whether a mark at the end or the beginning of a heading makes its section information only. Undefined when it has none. */

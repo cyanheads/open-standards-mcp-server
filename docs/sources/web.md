@@ -288,7 +288,7 @@ The page is one `pre` per printed page, plain text inside, with headings in `spa
 
 ### Keywords and definitions
 
-- **Convention**: the first passage that says the keywords are "to be interpreted" in some way, else the first that names at least two and what they mean. Contents, references, acknowledgements, indexes, and lists of changes are not looked at. `caseRule` is `any` when the document gives lowercase the same weight (RFC 2865, "whether capitalized or not"), or defines the words in lowercase and says nothing of case. Otherwise it is `upper`. RFC 1122, 1123, 1288, 1661, 1812, 2131, and 2821 define the words themselves. RFC 791, 1035, and 3986 declare none, and neither does RFC 2181, which says it doesn't use them.
+- **Convention**: the first passage that says the keywords are "to be interpreted" in some way, else the first that names at least two and what they mean. Contents, references, acknowledgements, indexes, and lists of changes are not looked at. `caseRule` is `any` when the document gives lowercase the same weight (RFC 2865, "whether capitalized or not"), or defines the words in lowercase and says nothing of case. Otherwise it is `upper`. RFC 1122, 1123, 1288, 1661, 1812, 2131, and 2821 define the words themselves. RFC 791, 1035, and 3986 declare none, and neither does RFC 2181, which says it doesn't use them. Under `any`, a lowercase keyword counts only when the quote names the word.
 - **Tagged keywords**: `span.bcp14`, in RFC 8650 and later. 445 in RFC 9110, 511 in RFC 9846. Earlier RFCs match in text, outside `code`.
 - **Definitions**: `definition` blocks in sections whose heading names terminology, by the rule in [`design.md`](../design.md#definitions). RFC 2616 § 1.3 yields its terms this way; RFC 5280 yields none.
 
@@ -559,22 +559,28 @@ No convention is declared, and no keyword is tagged. The text uses lowercase `mu
 
 ### Catalog
 
-`GET https://openid.net/developers/specs/`. Daily. Every link to `/specs/*.html`, once each: 89 pages. The `h4` above a link says what it is.
+`GET https://openid.net/developers/specs/`. Daily. Every link to `/specs/*.html`, once each: 89 pages. The `h4` above a link says what it is. A link with a fragment is a citation in another specification's description: it gives a page no title, and a status only when no other link does.
 
 **An entry is a numbered specification, 63 in all.** Its `id` is the file name without `.html` and without a trailing `-final`, `-ID3`, `-errata1`, or `-03`. The pages that share it are its versions.
 
 | Field | From |
 |:--|:--|
-| `title` | the link text of the page chosen as latest |
+| `title` | the first link text among its pages that names no stage; the page's own title, from `detail()`, when there is none |
 | `series` | the id without `-1_0` |
 | `version` | the number, `1.0` |
-| `textUrl` | the page with no suffix when it is listed under Final or Errata; else `-final`; else the highest `-errata`, `-ID`, or number |
-| `published` | the page's own date line; absent until it is read |
+| `textUrl` | the page with no suffix when it is listed under Final or Errata; else the highest `-errata`; else `-final`; else the page with no suffix; else the highest `-ID`, then the highest number |
+| `published` | the page's own date line, from `detail()`. One page prints none |
 | `indexable` | true, except Obsolete |
 
 `seriesDefault`: the highest number under Final or Errata; with none, the highest Implementer's Draft; with none, the highest of the rest.
 
-Aliases for common names: `OIDC Core`, `OIDC Discovery`, `FAPI 2.0`.
+Aliases for common names: `OIDC Core`, `OIDC Discovery`, `FAPI 2.0`, `CIBA`, `OID4VP`, `Shared Signals Framework`. `FAPI 1.0` is its two parts.
+
+**A version is named by its page first**: `errata1`, `final`, `id3`, `02`. The list calls Back-Channel Logout its second errata set, and the page says it is the first. A draft without a number is named by its date.
+
+**`versions()`** is the pages on the list, and the earlier ones it leaves out: the addresses of lower errata sets, of `-final`, and of lower Implementer's Drafts follow one pattern. Each page is read for its date, up to 10 requests.
+
+**A page that only says its specification was renamed** (`fapi-grant-management`) has no text. `detail()` gives the new one as `supersededBy`.
 
 ### Currency
 
@@ -593,13 +599,13 @@ A page listed under several headings takes the first of Errata, Final, Implement
 
 ### Parse
 
-- **`xml2rfc1`** (OpenID Connect Core, Discovery, Registration): `h3` headings holding number and title, after `<a name="rfc.section.3.1.3.2">` and often a named anchor. `id` is the number. `anchor` is the last named one, else `rfc.section.…`. Layout tables (`summary="layout"`) are not tables.
+- **`xml2rfc-legacy`**, by the page's generator. Version 1 (OpenID Connect Core, Discovery, Registration) has `h3` headings holding number and title, after `<a name="rfc.section.3.1.3.2">` and often a named anchor. Version 2 has `h1` headings, and so has version 3 where it names itself `xml2rfc version 3.9.0`. All sections stand at one tag, so the number gives the level. `id` is the number. `anchor` is the last named one, else `rfc.section.…`. Layout tables (`summary="layout"`) are not tables, a caption in a table of its own is a paragraph, and each reference is a `definition`.
 - **`xml2rfc`** (FAPI 2.0 and other newer ones): as for RFCs. `section-note-*` sections are body text: FAPI 2.0's "Notational conventions" is one.
 - `legal` is the `Notices` section.
 
 ### Keywords and definitions
 
-Convention: as for RFCs, or, for specifications in ISO style, a block with "shall" and "ISO Directive". FAPI 2.0 is the example: `caseRule` is `any`, 114 lowercase keywords to one capital. No keyword is tagged. Definitions: `definition` blocks under `Terminology` (Core § 1.2).
+Convention: as for RFCs, or, for specifications in ISO style, a block with "shall" and "ISO Directive". FAPI 2.0 is the example: `caseRule` is `any`, and it names "shall", "should", "may", and "can". Its lowercase "required" and "recommended" are prose, and don't count. No keyword is tagged. Definitions: `definition` blocks under `Terminology` (Core § 1.2).
 
 ### Traps
 
@@ -612,7 +618,7 @@ Convention: as for RFCs, or, for specifications in ISO style, a block with "shal
 
 ### Catalog
 
-`GET https://spec.openapis.org/oas/`, `/arazzo/`, and `/overlay/`. Daily. Links to `v{x.y.z}.html`, and `v2.0`: 11 releases of OpenAPI, 3 of Arazzo, 3 of Overlay. Ignore links under `/schema`, `/meta`, and `/dialect`. Arazzo and Overlay share the host, the licence, and the parser.
+`GET https://spec.openapis.org/oas/`, `/arazzo/`, and `/overlay/`, a list each. Daily. The date of a release is on its own page, for `detail()`. Links to `v{x.y.z}.html`, and `v2.0`: 11 releases of OpenAPI, 3 of Arazzo, 3 of Overlay. Ignore links under `/schema`, `/meta`, and `/dialect`. Arazzo and Overlay share the host, the licence, and the parser.
 
 `id` is `OPENAPI-3.1.1`, `ARAZZO-1.1.0`, `OVERLAY-1.2.0`; `series` the part before the version; `seriesDefault` the highest; aliases `OAS 3.1.1`, `OpenAPI 3.1` for the newest patch. All are `indexable`.
 
@@ -631,7 +637,7 @@ Convention: as for RFCs, or, for specifications in ISO style, a block with "shal
 
 `respec`. `id` is the section id, `number` is printed. Every "Fixed Fields" heading has its own id. The Reference Object section is body text. The version's licence line is in § Version, and the copyright line in `front`.
 
-Convention under § Version (BCP 14, `upper`). Tagged keywords: `em.rfc2119`, 392 in 3.2.1. Definitions: § Definitions where a version has one (3.0.3 § 3). 3.2.1 has none.
+Convention under § Version (BCP 14, `upper`). Tagged keywords: `em.rfc2119`, 392 in 3.2.1. Definitions: under § Definitions, where a version has one, each heading is a term and its first paragraph the definition (3.0.3 § 3). 3.2.1 has none.
 
 ## JSON Schema
 
@@ -735,15 +741,15 @@ For each page: sections, numbered and informative ones, blocks by kind, tagged k
 | ECMA-262 17.0 | 2,267 | 2,260 | 27 | 3,950 | 15,410 | 0 | 1,613 | 1,716 | 103 | 0 | 388 | 1,801,997 | 1,691,487 |
 | ECMA-262 draft, `indexed-collections.html` | 158 | 158 | 0 | 229 | 1,719 | 0 | 174 | 0 | 2 | 0 | 24 | 205,317 | 121,128 |
 | ECMA-402 draft | 384 | 380 | 10 | 583 | 3,036 | 0 | 131 | 9 | 35 | 0 | 83 | 339,045 | 322,264 |
-| openid-connect-core-1_0 | 189 | 185 | 0 | 451 | 370 | 212 | 0 | 59 | 11 | 0 | 0 | 219,750 | 199,650 |
-| openid-connect-core-1_0-final | 187 | 183 | 0 | 443 | 356 | 202 | 0 | 59 | 11 | 0 | 0 | 210,863 | 190,913 |
+| openid-connect-core-1_0 | 189 | 185 | 0 | 455 | 370 | 273 | 0 | 59 | 5 | 0 | 0 | 219,750 | 199,650 |
+| openid-connect-core-1_0-final | 187 | 183 | 0 | 447 | 356 | 245 | 0 | 59 | 5 | 0 | 0 | 210,863 | 190,913 |
 | fapi-security-profile-2_0-final | 53 | 46 | 0 | 129 | 185 | 37 | 0 | 0 | 1 | 0 | 0 | 44,234 | 43,815 |
 | OpenAPI 3.2.1 | 271 | 267 | 0 | 660 | 365 | 50 | 0 | 190 | 50 | 392 | 0 | 224,559 | 224,532 |
 | OpenAPI 3.1.1 | 213 | 209 | 0 | 450 | 259 | 44 | 0 | 194 | 50 | 299 | 0 | 158,558 | 158,031 |
 | OpenAPI 3.0.3 | 144 | 140 | 0 | 226 | 183 | 29 | 0 | 151 | 39 | 233 | 0 | 90,840 | 90,563 |
 | JSON Schema Core 2020-12 | 139 | 132 | 0 | 443 | 249 | 71 | 0 | 22 | 0 | 0 | 0 | 114,116 | 113,279 |
 | JSON Schema Validation 2020-12 | 76 | 69 | 0 | 188 | 141 | 56 | 0 | 3 | 0 | 0 | 0 | 43,951 | 43,468 |
-| JSON Schema Core draft-07 | 54 | 47 | 0 | 131 | 113 | 40 | 0 | 8 | 2 | 0 | 0 | 33,216 | 31,859 |
+| JSON Schema Core draft-07 | 54 | 47 | 0 | 136 | 113 | 52 | 0 | 8 | 0 | 0 | 0 | 33,216 | 31,859 |
 | GraphQL October 2021 | 319 | 163 | 0 | 1,123 | 982 | 0 | 43 | 422 | 26 | 0 | 3 | 193,626 | 190,436 |
 | GraphQL September 2026 | 350 | 182 | 0 | 1,263 | 1,232 | 0 | 67 | 466 | 32 | 0 | 34 | 235,013 | 231,341 |
 | GraphQL draft | 350 | 182 | 0 | 1,264 | 1,233 | 0 | 67 | 466 | 32 | 0 | 35 | 235,245 | 231,573 |

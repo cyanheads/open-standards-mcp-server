@@ -97,13 +97,16 @@ const NAMES: readonly (readonly [names: readonly string[], targets: readonly Nam
   [['ML-KEM'], nist('FIPS203')],
   [['ML-DSA'], nist('FIPS204')],
   [['SLH-DSA'], nist('FIPS205')],
-  [['SSDF'], nist('SP800-218')],
+  // Its own version is only in the title.
+  [['SSDF', 'SSDF 1.1'], nist('SP800-218')],
   [['OIDC Core'], openid('openid-connect-core')],
   [['OIDC Discovery'], openid('openid-connect-discovery')],
   [
     ['OpenID Connect', 'OIDC'],
     openid('openid-connect-core', 'openid-connect-discovery', 'openid-connect-registration'),
   ],
+  [['FAPI'], openid('fapi-security-profile')],
+  [['FAPI 1.0'], openid('openid-financial-api-part-1', 'openid-financial-api-part-2')],
   [['MCP Tasks'], mcp('MCP-TASKS')],
   [['MCP Apps'], mcp('MCP-APPS')],
   [['MCP Auth'], [{ kind: 'group', id: 'MCP-AUTH' }]],

@@ -478,6 +478,16 @@ function resolveName(
   );
 }
 
+/** `ARIA 1.2`, `OIDC Core 1.0`: a name that no document has whole, with a version after it. */
+function resolveNumberedName(
+  { key, version }: Extract<ReferenceTarget, { kind: 'name' }>,
+  catalog: CatalogLookup,
+): ResolvedReference | undefined {
+  const [, name, number] = /^(.+) v?(\d{1,2}(?:\.\d+)*)$/.exec(key) ?? [];
+  if (version !== undefined || name === undefined || number === undefined) return undefined;
+  return resolveName({ kind: 'name', key: name, version: number }, catalog);
+}
+
 /** Entries whose name is the beginning of this one. */
 function nearNames(key: string, catalog: CatalogLookup): CatalogEntry[] {
   const words = key.split(' ');
@@ -578,7 +588,7 @@ export function resolveReference(
     result = titled;
     locator = undefined;
   } else if (target.kind === 'name') {
-    const named = resolveName(target, catalog);
+    const named = resolveName(target, catalog) ?? resolveNumberedName(target, catalog);
     const isPage = isPageName(citation);
     if (named) {
       result = named;
