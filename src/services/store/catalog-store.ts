@@ -325,10 +325,10 @@ export class CatalogStore {
     return new Map(rows.map(decodeEntry).map((stored) => [stored.rowid, stored]));
   }
 
-  /** Every entry of a series, newest first. `series` is matched exactly. */
+  /** Every entry of a series, newest first. Its name is matched without regard to case. */
   bySeries(series: string): StoredEntry[] {
     return this.#entries(
-      `${SELECT_ENTRY} WHERE e.series = ? ORDER BY e.published DESC, e.rowid`,
+      `${SELECT_ENTRY} WHERE e.series = ? COLLATE NOCASE ORDER BY e.published DESC, e.rowid`,
       series,
     );
   }

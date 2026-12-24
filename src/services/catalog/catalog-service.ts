@@ -1,0 +1,602 @@
+/**
+ * @fileoverview The publishers' lists as every tool uses them: which documents exist, what a citation means, whether a document still stands, and which versions it has.
+ * @module src/services/catalog/catalog-service
+ */
+
+import { BODIES } from '../../domain/bodies.js';
+import type {
+  BodyId,
+  CatalogEntry,
+  DocumentVersion,
+  Erratum,
+  Locator,
+} from '../../domain/model.js';
+import { type ParsedCitation, parseReference } from '../../domain/reference/parse.js';
+import { type ResolvedReference, resolveReference } from '../../domain/reference/resolve.js';
+import type {
+  CallScope,
+  HostClient,
+  ListContent,
+  ListedEntry,
+  ListId,
+  SourceAdapter,
+  SourceIo,
+} from '../sources/source-adapter.js';
+import type { CatalogStore, StoredEntry } from '../store/catalog-store.js';
+import type { Database } from '../store/database.js';
+import type { DefinitionStore } from '../store/definition-store.js';
+import { CatalogReader } from './catalog-reader.js';
+import { type ListListener, ListLoader, type UnreadList, withPublisher } from './list-loader.js';
+import { ListPlan, type PlannedList } from './list-plan.js';
+import {
+  type Arrival,
+  type Clock,
+  isStopping,
+  type LoadPolicy,
+  SharedLoads,
+  SYSTEM_CLOCK,
+  throwIfCancelled,
+} from './shared-loads.js';
+
+/** How long a call waits for a document's own page when the page only adds to what the list says. */
+const DETAIL_WAIT_MS = 5000;
+/** A page, or a publisher's record of versions, takes a few requests. */
+const PAGE_LIMIT_MS = 120_000;
+
+export interface CatalogServiceOptions {
+  /** Every adapter once. A citation that several lists could hold is looked up in them in this order. */
+  adapters: readonly SourceAdapter[];
+  clock?: Clock;
+  database: Database;
+  definitions: DefinitionStore;
+  http: HostClient;
+  /** Made with `entryFacts` as its `describe`. */
+  store: CatalogStore;
+}
+
+/** Something a complete answer needed and did not get. */
+export interface Unread {
+  body: BodyId;
+  /** Why it could not be read. Absent: the time ran out, and it may still be on its way. */
+  error?: unknown;
+  /** `page`: the publisher's page of the document. `versions`: its record of the document's versions. */
+  what: 'list' | 'page' | 'versions';
+}
+
+/** What a citation means. */
+export type CatalogAnswer =
+  | {
+      outcome: 'found';
+      /** Ids that share the name and were set aside because they are not current. */
+      alsoNamed: string[];
+      /** Several when the citation names a group. */
+      entries: CatalogEntry[];
+      locator?: Locator;
+      /** The version the text must have, `5.2.0`, which only reading it shows: compare it with `ParsedDocument.version`. */
+      textVersion?: string;
+      /** Lists that could hold another document of this name. */
+      unread: Unread[];
+      /** Absent: the latest. */
+      version?: DocumentVersion;
+    }
+  | { outcome: 'ambiguous'; candidates: CatalogEntry[]; unread: Unread[] }
+  | {
+      /** `not_found` only when every list, page, and record that could hold it was read. Otherwise it is `unavailable`, and `unread` says what wasn't. */
+      outcome: 'never_issued' | 'not_found' | 'not_covered' | 'unavailable';
+      /** The publisher's name, with `not_covered` and `unavailable`. */
+      body?: string;
+      /** With `not_found` for an RFC: the highest number the index has. */
+      highestRfc?: number;
+      /** The version no entry has. */
+      missingVersion?: string;
+      near: CatalogEntry[];
+      unread: Unread[];
+      /** With `missingVersion`: the entry's versions, newest first, when its publisher lists them. */
+      versions?: DocumentVersion[];
+    };
+
+/** An entry with what its own page adds. */
+export interface DetailedEntry {
+  entry: CatalogEntry;
+  /** Why the page could not be read. */
+  error?: unknown;
+  /** False when the publisher has a page for the document and it failed, took too long, or wasn't there. `entry` is then what was stored before, and its `detailReadAt` says when the page was last read, if ever. */
+  isChecked: boolean;
+}
+
+/** The versions of one entry. */
+export type VersionList =
+  | {
+      state: 'read';
+      /** The publisher has more versions than are here: one for every change. `versionOn()` finds one by its date. */
+      isPartial: boolean;
+      /** Newest first. */
+      versions: DocumentVersion[];
+    }
+  /** Without `error` the time ran out. */
+  | { state: 'unread'; error?: unknown };
+
+/** The version in force on a day. */
+export type VersionOnDate =
+  | { state: 'read'; version: DocumentVersion }
+  /** The day is before the first version. `versions` are those the publisher lists, newest first. */
+  | { state: 'none'; versions: DocumentVersion[] }
+  /** Without `error` the time ran out. */
+  | { state: 'unread'; error?: unknown };
+
+/** What is known of one list. */
+export interface ListStatus {
+  bodies: readonly BodyId[];
+  /** What went wrong at the last try, when that was after the last success. */
+  error?: string;
+  gives: readonly ListContent[];
+  /** Its refresh is two intervals late. */
+  isLate: boolean;
+  list: ListId;
+  /** For a list that comes in parts. */
+  parts?: { read: number; total: number };
+  /** ISO 8601. Absent when it has never been read. */
+  readAt?: string;
+}
+
+/** The lists, as the tools use them. */
+export class CatalogService {
+  readonly #clock: Clock;
+  readonly #database: Database;
+  readonly #details: SharedLoads<ListedEntry | undefined>;
+  readonly #http: HostClient;
+  readonly #loader: ListLoader;
+  readonly #onDate: SharedLoads<DocumentVersion | undefined>;
+  readonly #plan: ListPlan;
+  readonly #store: CatalogStore;
+  readonly #versions: SharedLoads<DocumentVersion[]>;
+
+  /** @throws Error when the adapters' lists don't fit together. */
+  constructor(options: CatalogServiceOptions) {
+    const { adapters, clock = SYSTEM_CLOCK, database, definitions, http, store } = options;
+    this.#clock = clock;
+    this.#database = database;
+    this.#http = http;
+    this.#store = store;
+    this.#plan = new ListPlan(adapters);
+    this.#loader = new ListLoader({ clock, database, definitions, http, plan: this.#plan, store });
+    this.#details = new SharedLoads(clock);
+    this.#onDate = new SharedLoads(clock);
+    this.#versions = new SharedLoads(clock);
+  }
+
+  /**
+   * Makes sure of the lists that hold something, for some publishers or for all, parts included. It waits only for what has never been read, a call for up to 15 seconds, and returns the lists that still haven't been.
+   *
+   * Rejects only for the caller's cancellation and when the server stops.
+   */
+  async load(
+    { bodies, gives }: { bodies?: readonly BodyId[]; gives: ListContent },
+    scope: CallScope,
+  ): Promise<UnreadList[]> {
+    const lists = this.#plan.giving(gives, bodies).map(({ id }) => id);
+    const unread = await this.#loader.ready(lists, scope);
+    await Promise.all(lists.map((list) => this.#loader.readParts(list, scope)));
+    return unread;
+  }
+
+  /** What is known of every list, or of those of some publishers. It reads the store and loads nothing. */
+  lists(bodies?: readonly BodyId[]): ListStatus[] {
+    const states = this.#store.lists();
+    return this.#plan
+      .all()
+      .filter((list) => bodies === undefined || list.bodies.some((body) => bodies.includes(body)))
+      .map(({ bodies: own, gives, id, refreshMs }) => {
+        const state = states.get(id);
+        const readAt = state?.stamp?.readAt;
+        const parts = this.#store.parts(id);
+        return {
+          bodies: own,
+          gives: [...gives],
+          isLate: readAt !== undefined && this.#age(readAt) >= 3 * refreshMs,
+          list: id,
+          ...(state?.error !== undefined && { error: state.error }),
+          ...(parts.length > 0 && {
+            parts: { read: parts.filter(({ stamp }) => stamp).length, total: parts.length },
+          }),
+          ...(readAt !== undefined && { readAt }),
+        };
+      });
+  }
+
+  /** Calls `listener` after each new copy of a list that this process stores. The function it returns ends that. */
+  onListChange(listener: ListListener): () => void {
+    return this.#loader.onChange(listener);
+  }
+
+  /** By id, without regard to case. It reads the store and loads nothing. */
+  entry(id: string): CatalogEntry | undefined {
+    return this.#database.read(() => new CatalogReader(this.#store).entry(id));
+  }
+
+  /** By the row numbers a search gives. One that is gone is absent. */
+  entries(rowids: readonly number[]): Map<number, CatalogEntry> {
+    return this.#database.read(() => {
+      const reader = new CatalogReader(this.#store);
+      const stored = this.#store.byRowids(rowids);
+      return new Map([...stored].map(([rowid, entry]) => [rowid, reader.toEntry(entry)]));
+    });
+  }
+
+  /** The stored errata of a document, in the order they were reported. `load({ gives: 'errata' })` makes sure of them. */
+  errata(id: string): Erratum[] {
+    const stored = this.#store.byId(id);
+    return stored ? this.#store.errata(stored.rowid) : [];
+  }
+
+  /** The adapter that reads an entry's text, and the interval of its list. Undefined when the entry has left the catalog. */
+  sourceOf(id: string): Pick<PlannedList, 'adapter' | 'refreshMs'> | undefined {
+    const stored = this.#store.byId(id);
+    return stored && this.#plan.list(stored.list);
+  }
+
+  /**
+   * What a citation means, with its version settled. It waits for the lists the citation needs and for no others, and for a publisher's page or record of versions when only that can tell.
+   *
+   * Rejects only for the caller's cancellation and when the server stops.
+   */
+  async resolve(reference: string | ParsedCitation, scope: CallScope): Promise<CatalogAnswer> {
+    const citation = typeof reference === 'string' ? parseReference(reference) : reference;
+    if (!citation) return { outcome: 'not_found', near: [], unread: [] };
+
+    // An id copied from an earlier answer needs no more than its own list.
+    const { written = '' } = citation;
+    const copied = written === '' ? undefined : this.#store.byId(written);
+    const isCopied = copied?.entry.id === written && /[^\p{L}]/u.test(written);
+    const rounds = isCopied ? [[copied.list]] : this.#plan.rounds(citation);
+    const needed = [...new Set(rounds.flat())];
+    const failures = new Map<ListId, unknown>();
+
+    let result: ResolvedReference | undefined;
+    for (const round of rounds) {
+      for (const { error, list } of await this.#loader.ready(round, scope)) {
+        failures.set(list, error);
+      }
+      result = this.#look(citation, needed);
+      if (result.outcome !== 'not_found' && result.outcome !== 'unavailable') break;
+    }
+    result ??= this.#look(citation, needed);
+
+    if (result.outcome === 'not_found' && result.needs?.kind === 'entry') {
+      const { body, ids } = result.needs;
+      const missed = await this.#findPage(body, ids, scope);
+      if (missed) {
+        return {
+          outcome: 'unavailable',
+          body: BODIES[body].name,
+          near: result.near,
+          unread: [{ what: 'page', body, ...missed }],
+        };
+      }
+      result = this.#look(citation, needed);
+    }
+    return await this.#settle(result, this.#unreadLists(needed, failures), scope);
+  }
+
+  /**
+   * An entry with what its own page adds. The page is read when the publisher has one and it hasn't been read within the list's interval. A failure or a spent budget gives the stored entry back, and says so.
+   *
+   * @param waitMs How long to wait inside the caller's deadline. The read goes on after that.
+   */
+  async detail(
+    entry: CatalogEntry,
+    scope: CallScope,
+    waitMs = DETAIL_WAIT_MS,
+  ): Promise<DetailedEntry> {
+    const stored = this.#store.byId(entry.id);
+    if (!stored) return { entry, isChecked: false };
+    const planned = this.#plan.list(stored.list);
+    const { detailReadAt } = stored;
+    const isFresh = detailReadAt !== undefined && this.#age(detailReadAt) < planned.refreshMs;
+    if (!planned.adapter.detail || isFresh) {
+      return { entry: this.entry(entry.id) ?? entry, isChecked: true };
+    }
+    const budget: CallScope = {
+      deadlineAt: Math.min(scope.deadlineAt, this.#clock.now() + waitMs),
+      priority: scope.priority,
+      signal: scope.signal,
+    };
+    const read = await this.#attempt(scope, () =>
+      this.#details.join(entry.id.toLowerCase(), budget, pagePolicy(entry.id), (own) =>
+        this.#readPage(planned, stored, own),
+      ),
+    );
+    const now = this.entry(entry.id) ?? entry;
+    return read.state === 'unread'
+      ? { entry: now, isChecked: false, ...read.why }
+      : { entry: now, isChecked: read.value !== undefined };
+  }
+
+  /** The versions of an entry. One whose publisher keeps a single text has that one. */
+  async versions(entry: CatalogEntry, scope: CallScope): Promise<VersionList> {
+    const source = this.#plannedOf(entry);
+    const isPartial = source?.adapter.versionAt !== undefined;
+    if (!source?.adapter.versions) {
+      return { state: 'read', isPartial, versions: ownVersion(entry) };
+    }
+    const { adapter, bodies } = source;
+    const read = await this.#attempt(scope, () =>
+      this.#versions.join(entry.id, scope, versionPolicy(entry.id), async (own) => {
+        try {
+          return (await adapter.versions?.(entry, this.#io(own))) ?? [];
+        } catch (error) {
+          throw withPublisher(error, bodies);
+        }
+      }),
+    );
+    return read.state === 'unread'
+      ? { state: 'unread', ...read.why }
+      : { state: 'read', isPartial, versions: read.value };
+  }
+
+  /** The version of an entry in force at the end of a day, `YYYY-MM-DD`. */
+  async versionOn(entry: CatalogEntry, date: string, scope: CallScope): Promise<VersionOnDate> {
+    const source = this.#plannedOf(entry);
+    if (!source?.adapter.versionAt) {
+      const list = await this.versions(entry, scope);
+      if (list.state === 'unread') return list;
+      const version = list.versions.find(
+        ({ published }) => published !== undefined && published <= date,
+      );
+      return version ? { state: 'read', version } : { state: 'none', versions: list.versions };
+    }
+    const { adapter, bodies } = source;
+    const read = await this.#attempt(scope, () =>
+      this.#onDate.join(`${entry.id} ${date}`, scope, versionPolicy(entry.id), async (own) => {
+        try {
+          return await adapter.versionAt?.(entry, date, this.#io(own));
+        } catch (error) {
+          throw withPublisher(error, bodies);
+        }
+      }),
+    );
+    if (read.state === 'unread') return { state: 'unread', ...read.why };
+    return read.value ? { state: 'read', version: read.value } : { state: 'none', versions: [] };
+  }
+
+  /** Stops every load and waits for it. Close first whatever waits for these. */
+  async close(): Promise<void> {
+    await Promise.all([
+      this.#loader.close(),
+      this.#details.close(),
+      this.#versions.close(),
+      this.#onDate.close(),
+    ]);
+  }
+
+  /** Milliseconds since a time, or until it when the clock has been set back. */
+  #age(at: string): number {
+    return Math.abs(this.#clock.now() - Date.parse(at));
+  }
+
+  #plannedOf({ id }: CatalogEntry): PlannedList | undefined {
+    const stored = this.#store.byId(id);
+    return stored && this.#plan.list(stored.list);
+  }
+
+  #io(scope: CallScope): SourceIo {
+    return {
+      deadlineAt: scope.deadlineAt,
+      http: this.#http,
+      signal: scope.signal,
+      get priority() {
+        return scope.priority;
+      },
+    };
+  }
+
+  #look(citation: ParsedCitation, needed: readonly ListId[]): ResolvedReference {
+    return this.#database.read(() => {
+      const unread = this.#unreadLists(needed).map(({ body }) => body);
+      return resolveReference(citation, new CatalogReader(this.#store, () => unread));
+    });
+  }
+
+  /** Those of the lists that have never been read, with why. */
+  #unreadLists(
+    lists: readonly ListId[],
+    failures: ReadonlyMap<ListId, unknown> = new Map(),
+  ): Unread[] {
+    const states = this.#store.lists();
+    return lists
+      .filter((list) => !states.get(list)?.stamp)
+      .flatMap((list) => {
+        const [body] = this.#plan.list(list).bodies;
+        const error = failures.get(list);
+        return body ? [{ what: 'list', body, ...(error !== undefined && { error }) }] : [];
+      });
+  }
+
+  /** Tells a load's failure and a spent deadline, which an answer reports, from a cancellation, which ends the call. */
+  async #attempt<T>(
+    scope: CallScope,
+    load: () => Promise<Arrival<T>>,
+  ): Promise<{ state: 'read'; value: T } | { state: 'unread'; why: { error?: unknown } }> {
+    try {
+      const arrival = await load();
+      return arrival.state === 'late'
+        ? { state: 'unread', why: {} }
+        : { state: 'read', value: arrival.value };
+    } catch (error) {
+      throwIfCancelled(scope);
+      if (isStopping(error)) throw error;
+      return { state: 'unread', why: { error } };
+    }
+  }
+
+  /** Asks the publisher's own pages for a document no list has, and stores what it finds. Returns why, when a page could not be read. */
+  async #findPage(
+    body: BodyId,
+    ids: readonly string[],
+    scope: CallScope,
+  ): Promise<{ error?: unknown } | undefined> {
+    for (const id of ids) {
+      const planned = this.#plan
+        .holding({ kind: 'id', body, id })
+        .find(({ adapter, gives }) => adapter.detail && gives.has('entries'));
+      if (!planned) continue;
+      const read = await this.#attempt(scope, () =>
+        this.#details.join(id.toLowerCase(), scope, pagePolicy(id), (own) =>
+          this.#readPage(planned, id, own),
+        ),
+      );
+      if (read.state === 'unread') return read.why;
+      if (read.value) return;
+    }
+    return;
+  }
+
+  /** Reads the page of a stored entry, or of an id that no list has, and stores what it says over the entry as it is by then. */
+  async #readPage(
+    { adapter, bodies, id: list }: PlannedList,
+    target: StoredEntry | string,
+    scope: CallScope,
+  ): Promise<ListedEntry | undefined> {
+    const given = typeof target === 'string' ? undefined : target;
+    let page: ListedEntry | undefined;
+    try {
+      page = await adapter.detail?.(
+        typeof target === 'string'
+          ? { id: target }
+          : { entry: this.#database.read(() => new CatalogReader(this.#store).toEntry(target)) },
+        this.#io(scope),
+      );
+    } catch (error) {
+      throwIfCancelled(scope);
+      throw withPublisher(error, bodies);
+    }
+    if (!page) return;
+    const found = page;
+    const readAt = new Date(this.#clock.now()).toISOString();
+    await this.#database.write(
+      () => {
+        const now = this.#store.byId(found.id);
+        // Another process has read the page since.
+        if (now?.detailReadAt !== undefined && now.detailReadAt >= readAt) return;
+        this.#store.putDetail(now?.list ?? list, onTop(found, given?.entry, now?.entry), readAt);
+      },
+      { signal: scope.signal },
+    );
+    return found;
+  }
+
+  /** The answer for a resolution, once the version or the date it needs has been looked up. */
+  async #settle(
+    result: ResolvedReference,
+    lists: Unread[],
+    scope: CallScope,
+  ): Promise<CatalogAnswer> {
+    if (result.outcome === 'ambiguous') {
+      return { outcome: 'ambiguous', candidates: result.candidates, unread: lists };
+    }
+    if (result.outcome !== 'found') {
+      const { body, highestRfc, missingVersion, near, outcome } = result;
+      return {
+        outcome,
+        near,
+        unread: outcome === 'unavailable' ? lists : [],
+        ...(body !== undefined && { body }),
+        ...(highestRfc !== undefined && { highestRfc }),
+        ...(missingVersion !== undefined && { missingVersion }),
+      };
+    }
+
+    const { alsoNamed, entries, locator, needs } = result;
+    const answer = {
+      outcome: 'found' as const,
+      alsoNamed,
+      entries,
+      unread: result.unread ? lists : [],
+      ...(locator && { locator }),
+    };
+    const [entry] = entries;
+    if (!needs || !entry || needs.kind === 'entry') return answer;
+    if (needs.kind === 'text') return { ...answer, textVersion: needs.version };
+
+    const asked = needs.kind === 'date' ? needs.date : needs.version;
+    const found =
+      needs.kind === 'date'
+        ? await this.versionOn(entry, asked, scope)
+        : await this.#versionNamed(entry, asked, scope);
+    if (found.state === 'read') return { ...answer, version: found.version };
+    const miss = { missingVersion: asked, near: [entry] };
+    if (found.state === 'none') {
+      return { outcome: 'not_found', ...miss, unread: [], versions: found.versions };
+    }
+    const { error } = found;
+    const { body } = entry;
+    return {
+      outcome: 'unavailable',
+      body: BODIES[body].name,
+      ...miss,
+      unread: [{ what: 'versions', body, ...(error !== undefined && { error }) }],
+    };
+  }
+
+  /** The version of an entry by its printed name, or by the beginning of a commit id when only one has it. */
+  async #versionNamed(entry: CatalogEntry, name: string, scope: CallScope): Promise<VersionOnDate> {
+    const list = await this.versions(entry, scope);
+    if (list.state === 'unread') return list;
+    const { isPartial, versions } = list;
+    const wanted = name.toLowerCase();
+    const begun = /^[0-9a-f]{7,40}$/.test(wanted)
+      ? versions.filter(({ version }) => version.toLowerCase().startsWith(wanted))
+      : [];
+    const version =
+      versions.find((each) => each.version.toLowerCase() === wanted) ??
+      (begun.length === 1 ? begun[0] : undefined);
+    if (version) return { state: 'read', version };
+    // Reading the text shows whether it is one of those the publisher doesn't list.
+    return isPartial
+      ? { state: 'read', version: { version: name, url: entry.url, isLatest: false } }
+      : { state: 'none', versions };
+  }
+}
+
+const pagePolicy = (id: string): LoadPolicy => ({
+  goesOnAlone: false,
+  limitMs: PAGE_LIMIT_MS,
+  name: `The page of ${id}`,
+});
+
+const versionPolicy = (id: string): LoadPolicy => ({
+  goesOnAlone: false,
+  limitMs: PAGE_LIMIT_MS,
+  name: `The versions of ${id}`,
+});
+
+/** The one version of an entry that has no others. None when the publisher prints neither a version nor a date. */
+function ownVersion(entry: CatalogEntry): DocumentVersion[] {
+  const { currency, published, textUrl, url } = entry;
+  const version = entry.version ?? published;
+  if (version === undefined) return [];
+  return [
+    {
+      isLatest: true,
+      status: currency.status,
+      url,
+      version,
+      ...(published !== undefined && { published }),
+      ...(textUrl !== undefined && { textUrl }),
+    },
+  ];
+}
+
+/** What a page changed in the entry it was read for, over the entry as it is now: its list can have been refreshed meanwhile. */
+function onTop(
+  page: ListedEntry,
+  given: ListedEntry | undefined,
+  now: ListedEntry | undefined,
+): ListedEntry {
+  if (!given || !now) return page;
+  const before = new Map<string, unknown>(Object.entries(given));
+  const changed = Object.entries(page).filter(
+    ([field, value]) => JSON.stringify(before.get(field)) !== JSON.stringify(value),
+  );
+  return { ...now, ...Object.fromEntries(changed) };
+}

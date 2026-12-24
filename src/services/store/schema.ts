@@ -45,7 +45,7 @@ CREATE TABLE entries (
   series TEXT, series_default INTEGER, title TEXT NOT NULL, names TEXT, abstract TEXT, keywords TEXT,
   grp TEXT, published TEXT, version TEXT, status TEXT, is_current INTEGER, is_draft INTEGER,
   tier INTEGER NOT NULL, indexable INTEGER NOT NULL, json TEXT NOT NULL);
-CREATE INDEX entries_series ON entries (series);
+CREATE INDEX entries_series ON entries (series COLLATE NOCASE);
 CREATE TABLE aliases (key TEXT, entry INTEGER, PRIMARY KEY (key, entry)) WITHOUT ROWID;
 CREATE TABLE groups (id TEXT COLLATE NOCASE, position INTEGER, entry INTEGER, PRIMARY KEY (id, position)) WITHOUT ROWID;
 CREATE TABLE urls (url TEXT PRIMARY KEY, entry INTEGER, version TEXT) WITHOUT ROWID;

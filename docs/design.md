@@ -850,7 +850,7 @@ On a miss, `nearest` holds up to five sections: siblings of the longest number p
 - **The unit of loading is a list, not a body.** `RFC 9110` needs the RFC index and nothing else. A name needs every list that holds entries, except the Internet-Drafts, which are named by `draft-…`.
 - **A list is replaced in one transaction**: entries, aliases, groups, URLs, errata, and definitions together. Rows keep their `rowid` when their `id` survives. `is_current` is computed in the same pass. An entry belongs to the list it came from, and two lists never hold the same `id`.
 - **First use** waits for the list, up to 15 seconds. The load goes on after that, owned by the server and stopped by `teardown()`, and the call says that the list is still being read. **Later uses** answer from the store. A list older than its interval is refreshed in the `fill` lane by the process that noticed, with `If-None-Match` or `If-Modified-Since` where the source honours one.
-- **A refresh that fails keeps the stored list.** `checked_at` shows its age.
+- **A refresh that fails keeps the stored list,** and is tried again after an hour. `checked_at` shows its age.
 - **Two checks stand between a page and the store.** The adapter checks a page against what the page itself says (a printed total, a least number of rows) and fails the read when it falls short. The catalog then rejects a list with fewer than 90% of its previous entries, logs it, and tries again at the next interval. Losing entries would turn documents that exist into `not_found`. The third rejection in a row is accepted, so a publisher that really shortens its list is not ignored for good.
 - **A list can come in parts.** The marked definitions are one small file per spec. The list names its parts, most useful first. The first call that needs them takes what arrives in 15 seconds, and the rest follow in the `fill` lane, each in its own transaction with its own validator.
 - **One document's own page.** Some lists leave out part of a document's standing. NIST's name no replacement and leave out withdrawn documents. The Internet-Draft list has no abstract and an inexact expiry date. `detail()` reads the publisher's page or record for one document. It completes an entry, or finds one the list lacks. The catalog calls it when `standards_get_documents` names the document, before a document is read for a call or for the index, and when a reference parses and no entry has its id. The result is stored over the list's entry, marked with `detailReadAt`, and read again after the list's interval. It is kept through list refreshes, except for a field that the list itself has changed. An entry that leaves its list is kept when its own page was read.
@@ -893,7 +893,7 @@ CREATE TABLE entries (
   series TEXT, series_default INTEGER, title TEXT NOT NULL, names TEXT, abstract TEXT, keywords TEXT,
   grp TEXT, published TEXT, version TEXT, status TEXT, is_current INTEGER, is_draft INTEGER,        -- is_current and is_draft are null when unknown
   tier INTEGER NOT NULL, indexable INTEGER NOT NULL, json TEXT NOT NULL);  -- json: the rest of ListedEntry, relations as ids
-CREATE INDEX entries_series ON entries (series);
+CREATE INDEX entries_series ON entries (series COLLATE NOCASE);
 CREATE TABLE aliases (key TEXT, entry INTEGER, PRIMARY KEY (key, entry)) WITHOUT ROWID;
 CREATE TABLE groups (id TEXT COLLATE NOCASE, position INTEGER, entry INTEGER, PRIMARY KEY (id, position)) WITHOUT ROWID;
 CREATE TABLE urls (url TEXT PRIMARY KEY, entry INTEGER, version TEXT) WITHOUT ROWID;
@@ -949,7 +949,7 @@ If the directory can't be written, the same code opens `:memory:`, nothing persi
 
 `indexable` is true for all RFCs, W3C documents at Working Draft or above, WHATWG, Ecma, OpenID, OpenAPI, JSON Schema, GraphQL, NIST FIPS, SP 800, and OSCAL controls, OASIS Standards, dated MCP versions, MCP extensions that aren't drafts of a dated one, and the latest releases of CloudEvents, OCI, and CommonMark. Sections with role `body` or `changes` are searched. The others are stored and readable. Some pages of a document don't replace a whole copy of the same version.
 
-A stored document answers without a request when its version can't change (an RFC, a dated W3C version, an edition, a release). It answers for "the latest" only while the list still names that version. Once the list has moved on, a call reads the new version. A living one is revalidated with its stamp once it is 24 hours old, or 7 days for NIST and OASIS. If that fails, the stored text is served with `text_read_on`.
+A stored document answers without a request when its version can't change (an RFC, a dated W3C version, an edition, a release). It answers for "the latest" only while the list still names that version. Once the list has moved on, a call reads the new version. One that can change in place (`textChanges` in `src/domain/bodies.ts`) is revalidated with its stamp once it is 24 hours old, or 7 days for NIST and OASIS. If that fails, the stored text is served with `text_read_on`.
 
 ### Filling the index
 
@@ -1187,8 +1187,8 @@ CPU times were measured on an Apple laptop with Node 26 and Bun 1.4. They set th
 | `SourceAdapter`s | List, read, and date one publisher's documents | catalog, library |
 | `Database` | Opens the file, creates the schema, runs write transactions, holds the lease | the stores |
 | `CatalogStore`, `DocumentStore`, `SearchStore`, `DefinitionStore` | All SQL, one file per group of tables | the services below |
-| `CatalogService` | Loads and refreshes lists; `resolve(reference)` | every tool |
-| `LibraryService` | `open(entry, version, addresses?)`: from the store, or read, parsed, and stored with its definitions in one transaction. The only caller of an adapter's `read`, for calls and the fill alike; `openMany` under one deadline; `versions(entry)` | every tool that reads text |
+| `CatalogService` | Loads and refreshes lists; `resolve(reference)`, `detail(entry)`, `versions(entry)`, and the version in force on a date | every tool |
+| `LibraryService` | `open(entry, version, addresses?)`: from the store, or read, parsed, and stored with its definitions in one transaction. The only caller of an adapter's `read`, for calls and the fill alike; `openMany` under one deadline | every tool that reads text |
 | `FillService` | The background fill and refresh | lifecycle |
 | `SearchService`, `DefinitionService` | Search, passages, coverage | the search tools |
 
@@ -1206,6 +1206,9 @@ export interface ListSpec {
   bodies: readonly BodyId[];
   refreshHours: 24 | 168;
   needs?: readonly ListId[];             // lists that must be stored first
+  gives?: readonly ('entries' | 'definitions' | 'errata' | 'never_issued')[];  // absent: entries
+  ids?: RegExp;                          // the ids, series, and groups it can hold: /^draft-/i
+  isNamed?: boolean;                     // false: its documents are cited by id alone
 }
 
 export type ListLoad =

@@ -90,10 +90,23 @@ export interface SourceIo extends CallScope {
 /** `ietf-rfc`, `ietf-draft`, `ietf-errata`, `w3c`, `webref`. A part of a list has the list's id first: `webref/fetch`. */
 export type ListId = string;
 
-/** One list a publisher keeps. Lists load by themselves: a citation of an RFC needs the RFC index and nothing else. */
+/** What a list can hold. `never_issued`: numbers that were given to no document. */
+export type ListContent = 'entries' | 'definitions' | 'errata' | 'never_issued';
+
+/**
+ * One list a publisher keeps. Lists load by themselves: a citation of an RFC needs the RFC index and nothing else.
+ *
+ * `gives`, `ids`, and `isNamed` keep a call from waiting for lists that can't have the answer. Without them the answer is the same, and more is loaded for it.
+ */
 export interface ListSpec {
   bodies: readonly BodyId[];
+  /** Absent: entries. */
+  gives?: readonly ListContent[];
   id: ListId;
+  /** The ids, series, and groups it can hold, when its publisher has other lists for the rest: `/^RFC\d+$/i`. */
+  ids?: RegExp;
+  /** False when its documents are cited by id alone, so that a name isn't looked up in it. */
+  isNamed?: boolean;
   /** Lists that must be stored first. */
   needs?: readonly ListId[];
   refreshHours: 24 | 168;

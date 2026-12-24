@@ -1,0 +1,377 @@
+/**
+ * @fileoverview Keeps the stored copy of each publisher's list fresh: the first load, the refresh, the guard on a list that has shrunk, and lists that come in parts.
+ * @module src/services/catalog/list-loader
+ */
+
+import { McpError, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
+import { logger, requestContextService } from '@cyanheads/mcp-ts-core/utils';
+import { BODIES } from '../../domain/bodies.js';
+import type { BodyId } from '../../domain/model.js';
+import { statusRule } from '../../domain/statuses.js';
+import type {
+  CallScope,
+  HostClient,
+  ListedEntry,
+  ListId,
+  ListLoad,
+  SourceIo,
+} from '../sources/source-adapter.js';
+import type { CatalogStore, ListChange, ListState } from '../store/catalog-store.js';
+import { type Database, storeFailure } from '../store/database.js';
+import type { DefinitionStore } from '../store/definition-store.js';
+import type { ListPlan, PlannedList } from './list-plan.js';
+import {
+  type Clock,
+  isStopping,
+  isTimeUp,
+  type LoadScope,
+  logFailure,
+  SharedLoads,
+  throwIfCancelled,
+} from './shared-loads.js';
+
+/** How long a call waits for a list that has never been read. */
+const FIRST_LOAD_WAIT_MS = 15_000;
+const LIST_LIMIT_MS = 600_000;
+/** 400 small files, one every half second and each tried again when it fails. */
+const PARTS_LIMIT_MS = 1_800_000;
+/** A refresh that failed is tried again after this. One that the guard refused waits for its next interval. */
+const RETRY_AFTER_MS = 3_600_000;
+/** As many as a host has room for. */
+const PARTS_AT_ONCE = 4;
+/** After this many failures in a row the host isn't asked for the other parts. */
+const MOST_FAILURES = 3;
+/** The third small copy in a row is taken: the list really is shorter. */
+const MOST_REFUSALS = 2;
+
+/** A list that an answer needed and that has never been read. */
+export interface UnreadList {
+  bodies: readonly BodyId[];
+  /** Why it could not be read. Absent: it is still being read. */
+  error?: unknown;
+  list: ListId;
+}
+
+/** Told of each new copy of a list that this process has stored. */
+export type ListListener = (list: ListId, change: ListChange) => void;
+
+export interface ListLoaderOptions {
+  clock: Clock;
+  database: Database;
+  definitions: DefinitionStore;
+  http: HostClient;
+  plan: ListPlan;
+  store: CatalogStore;
+}
+
+/** The names of the publishers of a list, for a message. */
+export const publishers = (bodies: readonly BodyId[]) =>
+  bodies.map((body) => BODIES[body].name).join(', ');
+
+/** An adapter's failure with its publisher in `data.body`. A mistake in the code stays as it is. */
+export function withPublisher(error: unknown, [body]: readonly BodyId[]): unknown {
+  if (!(error instanceof McpError) || error.data?.body !== undefined) return error;
+  return new McpError(error.code, error.message, { ...error.data, body }, { cause: error });
+}
+
+/** Loads the lists into the store. */
+export class ListLoader {
+  readonly #options: ListLoaderOptions;
+  readonly #listeners = new Set<ListListener>();
+  readonly #loads: SharedLoads<void>;
+  /** Statuses already logged as unknown. */
+  readonly #reported = new Set<string>();
+
+  constructor(options: ListLoaderOptions) {
+    this.#options = options;
+    this.#loads = new SharedLoads(options.clock);
+  }
+
+  onChange(listener: ListListener): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  /**
+   * Waits until each of these lists has been read once, a call for up to 15 seconds, and returns those that haven't. A stored copy past its interval is refreshed without anyone waiting.
+   *
+   * Rejects only for the caller's cancellation and when the server stops.
+   */
+  async ready(lists: readonly ListId[], scope: CallScope): Promise<UnreadList[]> {
+    throwIfCancelled(scope);
+    const { clock, plan } = this.#options;
+    const limit = scope.priority === 'call' ? clock.now() + FIRST_LOAD_WAIT_MS : scope.deadlineAt;
+    const wait: CallScope = {
+      deadlineAt: Math.min(scope.deadlineAt, limit),
+      priority: scope.priority,
+      signal: scope.signal,
+    };
+    const unread = await Promise.all(
+      lists.map(async (list): Promise<UnreadList[]> => {
+        const { bodies } = plan.list(list);
+        if (this.#state(list)?.stamp) {
+          if (!isTimeUp(scope, clock)) this.refresh(list);
+          return [];
+        }
+        try {
+          const { state } = await this.#join(list, wait);
+          return state === 'arrived' ? [] : [{ list, bodies }];
+        } catch (error) {
+          throwIfCancelled(scope);
+          if (isStopping(error)) throw error;
+          return [{ list, bodies, error }];
+        }
+      }),
+    );
+    return unread.flat();
+  }
+
+  /** Reads a stored list again when its interval has passed. Nobody waits for it. */
+  refresh(list: ListId): void {
+    const planned = this.#options.plan.list(list);
+    const state = this.#state(list);
+    if (!state?.stamp || !this.#isDue(state, planned)) return;
+    this.#loads.start(list, listPolicy(list), (scope) => this.#read(planned, scope));
+  }
+
+  /**
+   * Reads the parts of a list that are missing or due, most useful first. A call takes what arrives in the first 15 seconds of the run, and the rest follow in the background.
+   */
+  async readParts(list: ListId, scope: CallScope): Promise<void> {
+    const { clock, plan, store } = this.#options;
+    const planned = plan.list(list);
+    const due = store.parts(list).filter((part) => !part.stamp || this.#isDue(part, planned));
+    if (due.length === 0 || isTimeUp(scope, clock)) return;
+    const key = `${list}/*`;
+    const policy = {
+      goesOnAlone: true,
+      limitMs: PARTS_LIMIT_MS,
+      name: `Parts of the list ${list}`,
+    };
+    const work = (own: LoadScope) => this.#readEach(planned, due, own);
+    if (due.every(({ stamp }) => stamp)) {
+      this.#loads.start(key, policy, work);
+      return;
+    }
+    const windowEnd = (this.#loads.startedAt(key) ?? clock.now()) + FIRST_LOAD_WAIT_MS;
+    const deadlineAt =
+      scope.priority === 'call' ? Math.min(scope.deadlineAt, windowEnd) : scope.deadlineAt;
+    if (clock.now() >= deadlineAt) return;
+    await this.#loads.join(
+      key,
+      { deadlineAt, priority: scope.priority, signal: scope.signal },
+      policy,
+      work,
+    );
+  }
+
+  /** Stops every load and waits for it. */
+  async close(): Promise<void> {
+    await this.#loads.close();
+  }
+
+  #state(list: ListId): ListState | undefined {
+    return this.#options.store.lists().get(list);
+  }
+
+  #join(list: ListId, scope: CallScope) {
+    const planned = this.#options.plan.list(list);
+    return this.#loads.join(list, scope, listPolicy(list), (own) => this.#read(planned, own));
+  }
+
+  /** A time ahead of the clock is as old as it is far off, since the clock has been set back. */
+  #isDue({ errorAt, rejected, stamp }: ListState, { refreshMs }: PlannedList): boolean {
+    const since = (at: string) => Math.abs(this.#options.clock.now() - Date.parse(at));
+    if (stamp && since(stamp.readAt) < refreshMs) return false;
+    if (errorAt === undefined) return true;
+    return since(errorAt) >= (rejected > 0 ? refreshMs : RETRY_AFTER_MS);
+  }
+
+  /** Four at a time. A part that fails is noted in its row and doesn't hold up the others. */
+  async #readEach(
+    planned: PlannedList,
+    due: readonly ListState[],
+    scope: LoadScope,
+  ): Promise<void> {
+    const waiting = due.map(({ list }) => list);
+    // While nobody waits, the rest is background work.
+    const own: CallScope = {
+      deadlineAt: scope.deadlineAt,
+      signal: scope.signal,
+      get priority() {
+        return scope.isAwaited ? 'call' : 'fill';
+      },
+    };
+    const failures: unknown[] = [];
+    let inARow = 0;
+    const work = async () => {
+      while (inARow < MOST_FAILURES) {
+        const part = waiting.shift();
+        if (part === undefined) return;
+        try {
+          await this.#read({ ...planned, id: part, needs: [] }, own);
+          inARow = 0;
+        } catch (error) {
+          throwIfCancelled(scope);
+          failures.push(error);
+          inARow += 1;
+        }
+      }
+    };
+    const ends = await Promise.allSettled(Array.from({ length: PARTS_AT_ONCE }, work));
+    for (const end of ends) if (end.status === 'rejected') throw end.reason;
+    if (failures.length > 0) {
+      logFailure(`${failures.length} parts of the list ${planned.id}`, failures[0]);
+    }
+  }
+
+  /** Reads one list or part, and stores what it gave or why it failed. */
+  async #read(planned: PlannedList, scope: CallScope): Promise<void> {
+    const { http, store } = this.#options;
+    const { adapter, bodies, id } = planned;
+    const io: SourceIo = {
+      deadlineAt: scope.deadlineAt,
+      http,
+      signal: scope.signal,
+      get priority() {
+        return scope.priority;
+      },
+    };
+    let load: ListLoad;
+    let have: ListState | undefined;
+    try {
+      await this.#readNeeds(planned, scope);
+      have = store.lists().get(id);
+      load = await adapter.loadList(id, have?.stamp, io);
+    } catch (error) {
+      throwIfCancelled(scope);
+      const failure = withPublisher(error, bodies);
+      await this.#noteFailure(planned, failure);
+      throw failure;
+    }
+    if (load.state === 'loaded') await this.#store(planned, load, have, scope.signal);
+    else await this.#confirm(planned, load, have, scope.signal);
+  }
+
+  async #readNeeds({ bodies, id, needs }: PlannedList, scope: CallScope): Promise<void> {
+    const { plan } = this.#options;
+    for (const need of needs.filter((list) => !this.#state(list)?.stamp)) {
+      const missing = (cause?: unknown) => {
+        const [body] = plan.list(need).bodies;
+        return serviceUnavailable(
+          `The list ${id} of ${publishers(bodies)} needs the list ${need} of ${publishers(plan.list(need).bodies)}, which could not be read${cause instanceof Error ? `: ${cause.message}` : '.'}`,
+          { reason: 'source_unavailable', body, list: need },
+          { cause },
+        );
+      };
+      try {
+        const { state } = await this.#join(need, scope);
+        if (state === 'late') throw missing();
+      } catch (error) {
+        throwIfCancelled(scope);
+        throw isStopping(error) ? error : missing(error);
+      }
+    }
+  }
+
+  /** The stored copy still stands, unless another process has stored a later one meanwhile. */
+  async #confirm(
+    { id }: PlannedList,
+    { stamp }: Extract<ListLoad, { state: 'unchanged' }>,
+    have: ListState | undefined,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const { database, store } = this.#options;
+    await database.write(
+      () => {
+        if (this.#state(id)?.stamp?.readAt === have?.stamp?.readAt) store.checkList(id, stamp);
+      },
+      { signal },
+    );
+  }
+
+  async #store(
+    { bodies, id }: PlannedList,
+    load: Extract<ListLoad, { state: 'loaded' }>,
+    have: ListState | undefined,
+    signal: AbortSignal,
+  ): Promise<void> {
+    const { clock, database, definitions, store } = this.#options;
+    const prepared = await store.prepareList(load, signal);
+    const count = prepared.entries.size;
+    const outcome = await database.write(
+      () => {
+        const now = this.#state(id);
+        // Its list no longer names the part.
+        if (id.includes('/') && now === undefined) return;
+        const isOvertaken =
+          now?.stamp !== undefined &&
+          now.stamp.readAt !== have?.stamp?.readAt &&
+          now.stamp.readAt >= load.stamp.readAt;
+        if (isOvertaken) return;
+        const before = store.count(id);
+        if (count * 10 < before * 9 && (now?.rejected ?? 0) < MOST_REFUSALS) {
+          const refusal = `The new copy has ${count} entries and the stored one ${before}.`;
+          store.rejectList(id, refusal, new Date(clock.now()).toISOString());
+          return { refusal };
+        }
+        const change = store.replaceList({ id, bodies }, prepared);
+        const unmatched =
+          load.definitions === undefined ? [] : definitions.replaceList(id, load.definitions);
+        return { change, unmatched: [...change.unmatched, ...unmatched] };
+      },
+      { signal },
+    );
+    if (outcome === undefined) return;
+    const context = requestContextService.createRequestContext({
+      operation: 'storeList',
+      additionalContext: { list: id, count },
+    });
+    if (outcome.refusal !== undefined) {
+      logger.warning(`A copy of the list ${id} was refused. ${outcome.refusal}`, context);
+      return;
+    }
+    if (outcome.unmatched.length > 0) {
+      logger.info(
+        `The list ${id} names ${outcome.unmatched.length} documents that no list has.`,
+        context,
+      );
+    }
+    this.#reportStatuses(load.entries);
+    for (const listener of this.#listeners) listener(id, outcome.change);
+  }
+
+  /** The row only says when to try again, so trouble with the store must not hide why the list failed. */
+  async #noteFailure({ id }: PlannedList, failure: unknown): Promise<void> {
+    const { clock, database, store } = this.#options;
+    const message = failure instanceof Error ? failure.message : String(failure);
+    try {
+      // Without the load's signal, which has fired when the load ran out of time.
+      await database.write(() => {
+        if (id.includes('/') && this.#state(id) === undefined) return;
+        store.failList(id, message, new Date(clock.now()).toISOString());
+      });
+    } catch (error) {
+      if (storeFailure(error) === undefined) throw error;
+    }
+  }
+
+  /** A status the table doesn't have leaves its documents without a standing, so somebody has to add it. */
+  #reportStatuses(entries: readonly ListedEntry[]): void {
+    const seen = new Map(entries.map((entry) => [`${entry.body}: ${entry.status}`, entry]));
+    for (const [name, { body, status }] of seen) {
+      if (this.#reported.has(name) || statusRule(body, status)) continue;
+      this.#reported.add(name);
+      logger.error(
+        `"${status}" is not a status this server knows, so documents of ${BODIES[body].name} that have it are shown without saying whether they are current.`,
+        requestContextService.createRequestContext({ operation: 'storeList' }),
+      );
+    }
+  }
+}
+
+const listPolicy = (list: ListId) => ({
+  goesOnAlone: true,
+  limitMs: LIST_LIMIT_MS,
+  name: `The list ${list}`,
+});

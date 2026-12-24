@@ -3,7 +3,7 @@
  * @module src/domain/bodies
  */
 
-import type { BodyId } from './model.js';
+import type { BodyId, CatalogEntry } from './model.js';
 
 /** A publisher. */
 export interface Body {
@@ -24,6 +24,8 @@ export interface Body {
   noticeUrl: string;
   /** The publisher states a replacement or a withdrawal only on the document's own page. Until that page has been read, what its list says is not the whole standing. */
   standingOnPageOnly: boolean;
+  /** Which of its documents change at the same address under the same name, so that a stored text has to be checked again. `drafts`: those not yet released. */
+  textChanges: 'never' | 'drafts' | 'always';
   /** Home page. */
   url: string;
 }
@@ -35,6 +37,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://www.ietf.org/',
     inputAliases: ['rfc', 'rfcs'],
     standingOnPageOnly: false,
+    textChanges: 'never',
     licence: 'IETF Trust Legal Provisions',
     licenceUrl: 'https://trustee.ietf.org/license-info',
     noticeUrl: 'https://www.rfc-editor.org/rfc/rfc9700.html#name-copyright-notice',
@@ -47,6 +50,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://www.w3.org/',
     inputAliases: ['wcag'],
     standingOnPageOnly: false,
+    textChanges: 'never',
     licence: 'W3C Document License',
     licenceUrl: 'https://www.w3.org/copyright/document-license/',
     noticeUrl: 'https://www.w3.org/copyright/document-license-2023/',
@@ -59,6 +63,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://whatwg.org/',
     inputAliases: [],
     standingOnPageOnly: false,
+    textChanges: 'always',
     licence: 'CC BY 4.0',
     licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
     noticeUrl: 'https://url.spec.whatwg.org/#ipr',
@@ -71,6 +76,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://ecma-international.org/',
     inputAliases: ['tc39', 'ecmascript'],
     standingOnPageOnly: false,
+    textChanges: 'drafts',
     licence: 'Ecma copyright notice and licence',
     licenceUrl: 'https://262.ecma-international.org/17.0/#sec-copyright-and-software-license',
     licenceInDocument: { fragment: 'sec-copyright-and-software-license' },
@@ -84,6 +90,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://openid.net/',
     inputAliases: ['oidc'],
     standingOnPageOnly: false,
+    textChanges: 'always',
     licence: 'OpenID Foundation copyright licence',
     licenceUrl: 'https://openid.net/specs/fapi-security-profile-2_0-final.html#notices',
     licenceInDocument: {},
@@ -97,6 +104,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://www.openapis.org/',
     inputAliases: [],
     standingOnPageOnly: false,
+    textChanges: 'never',
     licence: 'Apache-2.0',
     licenceUrl: 'https://www.apache.org/licenses/LICENSE-2.0.html',
     noticeUrl: 'https://spec.openapis.org/oas/v3.1.1.html',
@@ -108,6 +116,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://json-schema.org/',
     inputAliases: [],
     standingOnPageOnly: false,
+    textChanges: 'never',
     licence: 'BSD 3-Clause',
     licenceUrl: 'https://github.com/json-schema-org/json-schema-spec/blob/main/LICENSE',
     noticeUrl: 'https://github.com/json-schema-org/json-schema-spec/blob/main/LICENSE',
@@ -121,6 +130,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://graphql.org/',
     inputAliases: [],
     standingOnPageOnly: false,
+    textChanges: 'drafts',
     licence: 'OWFa 1.0',
     licenceUrl:
       'https://www.openwebfoundation.org/the-agreements/the-owf-1-0-agreements-granted-claims/owfa-1-0',
@@ -134,6 +144,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://csrc.nist.gov/',
     inputAliases: ['fips'],
     standingOnPageOnly: true,
+    textChanges: 'always',
     licence: 'No copyright in the United States; NIST asks for a credit line',
     licenceUrl:
       'https://www.nist.gov/open/copyright-fair-use-and-licensing-statements-srd-data-software-and-technical-series-publications',
@@ -149,6 +160,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://www.oasis-open.org/',
     inputAliases: [],
     standingOnPageOnly: false,
+    textChanges: 'always',
     licence: 'OASIS copyright notice',
     licenceUrl: 'https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html',
     licenceInDocument: {},
@@ -162,6 +174,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://modelcontextprotocol.io/',
     inputAliases: [],
     standingOnPageOnly: false,
+    textChanges: 'always',
     // The authorization extensions are under MIT alone: `ParsedDocument.licence` says so for them.
     licence: 'Apache-2.0, with some earlier contributions still under MIT',
     licenceUrl: 'https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/LICENSE',
@@ -175,6 +188,8 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://cloudevents.io/',
     inputAliases: [],
     standingOnPageOnly: false,
+    // Its documents without releases are read on the main branch.
+    textChanges: 'always',
     licence: 'Apache-2.0',
     licenceUrl: 'https://www.apache.org/licenses/LICENSE-2.0.html',
     noticeUrl: 'https://github.com/cloudevents/spec/blob/ce@v1.0.2/LICENSE',
@@ -188,6 +203,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://www.opencontainers.org/',
     inputAliases: [],
     standingOnPageOnly: false,
+    textChanges: 'drafts',
     licence: 'Apache-2.0',
     licenceUrl: 'https://www.apache.org/licenses/LICENSE-2.0.html',
     noticeUrl: 'https://github.com/opencontainers/image-spec/blob/v1.1.1/LICENSE',
@@ -201,6 +217,7 @@ export const BODIES: Readonly<Record<BodyId, Body>> = {
     url: 'https://spec.commonmark.org/',
     inputAliases: [],
     standingOnPageOnly: false,
+    textChanges: 'never',
     licence: 'CC BY-SA 4.0',
     licenceUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
     noticeUrl: 'https://spec.commonmark.org/0.31.2/',
@@ -215,6 +232,15 @@ export const BODY_IDS = Object.keys(BODIES) as readonly BodyId[];
 const BODY_BY_INPUT: ReadonlyMap<string, BodyId> = new Map(
   BODY_IDS.flatMap((id) => [id, ...BODIES[id].inputAliases].map((word) => [word, id] as const)),
 );
+
+/** Whether a document's latest text can change without its list naming a new version. */
+export function canTextChange({
+  body,
+  currency,
+}: Pick<CatalogEntry, 'body' | 'currency'>): boolean {
+  const { textChanges } = BODIES[body];
+  return textChanges === 'always' || (textChanges === 'drafts' && currency.isDraft !== false);
+}
 
 /** The body a caller's word names, by id or alias and whatever its case. */
 export function bodyForInput(word: string): BodyId | undefined {
