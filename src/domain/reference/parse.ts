@@ -236,7 +236,7 @@ function cutFront(text: string): Cut | undefined {
     const locator = marker
       ? markedPlace(text.slice(0, marker.length) + value, marker, true)
       : plainAddress(unwrap(value));
-    return locator && document !== '' ? { document, locator } : undefined;
+    return locator && unwrap(document) !== '' ? { document, locator } : undefined;
   };
 
   // An address with no heading in it ends at the first word that leads to the document.

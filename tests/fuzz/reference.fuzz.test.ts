@@ -196,18 +196,20 @@ describe('an address', () => {
 });
 
 describe('the cost of a citation', () => {
-  /** The least CPU time of several rounds, in microseconds. */
-  function cost(work: () => void): number {
-    const rounds = Array.from({ length: 7 }, () => {
-      const start = process.cpuUsage();
-      for (let i = 0; i < 150; i++) work();
-      const { user, system } = process.cpuUsage(start);
-      return user + system;
-    });
-    return Math.min(...rounds);
+  /** The least CPU time of each piece of work, in microseconds. They take turns, so that a warm-up or a busy moment is not one's alone. */
+  function costs(...works: (() => void)[]): number[] {
+    const rounds = Array.from({ length: 12 }, () =>
+      works.map((work) => {
+        const start = process.cpuUsage();
+        for (let i = 0; i < 40; i++) work();
+        const { user, system } = process.cpuUsage(start);
+        return user + system;
+      }),
+    );
+    return works.map((_, i) => Math.min(...rounds.map((round) => round[i] ?? Infinity)));
   }
 
-  // Four times the text takes about 4 times as long in linear time, and 16 in quadratic.
+  // Four times the text takes 4 to 5 times as long in linear time, and 8 for the words when each of them is tried.
   it.each([
     ['names', 'word ', undefined],
     ['identifiers', 'RFC 9110 ', 'RFC9110'],
@@ -221,8 +223,10 @@ describe('the cost of a citation', () => {
       const [first] = citation?.mentions ?? [];
       expect(first?.target.kind === 'id' ? first.target.id : undefined).toBe(mentioned);
     }
-    expect(cost(() => parseReference(text(500)))).toBeLessThan(
-      9 * cost(() => parseReference(text(125))),
+    const [short = 0, long = 0] = costs(
+      () => parseReference(text(125)),
+      () => parseReference(text(500)),
     );
+    expect(long / short).toBeLessThan(6.5);
   });
 });

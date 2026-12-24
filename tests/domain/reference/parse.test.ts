@@ -299,6 +299,14 @@ describe('a name', () => {
     expect(split('TLSv1.3 §4.2')).toEqual([{ kind: 'name', key: 'tls 1.3' }, at('number', '4.2')]);
   });
 
+  it('is the whole text when quotes with nothing in them stand where the document would', () => {
+    expect(split('§4.2 of ``')).toEqual([{ kind: 'name', key: '4.2 of' }, undefined]);
+    expect(split('Section example from ""')).toEqual([
+      { kind: 'name', key: 'section example from' },
+      undefined,
+    ]);
+  });
+
   it('keeps a word that could announce a place, and the whole beside the halves', () => {
     expect(split('PKCS #1')).toEqual([{ kind: 'name', key: 'pkcs 1' }, undefined]);
     expect(split('PKCS#8')).toEqual([{ kind: 'name', key: 'pkcs 8' }, undefined]);
