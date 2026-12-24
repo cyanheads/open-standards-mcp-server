@@ -281,7 +281,7 @@ An entry is a publication with its own identifier and its own status. Something 
 
 `src/domain/currency.ts` and `src/domain/statuses.ts`.
 
-- **`statusRule(body, status)`** is one table from each body's own term to `{ isCurrent, isDraft, meaning }`. The catalog uses it to fill `Currency`, and `standards_list_reference` prints it. A term that isn't in the table gives no `isCurrent` at all, with an error in the log and this notice: `"{status}" is not a status this server knows, so it does not say whether {id} is current.`
+- **`statusRule(body, status)`** is one table from each body's own term to `{ isCurrent, isDraft, meaning }`. The catalog uses it to fill `Currency`, and `standards_list_reference` prints it. A term that isn't in the table gives no `isCurrent` at all, with an error in the log and a notice (see [Shared parts](#shared-parts)).
 - **`supersededBy` holds the ends of the chain.** 409 of the 1,389 obsoleted RFCs reach a current document in more than one step. RFC 2616 ends at RFC 9110, 9111, and 9112, with the RFCs between them in `via`. 95 chains have more than one end, at most six. 34 end at a Historic RFC: that ref carries `status`.
 - **`supersededBy` holds only what a publisher states replaced the document.** Everything later goes in `newerInSeries`: published versions first, newest first, then drafts, which carry `status` and `isDraft`.
 - **Relations are stored as ids and resolved when an entry is read.** A draft that became an RFC follows the RFC index as it is now, not as it was when the draft list was read.

@@ -238,7 +238,7 @@ Without `pages`, a read of an MCP version starts with one more request, for `doc
 - **The raw host's `ETag` follows the file, not the commit.** A stored tag, sent to the same path at a newer commit, answers 304 when the file didn't change.
 - **A 304 from the API counts against the limit** without a token.
 - **403 or 429 with `x-ratelimit-remaining: 0`**: no API request until `x-ratelimit-reset`, in Unix seconds. Lists stay as they are. Reads go on, because they need only the raw host and a stored commit. A list that has never been read fails as `source_unavailable`.
-- **404 from the raw host** (body `404: Not Found`): no such file at that commit or tag. For a page in the stored list, load the list again once, then fail. For a tag, there is no such release.
+- **404 from the raw host** (body `404: Not Found`): no such file at that commit or tag. For a page in the stored list, the link is broken. For a tag, there is no such release.
 - **A tag is fixed.** Text read at one is not revalidated.
 
 A commit's date is when it was committed. One that was made on a branch and merged later is in GitHub's list for a day on which it wasn't on `main` yet, so the version on a date can be a few weeks ahead.

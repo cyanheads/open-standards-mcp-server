@@ -387,7 +387,7 @@ Of the 203 OASIS Standards, 176 have text. Most of the other 27 are ZIP files or
 - `https://docs.oasis-open.org/{committee}/{spec}/{version}/` lists the stage folders and gives versions the standards list omits. The stages before corrections were merged are one folder up: `/v3.1.1/os/` beside `/v3.1.1/errata01/os/`. The listing of a stage's folder says what its file is called, since names changed between stages: `ws-trust-1.4-spec-os.html` became `ws-trust-1.4-errata01-os-complete.html`. A stage without a page isn't a version.
 - A page whose text lacks more than a quarter of the numbered sections that its own contents name fails, since its headings were not recognised. TOSCA 2.0 and WSRP 2.0 misprint one number each, and CAP 1.2 has 8 of 47 as rows of its data dictionary. A line that links to another file doesn't count: the contents of OpenDocument 1.2 go on with those of its three parts, each a document of its own.
 - `ETag` is absent on HTML files; use `Last-Modified`.
-- 404 means that stage was never published there: try the version folder, then report the entry as link only.
+- 404 means that stage was never published there, and the entry is link only until the list is read again.
 - Links use the dated address and the page's own anchor.
 
 ### HTML exports
