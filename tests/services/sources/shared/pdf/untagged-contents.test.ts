@@ -77,6 +77,50 @@ describe('plainContents', () => {
   });
 });
 
+describe('plainContents, below lines with leader dots', () => {
+  /** A line with dots up to its page number, which ends at a place. */
+  const dotted = (title: string, page: string, height: number, end = 540) => {
+    const text = `${title} . . . . ${page}`;
+    return row([[text, end - text.length * 6]], height);
+  };
+  const heading = row('Contents', 700);
+  const lines = ['One', 'Two', 'Three'].map((title, i) => dotted(title, `${i + 1}`, 680 - i * 14));
+  const without = (...rows: readonly PageRow[]) =>
+    found([heading, ...rows]).filter((text) => !text.includes('. .'));
+
+  it('finds the lines whose title leaves no room for the dots', () => {
+    const between = entry('A title that fills its line', '12', 673);
+    const below = entry('Another one at the end of the list', '14', 638);
+    const [first, ...others] = lines;
+    if (!first) throw new Error('There are three lines.');
+    expect(without(first, between, ...others, below)).toEqual([
+      'A title that fills its line 12',
+      'Another one at the end of the list 14',
+    ]);
+  });
+
+  it('wants their number, and in the column of three dotted lines', () => {
+    const others = [
+      row([['No number at the end', 420]], 675),
+      entry('A number elsewhere', '12', 674, 500),
+    ];
+    expect(others[0]?.end).toBe(540);
+    expect(without(...others, ...lines)).toEqual([]);
+    // One dotted line that ends there makes no column.
+    expect(without(...others, dotted('Four', '4', 673, 500), ...lines)).toEqual([]);
+  });
+
+  it('ends at the first row that is no line of the list', () => {
+    const rows = [
+      ...lines,
+      entry('The last title', '9', 638),
+      row('This part has 3 chapters.', 624),
+      entry('In the year of', '200', 610),
+    ];
+    expect(without(...rows)).toEqual(['The last title 9']);
+  });
+});
+
 /** A row with an entry in each column. The one on the right begins at 320 points. */
 const both = (left: string, right: string, height: number) =>
   row(
@@ -141,6 +185,36 @@ describe('inOneColumn', () => {
   it('wants three such rows', () => {
     const rows = [a, b, row('Chapter 2 . . . . 3', 558)];
     expect(inOneColumn(rows, STYLES)).toBe(rows);
+  });
+
+  it('begins with a row whose entry on the right goes on in the next', () => {
+    const open = row(
+      [
+        ['a . . . . 1', 72],
+        ['A title that goes', 320],
+      ],
+      614,
+    );
+    expect(textsOf(inOneColumn([open, a, b, c], STYLES))).toEqual([
+      'a . . . . 1',
+      ...inOrder,
+      'A title that goes',
+      ...onRight,
+    ]);
+  });
+
+  it('wants three lines in each column when they stand at different heights', () => {
+    const column = (names: string, start: number, top: number) =>
+      [...names].map((name, i) => row([[`${name} . . . . 1`, start]], top - i * 14));
+    const inHeight = (rows: readonly PageRow[]) =>
+      rows.toSorted((one, other) => other.baseline - one.baseline);
+    const read = (left: string, right: string) => {
+      const rows = inHeight([...column(left, 72, 600), ...column(right, 320, 593)]);
+      return textsOf(inOneColumn(rows, STYLES)).map((text) => text[0]);
+    };
+    expect(read('abc', 'def')).toEqual([...'abcdef']);
+    expect(read('ab', 'def')).toEqual([...'adbef']);
+    expect(read('abc', 'de')).toEqual([...'adbec']);
   });
 
   it('knows an entry on the right from more dots of the same line', () => {

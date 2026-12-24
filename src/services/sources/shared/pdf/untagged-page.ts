@@ -523,10 +523,11 @@ function readRows(
   drawn: readonly (readonly TextRun[])[],
   layout: PdfLayout,
 ): PageRows[] {
+  let tables: RuledTable[] = [];
   const printed = pages.map(({ content: { edges, page }, rules, styles }, i): PageRows => {
     const runs = drawn[i] ?? [];
     const upright = runs.filter(({ isTurned }) => !isTurned);
-    const tables = rules ? findRuledTables(rules, upright, styles) : [];
+    tables = rules ? findRuledTables(rules, upright, styles, tables) : [];
     const inTables = new Set(tables.flatMap((table) => [...table.runs]));
     return {
       edges,

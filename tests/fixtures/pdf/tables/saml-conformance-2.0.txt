@@ -1,0 +1,106 @@
+158   2 SAML V2.0 Profiles and Possible Implementations
+159   The following table enumerates all of the profiles defined by the SAML profiles specification [SAMLProf].
+160   For each profile, the message protocol flows (defined in the assertions and protocols specification
+161   [SAMLCore]) found within the profile are also described. For each message flow, a list of relevant bindings
+162   (defined in the bindings specification [SAMLBind]) is given in the final column.
+                                             Table 1: Possible Implementations
+
+                 Profile                         Message Flows                           Binding
+      Web SSO                        <AuthnRequest> from SP to IdP       HTTP redirect
+                                                                         HTTP POST
+                                                                         HTTP artifact
+                                     IdP <Response> to SP                HTTP POST
+                                                                         HTTP artifact
+      Enhanced Client/Proxy          ECP to SP, SP to ECP to IdP         PAOS
+      SSO
+                                     IdP to ECP to SP, SP to ECP         PAOS
+      Identity Provider              Cookie setter                       HTTP
+      Discovery
+                                     Cookie getter                       HTTP
+      Single Logout                  <LogoutRequest>                     HTTP redirect
+                                                                         HTTP POST
+                                                                         HTTP artifact
+                                                                         SOAP
+                                     <LogoutResponse>                    HTTP redirect
+                                                                         HTTP POST
+                                                                         HTTP artifact
+                                                                         SOAP
+      Name Identifier                <ManageNameIDRequest>               HTTP redirect
+      Management
+                                                                         HTTP POST
+                                                                         HTTP artifact
+                                                                         SOAP
+                                     <ManageNameIDResponse>              HTTP redirect
+                                                                         SOAP
+      Artifact Resolution            <ArtifactResolve>,                  SOAP
+                                     <ArtifactResponse>
+      Authentication Query           <AuthNQuery>, <Response>            SOAP
+      Attribute Query                <AttributeQuery>, <Response>        SOAP
+
+      saml-conformance-2.0-os                                                                       15 March 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                                               Page 6 of 19
+                 Profile                         Message Flows          Binding
+      Authorization Decision         <AuthZDecisionQuery>,       SOAP
+      Query                          <Response>
+      Request for Assertion by <AssertionIDRequest>,             SOAP
+      Identifier               <Response>
+      Name Identifier Mapping <NameIDMappingRequest>,            SOAP
+                              <NameIDMappingResponse>
+      SAML URI binding               GET, HTTP Response          HTTP
+      UUID attribute profile
+      DCE PAC attribute profile
+      X.500 attribute profile
+      XACML attribute profile
+      Metadata                       Consumption
+                                     Exchange
+163
+
+
+
+
+      saml-conformance-2.0-os                                                     15 March 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                             Page 7 of 19
+182
+
+                                                    Table 2: Feature Matrix
+
+                     Feature                        IdP         IdP Lite         SP        SP Lite       ECP
+      Web SSO, <AuthnRequest>,                 MUST         MUST              MUST       MUST         N/A
+      HTTP redirect
+      Web SSO, <Response>, HTTP                MUST         MUST              MUST       MUST         N/A
+      POST
+      Web SSO, <Response>, HTTP                MUST         MUST              MUST       MUST         N/A
+      artifact
+      Artifact Resolution, SOAP                MUST         MUST              MUST       MUST         N/A
+      Enhanced Client/Proxy SSO,               MUST         MUST              MUST       MUST         MUST
+      PAOS
+      Name Identifier Management,              MUST         MUST NOT          MUST       MUST NOT     N/A
+      HTTP redirect (IdP-initiated)
+      Name Identifier Management,              MUST         MUST NOT          OPTIONAL   MUST NOT     N/A
+      SOAP (IdP-initiated)
+      Name Identifier Management,              MUST         MUST NOT          MUST       MUST NOT     N/A
+      HTTP redirect
+      Name Identifier Management,              MUST         MUST NOT          OPTIONAL   MUST NOT     N/A
+      SOAP (SP-initiated)
+      Single Logout (IdP-initiated) –          MUST         MUST              MUST       MUST         N/A
+      HTTP redirect
+      Single Logout (IdP-initiated) –          MUST         OPTIONAL          MUST       OPTIONAL     N/A
+      SOAP
+      Single Logout (SP-initiated) –           MUST         MUST              MUST       MUST         N/A
+      HTTP redirect
+      Single Logout (SP-initiated) –           MUST         OPTIONAL          MUST       OPTIONAL     N/A
+      SOAP
+      Identity Provider Discovery              MUST         MUST              OPTIONAL   OPTIONAL     N/A
+      (cookie)
+183
+
+184   The following table summarizes operational modes that extend the IdP or SP modes defined above.
+185   These are to be understood as a combination of an IdP or SP mode from the table above with the
+186   corresponding extended feature set below.
+
+
+
+
+      saml-conformance-2.0-os                                                                        15 March 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                                                Page 9 of 19
+

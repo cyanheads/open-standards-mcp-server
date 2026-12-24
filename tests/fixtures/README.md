@@ -551,6 +551,7 @@ Cut with `cut-pdf.py`, and with the words of the pages beside them in a `.txt`, 
 | `wsrf-base-faults-1.2.pdf` | WS-BaseFaults 1.2 | 13, 14 | Names that a page has again and that aren't bold |
 | `wss-soap-1.1.pdf` | WS-Security 1.1, SOAP Message Security | 31, 32 | A row divided by a page break, whose rest is in one cell |
 | `webcgm-2.1.pdf` | WebCGM 2.1 | 79 | Cells with borders of their own, whose ends are cut at an angle |
+| `webcgm-2.1-joined.pdf` | The same | 80, 85 | Texts of two cells that PDF.js gives as one piece |
 | `saml-conformance-2.0.pdf` | SAML 2.0, conformance | 6, 7, 9 | Tables without borders, one of them over two pages; cells for several rows |
 | `saml-profiles-2.0.pdf` | SAML 2.0, profiles | 15, 52 | A drawing below three bold names; a list in two columns |
 | `dita-1.0-langspec.pdf` | DITA 1.0, language specification | 8, 10 | Names in two lines; a heading and a program right below a table |

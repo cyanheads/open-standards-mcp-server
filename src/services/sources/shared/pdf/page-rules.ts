@@ -77,6 +77,19 @@ function pointsOf(path: ArrayLike<number>, matrix: Matrix): (Point[] | undefined
   return parts;
 }
 
+/** The lower left and the upper right corner of what some points take up. */
+function cornersOf(points: readonly Point[]): [Point, Point] {
+  const low = { x: Number.POSITIVE_INFINITY, y: Number.POSITIVE_INFINITY };
+  const high = { x: Number.NEGATIVE_INFINITY, y: Number.NEGATIVE_INFINITY };
+  for (const { x, y } of points) {
+    low.x = Math.min(low.x, x);
+    low.y = Math.min(low.y, y);
+    high.x = Math.max(high.x, x);
+    high.y = Math.max(high.y, y);
+  }
+  return [low, high];
+}
+
 /** Reads the lines of a page. A border can be a stroke, or a rectangle too thin to be an area. */
 export async function readPageRules(page: PDFPageProxy): Promise<PageRules> {
   const { OPS } = await getResolvedPDFJS();
@@ -125,11 +138,11 @@ export async function readPageRules(page: PDFPageProxy): Promise<PageRules> {
           }
           continue;
         }
-        const [xs, ys] = [points.map(({ x }) => x), points.map(({ y }) => y)];
-        // Four sides, and nothing cut off.
-        if (points.length < 4 || new Set(xs.map(Math.round)).size > 2) continue;
-        if (new Set(ys.map(Math.round)).size > 2) continue;
-        add({ x: Math.min(...xs), y: Math.min(...ys) }, { x: Math.max(...xs), y: Math.max(...ys) });
+        // The ends of a border can be cut at an angle, where it meets the next one. An area with three corners is part of an arrow.
+        const [first] = points;
+        const last = points.at(-1);
+        const isClosed = points.length > 1 && first?.x === last?.x && first?.y === last?.y;
+        if (points.length - (isClosed ? 1 : 0) >= 4) add(...cornersOf(points));
       }
     }
   }

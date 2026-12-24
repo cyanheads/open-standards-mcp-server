@@ -1,0 +1,159 @@
+3863   Selection and use of privacy mechanisms appropriate to a given environment are outside the scope
+3864   of XACML. The decision regarding whether, how and when to deploy such mechanisms is left to
+3865   the implementers associated with the environment.
+
+3866   10. Conformance (normative)
+3867       10.1. Introduction
+3868   The XACML specification addresses the following aspect of conformance:
+3869   The XACML specification defines a number of functions, etc. that have somewhat special
+3870   application, therefore they are not required to be implemented in an implementation that claims to
+3871   conform with the OASIS standard.
+
+
+3872       10.2.Conformance tables
+3873   This section lists those portions of the specification that MUST be included in an implementation of
+3874   a PDP that claims to conform with XACML v2.0. A set of test cases has been created to assist in
+3875   this process. These test cases are hosted by Sun Microsystems and can be located from the
+3876   XACML Web page. The site hosting the test cases contains a full description of the test cases and
+3877   how to execute them.
+3878   Note: "M" means mandatory-to-implement. "O" means optional.
+
+
+3879            10.2.1.       Schema elements
+3880   The implementation MUST support those schema elements that are marked “M”.
+          Element name                                       M/O
+          xacml-context:Action                                M
+          xacml-context:Attribute                             M
+          xacml-context:AttributeValue                        M
+          xacml-context:Decision                              M
+          xacml-context:Environment                           M
+          xacml-context:MissingAttributeDetail                M
+          xacml-context:Obligations                           O
+          xacml-context:Request                               M
+          xacml-context:Resource                              M
+          xacml-context:ResourceContent                       O
+          xacml-context:Response                              M
+          xacml-context:Result                                M
+          xacml-context:Status                                M
+          xacml-context:StatusCode                            M
+          xacml-context:StatusDetail                          O
+          xacml-context:StatusMessage                         O
+          xacml-context:Subject                               M
+          xacml:Action                                        M
+          xacml:ActionAttributeDesignator                     M
+          xacml:ActionMatch                                   M
+          xacml:Actions                                       M
+          xacml:Apply                                         M
+          xacml:AttributeAssignment                           O
+          xacml:AttributeSelector                             O
+          xacml:AttributeValue                                M
+
+       access_control-xacml-2.0-core-spec-os                                                1 February 2005
+       Copyright © OASIS Open 2004. All Rights Reserved.                                     Page 95 of 141
+          xacml:CombinerParameters                           O
+          xacml:CombinerParameter                            O
+          xacml:Condition                                    M
+          xacml:Description                                  M
+          xacml:Environment                                  M
+          xacml:EnvironmentMatch                             M
+          xacml:EnvironmentAttributeDesignator               M
+          xacml:Environments                                 M
+          xacml:Expression                                   M
+          xacml:Function                                     M
+          xacml:Obligation                                   O
+          xacml:Obligations                                  O
+          xacml:Policy                                       M
+          xacml:PolicyCombinerParameters                     O
+          xacml:PolicyDefaults                               O
+          xacml:PolicyIdReference                            M
+          xacml:PolicySet                                    M
+          xacml:PolicySetDefaults                            O
+          xacml:PolicySetIdReference                         M
+          xacml:Resource                                     M
+          xacml:ResourceAttributeDesignator                  M
+          xacml:ResourceMatch                                M
+          xacml:Resources                                    M
+          xacml:Rule                                         M
+          xacml:RuleCombinerParameters                       O
+          xacml:Subject                                      M
+          xacml:SubjectMatch                                 M
+          xacml:Subjects                                     M
+          xacml:Target                                       M
+          xacml:VariableDefinition                           M
+          xacml:VariableReference                            M
+          xacml:XPathVersion                                 O
+
+3881            10.2.2. Identifier Prefixes
+3882   The following identifier prefixes are reserved by XACML.
+       Identifier
+       urn:oasis:names:tc:xacml:2.0
+       urn:oasis:names:tc:xacml:2.0:conformance-test
+       urn:oasis:names:tc:xacml:2.0:context
+       urn:oasis:names:tc:xacml:2.0:example
+       urn:oasis:names:tc:xacml:1.0:function
+       urn:oasis:names:tc:xacml:2.0:function
+       urn:oasis:names:tc:xacml:2.0:policy
+       urn:oasis:names:tc:xacml:1.0:subject
+       urn:oasis:names:tc:xacml:1.0:resource
+       urn:oasis:names:tc:xacml:1.0:action
+       urn:oasis:names:tc:xacml:1.0:environment
+       urn:oasis:names:tc:xacml:1.0:status
+
+3883            10.2.3.       Algorithms
+3884   The implementation MUST include the rule- and policy-combining algorithms associated with the
+3885   following identifiers that are marked "M".
+
+       access_control-xacml-2.0-core-spec-os                                            1 February 2005
+       Copyright © OASIS Open 2004. All Rights Reserved.                                 Page 96 of 141
+3886
+       Algorithm                                                               M/O
+       urn:oasis:names:tc:xacml:1.0:rule-combining-algorithm:deny-overrides     M
+       urn:oasis:names:tc:xacml:1.0:policy-combining-algorithm:deny-overrides   M
+       urn:oasis:names:tc:xacml:1.0:rule-combining-algorithm:permit-overrides   M
+       urn:oasis:names:tc:xacml:1.0:policy-combining-algorithm:permit-          M
+       overrides
+       urn:oasis:names:tc:xacml:1.0:rule-combining-algorithm:first-applicable   M
+       urn:oasis:names:tc:xacml:1.0:policy-combining-algorithm:first-           M
+       applicable
+       urn:oasis:names:tc:xacml:1.0:policy-combining-algorithm:only-one-        M
+       applicable
+       urn:oasis:names:tc:xacml:1.1:rule-combining-algorithm:ordered-deny-      M
+       overrides
+       urn:oasis:names:tc:xacml:1.1:policy-combining-algorithm:ordered-deny-    M
+       overrides
+       urn:oasis:names:tc:xacml:1.1:rule-combining-algorithm:ordered-permit-    M
+       overrides
+       urn:oasis:names:tc:xacml:1.1:policy-combining-algorithm:ordered-permit- M
+       overrides
+
+3887            10.2.4.       Status Codes
+3888   Implementation support for the <StatusCode> element is optional, but if the element is supported,
+3889   then the following status codes must be supported and must be used in the way XACML has
+3890   specified.
+       Identifier                                                                                       M/O
+       urn:oasis:names:tc:xacml:1.0:status:missing-attribute                                             M
+       urn:oasis:names:tc:xacml:1.0:status:ok                                                            M
+       urn:oasis:names:tc:xacml:1.0:status:processing-error                                              M
+       urn:oasis:names:tc:xacml:1.0:status:syntax-error                                                  M
+
+3891            10.2.5.       Attributes
+3892   The implementation MUST support the attributes associated with the following identifiers as
+3893   specified by XACML. If values for these attributes are not present in the decision request, then
+3894   their values MUST be supplied by the context handler. So, unlike most other attributes, their
+3895   semantics are not transparent to the PDP.
+       Identifier                                                                                       M/O
+       urn:oasis:names:tc:xacml:1.0:environment:current-time                                             M
+       urn:oasis:names:tc:xacml:1.0:environment:current-date                                             M
+       urn:oasis:names:tc:xacml:1.0:environment:current-dateTime                                         M
+
+3896            10.2.6.       Identifiers
+3897   The implementation MUST use the attributes associated with the following identifiers in the way
+3898   XACML has defined. This requirement pertains primarily to implementations of a PAP or PEP that
+3899   uses XACML, since the semantics of the attributes are transparent to the PDP.
+3900
+3901
+3902
+
+       access_control-xacml-2.0-core-spec-os                                              1 February 2005
+       Copyright © OASIS Open 2004. All Rights Reserved.                                   Page 97 of 141
+

@@ -1,0 +1,47 @@
+1483   5.7.4.1        Version Identification for a RegistryObject
+1484   A RegistryObject MUST have a versionInfo attribute whose type is the VersionInfo class defined by
+1485   ebRIM. The versionInfo attributes identifies the version information for that RegistryObject instance. A
+1486   registry MUST not allow two versions of the same RegistryObject to have the same
+1487   versionInfo.versionName attribute value.
+
+1488   5.7.4.2        Version Identification for a RepositoryItem
+1489   When a RegistryObject is an ExtrinsicObject with an associated repository item, the version
+1490   identification for the repository item is distinct from the version identification for the ExtrinsicObject.
+1491   An ExtrinsicObject that has an associated repository item MUST have a contentVersionInfo attribute
+1492   whose type is the VersionInfo class defined by ebRIM. The contentVersionInfo attributes identifies the
+1493   version information for that repository item instance.
+1494   An ExtrinsicObject that does not have an associated repository item MUST NOT have a
+1495   contentVersionInfo attribute defined.
+1496   A registry MUST allow two versions of the same ExtrinsicObject to have the same
+1497   contentVersionInfo.versionName attribute value because multiple ExtrinsicObject versions MAY share
+1498   the same RepositoryItem version.
+
+1499   5.7.5        Versioning of ExtrinsicObject and Repository Items
+1500   An ExtrinsicObject and its associated repository item may be updated independently and therefore
+1501   versioned independently.
+1502   A registry MUST maintain separate version trees for an ExtrinsicObject and its associated repository
+1503   item as described earlier.
+1504   Table 6 shows all the combinations for versioning an ExtrinsicObject and its repository item. After
+1505   eliminating invalid or impossible combinations as well as those combinations where no action is
+1506   needed, the only combinations that require versioning are showed in gray background rows. Of these
+1507   there are only two unique cases (referred to as case A and B). Note that it is not possible to version a
+1508   repository item without versioning its ExtrinsicObject.
+1509
+        ExtrinsicObject          RepositoryItem            ExtrinsicObject   RepositoryItem           Comment
+             Exists                 Exists                    Updated           Updated
+        No                      No                                                                Do nothing
+        No                      Yes                                                               Not possible
+        Yes                     No
+                                                           No                No                  Do nothing
+                                                           No                Yes                 Not possible
+                                                           Yes               No                  Version
+                                                                                                 ExtrinsicObject
+                                                                                                 (case A)
+                                                           Yes               Yes                 Not possible
+
+
+
+
+       regrep-rs-3.0-os                                                                                     May 2, 2005
+       Copyright © OASIS Open 2005. All Rights Reserved.                                                  Page 47 of 133
+

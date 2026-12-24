@@ -476,6 +476,11 @@ describe('list items', () => {
       'list_item [11.] Provide specific lists of values and their definitions for:',
       'list_item [a.] Types of incidents',
     ]);
+    // A line of the item itself can begin with a number, too.
+    const further = run('1. of the second table.', 114, 586);
+    expect(read([...item, further])).toEqual([
+      'list_item [11.] Provide specific lists of values and their definitions for: / 1. of the second table.',
+    ]);
   });
 });
 
@@ -719,6 +724,21 @@ describe('drawings', () => {
     const label = run('Request', 122, 546);
     expect(read([...program, label], { layout })).toEqual([
       'figure <Policy> / </Policy> / Request',
+    ]);
+  });
+
+  it('end where a table with borders begins', () => {
+    const rules: PageRules = {
+      across: [560, 540].map((at) => ({ at, end: 300, start: 100 })),
+      down: [100, 200, 300].map((at) => ({ at, end: 560, start: 540 })),
+    };
+    const labels = [run('PEP', 200, 580), run('PDP', 200, 520)];
+    const cells = [run('id', 105, 545), run('required', 205, 545)];
+    const given = { layout: { ...layout, hasRuledTables: true }, rules };
+    expect(read([...labels, ...cells], given)).toEqual([
+      'figure PEP',
+      'table 0 id|required',
+      'figure PDP',
     ]);
   });
 

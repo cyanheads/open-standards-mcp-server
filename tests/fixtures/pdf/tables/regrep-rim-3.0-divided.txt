@@ -1,0 +1,85 @@
+1034   5.2       Class User
+1035   Super Classes: Person
+1036   User instances represent users that have registered with a registry. User instances are also used in an
+1037   AuditableEvent to keep track of the identity of the requestor that sent the request that generated the
+1038   AuditableEvent. User class is a sub-class of Person class that inherits all attributes of the Person class
+1039   and does not add any new attributes.
+
+1040   5.2.1        Associating Users With Organizations
+1041   A user MAY be affiliated with zero or more organizations. Each such affiliation is modeled in ebRIM
+1042   using an Association instance between a User instance and an Organization instance. The
+1043   associationType in such cases SHOULD be either the canonical “AffiliatedWith” associationType or a
+1044   ClassificationNode that is a descendant of the ClassificationNode representing the canonical
+1045   “AffiliatedWith” associationType.
+1046
+
+
+
+
+1047                           Figure 10: User Affiliation With Organization Instance Diagram
+1048
+
+
+1049   5.3       Class Organization
+1050   Super Classes: RegistryObject
+1051   Organization instances provide information on organizations such as a Submitting Organization. Each
+1052   Organization instance MAY have a reference to a parent Organization.
+
+1053   5.3.1        Attribute Summary
+1054
+               Attribute                   Data Type       Required      Default    Specified        Mutable
+                                                                          Value        By
+        addresses                   Set of PostalAddress      No                   Client              Yes
+        emailAddresses              Set of EmailAddress       No                   Client              Yes
+        parent                      ObjectRef                 No                   Client              Yes
+        primaryContact              ObjectRef                 No                   Client              No
+
+
+       regrep-rim-3.0-os                                                                               May 2, 2005
+       Copyright © OASIS Open 2005. All Rights Reserved.                                              Page 40 of 78
+        telephoneNumbers            Set of                  No                   Client             Yes
+                                    TelephoneNumber
+1055
+
+
+1056   5.3.2        Attribute addresses
+1057   Each Organization instance MAY have an addresses attribute that is a Set of PostalAddress instances.
+1058   Each PostalAddress provides a postal address for that organization. An Organization SHOULD have at
+1059   least one PostalAddress.
+
+1060   5.3.3        Attribute emailAddresses
+1061   Each Organization instance MAY have an attribute emailAddresses that is a Set of EmailAddress
+1062   instances. Each EmailAddress provides an email address for that Organization. An Organization
+1063   SHOULD have at least one EmailAddress.
+
+1064   5.3.4        Attribute parent
+1065   Each Organization instance MAY have a parent attribute that references the parent Organization
+1066   instance, if any, for that organization.
+
+1067   5.3.5        Attribute primaryContact
+1068   Each Organization instance SHOULD have a primaryContact attribute that references the Person
+1069   instance for the person that is the primary contact for that organization.
+
+1070   5.3.6        Attribute telephoneNumbers
+1071   Each Organization instance MUST have a telephoneNumbers attribute that contains the Set of
+1072   TelephoneNumber instances defined for that organization. An Organization SHOULD have at least one
+1073   telephone number.
+
+1074   5.4       Associating Organizations With RegistryObjects
+1075   An organization MAY be associated with zero or more RegistryObject instances. Each such association
+1076   is modeled in ebRIM using an Association instance between an Organization instance and a
+1077   RegistryObject instance. The associationType in such cases MAY be (but is not restricted to) either the
+1078   canonical “SubmitterOf” associationType or the canonical “ResponsibleFor” associationType. The
+1079   “SubmitterOf” associationType indicates the organization that submitted the RegistryObject (via a
+1080   User). The “ResponsibleFor” associationType indicates the organization that is designated as the
+1081   organization responsible for the ongoing maintenance of the RegistryObject.
+1082   Associations between Organizations and RegistryObjects do not entitle organizations to any special
+1083   privileges with respect to the RegistryObject. Such privileges are defined by the Access Control
+1084   Policies defined for the RegistryObject as described in chapter 9.
+
+
+
+
+       regrep-rim-3.0-os                                                                            May 2, 2005
+       Copyright © OASIS Open 2005. All Rights Reserved.                                           Page 41 of 78
+

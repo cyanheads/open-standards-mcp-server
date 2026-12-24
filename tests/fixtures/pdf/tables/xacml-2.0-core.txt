@@ -1,0 +1,198 @@
+             Subjects value       Resources           Actions value       Environments      Target value
+                                  value                                   value
+
+             “Match”              “Match”             “Match”             “Match”           “Match”
+             “No match”           “Match” or “No      “Match” or “No      “Match” or “No    “No match”
+                                  match”              match”              match”
+             “Match” or “No       “No match”          “Match” or “No      “Match” or “No    “No match”
+             match”                                   match”              match”
+             “Match” or “No       “Match” or “No      “No match”          “Match” or “No    “No match”
+             match”               match”                                  match”
+             “Match” or “No       “Match” or “No      “Match” or “No      “No match”        “No match”
+             match”               match”              match”
+             “Indeterminate”      Don't care          Don't care          Don't care        “Indeterminate”
+             Don't care           “Indeterminate”     Don't care          Don't care        “Indeterminate”
+             Don't care           Don't care          “Indeterminate”     Don't care        “Indeterminate”
+             Don't care           Don't care          Don't care          “Indeterminate”   “Indeterminate”
+3439                                            Table 1 - Target match table
+3440   The subjects, resources, actions and environments SHALL match values in the request context
+3441   if at least one of their <Subject>, <Resource>, <Action> or <Environment> elements,
+3442   respectively, matches a value in the request context. The subjects match table is shown in Table
+3443   2. The resources, actions and environments match tables are analogous.
+
+                                  <Subject> values                 <Subjects> Value
+
+                                  At least one “Match”          “Match”
+                                  None matches and at           “Indeterminate”
+                                  least one “Indeterminate”
+                                  All “No match”                “No match”
+3444                                    Table 2 - Subjects match table
+3445   A subject, resource, action or environment SHALL match a value in the request context if the
+3446   value of all its <SubjectMatch>, <ResourceMatch>, <ActionMatch> or
+3447   <EnvironmentMatch> elements, respectively, are “True”.
+3448   The subject match table is shown in Table 3. The resource, action and environment match
+3449   tables are analogous.
+3450
+3451
+                                  <SubjectMatch>                   <Subject> Value
+                                  values
+
+                                  All “True”                    “Match”
+                                  No “False” and at least       “Indeterminate”
+                                  one “Indeterminate”
+                                  At least one “False”          “No match”
+
+       access_control-xacml-2.0-core-spec-os                                                      1 February 2005
+       Copyright © OASIS Open 2004. All Rights Reserved.                                           Page 83 of 141
+3452                                           Table 3 - Subject match table
+
+
+3453       7.7. VariableReference Evaluation
+3454   The <VariableReference> element references a single <VariableDefinition> element
+3455   contained within the same <Policy> element. A <VariableReference> that does not
+3456   reference a particular <VariableDefinition> element within the encompassing <Policy>
+3457   element is called an undefined reference. Policies with undefined references are invalid.
+3458   In any place where a <VariableReference> occurs, it has the effect as if the text of the
+3459   <Expression> element defined in the <VariableDefinition> element replaces the
+3460   <VariableReference> element. Any evaluation scheme that preserves this semantic is
+3461   acceptable. For instance, the expression in the <VariableDefinition> element may be
+3462   evaluated to a particular value and cached for multiple references without consequence. (I.e. the
+3463   value of an <Expression> element remains the same for the entire policy evaluation.) This
+3464   characteristic is one of the benefits of XACML being a declarative language.
+
+
+3465       7.8. Condition evaluation
+3466   The condition value SHALL be "True" if the <Condition> element is absent, or if it evaluates to
+3467   "True". Its value SHALL be "False" if the <Condition> element evaluates to "False". The
+3468   condition value SHALL be "Indeterminate", if the expression contained in the <Condtion>
+3469   element evaluates to "Indeterminate."
+
+
+3470       7.9. Rule evaluation
+3471   A rule has a value that can be calculated by evaluating its contents. Rule evaluation involves
+3472   separate evaluation of the rule's target and condition. The rule truth table is shown in Table 4.
+
+                                  Target               Condition         Rule Value
+
+                                  “Match”              “True”            Effect
+                                  “Match”              “False”           “NotApplicable”
+                                  “Match”              “Indeterminate”   “Indeterminate”
+                                  “No-match”           Don’t care        “NotApplicable”
+                                  “Indeterminate”      Don’t care        “Indeterminate”
+
+3473                                             Table 4 - Rule truth table
+
+3474   If the target value is "No-match" or “Indeterminate” then the rule value SHALL be “NotApplicable”
+3475   or “Indeterminate”, respectively, regardless of the value of the condition. For these cases,
+3476   therefore, the condition need not be evaluated.
+3477   If the target value is “Match” and the condition value is “True”, then the effect specified in the
+3478   enclosing <Rule> element SHALL determine the rule’s value.
+
+
+
+
+       access_control-xacml-2.0-core-spec-os                                                  1 February 2005
+       Copyright © OASIS Open 2004. All Rights Reserved.                                       Page 84 of 141
+3479       7.10. Policy evaluation
+3480   The value of a policy SHALL be determined only by its contents, considered in relation to the
+3481   contents of the request context. A policy's value SHALL be determined by evaluation of the
+3482   policy's target and rules.
+3483   The policy's target SHALL be evaluated to determine the applicability of the policy. If the target
+3484   evaluates to "Match", then the value of the policy SHALL be determined by evaluation of the
+3485   policy's rules, according to the specified rule-combining algorithm. If the target evaluates to
+3486   "No-match", then the value of the policy SHALL be "NotApplicable". If the target evaluates to
+3487   "Indeterminate", then the value of the policy SHALL be "Indeterminate".
+3488   The policy truth table is shown in Table 5.
+
+                          Target               Rule values           Policy Value
+
+                          “Match”              At least one rule     Specified by the rule-
+                                               value is its Effect   combining algorithm
+                          “Match”              All rule values       “NotApplicable”
+                                               are
+                                               “NotApplicable”
+                          “Match”              At least one rule     Specified by the rule-
+                                               value is              combining algorithm
+                                               “Indeterminate”
+                          “No-match”           Don’t care            “NotApplicable”
+                          “Indeterminate”      Don’t care            “Indeterminate”
+
+3489                                            Table 5 - Policy truth table
+
+3490   A rules value of "At least one rule value is its Effect" means either that the <Rule> element is
+3491   absent, or one or more of the rules contained in the policy is applicable to the decision request
+3492   (i.e., it returns the value of its “Effect”; see Section 7.9). A rules value of “All rule values are
+3493   ‘NotApplicable’” SHALL be used if no rule contained in the policy is applicable to the request and if
+3494   no rule contained in the policy returns a value of “Indeterminate”. If no rule contained in the
+3495   policy is applicable to the request, but one or more rule returns a value of “Indeterminate”, then the
+3496   rules SHALL evaluate to "At least one rule value is ‘Indeterminate’".
+3497   If the target value is "No-match" or “Indeterminate” then the policy value SHALL be
+3498   “NotApplicable” or “Indeterminate”, respectively, regardless of the value of the rules. For these
+3499   cases, therefore, the rules need not be evaluated.
+3500   If the target value is “Match” and the rule value is “At least one rule value is it’s Effect” or “At least
+3501   one rule value is ‘Indeterminate’”, then the rule-combining algorithm specified in the policy
+3502   SHALL determine the policy value.
+3503   Note that none of the rule-combining algorithms defined by XACML 2.0 take parameters.
+3504   However, non-standard combining algorithms MAY take parameters. In such a case, the values
+3505   of these parameters associated with the rules, MUST be taken into account when evaluating the
+3506   policy. The parameters and their types should be defined in the specification of the combining
+3507   algorithm. If the implementation supports combiner parameters and if combiner parameters are
+3508   present in a policy, then the parameter values MUST be supplied to the combining algorithm
+3509   implementation.
+
+
+
+       access_control-xacml-2.0-core-spec-os                                                      1 February 2005
+       Copyright © OASIS Open 2004. All Rights Reserved.                                           Page 85 of 141
+3510       7.11. Policy Set evaluation
+3511   The value of a policy set SHALL be determined by its contents, considered in relation to the
+3512   contents of the request context. A policy set's value SHALL be determined by evaluation of the
+3513   policy set's target, policies and policy sets, according to the specified policy-combining
+3514   algorithm.
+3515   The policy set's target SHALL be evaluated to determine the applicability of the policy set. If the
+3516   target evaluates to "Match" then the value of the policy set SHALL be determined by evaluation of
+3517   the policy set's policies and policy sets, according to the specified policy-combining algorithm.
+3518   If the target evaluates to "No-match", then the value of the policy set shall be "NotApplicable". If
+3519   the target evaluates to "Indeterminate", then the value of the policy set SHALL be "Indeterminate".
+3520   The policy set truth table is shown in Table 6.
+
+                        Target                 Policy values         Policy Set Value
+
+                        “Match”                At least one policy   Specified by the policy-
+                                               value is its          combining algorithm
+                                               Decision
+                        “Match”                All policy values     “NotApplicable”
+                                               are
+                                               “NotApplicable”
+                        “Match”                At least one policy   Specified by the policy-
+                                               value is              combining algorithm
+                                               “Indeterminate”
+                        “No-match”             Don’t care            “NotApplicable”
+                        “Indeterminate”        Don’t care            “Indeterminate”
+
+3521                                           Table 6 – Policy set truth table
+
+3522   A policies value of "At least one policy value is its Decision" SHALL be used if there are no
+3523   contained or referenced policies or policy sets, or if one or more of the policies or policy sets
+3524   contained in or referenced by the policy set is applicable to the decision request (i.e., returns a
+3525   value determined by its combining algorithm) A policies value of “All policy values are
+3526   ‘NotApplicable’” SHALL be used if no policy or policy set contained in or referenced by the policy
+3527   set is applicable to the request and if no policy or policy set contained in or referenced by the
+3528   policy set returns a value of “Indeterminate”. If no policy or policy set contained in or referenced
+3529   by the policy set is applicable to the request but one or more policy or policy set returns a value
+3530   of “Indeterminate”, then the policies SHALL evaluate to "At least one policy value is
+3531   ‘Indeterminate’".
+3532   If the target value is "No-match" or “Indeterminate” then the policy set value SHALL be
+3533   “NotApplicable” or “Indeterminate”, respectively, regardless of the value of the policies. For these
+3534   cases, therefore, the policies need not be evaluated.
+3535   If the target value is “Match” and the policies value is “At least one policy value is its Decision” or
+3536   “At least one policy value is ‘Indeterminate’”, then the policy-combining algorithm specified in the
+3537   policy set SHALL determine the policy set value.
+3538   Note that none of the policy-combining algorithms defined by XACML 2.0 take parameters.
+3539   However, non-standard combining algorithms MAY take parameters. In such a case, the values
+3540   of these parameters associated with the policies, MUST be taken into account when evaluating the
+3541   policy set. The parameters and their types should be defined in the specification of the
+
+       access_control-xacml-2.0-core-spec-os                                                    1 February 2005
+       Copyright © OASIS Open 2004. All Rights Reserved.                                         Page 86 of 141
+

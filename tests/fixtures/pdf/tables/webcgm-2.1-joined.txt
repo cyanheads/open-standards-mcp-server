@@ -1,0 +1,123 @@
+      Character Data            "#text"                                            content of the text node
+      XML Metadata              prefix + localName                                 empty string
+
+parentNode of type WebCGMNode, readonly
+
+      The parent (immediate ancestor node of a node) of this node. All nodes, except WebCGMPicture and WebCGMAttr, may
+      have a parent.
+
+childNodes of type WebCGMNodeList, readonly
+
+      A WebCGMNodeList that contains all children of this node. If there are no children, this returns null.
+
+firstChild of type WebCGMNode, readonly
+
+      The first child of this node. If there is no such node, this returns null.
+
+lastChild of type WebCGMNode, readonly
+
+      The last child of this node. If there is no such node, this returns null.
+
+previousSibling of type WebCGMNode, readonly
+
+      The node immediately preceding this node. If there is no such node, this returns null.
+
+nextSibling of type WebCGMNode, readonly
+
+      The node immediately following this node. If there is no such node, this returns null.
+
+ownerPicture of type WebCGMPicture, readonly
+
+      The WebCGMPicture object associated with this node. When the node is a WebCGMPicture node, this returns null
+
+attributes of type WebCGMNodeList, readonly
+
+      A WebCGMNodeList containing all attributes (WebCGM and namespaced) of this node or null if the WebCGMNode
+      doesn't have any attributes. Always null when nodeType is APS_STRUCTURE_NODE and nodeName is 'grnode'. The
+      'apsid' parameter of the Begin APS element is considered to be an attribute of its APS for DOM purposes, and the
+      'pictid' parameter of the Begin Picture element is considered to be an attribute of its Picture for DOM purposes. This
+      table summarizes the contents of 'attributes' for the various node types:
+
+               Node type                               attributes
+      PICTURE_NODE                   pictid (always); NS attributes
+      APP_STRUCTURE_NODE apsid (always); NS attributes; APS Attributes
+      XML_METADATA_NODE              NS attributes
+      ATTR_NODE                      none (always null)
+      TEXT_NODE                      none (always null)
+
+namespaceIRI of type WebCGMString, readonly
+
+      The namespace IRI of this node. For example, on the element foo:someElement, returns the IRI of the (xmlns)
+      namespace declaration that associates the prefix foo with the namespace. This is not a computed value that is the
+      result of a namespace lookup based on an examination of the namespace declarations in scope. It is the namespace
+      IRI given at creation time. This returns empty string if the WebCGMNode is not of type XML_METADATA_NODE or
+      ATTR_NODE.
+
+prefix of type WebCGMString, readonly
+
+      The namespace prefix of this node (e.g., foo:elementName, returns "foo"). This returns empty string if the WebCGMNode
+      is not of type XML_METADATA_NODE or ATTR_NODE.
+
+localName of type WebCGMString, readonly
+
+      Returns the local part of the qualified name of this node (e.g., foo:elementName, returns "elementName"). This returns
+      empty string if the WebCGMNode is not of type XML_METADATA_NODE or ATTR_NODE.
+      Return value
+            No return value.
+      Exceptions
+            No exceptions.
+
+setStyleProperty
+
+      Set a style property at the picture level by name.
+
+      The following table and text describe in more detail each of the style properties, their scopes and allowed values:
+
+                                Rules & encodings for DOM manipulation of style properties
+       Style Property    Picture APS                                                         Initial
+                                                          Attribute value(s)                                     Example
+            Name          level level                                                        value
+      background-color yes         no     absolute RGB or relative intensity (0..100%) 100%              "#000000" or "75%"
+      text-size          yes       yes    absolute NVDC or relative scale (both > 0)    100%             "225%"
+      fill-color         yes       yes    absolute RGB or relative intensity (0..100%) 100%              "#FF0000" or "75%"
+      intensity          yes       yes    intensity (0..100%)                           100%             "75%"
+      stroke-color       yes       yes    absolute RGB or relative intensity (0..100%) 100%              "#FF0000" or "75%"
+      stroke-weight      yes       yes    absolute NVDC or relative scale (both > 0)    100%             "225%"
+      text-color         yes       yes    absolute RGB or relative intensity (0..100%) 100%              "#FF0000" or "75%"
+      text-font          yes       yes    WebCGMString                                  "metafile"       "Helvetica"
+      raster-intensity   yes       yes    relative intensity (0..100%)                  100%             "75%"
+      stroke-type        yes       yes    positive or negative integer                  metafile-value   "1" or "-3"
+      stroke-offset      yes       yes    relative distance (0..100%)                   metafile-value   "25%"
+      interior-style     yes       yes    integer value (0,1,2,3,4,6)                   metafile-value   "4"
+      hatch-index        yes       yes    index value (1..6 and negative)               metafile-value   "1" or "-2"
+      pattern-index      yes       yes    index value (>0)                              metafile-value   "2"
+      edge-visibility    yes       yes    "on" or "off"                                 metafile-value   "off"
+      fill-offset        yes       yes    NVDC point                                    >metafile-value "0.2 0.5"
+
+      Common specifications. The following common specifications, related to the inheritance model, apply to all of the Style
+      Properties:
+
+             Inherited: yes: Each Style Property may be inherited.
+             Value "inherit": Each Style Property may take the value "inherit", in addition to the values listed for the individual
+             property.
+             Computed Value: The Computed Value of each Style Property is the same as the specified value, with the
+             exception of the elimination of the value "inherit" as specified in the inheritance model.
+
+      Units in the table. RGB colors are expressed as hexadecimal values. Relative scale values are expressed as a positive
+      or non-negative number (depending on the property) followed by a '%' unit designator. Relative values of some
+      properties can exceed 100%. Relative intensity values are expressed as a number followed by a '%' unit, ex: "75%".
+      Relative intensity values cannot exceed 100%.
+
+      Color representation. Absolute RGB colors are expressed using a hexadecimal representation for all three RGB
+      channels, #RRGGBB. Examples of colors expressed in hexadecimal representation: red is expressed as #FF0000, and
+      cyan which uses both full green and full blue is expressed as #00FFFF. The representation must be exactly 6 digits, 2
+      each for R, G, and B. Shorthand hexadecimal notation, e.g., the 3-digit #RGB notation, is not supported in this
+      specification.
+
+      Replacement mode. When Style Properties have values of "%" (percent), the respective attribute value used for display
+      is adjusted by applying the appropriate formulae to the attribute values in the metafile (for the appropriate target object).
+      For example, stroke-weight of 60% means that the metafile-defined LINE WIDTH and EDGE WIDTH attributes are
+      multiplied by 0.6. Successive setting of the same Style Property replaces any previous setting of the same Style Property
+      (rather than accumulating with it). So, for example, stroke-weight 60% followed later by stroke-weight 40% results in
+      stroke-weight 40%, not stroke-weight 24%.
+

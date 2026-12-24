@@ -1,0 +1,119 @@
+      User Agent                                         Service Provider                                                   Identity Provider
+
+
+                                                                                Do I have a security context for this UA?
+                                                                                 Hm, no, so I'm going to establish one...
+
+               1. User Agent attempts to access
+                some resource at the Service Provider                            2. Service Provider determines
+                                                                                 Identity Provider to use (methods vary,
+                                                                                 details not shown)
+
+
+               3. <AuthnRequest> message
+               issued by Service Provider to Identity Provider
+
+
+
+
+               4. Identity Provider identifies Principal (methods vary, details not shown)
+
+
+
+               5. <Response> message issued by Identity Provider to Service Provider
+
+
+
+
+                6. Based on the Identity Provider's
+                response identifying (or not) the Principal,
+                the Service Provider either returns the resource or
+                an (HTTP) error
+
+
+
+                                                                          Figure 1
+
+404   1. HTTP Request to Service Provider
+405            In step 1, the principal, via an HTTP User Agent, makes an HTTP request for a secured resource
+406            at the service provider without a security context.
+
+407   2. Service Provider Determines Identity Provider
+408            In step 2, the service provider obtains the location of an endpoint at an identity provider for the
+409            authentication request protocol that supports its preferred binding. The means by which this is
+410            accomplished is implementation-dependent. The service provider MAY use the SAML identity
+411            provider discovery profile described in Section 4.3.
+
+412   3. <AuthnRequest> issued by Service Provider to Identity Provider
+413            In step 3, the service provider issues an <AuthnRequest> message to be delivered by the user
+414            agent to the identity provider. Either the HTTP Redirect, HTTP POST, or HTTP Artifact binding
+415            can be used to transfer the message to the identity provider through the user agent.
+
+416   4. Identity Provider identifies Principal
+417            In step 4, the principal is identified by the identity provider by some means outside the scope of
+418            this profile. This may require a new act of authentication, or it may reuse an existing authenticated
+419            session.
+
+
+      saml-profiles-2.0-os                                                                                                                 15 March 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                                                                                     Page 15 of 66
+1722   commonly produces Unicode characters in UTF-8 form. This SAML attribute profile specifies the form of
+1723   SAML attribute values only for those directory attributes which have LDAP syntaxes. Future extensions to
+1724   this profile may define attribute value formats for directory attributes whose syntaxes specify other
+1725   encodings.
+1726   To represent the encoding rules in use for a particular attribute value, the <AttributeValue> element
+1727   MUST contain an XML attribute named Encoding defined in the XML namespace
+1728   urn:oasis:names:tc:SAML:2.0:profiles:attribute:X500.
+
+1729   For any directory attribute with a syntax whose LDAP-specific encoding exclusively produces UTF-8
+1730   character strings as values, the SAML attribute value is encoded as simply the UTF-8 string itself, as the
+1731   content of the <AttributeValue> element, with no additional whitespace. In such cases, the
+1732   xsi:type XML attribute MUST be set to xs:string. The profile-specific Encoding XML attribute is
+1733   provided, with a value of LDAP.
+
+1734   A list of some LDAP attribute syntaxes to which this applies is:
+1735   Attribute Type Description           1.3.6.1.4.1.1466.115.121.1.3
+1736   Bit String                           1.3.6.1.4.1.1466.115.121.1.6
+1737   Boolean                              1.3.6.1.4.1.1466.115.121.1.7
+1738   Country String                       1.3.6.1.4.1.1466.115.121.1.11
+1739   DN                                   1.3.6.1.4.1.1466.115.121.1.12
+1740   Directory String                     1.3.6.1.4.1.1466.115.121.1.15
+1741   Facsimile Telephone Number           1.3.6.1.4.1.1466.115.121.1.22
+1742   Generalized Time                     1.3.6.1.4.1.1466.115.121.1.24
+1743   IA5 String                           1.3.6.1.4.1.1466.115.121.1.26
+1744   INTEGER                              1.3.6.1.4.1.1466.115.121.1.27
+1745   LDAP Syntax Description              1.3.6.1.4.1.1466.115.121.1.54
+1746   Matching Rule Description            1.3.6.1.4.1.1466.115.121.1.30
+1747   Matching Rule Use Description        1.3.6.1.4.1.1466.115.121.1.31
+1748   Name And Optional UID                1.3.6.1.4.1.1466.115.121.1.34
+1749   Name Form Description                1.3.6.1.4.1.1466.115.121.1.35
+1750   Numeric String                       1.3.6.1.4.1.1466.115.121.1.36
+1751   Object Class Description             1.3.6.1.4.1.1466.115.121.1.37
+1752   Octet String                         1.3.6.1.4.1.1466.115.121.1.40
+1753   OID                                  1.3.6.1.4.1.1466.115.121.1.38
+1754   Other Mailbox                        1.3.6.1.4.1.1466.115.121.1.39
+1755   Postal Address                       1.3.6.1.4.1.1466.115.121.1.41
+1756   Presentation Address                 1.3.6.1.4.1.1466.115.121.1.43
+1757   Printable String                     1.3.6.1.4.1.1466.115.121.1.44
+1758   Substring Assertion                  1.3.6.1.4.1.1466.115.121.1.58
+1759   Telephone Number                     1.3.6.1.4.1.1466.115.121.1.50
+1760   UTC Time                             1.3.6.1.4.1.1466.115.121.1.53
+1761   For all other LDAP syntaxes, the attribute value is encoded, as the content of the <AttributeValue>
+1762   element, by base64-encoding [RFC2045] the encompassing ASN.1 OCTET STRING-encoded LDAP
+1763   attribute value. The xsi:type XML attribute MUST be set to xs:base64Binary. The profile-specific
+1764   Encoding XML attribute is provided, with a value of “LDAP”.
+
+1765   When comparing SAML attribute values for equality, the matching rules specified for the corresponding
+1766   directory attribute type MUST be observed (case sensitivity, for example).
+
+
+1767   8.2.5 Profile-Specific Schema
+1768   The following schema listing shows how the profile-specific Encoding XML attribute is defined
+1769   [SAMLX500-xsd]:
+
+
+
+
+       saml-profiles-2.0-os                                                                           15 March 2005
+       Copyright © OASIS Open 2005. All Rights Reserved.                                               Page 52 of 66
+

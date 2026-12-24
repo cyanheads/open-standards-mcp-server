@@ -6,11 +6,19 @@
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it } from 'vitest';
 import type { ParsedSection } from '../../../../src/domain/model.js';
-import { isPdf, type OasisPdf, readOasisPdf } from '../../../../src/services/sources/oasis/pdf.js';
+import {
+  isPdf,
+  OASIS_LAYOUT,
+  type OasisPdf,
+  readOasisPdf,
+} from '../../../../src/services/sources/oasis/pdf.js';
+import { type PageRow, toRow } from '../../../../src/services/sources/shared/pdf/page-rows.js';
 import { MOST_BYTES } from '../../../../src/services/sources/shared/pdf-reader.js';
 import { type FakePage, fakeHosts, READ_AT, unreachable } from '../../../helpers/fake-hosts.js';
 import { fixtureBytes } from '../../../helpers/fixtures.js';
+import { run } from '../../../helpers/pdf-blocks.js';
 import { brief, sectionAt } from '../../../helpers/pdf-pages.js';
+import { pageOf, row, STYLES } from '../../../helpers/pdf-rows.js';
 import { type PlainText, plainPdf } from '../../../helpers/plain-pdf.js';
 
 const URL = 'https://docs.oasis-open.org/emergency/edxl-de/v1.0/EDXL-DE_Spec_v1.0.pdf';
@@ -109,6 +117,33 @@ describe('AMQP, which numbers its programs alone', () => {
     const { sections } = await textOf(excerpt('amqp-1.0'));
     const dtd = sections.flatMap(({ blocks }) => blocks.filter(({ page }) => page === 4));
     expect(dtd.filter(({ text }) => /^\s*(?:294|30\d|3[1-5]\d)\b/m.test(text))).toStrictEqual([]);
+  });
+});
+
+describe('the numbers beside a program', () => {
+  /** A row with a number that ends at a place, and the line behind it. */
+  const numberedRow = (number: string, code: string, size = 5, end = 60): PageRow =>
+    toRow(
+      [
+        run(number, end - (number.length * size) / 2, 400, { size }),
+        ...(code === '' ? [] : [run(code, 72, 400, { size: 10 })]),
+      ],
+      STYLES,
+    );
+  const program = [numberedRow('301', '>'), numberedRow('303', '<!ELEMENT xref (#PCDATA)>')];
+  const prose = Array.from({ length: 20 }, () => row('Some words of the text', 300));
+  const read = OASIS_LAYOUT.readMargins?.([pageOf([...program, ...prose])]);
+  const textBeside = (given: PageRow) =>
+    read?.(given)
+      ?.runs.map(({ text }) => text.trim())
+      .join('');
+
+  it('are known by their size and their place, also beside a blank line', () => {
+    expect(program.map(textBeside)).toStrictEqual(['>', '<!ELEMENT xref (#PCDATA)>']);
+    expect(textBeside(numberedRow('302', ''))).toBe('');
+    // The number of a page, and one in a drawing.
+    expect(textBeside(numberedRow('302', '', 10))).toBe('302');
+    expect(textBeside(numberedRow('302', '', 5, 300))).toBe('302');
   });
 });
 

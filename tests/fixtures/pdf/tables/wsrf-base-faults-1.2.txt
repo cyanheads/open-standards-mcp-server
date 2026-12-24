@@ -1,0 +1,58 @@
+399   Appendix B. Revision History
+       Rev           Date               By Whom               What
+       wd-01         2004-06-02         Lily Liu, Sam Meder   Initial version created from submission
+                                                              by contributing companies. Minor
+                                                              modifications made to reflect OASIS
+                                                              formatting.
+       wd-02         2004-06-10         Sam Meder             Consistency fixes from Ian Robinson
+                                                              Updated namespaces
+                                                              Cleaned up the references
+       wd-02         2004-06-28         Lily Liu              Namespace fixes in xsd and wsdl and
+                                                              minor format changes in the
+                                                              requirement section.
+       wd-02         2004-06-30         Sam Meder             Inserted updated schema and wsdl –
+                                                              adds elementFormDefault="qualified"
+                                                              attributeFormDefault="unqualified"
+                                                              attributes to schema declarations.
+       wd-03         2004-11-11         Lily Liu              Issue resolutions from October F2F:
+                                                              WSRF43
+                                                              Updated the status section
+                                                              Updated document identifier, location
+                                                              and namespaces
+                                                              o   Changed doc identifier to “Summary
+                                                                  Info Title”
+
+
+       wd-04         2005-02-17         Lily Liu              Issue resolutions from Jan F2F, 2005:
+                                                              Updated draft number and namespaces
+                                                              o   Applied resolutions to issues 62, 81,
+                                                                  90, and 96.
+
+
+       wd-05         2005-05-17         Sam Meder             Updated draft number and namespaces
+                                                              o   Applied resolutions to issues
+                                                                  92, 99, 100, 106, 109, 110,
+                                                                  114
+       pr-01         2005-06-13         Sam Meder             Changed status to PR
+       pr-02         2005-10-07         Lily Liu              PR draft 2
+
+       wd-07         2005-09-15         Bryan Murray          Address Public Review comments
+                                                                  •   Apply resolutions for issues
+                                                                      124, 141, 110, 142, 145
+
+       wd-08         2005-09-16         Bryan Murray          Correct link to WS-Addressing spec
+
+
+
+      wsrf-ws_base_faults-1.2-spec-os                                                          1 April 2006
+      Copyright © OASIS Open 2005. All Rights Reserved.                                    Page 13 of 20
+ Rev           Date               By Whom           What
+ wd-09         2005-09-16         Bryan Murray      Move WS-I reference to non-normative
+ pr-02.a       2005-11-17         Lily Liu          Accept all changes for PR draft 2
+
+
+
+
+wsrf-ws_base_faults-1.2-spec-os                                                     1 April 2006
+Copyright © OASIS Open 2005. All Rights Reserved.                              Page 14 of 20
+

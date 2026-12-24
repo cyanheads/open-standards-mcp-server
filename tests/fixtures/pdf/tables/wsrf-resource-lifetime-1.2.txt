@@ -1,0 +1,60 @@
+932     Appendix D. Revision History
+933   [This appendix is optional, but helpful. It should be removed for specifications that are at OASIS
+934   Standard level.]
+      Rev            Date                    By Whom             What
+      wd-01          2004-05-21              Latha Srinivasan    Initial version created from submission
+                                                                 by contributing companies. Minor
+                                                                 modifications made to reflect OASIS
+                                                                 formatting and the following issues:
+                                                                 WSRF2, WSRF3, WSRF14, WSRF33.
+      wd-02          2004-06-01              Latha Srinivasan    Modification to Acknowledgments
+                                                                 section to reflect TC list as per WS-RP
+                                                                 draft spec. v 1.2
+      Wd-03          2004-06-08              Latha Srinivasan    Fixed namespaces to reflect 2004/06;
+                                                                 replaced rogue verdana fonts with Arial;
+                                                                 updated Acknowledgments section;
+                                                                 added ElementFormDefault and
+                                                                 attributeFormDefault to schema and
+                                                                 XSD files; updated references to point to
+                                                                 pdf versions of files; Fixed reference for
+                                                                 WS-BaseNotification and replaced
+                                                                 references to “lifecycle” with lifetime
+      wd-04          2004-11-04              Latha Srinivasan    Addressed issues WSRF6, WSRF30,
+                                                                 WSRF43,WSRF49, WSRF53 and
+                                                                 WSRF56 in addition to changes
+                                                                 suggested by Ian Robinson in email
+                                                                 dated Nov 6, 2004
+      wd-05          2004-12-22              Latha Srinivasan    Addressed issues 84 and 85 to keep the
+                                                                 doc in sync with the WSDL and XSD
+                                                                 files of rev. 05. Also updated
+                                                                 namespaces for WSRF-BF and WSRF-
+                                                                 RP.
+      wd-05a         2005-02-15              Tim Banks & Latha   Reflects resolutions for Issues 19, 62,
+                                             Srinivasan          63, 81, 84, 85, 86, 93 and 96
+      wd-06.a        2005-04-18              Tim Banks           Resolution of issue 99 (and corrections
+                                                                 to examples), 92
+      wd-07          2005-05-11              Latha Srinivasan    Resolution of issues 91,101 and 103
+                                                                 and change of namespaces and
+                                                                 document identifiers
+      wd-08          2005-05-17              Tim Banks           Resolution of issues 100,109,113
+      wd-09          2005-05-18              Latha Srinivasan    Resolution of issue #:114 and updated
+                                                                 Acknowledgements section per Ian’s
+
+      wsrf-WS-ResourceLifetime-1.2-spec-os                                                         1 April 2006
+      Copyright © OASIS Open 2006. All Rights Reserved.                                     Page 28 of 30
+Rev            Date                    By Whom            What
+                                                          mail
+cd-01          2005-05-19              Latha Srinivasan   First Committee draft
+wd-10          2005-09-15              Tim Banks          Resolution of issues 127 141, 152, 147,
+                                                          150.
+pr-02.a        2005-11-18              Latha Srinivasan   Minor updates to references per Ian’s
+                                                          mail
+cs-01          2006-01-10              Latha Srinivasan   Committee spec version
+os             2006-04-01              Latha Srinivasan   Open Standard version
+
+
+
+
+wsrf-WS-ResourceLifetime-1.2-spec-os                                                      1 April 2006
+Copyright © OASIS Open 2006. All Rights Reserved.                                  Page 29 of 30
+

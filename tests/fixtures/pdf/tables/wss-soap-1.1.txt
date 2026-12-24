@@ -1,0 +1,100 @@
+ 995             ...
+ 996          </wsse:KeyIdentifier>
+ 997       </wsse:SecurityTokenReference>
+ 998
+ 999   The following describes the attributes and elements listed in the example above:
+1000
+1001   /wsse:SecurityTokenReference/wsse:KeyIdentifier
+1002          This element is used to include a binary-encoded key identifier.
+1003
+1004   /wsse:SecurityTokenReference/wsse:KeyIdentifier/@wsu:Id
+1005          An optional string label for this identifier.
+1006
+1007   /wsse:SecurityTokenReference/wsse:KeyIdentifier/@ValueType
+1008   The optional ValueType attribute is used to indicate the type of KeyIdentifier being used.
+1009   This specification defines one ValueType that can be applied to all token types. Each specific
+1010   token profile specifies the KeyIdentifier types that may be used to refer to tokens of that
+1011   type. It also specifies the critical semantics of the identifier, such as whether the
+1012   KeyIdentifier is unique to the key or the token. If no value is specified then the key identifier
+1013   will be interpreted in an application-specific manner. This URI fragment is relative to a base URI
+1014   as ndicated in the table below.
+1015
+                URI                           Description
+
+                http://docs.oasis-            If the security token type that the Security Token
+                open.org/wss/oasis-           Reference refers to already contains a
+                wss-soap-message-             representation for the thumbprint, the value
+                security-
+                1.1#ThumbprintSHA1            obtained from the token MAY be used. If the
+                                              token does not contain a representation of a
+                                              thumbprint, then the value of the
+                                              KeyIdentifier MUST be the SHA1 of the
+                                              raw octets which would be encoded within the
+                                              security token element were it to be included. A
+                                              thumbprint reference MUST occur in
+                                              combination with a required to be supported (by
+                                              the applicable profile) reference form unless a
+                                              thumbprint reference is among the reference
+                                              forms required to be supported by the applicable
+                                              profile, or the parties to the communication have
+                                              agreed to accept thumbprint only references.
+
+                http://docs.oasis-            If the security token type that the Security Token
+                open.org/wss/oasis-           Reference refers to already contains a
+                wss-soap-message-             representation for the EncryptedKey, the value
+                security-
+                1.1#EncryptedKeySHA1          obtained from the token MAY be used. If the
+                                              token does not contain a representation of a
+                                              EncryptedKey, then the value of the
+                                              KeyIdentifier MUST be the SHA1 of the
+
+       WSS: SOAP Message Security (WS-Security 2004)                                   01 November 2006
+       Copyright © OASIS Open 2002-2006. All Rights Reserved.                              Page 31 of 76
+                                              raw octets which would be encoded within the
+                                              security token element were it to be included.
+1016
+1017   /wsse:SecurityTokenReference/wsse:KeyIdentifier/@EncodingType
+1018          The optional EncodingType attribute is used to indicate, using a URI, the encoding
+1019          format of the KeyIdentifier (#Base64Binary). This specification defines the
+1020          EncodingType URI values appearing in the following table. A token specific profile MAY
+1021          define additional token specific EncodingType URI values. A KeyIdentifier MUST
+1022          include an EncodingType attribute when its ValueType is not sufficient to identify its
+1023          encoding type. The base values defined in this specification are:
+1024
+                URI                      Description
+
+                #Base64Binary            XML Schema base 64 encoding
+1025
+1026   /wsse:SecurityTokenReference/wsse:KeyIdentifier/@{any}
+1027          This is an extensibility mechanism to allow additional attributes, based on schemas, to be
+1028          added.
+
+1029     7.4 Embedded References
+1030   In some cases a reference may be to an embedded token (as opposed to a pointer to a token
+1031   that resides elsewhere). To do this, the <wsse:Embedded> element is specified within a
+1032   <wsse:SecurityTokenReference> element. The <wsse:Embedded> element is only
+1033   allowed inside a <wsse:SecurityTokenReference> element.
+1034   The following is an overview of the syntax:
+1035
+1036       <wsse:SecurityTokenReference>
+1037          <wsse:Embedded wsu:Id="...">
+1038             ...
+1039          </wsse:Embedded>
+1040       </wsse:SecurityTokenReference>
+1041
+1042   The following describes the attributes and elements listed in the example above:
+1043
+1044   /wsse:SecurityTokenReference/wsse:Embedded
+1045          This element is used to embed a token directly within a reference (that is, to create a
+1046          local or literal reference).
+1047
+1048   /wsse:SecurityTokenReference/wsse:Embedded/@wsu:Id
+1049          An optional string label for this element. This allows this embedded token to be
+1050          referenced by a signature or encryption.
+1051
+1052   /wsse:SecurityTokenReference/wsse:Embedded/{any}
+1053          This is an extensibility mechanism to allow any security token, based on schemas, to be
+1054          embedded. Unrecognized elements SHOULD cause a fault.
+       WSS: SOAP Message Security (WS-Security 2004)                                  01 November 2006
+       Copyright © OASIS Open 2002-2006. All Rights Reserved.                             Page 32 of 76
+

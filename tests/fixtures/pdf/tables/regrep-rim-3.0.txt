@@ -1,0 +1,255 @@
+444   2       Core Information Model
+445   This section covers the most commonly used information model classes defined by [ebRIM].
+
+446   2.1       Attributes of Information Model Classes
+447   Information model classes are defined in terms of their attributes. These attributes provide information
+448   on the state of the instances of these classes. Implementations of a registry typically map class
+449   attributes to attributes and elements in an XML store or columns in a relational store.
+450   Since the model supports inheritance between classes, a class in the model inherits attributes from its
+451   super classes if any, in addition to defining its own specialized attributes.
+452   The following is the description of the columns of many tables that summarize the attributes of a class:
+453
+               Column                                                   Description
+       Attribute                       The name of the attribute
+       Data Type                       The data type for the attribute
+       Required                        Specifies whether the attribute is required to be specified
+       Default Value                   Specifies the default value in case the attribute is omitted
+       Specified By                    Indicates whether the attribute is specified by the client or specified by the
+                                       registry. In some cases it may be both.
+       Mutable                         Specifies whether an attribute may be changed once it has been set to a
+                                       certain value
+454
+
+
+455   2.2       Data Types
+456   The following table lists the various data types used by the attributes within information model classes:
+457
+          Data Type               XML                         Description                            Length
+                                 Schema
+                                Data Type
+       Boolean                boolean            Used for a true or false value
+       String4                string             Used for 4 character long strings          4 characters
+       String8                string             Used for 8 character long strings          8 characters
+       String16               string             Used for 16 character long strings         16 characters
+       String32               string             Used for 32 character long strings         32 characters
+       String                 string             Used for unbounded Strings                 unbounded
+       ShortName              string             A short text string                        64 characters
+       Language               language           A string that identifies a local           32 character
+                                                 language. Values MUST be natural
+                                                 language identifiers as defined by
+                                                 [RFC 3066]
+       LongName               string             A long text string                         256 characters
+       FreeFormText           string             A very long text string for free-form      1024 characters
+                                                 text
+       UUID                   anyURI             A URI of the form urn:uuid:<uuid>          64 characters
+                                                 where <uuid> MUST be a DCE 128
+                                                 Bit Universally unique Id.
+
+
+
+
+      regrep-rim-3.0-os                                                                                      May 2, 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                                                     Page 18 of 78
+       ObjectRef              referenceURI       In XML Schema the referenceURI          64 characters
+                                                 attribute value is a URI that
+                                                 references an ObjectRef within the
+                                                 XML document. If no such ObjectRef
+                                                 exists in the XML document then the
+                                                 value implicitly references a
+                                                 RegistryObject by the value of its id
+                                                 attribute within the registry.
+       URI                    anyURI             Used for URL and URN values             256 characters
+       URN                    anyURI             Must be a valid URN                     256 characters
+       Integer                integer            Used for integer values                 4 bytes
+       DateTime               dateTime           Used for a timestamp value such as
+                                                 Date
+       Set                    sequence           As defined by OCL. An unordered
+                                                 Collection in which an object can
+                                                 occur only once.
+       Bag                    sequence           As defined by OCL. An unordered
+                                                 Collection in which the same object
+                                                 can occur multiple times.
+       Sequence               sequence           As defined by OCL. An ordered
+                                                 Collection in which the same object
+                                                 can occur multiple times.
+458
+
+
+459   2.3       Internationalization (I18N) Support
+460   Some information model classes have String attributes that are I18N capable and may be localized into
+461   multiple native languages. Examples include the name and description attributes of the RegistryObject
+462   class in 2.5.
+463   The information model defines the InternationalString and the LocalizedString interfaces to support
+464   I18N capable attributes within the information model classes. These classes are defined below.
+
+465   2.3.1        Class InternationalString
+466   This class is used as a replacement for the String type whenever a String attribute needs to be I18N
+467   capable. An instance of the InternationalString class composes within it a Set of LocalizedString
+468   instances, where each String is specific to a particular locale.
+
+469   2.3.1.1        Attribute Summary
+470
+           Attribute               Data Type              Required     Default    Specified        Mutable
+                                                                        Value        By
+       localizedStrings Set of                              No                   Client                  Yes
+                        LocalizedString
+471
+
+
+472   2.3.1.2        Attribute localizedStrings
+473   Each InternationalString instance MAY have a localizedStrings attribute that is a Set of zero or more
+474   LocalizedString instances.
+
+475   2.3.2        Class LocalizedString
+476   This class is used as a simple wrapper class that associates a String with its locale. The class is
+477   needed in the InternationalString class where a Set of LocalizedString instances are kept. Each
+478   LocalizedString instance has a charset and lang attribute as well as a value attribute of type String.
+
+      regrep-rim-3.0-os                                                                                    May 2, 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                                                   Page 19 of 78
+670   2.8.4        Attribute values
+671   A Slot instance MUST have a Sequence of values. The Sequence of values MAY be empty. Since a
+672   Slot represent an extensible attribute whose value MAY be a Sequence, therefore a Slot is allowed to
+673   have a Sequence of values rather than a single value.
+
+674   2.9       Class ExtrinsicObject
+675   Super Classes: RegistryObject
+676   The ExtrinsicObject class is the primary metadata class for a RepositoryItem.
+
+677   2.9.1        Attribute Summary
+678
+            Attribute            Data Type           Required        Default    Specified      Mutable
+                                                                      Value         By
+       contentVersionI       VersionInfo             Yes for                    Registry          No
+       nfo                                          READs, No
+                                                       for
+                                                     WRITEs.
+       isOpaque              Boolean                   No               false   Client            No
+       mimeType              LongName                  No       application/o   Client            No
+                                                                 ctet-stream
+679
+
+680   Note that attributes inherited from super classes are not shown in the table above.
+
+681   2.9.2        Attribute contentVersionInfo
+682   Each ExtrinsicObject instance MAY have a contentVersionInfo attribute. The value of the
+683   contentVersionInfo attribute MUST be of type VersionInfo. The contentVersionInfo attribute provides
+684   information about the specific version of the RepositoryItem associated with an ExtrinsicObject. The
+685   contentVersionInfo attribute is set by the registry.
+
+686   2.9.3        Attribute isOpaque
+687   Each ExtrinsicObject instance MAY have an isOpaque attribute defined. This attribute determines
+688   whether the content catalogued by this ExtrinsicObject is opaque to (not readable by) the registry. In
+689   some situations, a Submitting Organization may submit content that is encrypted and not even
+690   readable by the registry.
+
+691   2.9.4        Attribute mimeType
+692   Each ExtrinsicObject instance MAY have a mimeType attribute defined. The mimeType provides
+693   information on the type of repository item catalogued by the ExtrinsicObject instance. The value of this
+694   attribute SHOULD be a registered MIME media type at http://www.iana.org/assignments/media-types.
+
+695   2.10        Class RegistryPackage
+696   Super Classes: RegistryObject
+697   RegistryPackage instances allow for grouping of logically related RegistryObject instances even if
+698   individual member objects belong to different Submitting Organizations.
+
+699   2.10.1         Attribute Summary
+700   The RegistryPackage class defines no new attributes other than those that are inherited from
+701   RegistryObject super class. The inherited attributes are not shown here.
+
+
+      regrep-rim-3.0-os                                                                              May 2, 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                                             Page 26 of 78
+832   Classifications, the information model defines the classes and relationships shown in Figure 7.
+833
+
+
+
+
+834                                     Figure 7: Information Model Classification View
+835
+
+836   A Classification is somewhat like a specialized form of an Association. Figure 8 shows an example of
+837   an ExtrinsicObject Instance for a Collaboration Protocol Profile (CPP) object that is classified by a
+838   ClassificationNode representing the Industry that it belongs to.
+839
+
+
+
+
+840                                        Figure 8: Classification Instance Diagram
+841
+
+
+842   4.1       Class ClassificationScheme
+843   Super Classes: RegistryObject
+844   A ClassificationScheme instance describes a taxonomy. The taxonomy hierarchy may be defined
+845   internally to the registry by instances of ClassificationNode, or it may be defined externally to the
+846   Registry, in which case the structure and values of the taxonomy elements are not known to the
+847   Registry.
+848   In the first case the classification scheme is said to be internal and in the second case the classification
+849   scheme is said to be external.
+
+850   4.1.1        Attribute Summary
+851
+              Attribute             Data Type             Required   Default   Specified By        Mutable
+                                                                      Value
+
+      regrep-rim-3.0-os                                                                                 May 2, 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                                                Page 33 of 78
+       isInternal                 Boolean                      Yes                 Client           No
+       nodeType                   ObjectRef                    Yes                 Client           No
+852   Note that attributes inherited by a ClassificationScheme class from the RegistryObject class are not
+853   shown.
+
+854   4.1.2         Attribute isInternal
+855   When submitting a ClassificationScheme instance the submitter MUST declare whether the
+856   ClassificationScheme instance represents an internal or an external taxonomy. This allows the registry
+857   to validate the subsequent submissions of ClassificationNode and Classification instances in order to
+858   maintain the type of ClassificationScheme consistent throughout its lifecycle.
+
+859   4.1.3         Attribute nodeType
+860   When submitting a ClassificationScheme instance the Submitting Organization MUST declare the
+861   structure of taxonomy nodes within the ClassificationScheme via the nodeType attribute. The value of
+862   the nodeType attribute MUST be a reference to a ClassificationNode within the canonical NodeType
+863   ClassificationScheme. A Registry MUST support the node types as defined by the canonical NodeType
+864   ClassificationScheme. The canonical NodeType ClassificationScheme MAY easily be extended by
+865   adding additional ClassificationNodes to it.
+866   The following canonical values are defined for the NodeType ClassificationScheme:
+867       o     UniqueCode: This value indicates that each node of the taxonomy has a unique code assigned
+868             to it.
+869       o     EmbeddedPath: This value indicates that the unique code assigned to each node of the
+870             taxonomy also encodes its path. This is the case in the NAICS taxonomy.
+871       o     NonUniqueCode: In some cases nodes are not unique, and it is necessary to use the full path
+872             (from ClassificationScheme to the node of interest) in order to identify the node. For example,
+873             in a geography taxonomy Moscow could be under both Russia and the USA, where there are
+874             five cities of that name in different states.
+875
+
+
+876   4.2         Class ClassificationNode
+877   Super Classes: RegistryObject
+878   ClassificationNode instances are used to define tree structures where each node in the tree is a
+879   ClassificationNode. Such ClassificationScheme trees are constructed with ClassificationNode instances
+880   under a ClassificationScheme instance, and are used to define Classification schemes or ontologies.
+881
+
+
+882   4.2.1        Attribute Summary
+883
+              Attribute          Data Type         Required          Default     Specified By   Mutable
+                                                                      Value
+       parent                  ObjectRef                  No                   Client              No
+       code                    LongName                   No                   Client              No
+       path                    String                     No                   Registry            No
+884
+
+
+885   4.2.2         Attribute parent
+886   Each ClassificationNode MAY have a parent attribute. The parent attribute either references a parent
+887   ClassificationNode or a ClassificationScheme instance in case of first level ClassificationNode
+888   instances.
+
+      regrep-rim-3.0-os                                                                               May 2, 2005
+      Copyright © OASIS Open 2005. All Rights Reserved.                                              Page 34 of 78
+

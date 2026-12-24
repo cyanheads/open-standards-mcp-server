@@ -3,6 +3,8 @@
  * @module src/services/sources/shared/pdf/ruled-table
  */
 
+import { ByHeight } from './by-height.js';
+import { divideAt } from './divided-run.js';
 import { type FontStyles, lineOf, rowsOf } from './page-rows.js';
 import type { PageRules, Rule } from './page-rules.js';
 import type { TextLine, TextRun } from './text-lines.js';
@@ -29,6 +31,15 @@ const NARROWEST = 12;
 /** On a page with more lines than this no table is looked for, and none is larger than so many fields. */
 const MOST_RULES = 3000;
 const MOST_FIELDS = 10_000;
+
+/** Two borders this close, in points, are at one place on two pages. */
+const SAME_BORDER = 2;
+
+/** Whether the columns of two tables end at the same places. */
+export const haveSameColumns = (columns: readonly number[], others: readonly number[]): boolean =>
+  columns.length > 0 &&
+  columns.length === others.length &&
+  columns.every((end, i) => Math.abs(end - (others[i] ?? 0)) <= SAME_BORDER);
 
 /** Puts the pieces of each line together, from the first to the last. */
 function merged(rules: readonly Rule[]): Rule[] {
@@ -89,7 +100,7 @@ function gridsOf(across: readonly Rule[], down: readonly Rule[]): Grid[] {
     grids.set(group, grid);
     (i < across.length ? grid.across : grid.down).push(line);
   }
-  return [...grids.values()].filter((grid) => grid.across.length > 1 && grid.down.length > 1);
+  return [...grids.values()].filter((grid) => grid.across.length > 0 && grid.down.length > 1);
 }
 
 /** The places of some lines, each once, in their order. */
@@ -101,44 +112,67 @@ function placesOf(rules: readonly Rule[]): number[] {
   return places;
 }
 
-/** The field of a grid that a place is in. */
+/** The field of a grid that a place is in. What stands on the last border is in the field before it. */
 const fieldAt = (places: readonly number[], place: number) =>
-  places.findLastIndex((each) => each <= place);
+  Math.min(
+    places.findLastIndex((each) => each <= place),
+    places.length - 2,
+  );
 
 /** The lines at each of some places. */
 const linesAt = (places: readonly number[], rules: readonly Rule[]) =>
   places.map((place) => rules.filter(({ at }) => Math.abs(at - place) <= NEAR));
 
+/** Where a line down the page begins or ends. */
+interface LineEnd {
+  height: number;
+  /** From the left. */
+  place: number;
+}
+
+const endsOf = (pieces: readonly Rule[]): LineEnd[] =>
+  pieces
+    .filter(({ end, start }) => end - start > SHORTEST)
+    .flatMap(({ at: place, end, start }) => [
+      { height: start, place },
+      { height: end, place },
+    ]);
+
 /** Heights at which the borders of all the columns begin or end. A row does, too, even when no line goes across: a table that is divided by a page break can have none there. */
-function rowEnds(xs: readonly number[], pieces: readonly Rule[]): Rule[] {
+function rowEnds(xs: readonly number[], ends: readonly LineEnd[]): Rule[] {
   const [start = 0, end = 0] = [xs[0], xs.at(-1)];
-  const own = pieces.filter((piece) => piece.end - piece.start > SHORTEST);
-  const ends = own.flatMap((piece) => {
-    const column = xs.findIndex((x) => Math.abs(x - piece.at) <= NEAR);
-    return column === -1
-      ? []
-      : [
-          { at: piece.start, column },
-          { at: piece.end, column },
-        ];
-  });
   const rows: { at: number; columns: Set<number> }[] = [];
-  for (const { at, column } of ends.toSorted((a, b) => a.at - b.at)) {
+  for (const { height, place } of ends.toSorted((a, b) => a.height - b.height)) {
+    const column = xs.findIndex((x) => Math.abs(x - place) <= NEAR);
+    if (column === -1) continue;
     const row = rows.at(-1);
-    if (row && at - row.at <= NEAR) row.columns.add(column);
-    else rows.push({ at, columns: new Set([column]) });
+    if (row && height - row.at <= NEAR) row.columns.add(column);
+    else rows.push({ at: height, columns: new Set([column]) });
   }
   return rows
     .filter(({ columns }) => columns.size === xs.length)
     .map(({ at }) => ({ at, end, start }));
 }
 
+/** What a page has for its tables. */
+interface PageParts {
+  /** The tables of the page before it. */
+  above: readonly RuledTable[];
+  ends: ByHeight<LineEnd>;
+  /** By the middle of their letters. */
+  runs: ByHeight<TextRun>;
+  styles: FontStyles;
+  /** Text that another table has already. */
+  taken: ReadonlySet<TextRun>;
+}
+
+/** The height at which the middle of its small letters stands. */
+const middleOf = ({ baseline, size }: TextRun) => baseline + size * 0.3;
+
 /** Reads the text between the borders of a grid. Undefined when it is no table: one with a single column is a frame around text. */
 function readGrid(
   { across, down }: Grid,
-  pieces: readonly Rule[],
-  runs: readonly TextRun[],
-  styles: FontStyles,
+  { above, ends, runs, styles, taken }: PageParts,
 ): RuledTable | undefined {
   const [xs, lines] = [placesOf(down), placesOf(across)];
   const [left = 0, right = 0] = [xs[0], xs.at(-1)];
@@ -153,9 +187,8 @@ function readGrid(
     Math.min(...down.map(({ start }) => start)) - NEAR,
     Math.max(...down.map(({ end }) => end)) + NEAR,
   ];
-  const unlined = rowEnds(xs, pieces).filter(
-    ({ at }) =>
-      at >= lowest && at <= highest && lines.every((line) => Math.abs(line - at) > NEAR * 2),
+  const unlined = rowEnds(xs, ends.between(lowest, highest)).filter(({ at }) =>
+    lines.every((line) => Math.abs(line - at) > NEAR * 2),
   );
   const rules = [...across, ...unlined];
   const ys = placesOf(rules);
@@ -186,18 +219,32 @@ function readGrid(
   }
 
   const texts = new Map<number, TextRun[]>();
-  const own = new Set<TextRun>();
-  for (const run of runs) {
-    // A piece of text can end with the space before the next cell.
-    const x = run.start + Math.min(run.width, run.size) / 2;
-    const y = run.baseline + run.size * 0.3;
-    if (x < left || x > right || y < bottom || y > top) continue;
-    own.add(run);
-    const field = (height - 1 - fieldAt(ys, y)) * width + fieldAt(xs, x);
+  const add = (run: TextRun, field: number) => {
     const owner = owners[field] ?? field;
     const text = texts.get(owner);
     if (text) text.push(run);
     else texts.set(owner, [run]);
+  };
+  const own = new Set<TextRun>();
+  for (const run of runs.between(bottom, top)) {
+    // A piece of text can end with the space before the next cell.
+    const x = run.start + Math.min(run.width, run.size) / 2;
+    if (x < left || x > right || taken.has(run)) continue;
+    own.add(run);
+    const row = height - 1 - fieldAt(ys, middleOf(run));
+    let rest = run;
+    let column = fieldAt(xs, x);
+    const last = run.start + run.width - NEAR;
+    for (let next = column + 1; next < width && (xs[next] ?? 0) < last; next++) {
+      const field = row * width + next;
+      if (owners[field] === owners[field - 1]) continue;
+      const parts = divideAt(rest, xs[next] ?? 0, styles.get(run.font));
+      if (!parts) continue;
+      add(parts[0], row * width + column);
+      [, rest] = parts;
+      column = next;
+    }
+    add(rest, row * width + column);
   }
   const columns = xs.slice(1).flatMap((end, column) => {
     const isEmpty = !Array.from({ length: height }).some((_, row) =>
@@ -210,33 +257,67 @@ function readGrid(
   );
   // A row can have borders of its own on one side only, and no text.
   const rows = cells.filter((row) => row.some((lines) => lines.length > 0));
-  // A drawing can have boxes side by side, too, with little in them.
+  const columnEnds = columns.map(({ end }) => end);
+  // A drawing can have boxes side by side, too, with little in them. So can the rest of a row that a page break divides.
   const inColumns = rows.filter((row) => row.filter((lines) => lines.length > 0).length > 1);
-  if (inColumns.length * 2 <= rows.length) return undefined;
-  const firstPlain = rows.findIndex((row) => !row.flat().every(({ isBold }) => isBold));
+  const isSparse = inColumns.length * 2 <= rows.length;
+  const isRest = isSparse && above.some((table) => haveSameColumns(columnEnds, table.columns));
+  if (rows.length === 0 || (isSparse && !isRest)) return undefined;
+  const firstPlain = isRest
+    ? 0
+    : rows.findIndex((row) => !row.flat().every(({ isBold }) => isBold));
   // A single line across is the one below the names of the columns.
   const isNamed =
     unlined.length > 1 && lines.length === 3 && ys.indexOf(lines[1] ?? 0) === height - 1;
   return {
     bottom,
     top,
-    columns: columns.map(({ end }) => end),
+    columns: columnEnds,
     headerRows: firstPlain === -1 ? rows.length : Math.max(firstPlain, isNamed ? 1 : 0),
     rows: rows.map((row) => row.map((cell) => cell.map(lineOf))),
     runs: own,
   };
 }
 
-/** The tables with borders on a page, from the top to the bottom. */
+/** How large the area is that some lines are around. */
+function areaOf({ down }: Grid): number {
+  const [starts, ends, places] = [
+    down.map(({ start }) => start),
+    down.map(({ end }) => end),
+    down.map(({ at }) => at),
+  ];
+  return (Math.max(...ends) - Math.min(...starts)) * (Math.max(...places) - Math.min(...places));
+}
+
+/**
+ * The tables with borders on a page, from the top to the bottom. A table in a cell of another one follows it, and the cell doesn't have its text.
+ *
+ * @param above The tables of the page before, since a part of a row alone doesn't show that it is one.
+ */
 export function findRuledTables(
   rules: PageRules,
   runs: readonly TextRun[],
   styles: FontStyles,
+  above: readonly RuledTable[] = [],
 ): RuledTable[] {
   if (rules.across.length + rules.down.length > MOST_RULES * 4) return [];
   const [across, down] = [merged(rules.across), merged(rules.down)];
   if (across.length + down.length > MOST_RULES) return [];
-  return gridsOf(across, down)
-    .flatMap((grid) => readGrid(grid, rules.down, runs, styles) ?? [])
-    .toSorted((a, b) => b.top - a.top);
+  const taken = new Set<TextRun>();
+  const parts: PageParts = {
+    above,
+    ends: new ByHeight(endsOf(rules.down), ({ height }) => height),
+    runs: new ByHeight(runs, middleOf),
+    styles,
+    taken,
+  };
+  const tables: RuledTable[] = [];
+  // The inner one of two comes first.
+  for (const grid of gridsOf(across, down).toSorted((a, b) => areaOf(a) - areaOf(b))) {
+    const table = readGrid(grid, parts);
+    if (table === undefined) continue;
+    tables.push(table);
+    for (const run of table.runs) taken.add(run);
+  }
+  return tables.sort((a, b) => b.top - a.top);
 }

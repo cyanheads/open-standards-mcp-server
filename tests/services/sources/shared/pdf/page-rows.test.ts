@@ -47,6 +47,7 @@ describe('readFontStyles', () => {
     ['ABCDEF+Arial,BoldItalic', 'bold'],
     ['ABCDEF+Arial-Black', 'bold'],
     ['ABCDEF+NimbusRomNo9L-Medi', 'bold'],
+    ['ABCDEF+NimbusRomNo9L-MediItal', 'bold'],
     ['ABCDEF+CourierNewPS-BoldMT', 'bold mono'],
     ['CourierNewPSMT', 'mono'],
     ['ABCDEF+CMTT9', 'mono'],
@@ -72,6 +73,21 @@ describe('readFontStyles', () => {
     expect(await look({ name: 7 })).toBe('');
     const styles = await readFontStyles(fontPage({}), [run('Text', 72, 400, { font: 'absent' })]);
     expect([...styles]).toEqual([['absent', { isBold: false, isMono: false, isOrnament: false }]]);
+  });
+});
+
+describe('the widths of the letters', () => {
+  const widthsOf = async (font: Record<string, unknown>) => {
+    const styles = await readFontStyles(fontPage({ g_d0_f1: { name: 'ArialMT', ...font } }), [
+      run('Text', 72, 400, { font: 'g_d0_f1' }),
+    ]);
+    return styles.get('g_d0_f1')?.widths;
+  };
+
+  it('are those of the font, unless its codes are its own', async () => {
+    expect(await widthsOf({ composite: false, widths: [278, 556] })).toEqual([278, 556]);
+    expect(await widthsOf({ composite: true, widths: [278, 556] })).toBeUndefined();
+    expect(await widthsOf({ widths: 'none' })).toBeUndefined();
   });
 });
 
@@ -185,6 +201,15 @@ describe('rowsOf', () => {
       STYLES,
     );
     expect(rows.flatMap(({ runs }) => runs.map((each) => each.text))).toEqual(['2', '2', 'n']);
+  });
+
+  it('takes a longer text for a mark when less than half of it stands under the row', () => {
+    // The row ends at 180. "index" is 15 points wide.
+    const under = (start: number) => rowTexts(text, run('index', start, 395, { size: 6 }));
+    expect(under(173)).toHaveLength(1);
+    expect(under(172)).toHaveLength(2);
+    // A short one can stand anywhere under it.
+    expect(rowTexts(text, run('max', 100, 395, { size: 6 }))).toHaveLength(1);
   });
 
   // A footer is no mark of the text above it, so each is a row.
@@ -417,6 +442,22 @@ describe('withoutFurniture', () => {
     expect(left([...repeated(2, footer, 100, isDrawn), ...repeated(2, footer, 100)])).toBe(4);
   });
 
+  it('knows a header that few pages have by its place, where half of all pages have one', () => {
+    // DITA 1.0: "Chapter 5. Body elements 53" stands on a page or two, as high as the footers of the others.
+    const chapter = (page: number) => `Chapter ${'x'.repeat(page)}`;
+    const mixed = (repeats: number, others: number, height = 37) => [
+      ...repeated(repeats, () => 'DITA Language Specification', 37),
+      ...repeated(others, chapter, height),
+    ];
+    expect(left(mixed(3, 3))).toBe(0);
+    expect(left(mixed(3, 4))).toBe(4);
+    expect(left(mixed(2, 1))).toBe(3);
+    // At another height it is text, and so is anything outside the margins.
+    expect(left(mixed(3, 3, 60))).toBe(3);
+    const drawnOnes = repeated(3, () => 'Page', 300, { isDrawn: true });
+    expect(left([...drawnOnes, ...repeated(1, chapter, 300)])).toBe(1);
+  });
+
   it('keeps the rest of the page as it is', () => {
     const [page] = repeated(1, () => 'Text', 400);
     expect(withoutFurniture(page ? [page] : [])).toEqual([page]);
@@ -441,5 +482,35 @@ describe('withoutFurniture', () => {
       '',
       expect.stringContaining(text.text),
     ]);
+  });
+
+  /** What is left on the last of three pages with a footer, of the row in which it has something else. */
+  const beside = (footer: TextRun, other: TextRun) => {
+    const pages = [[footer], [footer], [footer, other]].map((runs, i) =>
+      pageOf(rowsOf(runs, STYLES), i + 1),
+    );
+    return withoutFurniture(pages)[2]?.rows ?? [];
+  };
+
+  it('has no mark of the footer in that line', () => {
+    const footer = run('WebCGM', 36, 26, { size: 8 });
+    expect(beside(footer, run('TM', 76, 29, { size: 5 }))).toEqual([]);
+    expect(textsOf(beside(footer, run('Text', 90, 28.5, { size: 8 })))).toEqual(['Text']);
+  });
+
+  it('keeps how that line looks', () => {
+    const mono = { font: 'mono', size: 8 };
+    const [line] = beside(run('schema.xsd', 36, 26, mono), run('</element>', 120, 28.5, mono));
+    expect(line).toMatchObject({ isBold: false, isMono: true });
+  });
+
+  it('leaves out what is left when that is a footer, too', () => {
+    const [name, place] = [run('saml-core', 72, 26), run('Page', 300, 28)];
+    const pages = [
+      ...[1, 2, 3].map((page) => pageOf([row('Page', 28)], page)),
+      ...[4, 5, 6].map((page) => pageOf([row('saml-core', 26)], page)),
+      pageOf(rowsOf([name, place], STYLES), 7),
+    ];
+    expect(withoutFurniture(pages).flatMap(({ rows }) => textsOf(rows))).toEqual([]);
   });
 });

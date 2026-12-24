@@ -99,5 +99,6 @@ describe('hasOnlyHiddenText', () => {
   // A drawing's mode ends with it, so the page's own text shows.
   it('goes back to the mode of the page after a drawing', async () => {
     expect(await isHidden(`/Form Do ${text(undefined)}`, text(3))).toBe(false);
+    expect(await isHidden(`3 Tr /Form Do ${text(undefined)}`, '0 Tr')).toBe(true);
   });
 });

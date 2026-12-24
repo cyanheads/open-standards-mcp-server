@@ -1,0 +1,71 @@
+             </script>
+             </head>
+             <body onload="getNodeType()">
+             <table border="1" rules="cols" width="480">
+               <tr style="text-align:center;">
+                 <th>Example, WebCGMNode interface</th> </tr>
+               <tr>
+                 <td><object id="ivx1" data="ex_Node.cgm"
+                             type="image/cgm;Version=4;ProfileId=WebCGM"
+                             width="480" height="360"></object>
+                 </td> </tr>
+               <tr style="text-align:left;" >
+                 <td id="result">The <strong>WebCGMNode.nodeType</strong>
+                                 value of...<br/><em>getWebCGMDocument().firstPicture</em> is:
+             </td> </tr>
+             </table>
+             </body>
+             </html>
+
+             View this example as HTML-CGM (WebCGM-DOM-enabled browsers only.)
+
+
+Definition group NodeType
+
+      An integer indicating which type of node this is.
+
+      Defined Constants
+
+             PICTURE_NODE; the node is a WebCGMPicture.
+
+             APP_STRUCTURE_NODE; the node is a WebCGMAppStructure.
+
+             XML_METADATA_NODE; the node is XML companion information attached to a CGM element.
+
+             TEXT_NODE; the node contains character data.
+
+             ATTR_NODE; the node is a WebCGMAttr.
+
+Attributes
+
+      nodeName of type WebCGMString, readonly
+
+             The name of this node, depending on its type; see the table below.
+
+      nodeValue of type WebCGMString, readonly
+
+             The value of this node, depending on its type; see the table below.
+
+             Exceptions on setting
+
+                    WebCGMException; NO_MODIFICATION_ALLOWED_ERR: Raised when the node is readonly and if it is not
+                    defined to be null.
+
+             Exceptions on retrieval
+
+                    WebCGMException; DOMSTRING_SIZE_ERR: Raised when it would return more characters than fit in a
+                    WebCGMString variable on the implementation platform.
+
+      nodetype of type unsigned short, readonly
+
+             A code representing the type of the underlying object.
+
+             The values of nodeName and nodeValue vary according to the node type as follows:
+
+             Interface                nodeName                                            nodeValue
+                                      WebCGMAppStructure type:
+             WebCGMAppStructure                                                            empty string
+                                      "layer" | "grobject" | "para" | "subpara" | "grnode"
+             WebCGMAttr               WebCGMAttr.name                                     empty string
+             WebCGMPicture            "#picture"                                          empty string
+

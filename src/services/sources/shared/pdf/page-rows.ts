@@ -43,6 +43,8 @@ export interface FontStyle {
   isMono: boolean;
   /** Its letters are shapes, such as bullets. */
   isOrnament: boolean;
+  /** How wide each letter is, by its code, in thousandths of the size. Absent for a font whose codes are its own. */
+  widths?: readonly number[];
 }
 
 /** The fonts of a page by PDF.js's own names for them. */
@@ -68,10 +70,13 @@ export async function readFontStyles(
     const name = isFont && 'name' in font && typeof font.name === 'string' ? font.name : '';
     // A program that makes a PDF can give its fonts names of its own.
     const isMarkedMono = isFont && 'isMonospace' in font && font.isMonospace === true;
+    const widths: unknown = isFont && 'widths' in font ? font.widths : undefined;
+    const isComposite = isFont && 'composite' in font && font.composite === true;
     styles.set(id, {
       isBold: BOLD.test(name),
       isMono: isMarkedMono || MONO.test(name),
       isOrnament: ORNAMENT.test(name),
+      ...(Array.isArray(widths) && !isComposite && { widths }),
     });
   }
   return styles;
@@ -216,6 +221,8 @@ const LEAST_PART = 0.05;
 const LEAST_PAGES = 3;
 /** Outside the margins, a row that is no running text is one on at least this part of the pages. */
 const LEAST_OUTSIDE = 0.5;
+/** Where at least this part of the pages has a header, any other text at its height is one, too, such as the title of a short chapter. */
+const SAME_PLACE = 0.5;
 
 /** A header's text without what changes from page to page. */
 const pattern = (text: string) => text.replace(/\s+/g, '').replace(/\d+|^[ivxl]+$/gi, '#');
@@ -267,13 +274,29 @@ export function withoutFurniture(pages: readonly PageRows[]): PageRows[] {
     );
     return Math.max(...counts);
   };
-  const isFurniture = (page: PageRows, row: PageRow) => {
+  const isRepeated = (page: PageRows, row: PageRow) => {
     if (!inMargin(page, row) && !row.isDrawn) return false;
     const part = inMargin(page, row) ? LEAST_PART : LEAST_OUTSIDE;
     return usesOf(row) >= Math.max(LEAST_PAGES, pages.length * part);
   };
+  const repeated = new Set(
+    pages.flatMap((page) => page.rows.filter((row) => isRepeated(page, row))),
+  );
+  /** On how many pages a header stands at each height. */
+  const places = new Map<number, number>();
+  for (const { rows } of pages) {
+    for (const place of new Set(rows.filter((row) => repeated.has(row)).map(placeOf))) {
+      places.set(place, (places.get(place) ?? 0) + 1);
+    }
+  }
+  const isInPlace = (row: PageRow) =>
+    (places.get(placeOf(row)) ?? 0) >= Math.max(LEAST_PAGES, pages.length * SAME_PLACE);
   return pages.map((page) => ({
     ...page,
-    rows: page.rows.flatMap((row) => (isFurniture(page, row) ? besideFurniture(row) : [row])),
+    rows: page.rows.flatMap((row) =>
+      repeated.has(row) || (inMargin(page, row) && isInPlace(row))
+        ? besideFurniture(row).filter((rest) => !isRepeated(page, rest))
+        : [row],
+    ),
   }));
 }

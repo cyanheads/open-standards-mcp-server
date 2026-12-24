@@ -89,14 +89,17 @@ function borderIn(strips: readonly Strip[], rows: readonly PageRow[]): number {
   return (strip?.end ?? 0) - NARROWEST / 2;
 }
 
-/** The rows of one column, as cells: each begins where the rows stand apart. */
+/** Whether more than a line's height is between two rows. */
+const isApart = (above: PageRow, row: PageRow) =>
+  above.baseline - row.baseline > Math.max(above.size, row.size) * LOOSE;
+
+/** The rows of one column, as cells: each begins where the rows stand apart, and the first one below the name of the column where its bold font ends. */
 function cellsOf(rows: readonly PageRow[]): PageRow[][] {
   const cells: PageRow[][] = [];
   let above: PageRow | undefined;
   for (const row of rows) {
-    const isApart =
-      above === undefined || above.baseline - row.baseline > Math.max(above.size, row.size) * LOOSE;
-    if (isApart) cells.push([]);
+    const isBelowName = cells.length === 1 && above?.isBold === true && !row.isBold;
+    if (above === undefined || isApart(above, row) || isBelowName) cells.push([]);
     cells.at(-1)?.push(row);
     above = row;
   }
@@ -135,13 +138,38 @@ function gridOf(rows: readonly PageRow[], borders: readonly number[], styles: Fo
 
 /** Whether the rows can be of one table with a header: neither a heading nor a caption begins. */
 const continues = (row: PageRow, header: PageRow) =>
-  row.size <= header.size + 1.5 &&
+  row.size <= header.size + (row.isBold ? 0.5 : 1.5) &&
   (row.ids === undefined) === (header.ids === undefined) &&
   !CAPTION.test(lineOf(row).text);
 
+/** The first of some rows, or the one below it when that has the second line of the names of more columns. */
+function headerOf(rows: readonly PageRow[], first: number): PageRow | undefined {
+  const [row, below] = [rows[first], rows[first + 1]];
+  const goesOn =
+    row?.isBold &&
+    below?.isBold &&
+    row.size === below.size &&
+    !isApart(row, below) &&
+    piecesOf(below).length > piecesOf(row).length;
+  return goesOn ? below : row;
+}
+
+/** Makes one row of the first two, when each column has a text in one of them alone: names of two lines begin above those of one. */
+function withOneHeader({ headerRows, rows }: Pick<GridTable, 'headerRows' | 'rows'>) {
+  const [upper = [], lower = [], ...others] = rows;
+  const isOne =
+    headerRows > 1 && upper.every((lines, i) => lines.length === 0 || lower[i]?.length === 0);
+  return isOne
+    ? {
+        headerRows: headerRows - 1,
+        rows: [upper.map((lines, i) => [...lines, ...(lower[i] ?? [])]), ...others],
+      }
+    : { headerRows, rows };
+}
+
 /** Finds the table whose column names are in a row: bold pieces that stand apart, over at least one row that has a gap between every two of them. */
 function findGrid(rows: readonly PageRow[], first: number, styles: FontStyles) {
-  const header = rows[first];
+  const header = headerOf(rows, first);
   if (header === undefined || !header.isBold) return;
   const pieces = piecesOf(header);
   const [title = []] = pieces;
@@ -150,17 +178,19 @@ function findGrid(rows: readonly PageRow[], first: number, styles: FontStyles) {
   let gaps = pieces
     .slice(1)
     .map((piece, i): Strip[] => [{ start: endOf(pieces[i] ?? []), end: startOf(piece) }]);
-  let end = first + 1;
+  let end = first;
   for (; end < Math.min(rows.length, first + MOST_ROWS); end++) {
     const row = rows[end];
+    if (row === header) continue;
     if (row === undefined || !continues(row, header)) break;
     const left = gaps.map((strips) => withoutRow(strips, row));
     if (left.some((strips) => strips.length === 0)) break;
     gaps = left;
   }
-  const body = rows.slice(first + 1, end);
+  const body = rows.slice(first, end).filter((row) => row !== header);
   const borders = gaps.map((strips) => borderIn(strips, body));
-  const grid = gridOf(rows.slice(first, end), borders, styles);
+  const printed = gridOf(rows.slice(first, end), borders, styles);
+  const grid = header === rows[first] ? printed : withOneHeader(printed);
   // The boxes of a drawing have names side by side, too, with one text at a time below them.
   const filled = grid.rows[grid.headerRows]?.filter((lines) => lines.length > 0) ?? [];
   return filled.length > 1 ? ({ kind: 'grid', first, end, ...grid } as const) : undefined;
@@ -212,7 +242,7 @@ function findPairs(rows: readonly PageRow[], first: number, styles: FontStyles) 
 
   const read: { isApart: boolean; row: PageRow; split?: Split }[] = [];
   let above: PageRow | undefined;
-  for (const row of rows.slice(first)) {
+  for (const row of rows.slice(first, first + MOST_ROWS)) {
     const own = splitAt(row, left, right);
     const isApart = above !== undefined && above.baseline - row.baseline > row.size * LOOSE;
     const isInLeft = Math.abs(row.start - left) <= SAME_COLUMN && row.end < right;

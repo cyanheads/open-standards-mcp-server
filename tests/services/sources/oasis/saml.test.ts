@@ -631,11 +631,14 @@ describe('a document that can’t be read', () => {
   });
 
   it('is larger than 25 MB', async () => {
-    expect((await read('SAML-CORE-2.0', pdf(new Uint8Array(MOST_BYTES + 1)))).result).toStrictEqual(
-      { state: 'unreadable', why: 'too_large' },
-    );
+    // Blanks, since PDF.js takes four times as long to look through zeros.
+    const blanks = (bytes: number) => pdf(new Uint8Array(bytes).fill(0x20));
+    expect((await read('SAML-CORE-2.0', blanks(MOST_BYTES + 1))).result).toStrictEqual({
+      state: 'unreadable',
+      why: 'too_large',
+    });
     // One of 25 MB is looked at.
-    await expect(read('SAML-CORE-2.0', pdf(new Uint8Array(MOST_BYTES)))).rejects.toMatchObject(
+    await expect(read('SAML-CORE-2.0', blanks(MOST_BYTES))).rejects.toMatchObject(
       unavailable(CORE, "The publisher's file could not be read as a PDF."),
     );
   });
@@ -1004,6 +1007,14 @@ describe('the approved errata', () => {
     expect(at('SAMLCore-E74').original).toMatch(/^\[RFC 3075\] D\. Eastlake/);
   });
 
+  it('keep the space behind struck words that have none before them', async () => {
+    const markup = replaced(errataMarkup(), 'in the <b><s>format', 'in the<b><s> format');
+    const found = await errataIn(errataPage(markup));
+    expect(found.find(({ id }) => id === 'SAMLProf-E12')?.corrected).toMatch(
+      /a change in the value that it will use/,
+    );
+  });
+
   it('have a bullet where the page shows one', () => {
     // It is an "l" in Wingdings. The words "at a minimum" behind the address are struck through.
     expect(at('SAMLBind-E21').corrected).toBe(
@@ -1017,6 +1028,18 @@ describe('the approved errata', () => {
       '[XMLSig] D. Eastlake et al. XML Signature Syntax and Processing, Second Edition. World Wide Web Consortium, June 2008. See http://www.w3.org/TR/xmldsig-core/.',
     );
     expect(at('SAMLBind-E74').original).toMatch(/\[XMLSig-XSD\], listed below\.$/);
+  });
+
+  it('have the wording of another place as the old one again, below one that is new', async () => {
+    const above = '<p class=Standard>New at [SAMLCore] Section 3.7.1, line 2546:</p>';
+    const pair = `<p class=Erratatext-new>Some new words.</p>
+<p class=Standard>Old at [SAMLCore] Section 3.7.1, line 2600:</p>
+<p class=Erratatext-original>Words of another place.</p>`;
+    const markup = replaced(errataMarkup(), above, `${above}\n${pair}\n${above}`);
+    const found = (await errataIn(errataPage(markup))).find(({ id }) => id === 'SAMLCore-E38');
+    expect(found?.original).toContain('Words of another place.');
+    expect(found?.corrected).toContain('Some new words.');
+    expect(found?.corrected).not.toContain('Words of another place.');
   });
 
   it('have every word of an item', () => {

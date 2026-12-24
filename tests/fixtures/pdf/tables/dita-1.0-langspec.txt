@@ -1,0 +1,115 @@
+Chapter 1. Topic elements
+Use the generic topic structure for untyped topics.
+
+dita
+The <dita> element provides a top-level container for multiple topics when you create documents using
+the ditabase document type. The <dita> element lets you create any sequence of concept, task, and
+reference topics, and the ditabase document type lets you further nest these topic types inside each other.
+The <dita> element has no particular output implications; it simply allows you to create multiple topics
+of different types at the same level in a single document.
+
+Contains
+
+(topic or concept or task or reference) (one or more)
+
+Contained by
+
+Not contained by any other element. The root element for the compound DITA document type.
+
+Inheritance
+
+Not a specializable DITA element.
+
+Attributes
+
+                                                                                     Default
+Name                         Description                                 Data Type   Value        Required?
+%global-atts; (xtrf, xtrc)   A set of related attributes, described at   parameter   PE not       Not
+                             “%global-atts;” on page 218                 entity      applicable   applicable
+
+
+Example
+<dita>
+  <concept id="batintro">...</concept>
+  <reference id="batparts">...</reference>
+  <task id="batfeeding">...</task>
+  <task id="battraining">...</task>
+  <task id="batcleanup">...</task>
+</dita>
+
+
+topic
+The <topic> element is the top-level DITA element for a single-subject topic or article. Other top-level
+DITA elements that are more content-specific are <concept>, <task>, and <reference>.
+
+To support applications that are namespace-aware, DITA DTDs and Schemas provide the following fixed
+namespaced declarations for topic, and for topic-level elements derived from topic:
+ditaarch:DITAArchVersion="1.0"
+xmlns:ditaarch="http://dita.oasis-open.org/architecture/2005/"
+
+In DTDs, the “ditaarch” prefix is parameterized to enable future specialization.
+
+
+
+                                                                                                               1
+                                                                                     Default
+Name                         Description                                 Data Type   Value           Required?
+xml:lang                     Specifies the language of the element      NMTOKEN      #IMPLIED        No
+                             content. When no xml:lang value is
+                             supplied, the default value of English is
+                             assumed. For example, if there is a note
+                             element with the attribute xml:lang set to
+                             the value ″es-es,″ then the label on the
+                             note, which is normally output as ″Note″
+                             is now output in Spanish as ″Nota.″ The
+                             allowed xml:lang values are based on
+                             ISO-3166 Country Codes and RFC 3066
+                             Language Codes (see W3C: Language
+                             tagging in HTML and XML).
+DITAArchVersion              Designates the version of the architecture CDATA        “1.0” (version Yes
+                             that is in use.                                         dependent;
+                                                                                     will increase)
+domains                      Indicates the specialized domains that      CDATA       ui-d hi-d pr-d No
+                             are included in the DTD.                                sw-d
+%global-atts; (xtrf, xtrc)   A set of related attributes, described at   parameter   PE not          Not
+                             “%global-atts;” on page 218                 entity      applicable      applicable
+class, outputclass           Common attributes described in “Other
+                             common DITA attributes” on page 232
+
+
+
+Example
+<topic id="topic">
+ <title>Some little topic</title>
+ <body>
+  <p>Here’s a <b><i>cute</i></b>,
+  <b>little</b> topic.</p>
+  <ul>
+   <li>Some item</li>
+   <li>Another item</li>
+  </ul>
+ </body>
+</topic>
+
+
+title
+The <title> element contains a heading or label for the main parts of a topic, including the topic as a
+whole, its sections and examples, and its labelled content, such as figures and tables.
+
+Contains
+
+( text data or ph or codeph or synph or filepath or msgph or userinput or systemoutput or b or u or i or
+tt or sup or sub or uicontrol or menucascade or term or q or boolean or state or keyword or option or
+parmname or apiname or cmdname or msgnum or varname or wintitle or tm or image) (any number)
+
+Contained by
+
+“topic” on page 1, “section” on page 8, “example” on page 9, “fig” on page 61, “figgroup” on page 62,
+“linklist” on page 189, “table” on page 89, “concept” on page 13, “task” on page 29, “reference” on page
+17, “refsyn” on page 20, “syntaxdiagram” on page 123, “synblk” on page 124, “groupseq” on page 124,
+“groupchoice” on page 125, “groupcomp” on page 126, “fragment” on page 127
+
+
+
+                                                                                        Chapter 1. Topic elements   3
+
