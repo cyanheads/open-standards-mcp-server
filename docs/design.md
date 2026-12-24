@@ -846,7 +846,7 @@ On a miss, `nearest` holds up to five sections: siblings of the longest number p
 - **A refresh that fails keeps the stored list.** `checked_at` shows its age.
 - **Two checks stand between a page and the store.** The adapter checks a page against what the page itself says (a printed total, a least number of rows) and fails the read when it falls short. The catalog then rejects a list with fewer than 90% of its previous entries, logs it, and tries again at the next interval. Losing entries would turn documents that exist into `not_found`. The third rejection in a row is accepted, so a publisher that really shortens its list is not ignored for good.
 - **A list can come in parts.** The marked definitions are one small file per spec. The list names its parts, most useful first. The first call that needs them takes what arrives in 15 seconds, and the rest follow in the `fill` lane, each in its own transaction with its own validator.
-- **One document's own page.** Some lists leave out part of a document's standing. NIST's name no replacement and leave out withdrawn documents. The Internet-Draft list has no abstract and an inexact expiry date. `detail()` reads the publisher's page or record for one document. It completes an entry, or finds one the list lacks. The catalog calls it when `standards_get_documents` names the document, before a document is read for a call or for the index, and when a reference parses and no entry has its id. The result is stored beside the list's entry, marked with `detailReadAt`, kept through list refreshes, and read again after the list's interval.
+- **One document's own page.** Some lists leave out part of a document's standing. NIST's name no replacement and leave out withdrawn documents. The Internet-Draft list has no abstract and an inexact expiry date. `detail()` reads the publisher's page or record for one document. It completes an entry, or finds one the list lacks. The catalog calls it when `standards_get_documents` names the document, before a document is read for a call or for the index, and when a reference parses and no entry has its id. The result is stored over the list's entry, marked with `detailReadAt`, and read again after the list's interval. It is kept through list refreshes, except for a field that the list itself has changed. An entry that leaves its list is kept when its own page was read.
 - **Nothing is held in memory** except list dates and coverage counts, which are re-read when `PRAGMA data_version` moves. Lookups are indexed reads of the store.
 
 | List | Interval | Entries |
@@ -861,7 +861,7 @@ On a miss, `nearest` holds up to five sections: siblings of the longest number p
 | `webref`: marked definitions | 24 h | 403 specs, one part each |
 | `nist`, `nist-glossary`, `oasis` | 7 d | see the source documents |
 
-Parsing the 17 MB RFC index takes 107 ms of CPU and the errata file 35 ms. What the store keeps of the RFC, draft, and errata lists is 22 MB of text.
+Parsing the 17 MB RFC index takes 107 ms of CPU and the errata file 35 ms. Storing a list for the first time takes one transaction of 0.3 s for the RFCs and 0.9 s for the 45,150 drafts, once per installation; an unchanged daily refresh of the drafts takes 0.45 s. What the store keeps of the RFC, draft, and errata lists is 22 MB of text.
 
 ## Store and Index
 
@@ -872,7 +872,7 @@ One SQLite file holds the lists, every parsed document, the full-text index, and
 ```sql
 PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 200;
 
-CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);            -- index_id: random, set at creation
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);            -- index_id: random, set at creation; last_rowid:<table>
 CREATE TABLE lease (id INTEGER PRIMARY KEY CHECK (id = 1), holder TEXT, expires_at INTEGER);
 CREATE TABLE lists (                         -- a part has a row of its own: 'webref/fetch'
   list TEXT PRIMARY KEY, etag TEXT, last_modified TEXT, read_at TEXT, rejected INTEGER NOT NULL DEFAULT 0,
@@ -882,7 +882,7 @@ CREATE TABLE never_issued (id TEXT PRIMARY KEY COLLATE NOCASE) WITHOUT ROWID;
 CREATE TABLE entries (
   rowid INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE COLLATE NOCASE, list TEXT NOT NULL, body TEXT NOT NULL,
   listed INTEGER NOT NULL DEFAULT 1,         -- 0: found on its own page, absent from the list
-  detail_at TEXT, detail TEXT,               -- when its own page was read, and what it added
+  detail_at TEXT, detail TEXT,               -- when its own page was read, and the list's own entry beneath what that changed
   series TEXT, series_default INTEGER, title TEXT NOT NULL, names TEXT, abstract TEXT, keywords TEXT,
   grp TEXT, published TEXT, version TEXT, status TEXT, is_current INTEGER, is_draft INTEGER,        -- is_current and is_draft are null when unknown
   tier INTEGER NOT NULL, indexable INTEGER NOT NULL, json TEXT NOT NULL);  -- json: the rest of ListedEntry, relations as ids
@@ -923,10 +923,11 @@ CREATE INDEX errata_entry ON errata (entry);
 ```
 
 - **`body` is stored once.** `sections_fts` and `entries_fts` are external-content tables. `json` holds a section's blocks as kinds and lengths into `body`, where blocks are joined by a blank line. Delete a row from the index with its old values before changing the content row.
-- **`context` is the document's names and title plus the headings above the section**, about 69 characters. In a trial of 12 queries over 194 documents, 4 named the spec with a word its section never uses (`oidc nonce validation`) and had no right answer, or none at all, without this column. All 12 put the right document first with it.
+- **`context` is the document's names and title plus the headings above the section**, a line each, about 69 characters. In a trial of 12 queries over 194 documents, 4 named the spec with a word its section never uses (`oidc nonce validation`) and had no right answer, or none at all, without this column. All 12 put the right document first with it.
 - **`section_document` is separate** so that filtering a match by document reads no text.
-- **Rows keep their `rowid` when a document is read again.** Sections are matched by `id` and updated in place. New ones are appended.
-- **The file name carries the schema version** (`standards-v1.db`). A new schema starts a new file, and the process that takes its lease deletes the older file once that file's own lease has expired.
+- **Rows keep their `rowid` when a document is read again.** Sections are matched by `id` and updated in place. New ones are appended. A row number is never given out twice, so a cursor can't come to point at another document's section.
+- **Every section has a row in `sections_fts`**, since FTS5's `integrity-check` fails without one. A section that isn't searched has an empty one, and its words are in `json`.
+- **The file name carries the schema version** (`standards-v1.db`). A new schema starts a new file, and the process that takes its lease deletes the older file once that file's own lease has expired and no process has it open. A damaged file is never deleted: the server says so in its log and works in memory.
 - **Both runtimes give the same results.** Accents in either Unicode form, curly and straight apostrophes, en dashes and hyphens, and `§15.6.4` and `§ 15.6.4` find the same rows under Node 26 and Bun 1.4.
 
 If the directory can't be written, the same code opens `:memory:`, nothing persists, and the background fill stays off.
@@ -938,7 +939,7 @@ If the directory can't be written, the same code opens `:memory:`, nothing persi
 | `index` | Every `indexable` entry at its latest version | Until it leaves the catalog |
 | `named` | Anything else a call read: drafts, Notes, retired specs, older versions | 30 days after its last use |
 
-`indexable` is true for all RFCs, W3C documents at Working Draft or above, WHATWG, Ecma, OpenID, OpenAPI, JSON Schema, GraphQL, NIST FIPS, SP 800, and OSCAL controls, OASIS Standards, dated MCP versions, MCP extensions that aren't drafts of a dated one, and the latest releases of CloudEvents, OCI, and CommonMark. Sections with role `body` or `changes` go in `sections_fts`. The others are stored and readable.
+`indexable` is true for all RFCs, W3C documents at Working Draft or above, WHATWG, Ecma, OpenID, OpenAPI, JSON Schema, GraphQL, NIST FIPS, SP 800, and OSCAL controls, OASIS Standards, dated MCP versions, MCP extensions that aren't drafts of a dated one, and the latest releases of CloudEvents, OCI, and CommonMark. Sections with role `body` or `changes` are searched. The others are stored and readable. Some pages of a document don't replace a whole copy of the same version.
 
 A stored document answers without a request when its version can't change (an RFC, a dated W3C version, an edition, a release). It answers for "the latest" only while the list still names that version. Once the list has moved on, a call reads the new version. A living one is revalidated with its stamp once it is 24 hours old, or 7 days for NIST and OASIS. If that fails, the stored text is served with `text_read_on`.
 
@@ -961,7 +962,7 @@ A stored document answers without a request when its version can't change (an RF
 - **One document, one transaction.** Fetch, parse, then `BEGIN IMMEDIATE`, check the lease, write everything, commit. A document is searchable the moment it commits. Building 265,540 sections took 27 seconds of write time in all, and the longest single transaction was 330 ms.
 - **Pace.** The background lane of the HTTP client: one request at a time per host, at the host's published `Crawl-delay`, or two a second where it publishes none. Hosts are read side by side, so a slow one holds up only itself. The RFCs take about 82 minutes.
 - **Paths a publisher asks crawlers to skip are never filled.** `*.spec.whatwg.org` disallows `/commit-snapshots/` and `/review-drafts/`. The fill and refresh read only the living text. A snapshot is read when a caller names it, or when a comparison needs one for the caller's date, and is stored as `named`.
-- **Failure.** Three tries, after 1 hour, 1 day, and 7 days. Then the document counts as `unreadable` in `coverage` and is tried again when its list entry changes.
+- **Failure.** Tried again after 1 hour, 1 day, and 7 days. After the third of those the document counts as `unreadable` in `coverage` and is tried again when its list entry changes.
 - **Refresh** is the same queue. A changed list entry or an overdue living document goes back to `pending` at its own priority, and its stored text stays searchable until the new text commits. A new parser version does the same for that source's documents.
 - **Free space.** The fill pauses while the volume has less than 2 GB free, and `index_state` says `paused`.
 
@@ -970,7 +971,7 @@ A stored document answers without a request when its version can't change (an RF
 - The fill runs in the process that holds the lease: `UPDATE lease SET holder = ?, expires_at = ? WHERE expires_at < now OR holder = ?` inside `BEGIN IMMEDIATE`. `holder` is a random id made at startup.
 - The lease lasts 60 seconds. It is renewed in every fill transaction and by a 20-second timer.
 - A process that wants to fill and doesn't hold the lease tries again every 30 seconds. After a crash another process takes over within 90 seconds and continues from `documents.state`.
-- **Every fill transaction checks `holder` first**, through `Database.write(fn, { lease: true })`. A process that slept past its lease finds another holder and stops before it writes.
+- **Every fill transaction checks `holder` first**, through `Database.write(fn, { lease: true })`. A process that slept past its lease finds another holder and stops before it writes. A lease that ran out is still good while nobody has taken it since.
 - An `expires_at` more than two minutes ahead counts as expired, which covers a clock that was set back.
 - **Lists and documents read for a call are written by the process that read them**, without the lease, in one short transaction. `UNIQUE (entry, version)` makes a race harmless.
 - **Waiting for the write lock doesn't block the process.** SQLite's own wait is synchronous, so `busy_timeout` is 200 ms, and `Database.write()` retries `BEGIN IMMEDIATE` after an awaited delay, for up to 5 seconds. A call that still can't write answers from the document in memory, and a search lists the document in `not_searched`.
@@ -1168,7 +1169,7 @@ CPU times were measured on an Apple laptop with Node 26 and Bun 1.4. They set th
 
 **Deadlines.** A call finishes within 45 seconds, inside the 60 a client commonly allows. One request gets 20 seconds and at most two retries within its caller's budget. A PDF request gets all that is left of the budget, since `nvlpubs.nist.gov` took 8 to 49 seconds to send four files of 0.3 to 1.8 MB, and a read that outlasts the call goes on for up to 5 minutes, owned by the server. `AbortSignal.any` joins the call's signal to each deadline.
 
-**The event loop.** SQLite and parsing are synchronous. The longest block is one large parse or one large commit, under half a second. The fill yields between documents, and a PDF read yields between pages.
+**The event loop.** SQLite and parsing are synchronous. The longest block is one large parse or one large commit, under half a second, apart from the first load of the Internet-Drafts list, 0.9 s once per installation. The fill yields between documents, and a PDF read yields between pages.
 
 ## Services
 

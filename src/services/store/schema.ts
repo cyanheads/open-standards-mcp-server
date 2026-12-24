@@ -24,7 +24,7 @@ PRAGMA busy_timeout = 200;
  * Times that code compares (`expires_at`, `next_try_at`) are epoch milliseconds. Times that are shown (`read_at`, `error_at`, `detail_at`, `used_at`) are ISO 8601 text.
  */
 export const SCHEMA_SQL = `
--- index_id: random, set at creation
+-- index_id: random, set at creation. last_rowid:<table>: the last row number given out, never reused.
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE lease (id INTEGER PRIMARY KEY CHECK (id = 1), holder TEXT, expires_at INTEGER);
 
@@ -35,7 +35,7 @@ CREATE TABLE lists (
 CREATE TABLE never_issued (id TEXT PRIMARY KEY COLLATE NOCASE) WITHOUT ROWID;
 
 -- listed: 0 when the entry was found on its own page and is absent from the list.
--- detail_at, detail: when its own page was read, and what that added.
+-- detail_at: when its own page was read. detail: the list's own entry, beneath what that page changed.
 -- is_current is null when unknown.
 -- json: the rest of ListedEntry, with relations as ids.
 CREATE TABLE entries (
@@ -62,6 +62,7 @@ CREATE TABLE documents (
   json TEXT,
   UNIQUE (entry, version));
 -- heading: the number and the heading. json: the blocks as kinds and lengths into body.
+-- A section that isn't searched has empty heading, context, and body, and keeps its words in json: every row needs one in sections_fts.
 CREATE TABLE sections (
   rowid INTEGER PRIMARY KEY, document INTEGER NOT NULL, position INTEGER NOT NULL, id TEXT NOT NULL,
   heading TEXT NOT NULL, context TEXT NOT NULL, body TEXT NOT NULL, json TEXT NOT NULL,
