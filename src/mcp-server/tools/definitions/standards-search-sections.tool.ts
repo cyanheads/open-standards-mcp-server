@@ -182,7 +182,8 @@ function coverageSentence({
 }: BodyCoverage) {
   const { name } = BODIES[body];
   if (!isListed) {
-    return `Searched ${indexed} ${name} documents. How many there are is not known, because a list of them has not been read.`;
+    const noun = indexed === 1 ? 'document' : 'documents';
+    return `Searched ${indexed} ${name} ${noun}. How many there are is not known, because a list of them has not been read.`;
   }
   const now = readNow > 0 ? `, ${readNow} of them read just now` : '';
   const without =

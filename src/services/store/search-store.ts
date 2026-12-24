@@ -4,7 +4,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqlite';
 import { z } from 'zod';
 import type { Walk } from '../../domain/cursor.js';
 import type { BodyId, ParsedSection } from '../../domain/model.js';
@@ -148,6 +148,9 @@ function listSql(
   };
 }
 
+/** Of publishers with so many documents left to read, or fewer, any one is worth reading for a search that names them. */
+const FEW_ENTRIES = 12;
+
 const IN_BODIES = '(:bodies IS NULL OR e.body IN (SELECT value FROM json_each(:bodies)))';
 const IS_CURRENT = '(:includeSuperseded OR e.is_current IS NOT 0)';
 
@@ -196,7 +199,9 @@ const DOCUMENTS = {
   all: documentsSql('entries e WHERE 1', BY_DATE),
 };
 
-const UNREAD_ENTRIES = `SELECT e.rowid FROM ${MATCHING_ENTRIES} AND e.indexable = 1 AND ${IN_BODIES} AND ${IS_CURRENT} AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.entry = e.rowid AND d.latest = 1 AND (d.state = 'unreadable' OR d.next_try_at > :now OR (d.hash IS NOT NULL AND d.json ->> 'partial' = 0))) ORDER BY f.rowid IN (SELECT rowid FROM entries_fts WHERE entries_fts MATCH :every) DESC, ${ENTRY_SCORE}, e.rowid LIMIT :limit`;
+const IS_UNREAD = `e.indexable = 1 AND ${IN_BODIES} AND ${IS_CURRENT} AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.entry = e.rowid AND d.latest = 1 AND (d.state = 'unreadable' OR d.next_try_at > :now OR (d.hash IS NOT NULL AND d.json ->> 'partial' = 0)))`;
+const UNREAD_REST = `SELECT e.rowid FROM entries e WHERE ${IS_UNREAD} ORDER BY e.tier, ${BY_DATE} LIMIT :limit`;
+const UNREAD_ENTRIES = `SELECT e.rowid FROM ${MATCHING_ENTRIES} AND ${IS_UNREAD} ORDER BY f.rowid IN (SELECT rowid FROM entries_fts WHERE entries_fts MATCH :every) DESC, ${ENTRY_SCORE}, e.rowid LIMIT :limit`;
 
 /** The terms as an FTS5 expression. Each is a quoted string of letters and digits, which FTS5 only ever reads as words. */
 function matchOf(terms: readonly SearchTerm[], operator: 'AND' | 'OR'): string {
@@ -394,7 +399,7 @@ export class SearchStore {
   }
 
   /**
-   * Entries that belong in the index and have no whole text there yet, the likeliest to answer first: those with every term, then those with some.
+   * Entries that belong in the index and have no whole text there yet, the likeliest to answer first: those with every term, then those with some. Of publishers that are named and have few such entries, the rest follow, newest first: a title says little of what one long document defines.
    *
    * Left out are documents nothing could be read from, and those that failed and are to be left alone until later than `now`, in epoch milliseconds.
    *
@@ -406,18 +411,22 @@ export class SearchStore {
     { limit, now }: { limit: number; now: number },
   ): number[] {
     if (terms.length === 0) return [];
-    return this.#database
-      .read(() =>
-        this.#database.prepare(UNREAD_ENTRIES).all({
-          match: matchOf(terms, 'OR'),
-          every: matchOf(terms, 'AND'),
-          bodies: list(bodies),
-          includeSuperseded: Number(includeSuperseded),
-          now,
-          limit,
-        }),
-      )
-      .map(({ rowid }) => Number(rowid));
+    const filter = { bodies: list(bodies), includeSuperseded: Number(includeSuperseded), now };
+    const rowids = (rows: Record<string, SQLOutputValue>[]) =>
+      rows.map(({ rowid }) => Number(rowid));
+    return this.#database.read(() => {
+      const match = matchOf(terms, 'OR');
+      const every = matchOf(terms, 'AND');
+      const likely = rowids(
+        this.#database.prepare(UNREAD_ENTRIES).all({ ...filter, match, every, limit }),
+      );
+      if (bodies === undefined || likely.length >= limit) return likely;
+      const few = rowids(
+        this.#database.prepare(UNREAD_REST).all({ ...filter, limit: FEW_ENTRIES + 1 }),
+      );
+      if (few.length > FEW_ENTRIES) return likely;
+      return [...new Set([...likely, ...few])].slice(0, limit);
+    });
   }
 
   /** Which of some texts have every term, in the word forms a search finds. By position, in order. */

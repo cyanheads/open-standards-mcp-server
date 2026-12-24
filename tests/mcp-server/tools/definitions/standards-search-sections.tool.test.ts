@@ -500,15 +500,48 @@ describe('notices', () => {
     const named = await search({ query: 'overloaded', documents: ['RFC 9110'] });
     expect(named.s.total).toBe(1);
 
-    const { notice, s } = await search({ query: 'overloaded', bodies: ['ietf'] });
+    const { notice, s } = await search({ query: 'overloaded' });
 
-    expect(s.coverage).toEqual([
-      { body: 'ietf', indexed: 1, read_now: 0, unreadable: 0, complete: false },
+    expect(s.coverage?.[0]).toEqual({
+      body: 'ietf',
+      indexed: 1,
+      read_now: 0,
+      unreadable: 0,
+      complete: false,
+    });
+    expect(notice?.slice(0, 1)).toEqual([
+      'Searched 1 IETF document. How many there are is not known, because a list of them has not been read.',
     ]);
-    expect(notice).toEqual([
-      'Searched 1 IETF documents. How many there are is not known, because a list of them has not been read.',
-      'Name a document in documents to have it searched now.',
+  });
+
+  it('reads what is left of a small publisher that a call names, newest first, though no title has the words', async () => {
+    const years = (count: number) =>
+      Array.from({ length: count }, (_, i) =>
+        listed('openapi', `openapi-${i + 1}`, 'OpenAPI Specification', {
+          published: `${2001 + i}-01-01`,
+        }),
+      );
+    const lists = { openapi: { bodies: ['openapi' as const], entries: years(12) } };
+    const world = await startTools(lists);
+    const reads = () => world.asked.filter((each) => each.startsWith('read '));
+
+    const first = await search({ query: 'walrus', bodies: ['openapi'] });
+    expect(reads()).toEqual([12, 11, 10, 9].map((n) => `read openapi-${n}`));
+    expect(first.s.coverage).toEqual([
+      { body: 'openapi', documents: 12, indexed: 4, read_now: 4, unreadable: 0, complete: false },
     ]);
+    // Nobody named the publisher, so nothing says that one of its documents is worth the wait.
+    await search({ query: 'walrus' });
+    expect(reads()).toHaveLength(4);
+  });
+
+  it('reads nothing of a publisher with more than 12 unread documents when no title has the words', async () => {
+    const entries = Array.from({ length: 13 }, (_, i) =>
+      listed('openapi', `openapi-${i + 1}`, 'OpenAPI Specification'),
+    );
+    const world = await startTools({ openapi: { bodies: ['openapi'], entries } });
+    await search({ query: 'walrus', bodies: ['openapi'] });
+    expect(world.asked.filter((each) => each.startsWith('read '))).toEqual([]);
   });
 
   it.each([
