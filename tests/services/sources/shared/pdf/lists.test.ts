@@ -146,6 +146,7 @@ describe('several items in one block', () => {
     none('2. NIST, SP 800-2, SP 800-', '3. as published');
     none('risk: (i) framing;', '(ii) evaluating', 'the courses;', '(iv) verifying');
     none('* * * 1 1 0', '* * * 1 1 1');
+    none('at the start', 'of each block', 'and the letter', 'o');
     // The next number, but not at the place of the first.
     const given = block('paragraph', [at('1. One', 72), at('2. Two', 79)]);
     expect(splitItems(given)).toEqual([given]);
@@ -184,6 +185,14 @@ describe('depth', () => {
       start: 108,
     });
     expect(place(item('One', 72), inside)[1]).toBe('list_item 2 - Deeper');
+  });
+
+  it('is that of the mark for an item that has one, whatever column its text is in', () => {
+    const inner = block('list_item', [line('Inner', { start: 90 })], { marker: 'a.', start: 80 });
+    expect(place(item('Outer', 72), inner)).toEqual([
+      'list_item 1 - Outer',
+      'list_item 2 a. Inner',
+    ]);
   });
 
   it('is how many items a mark stands inside, and falls back with it', () => {

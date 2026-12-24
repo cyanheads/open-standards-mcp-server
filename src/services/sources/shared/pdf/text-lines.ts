@@ -228,7 +228,7 @@ function rowsOf(runs: readonly TextRun[], size: number): Row[] {
 
 const isVisible = ({ text }: TextRun) => /\S/.test(text);
 
-/** How far to the right pieces of text go. */
+/** How far to the right pieces of text go. Without a piece, no gap after them is narrow enough. */
 const endOf = (runs: readonly TextRun[]) =>
   runs.reduce((end, run) => Math.max(end, run.start + run.width), -Infinity);
 
@@ -295,7 +295,7 @@ function joinRows(a: Row, b: Row, size: number): Row | undefined {
   if (Math.abs(a.baseline - b.baseline) > size * reach) return undefined;
   if (a.runs.length + b.runs.length > MOST_PIECES) return undefined;
   // The mark of a footnote stays apart, which is what shows it to be one.
-  if (isLoneMark(a) || isLoneMark(b)) return undefined;
+  if (isLoneMark(a)) return undefined;
   const runs = [...a.runs, ...b.runs];
   const sorted = leftToRight(runs, size);
   if (sorted === undefined || doWordsTouch(sorted, a, size)) return undefined;
@@ -305,6 +305,7 @@ function joinRows(a: Row, b: Row, size: number): Row | undefined {
 
 /** Whether a row fills a gap in another one, so that it is a part of it, and neither a line of a second column nor a label of a drawing. */
 function fillsGap(row: Row, other: Row, size: number): boolean {
+  // Small signs over each other belong to several lines, as in the formulas of FIPS 180-4, page 30.
   if (!row.isSettled || !other.isSettled) return false;
   if (Math.abs(row.baseline - other.baseline) > size * SAME_BASELINE) return false;
   if (row.runs.length + other.runs.length > MOST_PIECES) return false;
@@ -313,7 +314,6 @@ function fillsGap(row: Row, other: Row, size: number): boolean {
   const around = other.runs.filter(isVisible);
   const before = around.filter((run) => run.start < start);
   const after = around.filter((run) => run.start > start).map((run) => run.start);
-  if (before.length === 0 || after.length === 0) return false;
   return Math.min(...after) - endOf(before) <= endOf(pieces) - start + size * 2;
 }
 

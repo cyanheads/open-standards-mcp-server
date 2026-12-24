@@ -45,8 +45,8 @@ describe('limits', () => {
     const over = new Uint8Array(26_214_401);
     expect(await read(over)).toEqual({ state: 'unreadable', why: 'too_large' });
     expect(over.byteLength).toBe(26_214_401);
-    // It holds only zeros, which a reader has to open to find out.
-    await expect(read(new Uint8Array(26_214_400))).rejects.toMatchObject(DAMAGED);
+    // It holds only spaces, which a reader has to open to find out. Zeros would take it four times as long.
+    await expect(read(new Uint8Array(26_214_400).fill(0x20))).rejects.toMatchObject(DAMAGED);
   });
 });
 

@@ -116,6 +116,12 @@ describe('the cost of a page', () => {
     expect(large.cost).toBeLessThan(small.cost * 8 + 20);
   });
 
+  it('looks for no gap in a line of very many pieces', () => {
+    const line = pieces(200_000, (i) => [100 * i, 700]);
+    const lines = linesOf([...line, run('below', 72, 686), run('≤', 95, 700, { width: 4 })], 12);
+    expect(lines.slice(1).map(({ text }) => text)).toEqual(['below', '≤']);
+  });
+
   /** The first half of the pieces are lines of their own, and the second half stands to the right of them. */
   function late(i: number, count: number): [number, number] {
     const half = count / 2;

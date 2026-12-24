@@ -160,6 +160,9 @@ describe('linesOf', () => {
     expect(rest).toEqual([]);
     expect(formula).toMatchObject({ end: 303.5, start: 263.8 });
     expect(formula?.text.replaceAll(' ', '')).toBe('(¬x∧z)');
+    // Letters that touch get no space from the wide blank.
+    const wide = [run('b', 107.8, 700), run(' ', 100.1, 700, { width: 14 }), run('a', 100, 700)];
+    expect(texts(linesOf(wide))).toEqual(['ab']);
     // An index drawn before its letter: FIPS 180-4 § 5.3.1, H with 0 below and (0) above.
     const hash = [run('(0)', 80, 705, { size: 7, width: 9 }), run('H', 71, 700, { width: 8 })];
     expect(texts(linesOf([run('The value', 72, 720), ...hash]))).toEqual(['The value', 'H(0)']);
@@ -175,6 +178,9 @@ describe('linesOf', () => {
     // The limits of a sum lie under and over its sign.
     const sum = [run('∑', 100, 700, { width: 10 }), run('x', 112, 700), small('i=1', 97, 694, 14)];
     expect(texts(linesOf([...sum, small('n', 103, 706, 4)], 12))).toEqual(['i=1∑n x']);
+    // The next line stands closer than an index can, and is no part of the one before.
+    const first = [small('i=1', 200, 694, 14), run('x', 120, 700), run('y', 40, 696)];
+    expect(texts(linesOf(first, 12))).toEqual(['x i=1', 'y']);
     // Two lines of a fraction are no index.
     expect(texts(linesOf([run('a', 200, 700), run('b', 72, 695)]))).toEqual(['a', 'b']);
   });
@@ -211,6 +217,20 @@ describe('linesOf', () => {
     expect(texts(lines)).toEqual(['an integer with 0 ≤ n < w', 'is defined by']);
   });
 
+  it('looks for the gap in the last forty lines', () => {
+    const later = (count: number) => {
+      const between = Array.from({ length: count }, (_, i) => run(`line ${i}`, 72, 686 - 14 * i));
+      const sign = run('≤', 180, 700, { width: 7 });
+      return texts(
+        linesOf([run('an integer with 0', 72, 700), run('n < w', 192, 700), ...between, sign]),
+      );
+    };
+    expect(later(39)[0]).toBe('an integer with 0 ≤ n < w');
+    expect(later(39)).toHaveLength(40);
+    expect(later(40)[0]).toBe('an integer with 0 n < w');
+    expect(later(40).at(-1)).toBe('≤');
+  });
+
   it('leaves a piece alone that is far from the others, lies over them, or stands beside a line', () => {
     const first = [run('20', 72, 700), run('24', 400, 700), run('below', 72, 686)];
     expect(texts(linesOf([...first, run('label', 200, 700)]))).toEqual(['20 24', 'below', 'label']);
@@ -224,9 +244,16 @@ describe('linesOf', () => {
       'in 2 ways',
       '7',
     ]);
+    // One that is drawn before the line it stands in: FIPS 180-4, page 19.
+    const early = [run('7', 180, 705, { size: 8 }), run('denoted', 72, 700)];
+    expect(texts(linesOf(early, 12))).toEqual(['7', 'denoted']);
     // Nothing stands before it, so there is no gap.
     const after = [run('24', 200, 700), run('below', 72, 686), run('20', 72, 700)];
     expect(texts(linesOf(after))).toEqual(['24', 'below', '20']);
+    // An index between two others, which can be that of another line.
+    const small = (text: string, start: number) => run(text, start, 705, { size: 7, width: 5 });
+    const indexes = [small('(', 80), small('−1)', 92), run('H', 72, 650), small('i', 86)];
+    expect(texts(linesOf(indexes, 12))).toEqual(['( −1)', 'H', 'i']);
     // The second of two columns.
     const column = [run('one', 72, 700), run('two', 72, 686), run('three', 300, 700)];
     expect(texts(linesOf(column))).toEqual(['one', 'two', 'three']);

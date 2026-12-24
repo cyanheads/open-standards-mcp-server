@@ -238,6 +238,18 @@ describe('a glossary', () => {
     ]);
   });
 
+  it('goes on when no row of the next page has a term', async () => {
+    const blocks = await under(
+      'Glossary',
+      rows(0, 700, [['Bit', 'One of']]),
+      rows(0, 700, [
+        [' ', 'two'],
+        [' ', 'values.'],
+      ]),
+    );
+    expect(blocks).toEqual([definition(1, 'Bit', 'One of two values.')]);
+  });
+
   it('does not go on with a definition behind other text', async () => {
     const blocks = await under('Glossary', [
       ...rows(0, 700, [
