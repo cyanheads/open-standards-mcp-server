@@ -1,6 +1,6 @@
 # open-standards-mcp-server - Directory Structure
 
-Generated on: 2026-12-24 18:20:11
+Generated on: 2026-12-24 19:52:16
 
 ```text
 open-standards-mcp-server/
@@ -475,6 +475,7 @@ open-standards-mcp-server/
 │   │       ├── look-up.ts
 │   │       ├── no-clamping.ts
 │   │       ├── paged.ts
+│   │       ├── pasted-text.test.ts
 │   │       ├── read-back.ts
 │   │       ├── read-sections.ts
 │   │       ├── shelf.ts

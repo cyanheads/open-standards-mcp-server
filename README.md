@@ -48,6 +48,7 @@ Open technical standards from 14 publishers, read by section: RFCs and Internet-
 | Time | An hour and a half or more of running time, most of it for the RFCs. It continues where it stopped. |
 | Requests | One or more for each of about 11,300 documents, at most two a second to one site, and fewer where its `robots.txt` asks for a longer delay. |
 | Start | Over stdio, with the first call to one of these two tools. Over HTTP, when the server starts. |
+| W3C | `www.w3.org` can refuse requests for an hour or longer after many of them. Its Recommendations are read first, 3 seconds apart, and the rest follows when it answers again. |
 | Turning it off | `STANDARDS_INDEX=off`. Nothing stored is deleted. A search then covers what is stored and the documents it reads for the call. |
 
 The first search after installation can take half a minute, and searches cover little until the index has filled in the background. A search that names its documents (`documents: ["RFC 9110"]`) reads them for the call and doesn't wait for the index.
