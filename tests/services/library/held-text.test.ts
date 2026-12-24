@@ -121,6 +121,15 @@ describe('hold() over a document kept as several files', () => {
     expect(verdict([place], files).unsettled).toEqual([]);
   });
 
+  it('is settled by a short name when every file of that name was read', () => {
+    const page = (id: string) => ({ id, path: `${id}.mdx` });
+    const wanted: Locator[] = [heading('tools'), { kind: 'anchor', value: 'tools#names' }];
+    const unsettled = (...ids: string[]) =>
+      hold({ document: document(files) }, wanted, ids.map(page)).unsettled;
+    expect(unsettled('server/tools', 'server/prompts')).toEqual([]);
+    expect(unsettled('server/tools', 'client/tools')).toEqual(wanted);
+  });
+
   it('knows a file by a name it had before', () => {
     const former = heading('concepts/tools');
     const pages = [{ id: 'server/tools', path: 'server/tools.mdx', was: ['concepts/tools'] }];

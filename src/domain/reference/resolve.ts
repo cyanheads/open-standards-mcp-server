@@ -7,7 +7,7 @@ import { BODIES } from '../bodies.js';
 import type { BodyId, CatalogEntry, Locator, ReferenceTarget, Resolution } from '../model.js';
 import { nameKey } from '../text.js';
 import { HAND_NAMES } from './names.js';
-import { type ParsedCitation, placeOnPage } from './parse.js';
+import { type ParsedCitation, parseReference, placeOnPage } from './parse.js';
 import { urlBody, urlGuesses } from './urls.js';
 import { compareVersions, isoDate, lastDay } from './versions.js';
 
@@ -416,7 +416,9 @@ function resolveUrl(
   }
   const near: CatalogEntry[] = [];
   for (const { target: guess, isSame } of urlGuesses(target)) {
-    const isPlain = target.version === undefined || !('version' in guess || 'body' in guess);
+    const isPlain =
+      target.version === undefined ||
+      !('version' in guess || 'body' in guess || guess.kind === 'url');
     const result = resolveTarget(
       isPlain ? guess : ({ ...guess, version: target.version } as ReferenceTarget),
       catalog,
@@ -536,21 +538,21 @@ function nearNames(key: string, catalog: CatalogLookup): CatalogEntry[] {
  *
  * @param own The identifier, when it is a name without a number: those words are among the others. A title that is no more than this name, such as "CloudEvents", says nothing of the rest.
  */
-function isDescription(
-  words: string,
-  { title, published = '' }: CatalogEntry,
-  own: string | undefined,
-): boolean {
+function isDescription(words: string, entry: CatalogEntry, own: string | undefined): boolean {
+  const { published = '' } = entry;
   if (words === '' || words === own) return true;
   const date = isoDate(words);
   if (date !== undefined && published !== '') {
     return published.startsWith(date) || date.startsWith(published);
   }
-  const key = nameKey(title);
+  const key = nameKey(entry.title);
   if (key === own) return false;
   const around = ` ${words} `;
-  const name = ` ${key} `;
-  if (!around.includes(name)) return false;
+  // Of a title that names another document, `words` has only the rest.
+  const name = [key, namedInTitle(entry)?.words]
+    .map((each) => ` ${each} `)
+    .find((each) => around.includes(each));
+  if (name === undefined) return false;
   const dates = new Set(published.split('-').flatMap((part) => [part, String(Number(part))]));
   return around
     .replace(name, ' ')
@@ -558,24 +560,41 @@ function isDescription(
     .every((word) => !/\d/.test(word) || dates.has(word));
 }
 
-/** An unmatched text by the identifiers in it: one document when they agree and the rest describes it, and candidates otherwise. */
+/** What a title says when it names another document: "Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words". Undefined when it names none. */
+function namedInTitle({ title }: CatalogEntry): { others: Set<string>; words: string } | undefined {
+  const { mentions = [], unmentioned = '' } = /\d/.test(title) ? (parseReference(title) ?? {}) : {};
+  if (mentions.length === 0 || unmentioned === '') return undefined;
+  return {
+    others: new Set(mentions.map(({ target }) => JSON.stringify(target))),
+    words: unmentioned,
+  };
+}
+
+/** An unmatched text by the identifiers in it: one document when they agree and the rest describes it, and candidates otherwise. An identifier that is part of the document's own title counts for nothing beside that title. */
 function resolveMentions(
   { mentions = [], unmentioned = '' }: ParsedCitation,
   catalog: CatalogLookup,
 ): (ResolvedReference & { mentioned?: Locator }) | undefined {
   const results = mentions.map(({ target, locator }) => ({
     locator,
+    target,
     result: resolveTarget(target, catalog),
   }));
-  const known = results.flatMap(({ result, locator }) =>
-    result.outcome === 'found' ? [{ result, locator, entries: result.entries }] : [],
+  const known = results.flatMap(({ result, locator, target }) =>
+    result.outcome === 'found' ? [{ result, locator, target, entries: result.entries }] : [],
   );
   const [first] = known;
   if (!first) return mentions.length === 1 ? results[0]?.result : undefined;
   const all = uniqueEntries(known.flatMap(({ entries }) => entries));
-  const shared = all.filter(({ id }) =>
-    known.every(({ entries }) => entries.some((entry) => entry.id === id)),
-  );
+  const around = ` ${unmentioned} `;
+  const shared = all.filter((entry) => {
+    const title = namedInTitle(entry);
+    const others = title && around.includes(` ${title.words} `) ? title.others : undefined;
+    return known.every(
+      ({ entries, target }) =>
+        entries.some(({ id }) => id === entry.id) || others?.has(JSON.stringify(target)),
+    );
+  });
   const [only] = shared;
   if (
     only &&

@@ -178,7 +178,8 @@ function addressAfter(kind: MarkerKind, value: string, anyCase: boolean): Locato
       if (/^\d+\.\d+\.\d+$/.test(address)) return { kind, value: address };
       return /^\d/.test(address) ? { kind: 'text', value: address } : undefined;
     case 'appendix':
-      return /^[a-z](?![a-z])/i.test(address)
+      // `Appendix II` of RFC 959.
+      return /^(?:[a-z]|[ivx]{2,5})(?![a-z])/i.test(address)
         ? (plainAddress(address) ?? { kind: 'text', value: address })
         : undefined;
     case 'section': {
@@ -194,6 +195,13 @@ function addressAfter(kind: MarkerKind, value: string, anyCase: boolean): Locato
   }
 }
 
+/** The place that a text names which begins with a marker. A heading keeps the marker's word beside it. */
+function markedPlace(text: string, marker: Marker, anyCase: boolean): Locator | undefined {
+  const place = addressAfter(marker.kind, text.slice(marker.length), anyCase);
+  const isWord = /^\p{L}/u.test(text);
+  return place?.kind === 'text' && isWord ? { ...place, heading: unwrap(text) } : place;
+}
+
 /**
  * The place a text names when no document stands beside it: `15.6.4`, `§15.6.4`, `AC-2(3)`, `#tool-names`, `Idempotent Methods`. Undefined for a blank one.
  *
@@ -203,7 +211,7 @@ export function parseLocator(text: string): Locator | undefined {
   const written = unwrap(normaliseText(text));
   if (written === '') return undefined;
   const marker = markerAt(written, 0);
-  const marked = marker && addressAfter(marker.kind, written.slice(marker.length), true);
+  const marked = marker && markedPlace(written, marker, true);
   return (
     marked ??
     plainAddress(written) ?? {
@@ -225,7 +233,9 @@ function cutFront(text: string): Cut | undefined {
   const marker = markerAt(text, 0);
   const rest = marker ? text.slice(marker.length) : text;
   const accept = (value: string, document: string): Cut | undefined => {
-    const locator = marker ? addressAfter(marker.kind, value, true) : plainAddress(unwrap(value));
+    const locator = marker
+      ? markedPlace(text.slice(0, marker.length) + value, marker, true)
+      : plainAddress(unwrap(value));
     return locator && document !== '' ? { document, locator } : undefined;
   };
 
@@ -267,9 +277,10 @@ function cutBack(text: string, from: number): Cut | undefined {
     // `PKCS #1` and `PKCS#8` are names.
     const isNumberSign = marker.kind === 'fragment' && (text[i - 1] === ' ' || /^\d/.test(value));
     if (isNumberSign && from === 0 && !isIdentifier(document)) continue;
+    const place = text.slice(i);
     const locator =
-      addressAfter(marker.kind, value, from > 0 || marker.isSign) ??
-      (isIdentifier(document) ? addressAfter(marker.kind, value, true) : undefined);
+      markedPlace(place, marker, from > 0 || marker.isSign) ??
+      (isIdentifier(document) ? markedPlace(place, marker, true) : undefined);
     if (locator) return { document, locator };
   }
   return undefined;
@@ -428,10 +439,7 @@ function readLink(written: string): ParsedCitation | undefined {
   if (label.locator && label.target.kind !== 'name') return label;
   const marker = markerAt(words, 0);
   const place =
-    label.locator ??
-    (marker
-      ? addressAfter(marker.kind, words.slice(marker.length), false)
-      : plainAddress(unwrap(words)));
+    label.locator ?? (marker ? markedPlace(words, marker, false) : plainAddress(unwrap(words)));
   return { ...linked, ...(place && { locator: place }), written: url };
 }
 

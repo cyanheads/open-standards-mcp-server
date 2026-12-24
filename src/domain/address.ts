@@ -256,7 +256,8 @@ function placesBetween(
     if (!section) break;
     const first = s === from.section ? from.block : 0;
     const end = s === to.section ? to.block : section.blocks.length;
-    if (end > first || (s > from.section && s < to.section)) {
+    const isHeading = section.blocks.length === 0 && (s < to.section || from.section === s);
+    if (end > first || isHeading) {
       places.push({ section, blocks: { first, end } });
     }
   }
@@ -268,7 +269,7 @@ function readRange(value: string): [first: number, last: number] | undefined {
   return first === undefined ? undefined : [Number(first), Number(last ?? first)];
 }
 
-/** A page of a PDF is the blocks that name it. A page of a paged RFC runs from its mark to the next one. */
+/** A page of a PDF is the blocks that name it. A page of a paged RFC runs from its mark to the next one, and is one block when the next begins inside the same. */
 function findPages({ sections, pageMarks }: AddressIndex, value: string): Place[] {
   const range = readRange(value);
   if (!range) return [];
@@ -289,7 +290,13 @@ function findPages({ sections, pageMarks }: AddressIndex, value: string): Place[
     (first === 1 && marks.length > 0 ? { section: 0, block: 0 } : undefined);
   if (!start || (last !== first && !marks.some(({ number }) => number === last))) return [];
   const next = marks.find(({ number }) => number > last);
-  const end = next ?? { section: sections.length - 1, block: sections.at(-1)?.blocks.length ?? 0 };
+  if (next?.section === start.section && next.block === start.block) {
+    const size = sections[start.section]?.blocks.length ?? 0;
+    const end = { section: start.section, block: Math.min(start.block + 1, size) };
+    return placesBetween(sections, start, end);
+  }
+  // Without a next page it runs through the last section.
+  const end = next ?? { section: sections.length, block: 0 };
   return placesBetween(sections, start, end);
 }
 
@@ -315,10 +322,16 @@ function findExample({ examples }: AddressIndex, value: string): Place[] {
   });
 }
 
+/** The ids of the pages that an address names, by path or by a short or former name, in a document kept as several files: `server/tools` for `tools#tool-names`. */
+export function pagesNamed(index: AddressIndex, value: string): readonly string[] {
+  const [path = ''] = value.replace(/^#/, '').split('#', 1);
+  return index.pages().get(fold(path.replace(/^\/|\/$/g, ''))) ?? [];
+}
+
 /** `tools`, `server/tools`, and `tools#tool-names`, in a document kept as several files. What follows the `#` can be a number too. */
 function findOnPage(index: AddressIndex, value: string): Place[] {
-  const [path = '', inside] = value.split('#', 2);
-  const pages = index.pages().get(fold(path.replace(/^\/|\/$/g, ''))) ?? [];
+  const [, inside] = value.split('#', 2);
+  const pages = pagesNamed(index, value);
   if (inside === undefined || inside === '') {
     return pages.flatMap((page) =>
       (index.sectionIds().exact.get(page) ?? []).filter(({ section }) => section.id === page),
@@ -355,6 +368,14 @@ function findText(index: AddressIndex, value: string): Place[] {
   );
 }
 
+/** The sections with exactly this heading. `whole` goes first: it is the heading with the word that `value` is without. What stands before the first section has the document's title, which is no heading: `url` in the URL Standard is the class. */
+function findHeading(index: AddressIndex, value: string, whole: string | undefined): Place[] {
+  const { exact, keys } = index.headings();
+  const named = whole && (exact.get(fold(whole)) ?? keys.get(nameKey(whole)));
+  const found = named || (exact.get(fold(value)) ?? []);
+  return found.filter(({ section }) => section.role !== 'front');
+}
+
 /**
  * Every place an address names, in document order: sections, or blocks inside one. Empty when it names none, and then `nearestSections()` has candidates.
  *
@@ -379,6 +400,9 @@ export function findAddress(index: AddressIndex, locator: Locator): Place[] {
       // The name of a page goes before an anchor or a heading of the same words, which any page can have.
       const onPage = findOnPage(index, value);
       if (onPage.length > 0) return onPage;
+      // Words are a heading before they are an anchor, which only one of several sections with that heading has.
+      const headed = locator.kind === 'text' ? findHeading(index, value, locator.heading) : [];
+      if (headed.length > 0) return headed;
       if (byId) return byId;
       // `#example-42` is the example with its code, as `example 42` is.
       const example = /^example-(\d+)$/i.exec(value)?.[1];

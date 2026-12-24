@@ -70,7 +70,7 @@ describe('findAddress', () => {
     });
 
     it('goes before a block with that id and a heading with those words', () => {
-      expect(find('dfn-tokens')).toEqual(['sec-tokens']);
+      expect(find('dfn-tokens', 'anchor')).toEqual(['sec-tokens']);
     });
 
     it('is matched exactly, and only then without regard to case', () => {
@@ -102,8 +102,8 @@ describe('findAddress', () => {
         numbered('3', 'The third'),
         section('x', '3', { blocks: [paragraph('A.'), paragraph('B.', { ids: ['3.'] })] }),
       ]);
-      expect(find('3.')).toEqual(['x [1, 2)']);
-      expect(find('3')).toEqual(['3']);
+      expect(find('3.', 'number')).toEqual(['x [1, 2)']);
+      expect(find('3', 'number')).toEqual(['3']);
     });
 
     it('goes after a section, also where it is the id of an example', () => {
@@ -180,6 +180,30 @@ describe('findAddress', () => {
         expect(find('four', 'page')).toEqual([]);
       });
 
+      // RFC 2616 has its contents on the pages 2 to 7, in one block.
+      it('is the block in which it begins when the next one begins there too', () => {
+        const find = finder([
+          numbered('1', 'A', { blocks: [paragraph('a', { ids: ['page-1'] })] }),
+          section('contents', 'Contents', {
+            ids: ['page-2'],
+            blocks: [paragraph('b', { ids: ['page-3', 'page-4'] }), paragraph('c')],
+          }),
+          numbered('2', 'B', { ids: ['page-5', 'page-6'] }),
+          numbered('2.1', 'C', { ids: ['page-7'], blocks: [paragraph('d')] }),
+          numbered('3', 'D', { ids: ['page-8'] }),
+          numbered('4', 'E'),
+        ]);
+        expect(find('2', 'page')).toEqual(['contents [0, 1)']);
+        expect(find('3', 'page')).toEqual(['contents [0, 1)']);
+        expect(find('4', 'page')).toEqual(['contents [0, 2)']);
+        expect(find('2-3', 'page')).toEqual(['contents [0, 1)']);
+        // A heading without text is on the page it begins, the last one of the document included.
+        expect(find('5', 'page')).toEqual(['2 [0, 0)']);
+        expect(find('6', 'page')).toEqual(['2 [0, 0)']);
+        expect(find('7', 'page')).toEqual(['2.1 [0, 1)']);
+        expect(find('8', 'page')).toEqual(['3 [0, 0)', '4 [0, 0)']);
+      });
+
       it('runs from its mark to the next one where a text prints its pages', () => {
         const find = finder([
           numbered('1', 'A', { blocks: [paragraph('a'), paragraph('b', { ids: ['page-2'] })] }),
@@ -237,7 +261,7 @@ describe('findAddress', () => {
     it.each(['B.3', 'b.3', 'B.3.', 'Appendix B.3', 'appendix-B.3', 'Annex B.3'])(
       'is one address however it is written: %s',
       (value) => {
-        expect(find(value)).toEqual(['app']);
+        expect(find(value, 'number')).toEqual(['app']);
       },
     );
 
@@ -391,6 +415,40 @@ describe('findAddress', () => {
 
     it('is preferred as printed', () => {
       expect(find('c notes')).toEqual(['c']);
+    });
+
+    // GraphQL has "Directives" as § 2.12, § 3.13, and § 5.7, and the first one has the anchor of that name too.
+    it('gives all that have it where one of them has it as its anchor, and only that one for the anchor', () => {
+      const repeated = finder([
+        numbered('4.2.4', 'Countermeasures', { ids: ['countermeasures'] }),
+        numbered('4.3.4', 'Countermeasures', { ids: ['countermeasures-2'] }),
+        numbered('5', 'More', { blocks: [paragraph('x', { ids: ['Countermeasures'] })] }),
+      ]);
+      expect(repeated('Countermeasures')).toEqual(['4.2.4', '4.3.4']);
+      expect(repeated('countermeasures')).toEqual(['4.2.4', '4.3.4']);
+      expect(repeated('countermeasures', 'anchor')).toEqual(['4.2.4']);
+    });
+
+    it('is not the title of the document while anything else has that name', () => {
+      const front = section('front', 'URL', { role: 'front' });
+      const cls = numbered('6.1', 'URL class', { blocks: [paragraph('x', { ids: ['url'] })] });
+      expect(finder([front, cls])('URL')).toEqual(['6.1 [0, 1)']);
+      expect(finder([front])('URL')).toEqual(['front']);
+    });
+
+    it('can begin with the word that announces a section, and is then no heading without it', () => {
+      const found = (heading: string, value: string, ...headings: string[]) =>
+        findAddress(indexAddresses(headings.map((each, i) => section(`s${i}`, each))), {
+          kind: 'text',
+          value,
+          heading,
+        }).map(written);
+      expect(found('Section Headings', 'Headings', 'Headings', 'Section Headings')).toEqual(['s1']);
+      expect(found('section “headings”', 'headings', 'Headings', 'Section Headings')).toEqual([
+        's1',
+      ]);
+      expect(found('Section Headings', 'Headings', 'Headings', 'Sections')).toEqual(['s0']);
+      expect(found('Section Headings', 'Headings', 'Sections')).toEqual([]);
     });
   });
 });

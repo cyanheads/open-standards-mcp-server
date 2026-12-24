@@ -55,7 +55,13 @@ import {
 } from '../wire/inputs.js';
 import { known } from '../wire/known.js';
 import { clampLimit, limitInput } from '../wire/limits.js';
-import { documentNotices, Notices, noticeEnrichment, noticeTrailer } from '../wire/notices.js';
+import {
+  documentNotices,
+  Notices,
+  noticeEnrichment,
+  noticeTrailer,
+  unreadListNotices,
+} from '../wire/notices.js';
 import {
   sectionMiss,
   sectionMissSchema,
@@ -513,6 +519,7 @@ export const standardsListRequirements = tool('standards_list_requirements', {
         ...(named && { version: named }),
       };
       notices.add(
+        ...unreadListNotices(opened.unreadLists),
         ...documentNotices([shown], lists),
         `An empty list says nothing here of what ${entry.id} requires.`,
         notice,
@@ -591,10 +598,7 @@ export const standardsListRequirements = tool('standards_list_requirements', {
     const isAlone = filters.filter((filter) => filter !== undefined).length === 1;
     notices.add(
       otherVersion && `Read version ${otherVersion.read}. The reference said ${otherVersion.said}.`,
-      ...unreadLists.map(
-        ({ body }) =>
-          `The ${BODIES[body].name} list could not be read. It may hold another document with this name.`,
-      ),
+      ...unreadListNotices(unreadLists),
       ...missingNotices(opened),
       ...emptyNotices(found, { contains, isAlone, names }, opened),
       ...(query && contains !== undefined ? leftOutNotices(contains, query) : []),

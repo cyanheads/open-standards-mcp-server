@@ -57,7 +57,13 @@ import { errataCounts, errataCountsSchema, erratumSchema, wireErratum } from '..
 import { choice, cursorInput, flag, optionalReferences, versionInput } from '../wire/inputs.js';
 import { known } from '../wire/known.js';
 import { clampLimit, limitInput } from '../wire/limits.js';
-import { documentNotices, Notices, noticeEnrichment, noticeTrailer } from '../wire/notices.js';
+import {
+  documentNotices,
+  Notices,
+  noticeEnrichment,
+  noticeTrailer,
+  unreadListNotices,
+} from '../wire/notices.js';
 import {
   blockSchema,
   currentSection,
@@ -448,7 +454,11 @@ export const standardsGetSections = tool('standards_get_sections', {
         why,
         ...(named && { version: named }),
       };
-      notices.add(...documentNotices([shown], lists), notice);
+      notices.add(
+        ...unreadListNotices(opened.unreadLists),
+        ...documentNotices([shown], lists),
+        notice,
+      );
       notices.send(ctx);
       return {
         document: entry.id,
@@ -514,10 +524,7 @@ export const standardsGetSections = tool('standards_get_sections', {
     const { miss, otherVersion, unreadLists } = opened;
     notices.add(
       otherVersion && `Read version ${otherVersion.read}. The reference said ${otherVersion.said}.`,
-      ...unreadLists.map(
-        ({ body }) =>
-          `The ${BODIES[body].name} list could not be read. It may hold another document with this name.`,
-      ),
+      ...unreadListNotices(unreadLists),
       ...addressNotices(misses, opened),
       document.partial && lookups.length === 0
         ? `Not every page of ${entry.id} could be read, so some of its text is missing here. Call again in a minute.`

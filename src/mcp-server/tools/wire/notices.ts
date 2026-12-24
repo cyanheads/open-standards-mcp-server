@@ -6,7 +6,7 @@
 import { type Context, z } from '@cyanheads/mcp-ts-core';
 import { escapeMarkdownInline } from '@cyanheads/mcp-ts-core/utils';
 import { BODIES } from '../../../domain/bodies.js';
-import type { Block, CatalogEntry, DocumentRef } from '../../../domain/model.js';
+import type { Block, BodyId, CatalogEntry, DocumentRef } from '../../../domain/model.js';
 import type { ListStatus } from '../../../services/catalog/catalog-service.js';
 import {
   accessTo,
@@ -50,6 +50,13 @@ export class Notices {
     if (this.#sentences.size > 0) ctx.enrich.notice([...this.#sentences].join('\n'));
   }
 }
+
+/** For the lists that could hold another document of the name a call gave, and could not be read. */
+export const unreadListNotices = (unread: readonly { body: BodyId }[]): string[] =>
+  unread.map(
+    ({ body }) =>
+      `The ${BODIES[body].name} list could not be read. It may hold another document with this name.`,
+  );
 
 const listed = new Intl.ListFormat('en');
 

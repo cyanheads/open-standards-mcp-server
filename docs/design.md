@@ -523,7 +523,7 @@ Errors: `invalid_input` (every reference blank).
 | `deferred` isn't empty | `{n} references were not looked up. Pass deferred as references to continue.` |
 | `include` is set and more than 5 documents were found | `What include asked for was added to the first 5 documents. Name the others in another call.` |
 | `versions` was asked of a WHATWG spec | `{id} has a version for every change, so only the current one is listed. Give a date, as in {id} as of 2026-06-01.` |
-| `versions`, `errata`, or `outline` could not be read | `The versions of {id} could not be read. Call again in a minute.`, and the like for the other two |
+| `versions`, `errata`, `abstract`, or `outline` could not be read | `The versions of {id} could not be read. Call again in a minute.`, and the like for the others |
 | Where a cited section is now could not be looked up | `{ids} could not be read in time, so where this text went was not checked. Call again in a minute.` |
 | A name matched, and another list could not be read | `The {body} list could not be read. It may hold another document with this name.` |
 
@@ -869,13 +869,16 @@ A tool that reads one document treats a group of several as `ambiguous_document`
 
 `src/domain/address.ts`, `findAddress(index, locator)`, over an index of the document's sections that one call builds once. The first rule that matches wins, but in a document kept as several files a page's short name (rule 6) goes before an anchor:
 
+0. Words, without a `#`, that are exactly the heading of one section or several: they return them all, though one of them has those words as its anchor too. `Directives` is three sections of the GraphQL specification. The document's title is no heading. A heading can begin with a word that announces a section, as `Section Headings` and `Appendix A: Revision History` do, so `Locator.heading` keeps the whole.
 1. A section's `id`, `anchor`, or one of its `ids`, exactly and then without regard to case.
-2. A block's `anchor` or one of its `ids`; an id in its `requirements`; an example number. `page 12` is the block with the id `page-12` and what follows it to the next page, or the blocks with that `page` in a PDF. `line 861` is the last block whose `line-` id is at or before it (SAML 2.0 prints line numbers, and its errata cite them).
+2. A block's `anchor` or one of its `ids`; an id in its `requirements`; an example number. `page 12` is the block with the id `page-12` and what follows it to the next page (the one block when the next page begins in it too), or the blocks with that `page` in a PDF. `line 861` is the last block whose `line-` id is at or before it (SAML 2.0 prints line numbers, and its errata cite them).
 3. A number without `section-`, `Appendix`, or a trailing period: `B.3`, `appendix-B.3`, and `Appendix B.3` are one address. MCP's numbers restart on every page, and a number several pages have returns them all.
 4. A control id in any printed form: `AC-2(3)`, `AC-2 (03)`, `ac-2.3`. Digits in brackets are an enhancement and letters an item of the statement: `IA-5(1)(h)`, `AC-2a.`, and `ac-2_smt.a` name a block.
 5. A WCAG criterion number.
 6. In a document kept as several files (MCP, OCI, the CloudEvents extensions), a page by its path, its last segment, or a name it had before: `tools` is `server/tools`.
 7. A heading, compared by key without its number. Several matches return them all.
+
+An entry of `sections` can also be a whole citation of the same document in any form, such as the `url` a result printed.
 
 On a miss, `nearest` holds up to five sections: siblings of the longest number prefix that exists, then headings that share the most whole words. They are listed as candidates, never read in place of the one asked for.
 

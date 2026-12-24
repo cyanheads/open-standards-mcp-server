@@ -60,7 +60,13 @@ import {
 } from '../wire/inputs.js';
 import { known } from '../wire/known.js';
 import { clampLimit, limitInput } from '../wire/limits.js';
-import { documentNotices, Notices, noticeEnrichment, noticeTrailer } from '../wire/notices.js';
+import {
+  documentNotices,
+  Notices,
+  noticeEnrichment,
+  noticeTrailer,
+  unreadListNotices,
+} from '../wire/notices.js';
 import {
   matchedBySchema,
   sectionMiss,
@@ -638,10 +644,7 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
         ({ id, taken }) =>
           `The earliest version available is ${taken}. That one was compared: ${id}.`,
       ),
-      ...compared.unreadLists.map(
-        ({ body }) =>
-          `The ${BODIES[body].name} list could not be read. It may hold another document with this name.`,
-      ),
+      ...unreadListNotices(compared.unreadLists),
       ...rowNotices(compared, rows.length, changes),
       statementNotice(page, shows),
       stated?.isUnread

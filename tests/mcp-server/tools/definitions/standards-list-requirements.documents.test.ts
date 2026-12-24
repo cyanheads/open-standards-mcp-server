@@ -171,6 +171,22 @@ describe('a document without a text', () => {
     expect(got.text).toContain('total: unknown');
   });
 
+  it('comes with a word about the list that could hold another document of its name', async () => {
+    await startTools({
+      w3c: {
+        bodies: ['w3c'],
+        entries: [listed('w3c', 'kit-1', 'Kit Module', { aliases: ['Kit Module'] })],
+        texts: { 'kit-1': { state: 'unreadable', why: 'no_text' } },
+      },
+      whatwg: { bodies: ['whatwg'], fails: 'error' },
+    });
+    const { notice, s } = await list({ document: 'Kit Module' });
+    expect(s.document).toBe('kit-1');
+    expect(notice).toContain(
+      'The WHATWG list could not be read. It may hold another document with this name.',
+    );
+  });
+
   it('can be an older version of one that has a text', async () => {
     const lists = wcag();
     Object.assign(lists.w3c?.texts ?? {}, {

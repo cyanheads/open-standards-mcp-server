@@ -50,7 +50,13 @@ import {
 import { errataCounts, errataCountsSchema, erratumSchema, wireErratum } from '../wire/errata.js';
 import { optionalChoices, references } from '../wire/inputs.js';
 import { known } from '../wire/known.js';
-import { documentNotices, Notices, noticeEnrichment, noticeTrailer } from '../wire/notices.js';
+import {
+  documentNotices,
+  Notices,
+  noticeEnrichment,
+  noticeTrailer,
+  unreadListNotices,
+} from '../wire/notices.js';
 import {
   currentSection,
   currentSectionSchema,
@@ -438,6 +444,11 @@ function includeNotices(
     without.length > 0
       ? `${listed.format(without)} could not be read in time, so ${without.length === 1 ? 'it has' : 'they have'} no outline here. Call again in a minute with ${without.length === 1 ? 'it' : 'them'} alone.`
       : undefined,
+    ...first.map(({ entry, hasPage, isChecked }) =>
+      include.has('abstract') && entry.abstract === undefined && hasPage && isChecked === false
+        ? `The publisher's page for ${entry.id} could not be read, so its abstract is missing here. Call again in a minute.`
+        : undefined,
+    ),
     ...documents.flatMap(({ entry }, i) => {
       const versions = extras[i]?.versions;
       if (!versions) return [];
@@ -587,12 +598,7 @@ export const standardsGetDocuments = tool('standards_get_documents', {
         : undefined,
       ...includeNotices(documents, extras, include),
       ...checked.results.flatMap(({ outcome, unreadLists }) =>
-        outcome === 'unresolved'
-          ? []
-          : unreadLists.map(
-              ({ body }) =>
-                `The ${BODIES[body].name} list could not be read. It may hold another document with this name.`,
-            ),
+        outcome === 'unresolved' ? [] : unreadListNotices(unreadLists),
       ),
       uncheckedNote(checked),
       ...documentNotices(documents.map(shownOf), {

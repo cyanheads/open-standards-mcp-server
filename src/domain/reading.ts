@@ -68,7 +68,9 @@ export function spansOf(places: readonly Place[], nestedIn?: readonly ParsedSect
     earliest.end = Math.max(span.end, ...joined.map(({ end }) => end));
     for (const other of rest) spans.delete(other);
     spans.add(earliest);
-    held.set(span.section, [...others.filter((other) => !joined.includes(other)), earliest]);
+    // `others` stays in the order the spans were first named, so that the first of `joined` is the earliest.
+    const kept = others.filter((other) => !rest.includes(other));
+    held.set(span.section, joined.length > 0 ? kept : [...kept, earliest]);
   }
   return [...spans];
 }

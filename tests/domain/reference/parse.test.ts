@@ -15,6 +15,8 @@ import {
 const RFC9110: ReferenceTarget = { kind: 'id', body: 'ietf', id: 'RFC9110' };
 const SP800_53: ReferenceTarget = { kind: 'series', body: 'nist', series: 'SP800-53' };
 const at = (kind: Locator['kind'], value: string): Locator => ({ kind, value });
+/** Words after one that announces a section, and the two together. */
+const headed = (value: string, heading: string): Locator => ({ kind: 'text', value, heading });
 
 /** The document and the place, without the notes for the resolver. */
 function split(text: string) {
@@ -72,11 +74,21 @@ describe('the place in a document', () => {
     ['RFC 9110 lines 861 - 870', at('line', '861-870')],
     ['RFC 9110 example 3', at('example', '3')],
     ['RFC 9110 § Idempotent Methods', at('text', 'Idempotent Methods')],
-    ['RFC 9110, section "idempotent methods"', at('text', 'idempotent methods')],
-    ['Section Idempotent Methods of RFC 9110', at('text', 'Idempotent Methods')],
+    [
+      'RFC 9110, section "idempotent methods"',
+      headed('idempotent methods', 'section "idempotent methods"'),
+    ],
+    [
+      'Section Idempotent Methods of RFC 9110',
+      headed('Idempotent Methods', 'Section Idempotent Methods'),
+    ],
     // The heading has the word "of" itself.
-    ['Section Overview of Operation in RFC 9110', at('text', 'Overview of Operation')],
-    ['RFC 9110 Section 15.6.4 and 9.2', at('text', '15.6.4 and 9.2')],
+    [
+      'Section Overview of Operation in RFC 9110',
+      headed('Overview of Operation', 'Section Overview of Operation'),
+    ],
+    ['RFC 9110 Section 15.6.4 and 9.2', headed('15.6.4 and 9.2', 'Section 15.6.4 and 9.2')],
+    ['RFC 9110, Appendix II', headed('II', 'Appendix II')],
   ])('%s', (written, locator) => {
     expect(split(written)).toEqual([RFC9110, locator]);
   });
@@ -154,7 +166,7 @@ describe('the place in a document', () => {
       { kind: 'name', key: 'http semantics' },
       at('text', 'idempotent methods'),
     ]);
-    expect(split('HTTP Semantics, section "idempotent methods"')?.[1]).toEqual(
+    expect(split('HTTP Semantics, section "idempotent methods"')?.[1]).toMatchObject(
       at('text', 'idempotent methods'),
     );
     // "Section" can be a word of the title.
@@ -366,7 +378,12 @@ describe('parseLocator', () => {
     ['server/tools#tool-names', at('anchor', 'server/tools#tool-names')],
     ['Idempotent Methods', at('text', 'Idempotent Methods')],
     ['“Idempotent Methods”', at('text', 'Idempotent Methods')],
-    ['section idempotent methods', at('text', 'idempotent methods')],
+    ['section idempotent methods', headed('idempotent methods', 'section idempotent methods')],
+    ['Appendix A: Revision History', headed('A: Revision History', 'Appendix A: Revision History')],
+    ['Appendix xii', headed('xii', 'Appendix xii')],
+    // No number of an appendix.
+    ['Appendix mix', at('text', 'Appendix mix')],
+    ['§ Idempotent Methods', at('text', 'Idempotent Methods')],
     // A marker with nothing it could announce behind it is a heading.
     ['Page Layout', at('text', 'Page Layout')],
   ])('reads %j', (text, locator) => {

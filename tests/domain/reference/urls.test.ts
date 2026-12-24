@@ -298,7 +298,20 @@ describe('urlGuesses', () => {
       { isSame, target: { kind: 'series', body: 'w3c', series: name } },
     ];
     expect(guesses('https://www.w3.org/TR/css-grid/')).toEqual(named('css-grid', true));
-    expect(guesses('https://www.w3.org/TR/2020/REC-xml-20081126/')).toEqual(named('xml', true));
+    // An id isn't always the short name of the address, as in `did-1.0`.
+    const short = (name: string) => ({
+      isSame: true,
+      target: { kind: 'url', url: `w3.org/tr/${name}` },
+    });
+    expect(guesses('https://www.w3.org/TR/2020/REC-xml-20081126/')).toEqual([
+      ...named('xml', true),
+      short('xml'),
+    ]);
+    expect(guesses('https://www.w3.org/TR/REC-xml')).toEqual([
+      ...named('rec-xml', true),
+      short('xml'),
+      ...named('xml', true),
+    ]);
     expect(guesses('https://w3c.github.io/webauthn/')).toEqual(named('webauthn', false));
     expect(guesses('https://drafts.csswg.org/css-grid-2/')).toEqual(named('css-grid-2', false));
   });

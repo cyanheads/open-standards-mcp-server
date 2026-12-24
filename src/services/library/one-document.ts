@@ -19,6 +19,7 @@ import type {
 } from '../../domain/model.js';
 import { type ParsedCitation, parseLocator, parseReference } from '../../domain/reference/parse.js';
 import { versionName } from '../../domain/reference/versions.js';
+import { nameKey } from '../../domain/text.js';
 import type { CatalogAnswer, CatalogService, Unread } from '../catalog/catalog-service.js';
 import type { CallScope } from '../sources/source-adapter.js';
 import type { LibraryService, Miss, Opened, OpenRequest } from './library-service.js';
@@ -152,12 +153,15 @@ export async function openOneDocument(
   const named = await catalog.resolve(citation, scope);
   if (named.outcome !== 'found') return { state: 'unresolved', answer: named };
 
+  const places = await Promise.all(
+    sections.map(async (given) => ({
+      given,
+      locator: await placeIn(given, citation, named.entries, catalog, scope),
+    })),
+  );
   const addresses = [
     ...(named.locator ? [{ given: named.locator.value, locator: named.locator }] : []),
-    ...sections.flatMap((given) => {
-      const locator = placeIn(given, citation);
-      return locator ? [{ given, locator }] : [];
-    }),
+    ...places.flatMap(({ given, locator }) => (locator ? [{ given, locator }] : [])),
   ];
   const member = await onlyMember(named.entries, addresses, library, scope);
   if (!member) {
@@ -208,11 +212,36 @@ export async function openOneDocument(
   };
 }
 
-/** The place that one entry of `sections` names. It can be a whole citation of the same document again. */
-function placeIn(text: string, { target }: ParsedCitation): Locator | undefined {
+/** The place that one entry of `sections` names. It can be a whole citation of the same document again, in any form: its address, `RFC 9110 §15.6.4`, or its title with a place. */
+async function placeIn(
+  text: string,
+  { target }: ParsedCitation,
+  entries: readonly CatalogEntry[],
+  catalog: Services['catalog'],
+  scope: CallScope,
+): Promise<Locator | undefined> {
   const again = parseReference(text);
-  const isSame = again?.locator && JSON.stringify(again.target) === JSON.stringify(target);
+  if (!again?.locator) return parseLocator(text);
+  const { target: named } = again;
+  const isSame =
+    JSON.stringify(named) === JSON.stringify(target) ||
+    (named.kind === 'name'
+      ? // To look up any other name would take every publisher's list.
+        entries.some(({ title }) => nameKey(title) === named.key)
+      : await isOneOf(again, entries, catalog, scope));
   return isSame ? again.locator : parseLocator(text);
+}
+
+/** Whether a citation names one of these documents, at any version. */
+async function isOneOf(
+  { target, written }: ParsedCitation,
+  entries: readonly CatalogEntry[],
+  catalog: Services['catalog'],
+  scope: CallScope,
+): Promise<boolean> {
+  const answer = await catalog.resolve({ target, ...(written && { written }) }, scope);
+  if (answer.outcome !== 'found') return false;
+  return answer.entries.some(({ id }) => entries.some((entry) => entry.id === id));
 }
 
 /** The entry to read. Of several, the only one that has any of the addresses, once each of the others has been read. */
@@ -296,5 +325,8 @@ function disagreement(
   const exact =
     said.answer.version?.version ?? said.answer.textVersion ?? (isRevision ? written : undefined);
   if (exact === undefined || exact === document.version) return;
+  // `as of 2025-06-01` leads to the latest text when that was in force on the day.
+  const isLatestMeant = said.answer.version?.isLatest ?? said.answer.textVersion === undefined;
+  if (isLatestMeant && document.isLatest) return;
   return { read: document.version, said: exact };
 }

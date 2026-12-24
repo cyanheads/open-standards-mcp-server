@@ -3,7 +3,7 @@
  * @module src/services/library/held-text
  */
 
-import { findAddress, indexAddresses, type Place } from '../../domain/address.js';
+import { findAddress, indexAddresses, type Place, pagesNamed } from '../../domain/address.js';
 import type { DocumentPage, Locator } from '../../domain/model.js';
 import type { Text } from './document-reader.js';
 
@@ -38,14 +38,19 @@ export function hold(
   const index = indexAddresses(sections, pages);
   // `server/tools#tool-names`: the files number and name their sections each for itself.
   const isPerFile = sections.some(({ id }) => id.includes('#'));
-  const isItself = (value: string) => (place: Place) =>
-    !place.blocks && place.section.id === value.replace(/^#/, '');
+  // An address that names its page is on no other one.
+  const isOnItsPages = (value: string, found: readonly Place[]) => {
+    const named = pagesNamed(index, value);
+    const isOn = (page: string) =>
+      found.some(({ section: { id } }) => id === page || id.startsWith(`${page}#`));
+    return named.length > 0 && named.every(isOn);
+  };
   const places = addresses.map((address) => ({ address, found: findAddress(index, address) }));
   const missing = places.filter(({ found }) => found.length === 0);
   const unsettled = places.filter(
     ({ address: { kind, value }, found }) =>
       found.length === 0 ||
-      !(found.every(isItself(value)) || (!isPerFile && NAMES_ONE_PLACE.has(kind))),
+      !(isOnItsPages(value, found) || (!isPerFile && NAMES_ONE_PLACE.has(kind))),
   );
   return {
     ...held,

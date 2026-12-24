@@ -484,7 +484,15 @@ export function urlGuesses({ url }: Extract<ReferenceTarget, { kind: 'url' }>): 
   ];
   if (host === 'w3.org' && path[0] === 'tr' && path[1] !== undefined) {
     const [, second = '', third = ''] = path;
-    return inW3c(/^\d{4}$/.test(second) ? (DATED_TR.exec(third)?.[1] ?? third) : second, true);
+    const isDated = /^\d{4}$/.test(second);
+    const name = isDated ? (DATED_TR.exec(third)?.[1] ?? third) : second;
+    // Before 2000, an address without a date had a stage too: `/TR/REC-xml`.
+    const short = name.replace(/^(?:rec|per|pr|cr|wd)-(?=.)/, '');
+    const own = inW3c(name, true);
+    // A specification's id isn't always the short name in its address: `did-1.0` is at `/TR/did-core/`.
+    const address: UrlGuess = { isSame: true, target: { kind: 'url', url: `w3.org/tr/${short}` } };
+    if (short !== name) return [...own, address, ...inW3c(short, true)];
+    return isDated ? [...own, address] : own;
   }
   // Pages about WCAG: `/WAI/WCAG22/Understanding/non-text-contrast`.
   if (host === 'w3.org' && path[0] === 'wai' && path[1]) return inW3c(path[1], false);

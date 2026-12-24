@@ -312,6 +312,8 @@ export interface Statement {
 
 /** An address inside a document. */
 export interface Locator {
+  /** With kind `text`: the address with the word that announced it, since a heading can begin so. `Section Headings`, `Appendix A: Revision History`. */
+  heading?: string;
   /** `text` is a heading, or the name of an MCP page. */
   kind:
     | 'number'
