@@ -341,7 +341,7 @@ const sectionLines = (row: Row): string =>
 export const standardsGetSections = tool('standards_get_sections', {
   title: 'Read sections of a standard',
   description:
-    'Read sections of a standard word for word, with links to each clause, known errata, and whether the text is still current. Address sections by number (15.6.4), anchor, heading, control id (AC-2(3)), success criterion (1.4.11), or requirement id (MQTT-3.1.0-2), either inside document ("RFC 9110 §15.6.4") or in sections. A section\'s subsections are named, and read when subsections is true. With no section it reads the document from the start, limit blocks at a time. Reads the latest published version unless version says otherwise. An erratum is shown beside the text it corrects; the text itself is never altered.',
+    'Read sections of a standard word for word, with links to each clause, known errata, and whether the text is still current. Address sections by number (15.6.4), anchor, heading, control id (AC-2(3)), success criterion (1.4.11), or requirement id (MQTT-3.1.0-2), either inside document ("RFC 9110 §15.6.4") or in sections. A section\'s subsections are named, and read when subsections is true. With no section it reads the document from the start, limit blocks at a time. Reads the latest published version unless the citation or version names another. An erratum is shown beside the text it corrects; the text itself is never altered.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     document: z

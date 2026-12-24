@@ -48,7 +48,7 @@ import {
   standingShape,
 } from '../wire/document-card.js';
 import { errataCounts, errataCountsSchema, erratumSchema, wireErratum } from '../wire/errata.js';
-import { optionalChoices, references } from '../wire/inputs.js';
+import { optionalChoices, references, wholeNumber } from '../wire/inputs.js';
 import { known } from '../wire/known.js';
 import {
   documentNotices,
@@ -551,11 +551,12 @@ export const standardsGetDocuments = tool('standards_get_documents', {
       .preprocess((value) => {
         if (typeof value !== 'string') return value;
         return value.trim() === '' ? OUTLINE_DEPTH : Number(value);
-      }, z.number().min(1))
+      }, wholeNumber())
       .prefault(OUTLINE_DEPTH)
-      .describe(
-        `How many levels of headings the outline has. ${OUTLINE_DEPTH} unless given. A number above the depth of the document returns every section.`,
-      ),
+      .meta({
+        description: `How many levels of headings the outline has. ${OUTLINE_DEPTH} unless given. A number above the depth of the document returns every section.`,
+        type: 'integer',
+      }),
   }),
   output: outputSchema,
   enrichment: noticeEnrichment,

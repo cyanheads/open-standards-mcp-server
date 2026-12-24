@@ -385,7 +385,7 @@ A currency block is 157 bytes for a plain document and 1,677 for RFC 5280, which
 
 | Reason | Code | When | Recovery |
 |:-------|:-----|:-----|:---------|
-| `invalid_input` | `ValidationError` | An argument is well-formed but unusable: no searchable word, no filter, a date that doesn't exist, a limit over the cap with clamping off | `Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.` |
+| `invalid_input` | `ValidationError` | An argument is well-formed but unusable: no searchable word, no filter, a date that doesn't exist, a limit over the cap with clamping off | `Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.` The three searches end with what they need instead: `Give query or at least one of bodies, statuses, group, published_after, and published_before, and write a date as YYYY, YYYY-MM, or YYYY-MM-DD.`, `query needs a word with a letter or a digit in it.`, and `term takes the word or phrase to look up.` |
 | `invalid_cursor` | `InvalidParams` | The cursor is damaged, belongs to other arguments or another index, or its document has changed | `Repeat the call with the same arguments and no cursor to start again from the first page.` |
 | `document_not_found` | `NotFound` | The reference or the version matches nothing | `Look the document up with standards_search_documents, then pass the id it returns.` |
 | `ambiguous_document` | `Conflict` | The reference names several documents and the tool reads one | `Pass one of the ids listed in the message. standards_get_documents describes each of them.` |
@@ -407,7 +407,7 @@ A document that resolves but has no readable text is a success with its link and
 
 ### standards_search_sections
 
-> Search the text of technical standards and return the sections that match, each with a passage, a link to the clause, and whether the document is still current. Covers RFCs, W3C, WHATWG, NIST, OASIS, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, MCP, CloudEvents, OCI, and CommonMark. Sections containing every word come first, ordered by BM25 with headings weighted above text, then sections containing some of them. Naming the spec in the query helps. Read a result in full with standards_get_sections. To settle whether a spec requires something, follow with standards_list_requirements, since the rule often sits in another section.
+> Search the text of technical standards and return the sections that match, each with a passage, a link to the clause, and whether the document is still current. Covers RFCs, W3C, WHATWG, NIST, OASIS, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, MCP, CloudEvents, OCI, and CommonMark. Internet-Drafts, W3C Notes, OASIS Committee Specifications, and some other drafts and older editions are searched only when named in documents. Sections containing every word come first, ordered by BM25 with headings weighted above text, then sections containing some of them. Naming the spec in the query helps. Read a result in full with standards_get_sections. To settle whether a spec requires something, follow with standards_list_requirements, since the rule often sits in another section.
 
 | Input | Type | Notes |
 |:------|:-----|:------|
@@ -457,11 +457,11 @@ Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 
 ### standards_search_documents
 
-> Find standards documents by title, topic, working group, status, or date, including Internet-Drafts, Notes, and retired specs that standards_search_sections leaves out. Each row says whether the document is current, a draft, or replaced. Searches titles, abstracts, and keywords, not section text.
+> Find standards documents by title, topic, working group, status, or date, including retired specs, and the Internet-Drafts and Notes that standards_search_sections leaves out. Expired, replaced, and withdrawn Internet-Drafts are listed only when statuses names them. Each row says whether the document is current, a draft, or replaced. Searches titles, abstracts, and keywords, not section text.
 
 | Input | Type | Notes |
 |:------|:-----|:------|
-| `query` | string? | Words from the title, abstract, or keywords |
+| `query` | string? | Words from the title, abstract, or keywords. Needed unless `bodies`, `statuses`, `group`, or a date is given |
 | `bodies` | enum[]? | |
 | `statuses` | string[]? | The publisher's own terms, such as `Proposed Standard`, in any case |
 | `group` | string? | Working group or committee, such as `httpbis` |
@@ -494,7 +494,7 @@ Errors: `invalid_input` (nothing to filter by, or an impossible date), `invalid_
 |:------|:-----|:------|
 | `references` | string[1..500] | The first 100 are looked up. The rest come back in `deferred` |
 | `include` | (`outline` \| `versions` \| `abstract` \| `errata`)[]? | Added for the first 5 documents |
-| `outline_depth` | number, 2 | Heading levels in the outline. A larger value than the document has returns every section |
+| `outline_depth` | whole number, 2 | Heading levels in the outline. A larger value than the document has returns every section |
 
 Output: `references`, `documents`, `deferred`.
 
@@ -529,7 +529,7 @@ Errors: `invalid_input` (every reference blank).
 
 ### standards_get_sections
 
-> Read sections of a standard word for word, with links to each clause, known errata, and whether the text is still current. Address sections by number (15.6.4), anchor, heading, control id (AC-2(3)), success criterion (1.4.11), or requirement id (MQTT-3.1.0-2), either inside document ("RFC 9110 §15.6.4") or in sections. A section's subsections are named, and read when subsections is true. With no section it reads the document from the start, limit blocks at a time. Reads the latest published version unless version says otherwise. An erratum is shown beside the text it corrects; the text itself is never altered.
+> Read sections of a standard word for word, with links to each clause, known errata, and whether the text is still current. Address sections by number (15.6.4), anchor, heading, control id (AC-2(3)), success criterion (1.4.11), or requirement id (MQTT-3.1.0-2), either inside document ("RFC 9110 §15.6.4") or in sections. A section's subsections are named, and read when subsections is true. With no section it reads the document from the start, limit blocks at a time. Reads the latest published version unless the citation or version names another. An erratum is shown beside the text it corrects; the text itself is never altered.
 
 | Input | Type | Notes |
 |:------|:-----|:------|
@@ -670,13 +670,13 @@ Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 
 ### standards_compare_versions
 
-> Show what changed between two versions of a standard, or between a standard and what replaced it: sections added, removed, and changed, plus the publisher's own list of changes. Write a version in the reference: "WCAG 2.1", "MCP 2025-11-25", "URL Standard as of 2026-06-01". Leave out new to compare with the current text. Pass sections to get both texts, or detail statements to see which requirement sentences differ. Sections pair by identifier or identical heading, never by likeness, so a renamed section shows as one removed and one added.
+> Show what changed between two versions of a standard, or between a standard and what replaced it: sections added, removed, and changed, plus the publisher's own list of changes. Write a version in the reference: "WCAG 2.1", "MCP 2025-11-25", "URL Standard as of 2026-06-01". Leave out new to compare with the current text. Pass sections to get both texts of those that differ, or detail statements to see which requirement sentences differ. Sections pair by what their publisher kept (a pointer, an identifier, an anchor, or the heading), never by likeness, so a section renamed with none of these kept shows as one removed and one added.
 
 | Input | Type | Notes |
 |:------|:-----|:------|
 | `old` | string | A citation with its version |
 | `new` | string? | Default: the documents that replaced `old`, else the edition in force, else the latest version |
-| `sections` | string[≤200]? | Sections of either side, with everything under them. Adds both texts to each row |
+| `sections` | string[≤200]? | Sections of either side, with everything under them. Adds both texts to each row. A section that is the same on both sides has no row |
 | `detail` | `sections` \| `statements`, `sections` | `statements` adds the requirement sentences found on one side only |
 | `changes` | (`added` \| `removed` \| `changed` \| `unpaired`)[]? | Default: all four |
 | `limit` | 25, cap 300 | |
@@ -686,7 +686,7 @@ Output: `old` (`document`, `version`, `published?`), `new` (an array of the same
 
 - **`rows[]`:** `change`, `matched_by?` (`publisher`, `identifier`, `anchor`, `heading`, `heading_path`), `old?` and `new?` (`document`, `section`, `heading`, `url`, `level?`, `withdrawn`, `text?`), `statements_removed?`, `statements_added?`.
 - **A section the publisher withdrew and kept the number of is a `changed` row** with `withdrawn` true on its new side, as WCAG 4.1.1 is in 2.2. `removed` means the number is gone.
-- **`unpaired`:** the heading occurs more than once on a side and nothing else tells the copies apart. It is neither added nor removed.
+- **`unpaired`:** the other side has the heading too, and nothing tells which section it became: the heading occurs more than once, or the section that has it there is paired with another. It is neither added nor removed.
 - **`counts`** cover every section compared, whatever `changes` asks for. When the call has `sections`, those and what is under them.
 - **`sections`** can name a side, as in `RFC 7231 §6.5.4`, and a section in `old` or `new` works too. An address that is one section on each side and doesn't pair returns both.
 - **`statements_removed`** and **`statements_added`** go by the whole of both texts, so a sentence that only moved is in neither.

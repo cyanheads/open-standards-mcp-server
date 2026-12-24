@@ -117,6 +117,16 @@ export const flag = (standard: boolean, description: string) =>
     .prefault(standard)
     .describe(description);
 
+/** A whole number from 1 up, however large. JSON Schema calls it a `number`, so the field that uses it says `type: 'integer'` in its `meta()`: `z.int()` would refuse and advertise a maximum. */
+export const wholeNumber = () =>
+  z
+    .number()
+    .min(1)
+    .check(({ issues, value }) => {
+      if (Number.isInteger(value)) return;
+      issues.push({ code: 'custom', input: value, message: 'Send a whole number.' });
+    });
+
 /** Citations or addresses, at most `max` of them, trimmed and without blanks and repeats. Order and spelling are the caller's. A list with nothing in it counts as not given. */
 export const optionalReferences = (max: number, description: string) =>
   optional(z.array(z.string()).max(max), description, (value) => unlessEmpty(cleaned(value)));
@@ -130,7 +140,7 @@ export const references = (max: number, description: string) =>
 /** The `version` of the tools that read one document. */
 export const versionInput = () =>
   optionalText(
-    'A date, edition, revision, or commit. A date means the version in force on that day. Leave it out for the latest published version.',
+    'A date, edition, revision, or commit. A date means the version in force on that day. Leave it out to read the version the citation names, or else the latest published one.',
   );
 
 /** The `cursor` of every tool that pages. */

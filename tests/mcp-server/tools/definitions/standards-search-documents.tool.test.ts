@@ -401,7 +401,7 @@ describe('notices', () => {
 
 const HINTS = {
   invalid_input:
-    'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.',
+    'Correct the argument named in the message and call again. Give query or at least one of bodies, statuses, group, published_after, and published_before, and write a date as YYYY, YYYY-MM, or YYYY-MM-DD.',
   invalid_cursor:
     'Repeat the call with the same arguments and no cursor to start again from the first page.',
   source_unavailable:

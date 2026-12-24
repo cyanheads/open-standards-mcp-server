@@ -7,6 +7,7 @@ import { type Context, z } from '@cyanheads/mcp-ts-core';
 import { validationError } from '@cyanheads/mcp-ts-core/errors';
 import { createCounter } from '@cyanheads/mcp-ts-core/utils';
 import { getServerConfig } from '../../../config/server-config.js';
+import { wholeNumber } from './inputs.js';
 
 /** How much a page of one tool holds. */
 export interface PageSize {
@@ -42,16 +43,7 @@ function isCapEnforced(): boolean {
  */
 export const limitInput = ({ cap, standard }: PageSize, rows: string) =>
   z
-    .preprocess(
-      (value) => read(value, standard),
-      z
-        .number()
-        .min(1)
-        .check(({ issues, value }) => {
-          if (Number.isInteger(value)) return;
-          issues.push({ code: 'custom', input: value, message: 'Send a whole number.' });
-        }),
-    )
+    .preprocess((value) => read(value, standard), wholeNumber())
     .prefault(standard)
     .meta({
       description: `The most ${rows} to return. ${standard} unless given, and ${cap} at most.`,

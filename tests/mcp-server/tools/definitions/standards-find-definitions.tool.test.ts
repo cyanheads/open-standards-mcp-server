@@ -555,7 +555,7 @@ describe('named documents', () => {
 
 const HINTS = {
   invalid_input:
-    'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.',
+    'Correct the argument named in the message and call again. term takes the word or phrase to look up.',
   invalid_cursor:
     'Repeat the call with the same arguments and no cursor to start again from the first page.',
   source_unavailable:

@@ -15,11 +15,29 @@ import { call, refusal } from '../read-back.js';
 import { shelf } from '../shelf.js';
 import { startTools } from '../tool-world.js';
 
-describe.each<[string, AnyToolDefinition, Record<string, string>, number]>([
-  ['sections', standardsSearchSections, { query: 'retry' }, 500],
-  ['documents', standardsSearchDocuments, { query: 'retry' }, 1000],
-  ['definitions', standardsFindDefinitions, { term: 'retry' }, 1000],
-])('with clamping off, %s', (_name, tool, input, cap) => {
+describe.each<[string, AnyToolDefinition, Record<string, string>, number, string]>([
+  [
+    'sections',
+    standardsSearchSections,
+    { query: 'retry' },
+    500,
+    'query needs a word with a letter or a digit in it.',
+  ],
+  [
+    'documents',
+    standardsSearchDocuments,
+    { query: 'retry' },
+    1000,
+    'Give query or at least one of bodies, statuses, group, published_after, and published_before, and write a date as YYYY, YYYY-MM, or YYYY-MM-DD.',
+  ],
+  [
+    'definitions',
+    standardsFindDefinitions,
+    { term: 'retry' },
+    1000,
+    'term takes the word or phrase to look up.',
+  ],
+])('with clamping off, %s', (_name, tool, input, cap, need) => {
   it('advertises the cap and takes it', async () => {
     const { properties } = z.toJSONSchema(tool.input, { io: 'input' });
     expect(properties?.limit).toMatchObject({ type: 'integer', maximum: cap });
@@ -35,7 +53,7 @@ describe.each<[string, AnyToolDefinition, Record<string, string>, number]>([
       code: JsonRpcErrorCode.ValidationError,
       reason: 'invalid_input',
       message: `limit ${limit} is over ${cap}, the most one call returns.`,
-      hint: 'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.',
+      hint: `Correct the argument named in the message and call again. ${need}`,
     });
     expect(world.asked).toEqual([]);
   });

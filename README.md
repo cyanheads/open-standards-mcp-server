@@ -107,7 +107,7 @@ The first search after installation can take half a minute, and searches cover l
 ### `standards_compare_versions` <sub>tool</sub>
 
 - `old` is required and carries its version: `WCAG 2.1`, `MCP 2025-11-25`, `URL Standard as of 2026-06-01`. Without `new` it is compared with what replaced it, or else with the current text
-- 25 rows a page, up to 300, each `added`, `removed`, `changed`, or `unpaired`, which `changes` filters by. `sections` (up to 200) gives both texts, and `detail: "statements"` gives the requirement sentences that only one side has. `stated_changes` quotes the publisher's own list
+- 25 rows a page, up to 300, each `added`, `removed`, `changed`, or `unpaired`, which `changes` filters by. `sections` (up to 200) gives both texts of those that differ, and `detail: "statements"` gives the requirement sentences that only one side has. `stated_changes` quotes the publisher's own list
 - Fails as `not_comparable`, `document_not_found`, `ambiguous_document`, `source_unavailable`, `invalid_input`, or `invalid_cursor`
 
 ---

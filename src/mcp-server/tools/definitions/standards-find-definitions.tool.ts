@@ -116,12 +116,12 @@ const definitionSchema = z
     text_missing: z
       .boolean()
       .describe(
-        'True when the place of the definition is known and its words could not be read. standards_get_sections with document and anchor tries again, and url shows them.',
+        'True when the place of the definition is known and its words could not be read. standards_get_sections with document, and anchor or else section in sections, tries again, and url shows them.',
       ),
     steps_follow: z
       .boolean()
       .describe(
-        'True when the term names an algorithm: text is only what stands before its steps. standards_get_sections with document and anchor returns the steps.',
+        'True when the term names an algorithm: text is only what stands before its steps. standards_get_sections with document, and anchor or else section in sections, returns the steps.',
       ),
     url: z.string().describe('A link to it.'),
   })
@@ -295,7 +295,7 @@ export const standardsFindDefinitions = tool('standards_find_definitions', {
       code: JsonRpcErrorCode.ValidationError,
       when: 'The term is blank, or limit is over the cap where the operator refuses that',
       recovery:
-        'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.',
+        'Correct the argument named in the message and call again. term takes the word or phrase to look up.',
       thrownBy: 'service',
     },
     {

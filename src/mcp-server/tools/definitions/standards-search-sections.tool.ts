@@ -106,7 +106,9 @@ const resultSchema = z
       ),
     passage: passageSchema
       .optional()
-      .describe('Where the words stand. Absent when the section is a heading without text.'),
+      .describe(
+        'Where the words stand, or the first text of the section when only its headings have them. Absent when the section is a heading without text.',
+      ),
   })
   .describe('A section that matches.');
 
@@ -296,7 +298,7 @@ const resultLines = (row: Row): string =>
 export const standardsSearchSections = tool('standards_search_sections', {
   title: 'Search standards text',
   description:
-    'Search the text of technical standards and return the sections that match, each with a passage, a link to the clause, and whether the document is still current. Covers RFCs, W3C, WHATWG, NIST, OASIS, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, MCP, CloudEvents, OCI, and CommonMark. Sections containing every word come first, ordered by BM25 with headings weighted above text, then sections containing some of them. Naming the spec in the query helps. Read a result in full with standards_get_sections. To settle whether a spec requires something, follow with standards_list_requirements, since the rule often sits in another section.',
+    'Search the text of technical standards and return the sections that match, each with a passage, a link to the clause, and whether the document is still current. Covers RFCs, W3C, WHATWG, NIST, OASIS, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, MCP, CloudEvents, OCI, and CommonMark. Internet-Drafts, W3C Notes, OASIS Committee Specifications, and some other drafts and older editions are searched only when named in documents. Sections containing every word come first, ordered by BM25 with headings weighted above text, then sections containing some of them. Naming the spec in the query helps. Read a result in full with standards_get_sections. To settle whether a spec requires something, follow with standards_list_requirements, since the rule often sits in another section.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     query: z
@@ -325,7 +327,7 @@ export const standardsSearchSections = tool('standards_search_sections', {
       code: JsonRpcErrorCode.ValidationError,
       when: 'The query has no word to search for, or limit is over the cap where the operator refuses that',
       recovery:
-        'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.',
+        'Correct the argument named in the message and call again. query needs a word with a letter or a digit in it.',
       thrownBy: 'service',
     },
     {

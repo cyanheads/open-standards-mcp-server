@@ -5,6 +5,7 @@
 
 import '../tool-env.js';
 
+import { z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it, vi } from 'vitest';
 import type { Erratum } from '../../../../src/domain/model.js';
@@ -221,6 +222,24 @@ describe('include', () => {
     const outline = s.documents[0]?.outline ?? [];
     expect(outline.map((row) => row.section)).toEqual(expected);
     expect(outline[0]?.subsections).toBe(2);
+  });
+
+  it('advertises a whole number for the depth and refuses another', () => {
+    const { properties } = z.toJSONSchema(standardsGetDocuments.input, { io: 'input' });
+    expect(properties?.outline_depth).toEqual({
+      default: 2,
+      description:
+        'How many levels of headings the outline has. 2 unless given. A number above the depth of the document returns every section.',
+      minimum: 1,
+      type: 'integer',
+    });
+    const sent = (outline_depth: unknown) =>
+      standardsGetDocuments.input.safeParse({ references: ['RFC 1'], outline_depth });
+    expect(sent(2.5).error?.issues).toMatchObject([
+      { message: 'Send a whole number.', path: ['outline_depth'] },
+    ]);
+    expect(sent('2.5').success).toBe(false);
+    expect(sent(0).success).toBe(false);
   });
 
   it('says what could not be read', async () => {

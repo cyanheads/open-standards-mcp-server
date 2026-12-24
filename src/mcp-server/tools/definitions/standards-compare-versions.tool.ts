@@ -102,7 +102,11 @@ const RELATIONS = [
 const textRefSchema = z
   .object({
     document: z.string().describe('Its id.'),
-    version: z.string().describe('The version of the text that was compared.'),
+    version: z
+      .string()
+      .describe(
+        'The version of the text that was compared, as its publisher marks it. Where that is a commit, several editions can have the same one.',
+      ),
     published: z
       .string()
       .optional()
@@ -130,7 +134,7 @@ const rowSchema = z
     change: z
       .enum(CHANGES)
       .describe(
-        'added: only the newer side has the section. removed: only the older side has it. changed: both have it, and its text, heading, or level differs, or the publisher withdrew it. unpaired: its heading is on the other side too, more than once on one of them, and nothing tells which section it became.',
+        'added: only the newer side has the section. removed: only the older side has it. changed: both have it, and its text, heading, or level differs, or the publisher withdrew it. unpaired: its heading is on the other side too, and nothing tells which section it became.',
       ),
     matched_by: matchedBySchema
       .optional()
@@ -186,7 +190,9 @@ const outputSchema = z.object({
       added: z.number().describe('Sections that only the newer side has.'),
       removed: z.number().describe('Sections that only the older side has.'),
       changed: z.number().describe('Pairs that differ.'),
-      unpaired: z.number().describe('Sections with a repeated heading that nothing pairs.'),
+      unpaired: z
+        .number()
+        .describe('Sections that nothing pairs although the other side has their heading.'),
       unchanged: z.number().describe('Pairs that are the same. They have no row.'),
     })
     .describe(
@@ -473,7 +479,7 @@ const textLine = (
 export const standardsCompareVersions = tool('standards_compare_versions', {
   title: 'Compare versions of a standard',
   description:
-    'Show what changed between two versions of a standard, or between a standard and what replaced it: sections added, removed, and changed, plus the publisher\'s own list of changes. Write a version in the reference: "WCAG 2.1", "MCP 2025-11-25", "URL Standard as of 2026-06-01". Leave out new to compare with the current text. Pass sections to get both texts, or detail statements to see which requirement sentences differ. Sections pair by identifier or identical heading, never by likeness, so a renamed section shows as one removed and one added.',
+    'Show what changed between two versions of a standard, or between a standard and what replaced it: sections added, removed, and changed, plus the publisher\'s own list of changes. Write a version in the reference: "WCAG 2.1", "MCP 2025-11-25", "URL Standard as of 2026-06-01". Leave out new to compare with the current text. Pass sections to get both texts of those that differ, or detail statements to see which requirement sentences differ. Sections pair by what their publisher kept (a pointer, an identifier, an anchor, or the heading), never by likeness, so a section renamed with none of these kept shows as one removed and one added.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     old: z
@@ -486,7 +492,7 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
     ),
     sections: optionalReferences(
       200,
-      'Compare only these sections, with everything nested under them, and give both texts. Each is an address on either side (6.5.4, an anchor, a heading, 1.4.11), or names its side: RFC 7231 §6.5.4.',
+      'Compare only these sections, with everything nested under them, and give both texts of each that differs. One that is the same has no row and is in counts.unchanged. Each is an address on either side (6.5.4, an anchor, a heading, 1.4.11), or names its side: RFC 7231 §6.5.4.',
     ),
     detail: choice(
       ['sections', 'statements'],

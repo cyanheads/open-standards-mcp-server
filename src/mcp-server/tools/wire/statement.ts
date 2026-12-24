@@ -30,7 +30,9 @@ export const statementShape = {
     ),
   strength: z
     .enum(STRENGTHS)
-    .describe('What it asks for. With several keywords, the strictest of them.'),
+    .describe(
+      'What it asks for. With several keywords, the strictest of them. A control or a success criterion is must.',
+    ),
   keywords: z
     .array(z.string())
     .describe(

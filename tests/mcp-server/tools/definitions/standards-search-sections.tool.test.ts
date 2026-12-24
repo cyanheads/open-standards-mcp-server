@@ -755,7 +755,7 @@ describe('named documents that could not be searched', () => {
 
 const GENERAL_HINTS = {
   invalid_input:
-    'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.',
+    'Correct the argument named in the message and call again. query needs a word with a letter or a digit in it.',
   invalid_cursor:
     'Repeat the call with the same arguments and no cursor to start again from the first page.',
   source_unavailable:

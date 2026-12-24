@@ -283,7 +283,7 @@ describe('settings in a .env file', () => {
     const answer = await server.call('standards_search_documents', searchWith(1001));
     const message = 'limit 1001 is over 1000, the most one call returns.';
     const hint =
-      'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.';
+      'Correct the argument named in the message and call again. Give query or at least one of bodies, statuses, group, published_after, and published_before, and write a date as YYYY, YYYY-MM, or YYYY-MM-DD.';
     const { requestId } = z
       .object({
         structuredContent: z.object({

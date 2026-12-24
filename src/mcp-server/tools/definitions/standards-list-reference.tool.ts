@@ -72,7 +72,11 @@ const referenceSchema = z
   .object({
     body: bodyField,
     form: z.string().describe('What this way of writing a citation names.'),
-    example: z.string().describe('A citation in this form, which every tool accepts.'),
+    example: z
+      .string()
+      .describe(
+        'A citation in this form. A tool that reads one document refuses one that names several, and gives their ids.',
+      ),
     resolves_to: z
       .string()
       .describe(

@@ -51,7 +51,7 @@ const either = new Intl.ListFormat('en', { type: 'disjunction' });
 
 const resultSchema = z
   .object({
-    id: z.string().describe('The id that every tool takes.'),
+    id: z.string().describe('The id to cite it by in other tools.'),
     title: z.string().describe('Its title.'),
     body: z.enum(BODY_IDS).describe('The publisher.'),
     published: z
@@ -174,11 +174,11 @@ const resultLines = (row: Row): string =>
 export const standardsSearchDocuments = tool('standards_search_documents', {
   title: 'Search standards documents',
   description:
-    'Find standards documents by title, topic, working group, status, or date, including Internet-Drafts, Notes, and retired specs that standards_search_sections leaves out. Each row says whether the document is current, a draft, or replaced. Searches titles, abstracts, and keywords, not section text.',
+    'Find standards documents by title, topic, working group, status, or date, including retired specs, and the Internet-Drafts and Notes that standards_search_sections leaves out. Expired, replaced, and withdrawn Internet-Drafts are listed only when statuses names them. Each row says whether the document is current, a draft, or replaced. Searches titles, abstracts, and keywords, not section text.',
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     query: optionalText(
-      'Words from the title, abstract, or keywords. A document has to have all of them.',
+      'Words from the title, abstract, or keywords. A document has to have all of them. Needed unless bodies, statuses, group, or a date is given.',
     ),
     bodies: bodiesInput('Only documents of these publishers.'),
     statuses: optionalReferences(
@@ -212,7 +212,7 @@ export const standardsSearchDocuments = tool('standards_search_documents', {
       code: JsonRpcErrorCode.ValidationError,
       when: 'There is nothing to search by, a date does not exist, the query has no word, or limit is over the cap where the operator refuses that',
       recovery:
-        'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.',
+        'Correct the argument named in the message and call again. Give query or at least one of bodies, statuses, group, published_after, and published_before, and write a date as YYYY, YYYY-MM, or YYYY-MM-DD.',
       thrownBy: 'service',
     },
     {

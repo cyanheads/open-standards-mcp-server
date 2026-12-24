@@ -39,7 +39,7 @@ const documentRefShape = {
   document: z
     .string()
     .optional()
-    .describe('Its id, which every tool takes. Absent when this server does not carry it.'),
+    .describe('Its id, to cite it by. Absent when this server does not carry it.'),
   title: z.string().describe('Its title.'),
   url: z.string().describe('Its address.'),
   version: z
@@ -86,7 +86,7 @@ export const standing = <S extends string | undefined>({
   known({ is_current: isCurrent, is_draft: isDraft, status });
 
 const documentCardShape = {
-  id: z.string().describe('The id that rows name it by and every tool takes.'),
+  id: z.string().describe('The id that rows name it by, and to cite it by.'),
   title: z.string().describe('Its title.'),
   body: z.enum(BODY_IDS).describe('The publisher.'),
   version: z
