@@ -22,7 +22,7 @@ import {
 const LONG_AGO = 2 * DAY;
 
 describe('another process that writes for more than five seconds', () => {
-  it('costs a call neither the text nor the reason, and nothing is remembered', async () => {
+  it('costs a call neither the text nor the reason, and is over half a minute later', async () => {
     const world: World = await openWorld([
       publisher('ietf-rfc', 'ietf', numbered('ietf', 'RFC', 1), {
         read: ({ entry }) => textOf(entry, at(0)),
@@ -64,7 +64,10 @@ describe('another process that writes for more than five seconds', () => {
       expect(world.clock.timers).toBe(0);
 
       other.exec('COMMIT');
-      // The publisher is asked again at once, since it was not at fault.
+      // A list rests for half a minute, so that a busy store doesn't send every call to its publisher.
+      expect(await load('whatwg')).toMatchObject([{ error: { data: { reason: 'store_busy' } } }]);
+      expect(world.times('list whatwg')).toBe(1);
+      world.clock.pass(30_000);
       expect(await load('whatwg')).toEqual([]);
       expect(await world.library.open(request, caller(world.clock).scope)).toMatchObject({
         stored: { state: 'stored' },
