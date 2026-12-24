@@ -7,6 +7,8 @@ import type { KeywordConvention, RequirementStrength } from './model.js';
 
 /** One requirement keyword in a text. */
 export interface KeywordMatch {
+  /** In lowercase, and only a word about a noun: "an optional name", "the fields required for it". It asks for nothing. */
+  describes: boolean;
   end: number;
   start: number;
   strength: RequirementStrength;
@@ -52,19 +54,37 @@ export function keywordStrength(keyword: string): RequirementStrength | undefine
 /** `May 2017`, `25 May, 2001`: a month, since the verb stands before a word in lowercase. */
 const isMonth = (keyword: string, rest: string) => keyword === 'May' && !/^\s+\p{Ll}/u.test(rest);
 
+/** The words that are adjectives too. */
+const ADJECTIVE = /(?:REQUIRED|RECOMMENDED|OPTIONAL)$/i;
+/** The end of the text before one of them that says it of something: "is not", "are strongly", "is required or". */
+const SAID_OF =
+  /\b(?:are|be|been|being|is|was|were|becomes?|remains?|considered|makes? it)\s+(?:(?:\p{L}+ly|also|always|both|either|neither|never|not|now|only|still|then|thus)\s+){0,2}(?:\p{L}+,?\s+(?:and|but|nor|or)\s+)?$/iu;
+/** The end of the text before one that is negated from a distance: "is not generally". */
+const NEGATED = /\b(?:never|no longer|not)\s+(?:\p{L}+ly\s+|always\s+)?$/iu;
+
+/** Whether one stands by itself, as in a table cell or the "Required." that opens a description. */
+const isAlone = (before: string, after: string) =>
+  /(?:^|[.!?:;|([\n\t])[ *]*$/.test(before) && /^[ *]*(?:$|[.:;,|)\]\n\t])/.test(after);
+
 /** Every requirement keyword in a text, in order and in any case. `keywordRule()` says which of them a document counts. */
 export function findKeywords(text: string): KeywordMatch[] {
   const matches: KeywordMatch[] = [];
   for (const { 0: written, index: start } of text.matchAll(KEYWORD)) {
     const keyword = written.replace(/\s+/g, ' ');
-    const strength = keywordStrength(keyword);
+    const isAdjective = ADJECTIVE.test(keyword);
+    // Room for the longest form that is looked for.
+    const before = isAdjective ? text.slice(Math.max(0, start - 60), start) : '';
+    const isNegated = isAdjective && !/^not\b/i.test(keyword) && NEGATED.test(before);
+    const strength = keywordStrength(isNegated ? `NOT ${keyword}` : keyword);
     // The words are at most three letters of `not` and one keyword, which decides.
     const upper = /(?:MUST|SHALL|SHOULD|MAY|NEED|REQUIRED|RECOMMENDED|OPTIONAL)/.test(keyword);
     const end = start + written.length;
     if (strength === undefined) continue;
     if (isMonth(keyword, text.slice(end, end + 8))) continue;
     if (!upper && /^need/i.test(keyword)) continue;
-    matches.push({ start, end, text: keyword, strength, upper });
+    const describes =
+      isAdjective && !upper && !SAID_OF.test(before) && !isAlone(before, text.slice(end, end + 8));
+    matches.push({ start, end, text: keyword, strength, upper, describes });
   }
   return matches;
 }
@@ -73,16 +93,16 @@ export function findKeywords(text: string): KeywordMatch[] {
 const plainForm = (keyword: string) => keyword.toUpperCase().replace(/^NOT\s+|\s+NOT$/, '');
 
 /**
- * Whether a document counts a keyword found in it. One in capitals always counts. One in lowercase does in a document without a convention, and in one whose convention makes nothing of case, when it names the word: FAPI 2.0 names "shall", "should", "may", and "can", so that its "required" is plain prose.
+ * Whether a document counts a keyword found in it. One in capitals always counts. One in lowercase does in a document without a convention, and in one whose convention makes nothing of case, when it names the word: FAPI 2.0 names "shall", "should", "may", and "can", so that its "required" is plain prose. One that only describes a noun never does.
  */
 export function keywordRule(
   convention: KeywordConvention | undefined,
 ): (keyword: KeywordMatch) => boolean {
-  if (convention === undefined) return () => true;
+  if (convention === undefined) return ({ describes }) => !describes;
   const { caseRule, quote } = convention;
   const words = caseRule === 'any' ? quote.matchAll(KEYWORD) : [];
   const named = new Set(Array.from(words, ([written]) => plainForm(written)));
-  return ({ text, upper }) => upper || named.has(plainForm(text));
+  return ({ describes, text, upper }) => upper || (!describes && named.has(plainForm(text)));
 }
 
 const RANK: Record<RequirementStrength, number> = {

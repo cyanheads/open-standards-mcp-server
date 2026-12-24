@@ -109,7 +109,7 @@ const SURROUNDING: ReadonlySet<SectionRole> = new Set([
 /** Ends with a colon, or runs straight into the list. */
 const isOpen = (sentence: string) => !/[.!?]["')\]’”]*$/.test(sentence);
 
-/** "Given an optional separator:" describes a word of the sentence and says nothing of the items. "The following OPTIONAL features:" does. */
+/** "Given an OPTIONAL separator:" describes a word of the sentence and says nothing of the items. "The following OPTIONAL features:" does. */
 const describesANoun = (sentence: string, keyword: KeywordMatch) =>
   /^(?:NOT )?(?:REQUIRED|RECOMMENDED|OPTIONAL)$/i.test(keyword.text) &&
   /(?:^|\s)(?:an?|the|its|any|each|some|all|this|that|these|other)\s$/i.test(
@@ -439,7 +439,7 @@ class Extraction {
         lastDraft = draft;
       }
     }
-    this.#count('lowercase_keywords', section, this.#document.convention ? lowercase : 0);
+    this.#count('lowercase_keywords', section, lowercase);
     if (block.algorithm && ownDrafts === 0) this.#count('algorithm_steps', section, 1);
 
     const inherited =

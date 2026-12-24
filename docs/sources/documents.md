@@ -448,9 +448,9 @@ A keyword block is a block outside notes and code, in a normative body section, 
 | Document | Sections | Blocks | Paragraph | List item | Definition | Note | Code | Table | Keyword blocks |
 |:---------|--:|--:|--:|--:|--:|--:|--:|--:|--:|
 | FIPS 186-5 | 88 | 1,311 | 632 | 567 | 91 | 17 | 0 | 4 | 123 |
-| SP 800-207 | 70 | 378 | 227 | 138 | 0 | 9 | 0 | 4 | 133 |
-| SP 800-38D | 43 | 491 | 333 | 112 | 42 | 2 | 0 | 2 | 73 |
-| SP 800-61r3 | 17 | 258 | 191 | 64 | 0 | 0 | 0 | 3 | 27 |
+| SP 800-207 | 70 | 378 | 227 | 138 | 0 | 9 | 0 | 4 | 132 |
+| SP 800-38D | 43 | 491 | 333 | 112 | 42 | 2 | 0 | 2 | 72 |
+| SP 800-61r3 | 17 | 258 | 191 | 64 | 0 | 0 | 0 | 3 | 26 |
 | SP 800-63B-4 | 146 | 960 | 472 | 291 | 171 | 19 | 2 | 5 | 256 |
 | MQTT 5.0 | 297 | 1,797 | 969 | 586 | 0 | 179 | 4 | 59 | 255 |
 | MQTT 3.1.1 | 169 | 1,035 | 544 | 369 | 0 | 61 | 3 | 58 | 144 |
@@ -464,7 +464,7 @@ A keyword block is a block outside notes and code, in a normative body section, 
 | SAML Core 2.0 | 161 | 1,307 | 869 | 327 | 0 | 0 | 111 | 0 | 259 |
 | CommonMark 0.31.2 | 46 | 2,823 | 1,310 | 154 | 0 | 0 | 1,359 | 0 | 0 |
 
-In the NIST PDFs that is any lowercase keyword, "may", "required", and "recommended" included, but only "shall" and "should" in FIPS 186-5. Contents lines are list items.
+In the NIST PDFs that is any lowercase keyword, "may" and a "required" that says something of a noun included, but only "shall" and "should" in FIPS 186-5. Contents lines are list items.
 
 ## Decisions
 

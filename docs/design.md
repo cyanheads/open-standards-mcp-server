@@ -263,7 +263,7 @@ An entry is a publication with its own identifier and its own status. Something 
 | ietf | an Internet-Draft | `draft-ietf-httpapi-idempotency-key-header` | — | revisions: `07` |
 | w3c | a short name, with `w3c-` before one that has only letters | `WCAG22`, `css-grid-2`, `w3c-xml` | W3C's series short name; `whatwg-html` and `whatwg-dom` for its `html` and `dom` series | dated publications: `2024-12-12` |
 | whatwg | a spec | `whatwg-fetch` | its own id | commits and Review Drafts |
-| ecma | an edition | `ECMA262-2026`, `ECMA262-draft`, `ECMA402-2026` | `ECMA262` | one; commits for the draft |
+| ecma | an edition | `ECMA262-2026`, `ECMA262-draft`, `ECMA402-2026` | `ECMA262` | one. TC39 keeps no older text of a draft |
 | openid | a numbered spec | `openid-connect-core-1_0` | the name without its number | final, implementer's drafts, errata sets |
 | openapi | a release | `OPENAPI-3.1.1` | `OPENAPI` | one |
 | json-schema | a document in a release | `JSONSCHEMA-CORE-2020-12` | `JSONSCHEMA-CORE` | one |
@@ -595,7 +595,7 @@ Output: `document`, `version`, `documents`, `convention`, `statements`, `counts`
 | `algorithm_steps` | `Steps of an algorithm, which state requirements without a keyword. Read them with standards_get_sections.` |
 | `informative_text` | `Keyword sentences in sections, notes, and examples the document marks informative.` |
 | `code_blocks` | `Keywords inside code, grammar, or tables drawn in text, such as a comment that says a field MUST be present. Read these sections to check them.` |
-| `lowercase_keywords` | `This document gives these lowercase keywords no special meaning.` |
+| `lowercase_keywords` | `Lowercase words that this document gives no special meaning, or that only describe a noun, as in "an optional name".` |
 | `conformance_rules` | `What a claim of conformance has to meet, stated outside the success criteria.` |
 | `withdrawn` | `The publisher withdrew these and left them in place.` |
 | `repeated_in_appendix` | `The same statements appear again in this appendix.` |
@@ -769,7 +769,7 @@ type Resolution =
 | w3c | `WCAG 2.2`, `WCAG22`, `W3C WCAG 2.2` | id `WCAG22` |
 | nist | `SP 800-53`, `NIST SP 800-53 Rev. 5`, `800-53r5`, `SP 800-53 Rev. 5.2.0`, `SP 800-63B-4`, `SP 800-57 Part 1 Rev. 5`, `SP 800-160 Vol. 2`, `SP 800-45 Version 2`, `NIST.SP.800-207` | series `SP800-53`, version `5`. In `Rev. 5.2.0` the first number is the revision and the whole is checked against the text that is read. A part or volume belongs to the series: `SP800-57pt1`, `SP800-160v2`. `SP 800-57` alone is a group of its parts |
 | nist | `FIPS 186-5`, `FIPS PUB 186-5`, `FIPS 197` | series `FIPS186`, version `5` |
-| ecma | `ECMA-262`, `ECMAScript 2026`, `ES2026`, `ES6`, `ECMA-402` | series, version as a year. An edition number maps to its year |
+| ecma | `ECMA-262`, `ECMAScript 2026`, `ES2026`, `ES6`, `ECMA-402` | series, version as a year. An edition number maps to its year, `ES5` to 5.1, and the year after the latest edition to the draft |
 | openapi | `OpenAPI 3.1`, `OAS 3.1.1` | series. `3.1` means the latest `3.1.x`, as it does for OCI. No other body's short version is widened: OASIS published no MQTT 3.1, and `MQTT 3.1` must not answer with 3.1.1 |
 | json-schema | `JSON Schema 2020-12`, `JSON Schema Core 2020-12`, `JSON Schema draft-07` | series `JSONSCHEMA-CORE` or `JSONSCHEMA-VALIDATION`; with neither named, the group of both |
 | graphql | `GraphQL`, `GraphQL September 2026`, `GraphQL 2026-09` | series |
@@ -1072,6 +1072,7 @@ A document whose hash no longer matches is `invalid_cursor`: "The document chang
 - Where a block has `keywords` from markup, those are used and `basis` is `marked`. The paragraph that defines the keywords is not a requirement: it is counted as `surrounding_text`.
 - Otherwise the text is matched in the case the convention allows. Matching capitals in RFC 9110, 9846, 9700, and 9000 found exactly the keywords their authors tagged: 445, 511, 124, and 556.
 - With no convention, both cases match and `basis` is `undeclared`.
+- "required", "recommended", and "optional" in lowercase count only when a verb says them of something ("the header is optional", "clients are not required to") or when they stand alone, as in a table cell. "An optional name" asks for nothing and is counted as `lowercase_keywords`. Over 486 documents that count lowercase, this set aside 1,738 uses and kept 1,525.
 - `code` blocks give no statement. Those that hold a counted keyword are counted in `not_listed` as `code_blocks`: 18% of the keywords in RFC 5280 are there, most of them ASN.1's `OPTIONAL`, but some in comments that say what MUST hold.
 - Sections and blocks marked informative are counted as `informative_text`. A withdrawn control or criterion gives no statement and is counted as `withdrawn`, and so is a sentence the publisher struck out.
 - Sections with role `front` or `changes` are listed. A role comes from a heading, and rules do stand under headings such as RFC 2616 § 14.9.3.
@@ -1093,7 +1094,7 @@ A dot with no whitespace after it is inside a number, a host name, or a path. A 
 
 ### Lists
 
-- **The keyword is in the sentence that introduces the list** ("Clients MUST:"). Each item one level down is a statement. Its `text` is the item, its `context` holds the introduction, and its keyword is the introduction's last one. The introduction isn't listed by itself, unless it has other keywords, no item takes its keyword, its list is an algorithm's steps, or its keyword only describes a noun ("given an optional default:").
+- **The keyword is in the sentence that introduces the list** ("Clients MUST:"). Each item one level down is a statement. Its `text` is the item, its `context` holds the introduction, and its keyword is the introduction's last one. The introduction isn't listed by itself, unless it has other keywords, no item takes its keyword, its list is an algorithm's steps, or its keyword only describes a noun ("given an OPTIONAL default:").
 - **The keyword is in the item.** The sentence is the statement, and `context` holds the introduction, since "if any of the following is true" changes its meaning.
 - An introduction is the last sentence of the nearest earlier block with a smaller `depth`, when it ends in a colon or runs straight into the list. Nested lists give `context` one sentence per level.
 - A definition's description has its term as `context`, and a paragraph that belongs to a list item has the item: OCI writes "mediaType string" and then "This REQUIRED property contains…".
