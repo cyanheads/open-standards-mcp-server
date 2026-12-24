@@ -215,11 +215,11 @@ A subseries number is a set: 370 of them name 453 RFCs, 46 name more than one (B
 
 **Never issued.** `rfc-index.xml` lists 189 numbers in `rfc-not-issued-entry`. Read it weekly for that list, `ietf-never-issued`. A number below the highest that is in neither index (32 now, such as 10106) is assigned and not yet published.
 
-**Fallback.** If the JSON index fails to load, `rfc-index.xml` gives the same RFCs with month-only dates and uppercase statuses.
+**Fallback.** If the JSON index fails to load, `rfc-index.xml` gives the same RFCs with dates to the month and uppercase statuses. It prints a day for 71 RFCs, kept from May 2002 on as in the JSON index, and no `group` for 1,272 that came from an area or the IAB.
 
-**Errata.** `GET https://www.rfc-editor.org/errata.json`, 8,305 records, daily. Fields: `errata_id`, `doc-id`, `errata_status_code` (Verified 3,863; Held for Document Update 2,489; Rejected 1,199; Reported 754), `errata_type_code`, `section`, `orig_text`, `correct_text`, `notes`. Texts use CR LF, which becomes LF. Fields of whitespace alone are absent. `submitter_name` is not stored.
+**Errata.** `GET https://www.rfc-editor.org/api/v1/errata.json`, 8,305 records, daily. `/errata.json` redirects there, and a conditional request needs the address without a redirect. Fields: `errata_id`, `doc-id`, `errata_status_code` (Verified 3,863; Held for Document Update 2,489; Rejected 1,199; Reported 754), `errata_type_code`, `section`, `orig_text`, `correct_text`, `notes`. Texts use CR LF, which becomes LF. Fields of whitespace alone are absent. `submitter_name` is not stored.
 
-`section` is free text. Take the first match, from the start of the string, of an optional `In`, an optional `Section`, `Sections`, `Sec.`, `§`, `Appendix`, or `App.`, and then `N(.N)*` or `X(.N)*`. That places 7,389 errata; 100 of those name further sections, and each is a place. The other 916 (`GLOBAL`, empty, `Abstract`, `Page 89`) stay on the document. On 80 RFCs from 1969 to 2018, 1,006 of 1,011 section numbers placed this way exist in the parsed document.
+`section` is free text. It has to begin with a place: an optional `In`, an optional `Section`, `Sec.`, `§`, `Appendix`, `App.`, or `Annex`, then `N(.N)*`, `X(.N)*`, or a Roman numeral. Further places count while only a comma, semicolon, slash, `&`, `+`, dash, `and`, `or`, `to`, `also`, or a space stands between them. A letter alone counts in capitals or after `Appendix`, so "8.2, p.67" is § 8.2. A range gives its two ends. That places 7,416 errata, 155 of them in several sections. The other 889 (`GLOBAL`, empty, `Abstract`, `Page 89`) stay on the document. Over 314 captured RFCs, 1,462 of 1,467 section numbers in errata exist in the parsed text.
 
 ### Currency
 
@@ -238,7 +238,7 @@ A subseries number is a set: 370 of them name 453 RFCs, 46 name more than one (B
 
 - `isCurrent` is false when `obsoleted_by` is non-empty or the status is Historic: 1,389 and 197, leaving 8,300 current.
 - `supersededBy`: follow `obsoleted_by` to the RFCs that nothing obsoletes, visiting each number once. RFC 2616 ends at 9110, 9111, and 9112. The longest chain has 32 steps.
-- `updatedBy`: the record's own `updated_by`, 1,250 RFCs and 2,177 links. 265 links come from an RFC that is itself obsoleted; those carry `status`. RFC 5280 has nine, of which 8398 and 8399 are obsoleted.
+- `updatedBy`: the record's own `updated_by`, 1,250 RFCs and 2,175 links. The index names one RFC twice in RFC 5996 and RFC 7959. 265 links come from an RFC that is itself obsoleted; those carry `status`. RFC 5280 has nine, of which 8398 and 8399 are obsoleted.
 - `newerInSeries` is always empty. `isDraft` is false. `withdrawnOn` is never set.
 
 ### Fetch
@@ -324,7 +324,7 @@ The page is one `pre` per printed page, plain text inside, with headings in `spa
 | `textUrl` | as under Fetch |
 | `indexable` | false |
 
-The list holds no abstract. `https://datatracker.ietf.org/doc/{name}/doc.json` has it, with `expires`, and `rev_history`, whose entries can carry an earlier name of the same draft. Reading it is this adapter's `detail()`.
+The list holds no abstract. `https://datatracker.ietf.org/doc/{name}/doc.json` has it, with `expires`, and `rev_history`, whose entries can carry another name: an earlier one of the same draft, that of the draft which replaced it, or the RFC it became. Only entries under its own name are its revisions. Reading it is this adapter's `detail()`.
 
 ### Currency
 
@@ -341,7 +341,7 @@ The list holds no abstract. `https://datatracker.ietf.org/doc/{name}/doc.json` h
 
 ### Fetch
 
-Drafts aren't indexed, so every read of one is a caller read. `https://www.ietf.org/archive/id/{name}-{NN}.html`, for any revision. An active draft's column 12 says whether HTML exists (3,796 of 4,178). For others ask for `.html` first, and on **404** for `.txt`. A 404 on both means the revision doesn't exist. The error page is a 78 KB HTML document, so test the status, never the body.
+Drafts aren't indexed, so every read of one is a caller read. `https://www.ietf.org/archive/id/{name}-{NN}.html`, for any revision. An active draft's column 12 says whether HTML exists (3,796 of 4,178; one more row says nothing). For others ask for `.html` first, and on **404** for `.txt`. A 404 on both means the archive doesn't have it: `no_such_version` for a revision a caller named, `broken_link` for the latest, since some drafts of the 1990s are missing. The error page is a 78 KB HTML document, so test the status, never the body.
 
 ### Parse
 
