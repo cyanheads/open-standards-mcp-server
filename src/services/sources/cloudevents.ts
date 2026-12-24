@@ -289,14 +289,21 @@ async function statedChanges(
   const file = { repo: REPO, ref: 'main', path: `${folder}/RELEASE_NOTES.md` };
   const { text } = await requireFile(file, io);
   const sections = readMarkdown([{ text, isMdx: false, url: blobUrl(file) }], 'github');
-  const changes = sections.flatMap(({ blocks, heading, url }) => {
-    const version = /^v(\d+(?:\.\d+)+)\b/.exec(heading)?.[1];
-    const isBetween =
-      version !== undefined &&
-      isLaterVersion(version, from.version) &&
-      !isLaterVersion(version, to.version);
-    return isBetween ? [{ title: heading, url, text: printedText(blocks) }] : [];
+  const releases = sections.flatMap((section) => {
+    const version = /^v(\d+(?:\.\d+)+)\b/.exec(section.heading)?.[1];
+    return version === undefined ? [] : [{ section, version }];
   });
+  if (releases.length === 0) throw broken(file, "CloudEvents' release notes name no version.");
+  const changes = releases
+    .filter(
+      ({ version }) =>
+        isLaterVersion(version, from.version) && !isLaterVersion(version, to.version),
+    )
+    .map(({ section: { blocks, heading, url } }) => ({
+      title: heading,
+      url,
+      text: printedText(blocks),
+    }));
   return { changes: changes.toReversed() };
 }
 

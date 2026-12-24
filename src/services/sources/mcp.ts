@@ -29,6 +29,7 @@ import {
   rawUrl,
   readFile,
   requireFile,
+  versionOn,
 } from './shared/github.js';
 import { commitStamp, isOfCommit, pagesHolding, printedText } from './shared/github-documents.js';
 import {
@@ -233,21 +234,11 @@ function history(entry: CatalogEntry): { file: GitHubFile; folder?: string } {
 
 async function versions(entry: CatalogEntry, io: SourceIo): Promise<DocumentVersion[]> {
   const { file, folder } = history(entry);
-  return await commitsOf(file, io, { ...(folder !== undefined && { folder }) });
+  return await commitsOf(file, io, { folder });
 }
 
-async function versionAt(
-  entry: CatalogEntry,
-  date: string,
-  io: SourceIo,
-): Promise<DocumentVersion | undefined> {
-  const { file, folder } = history(entry);
-  const [version] = await commitsOf(file, io, {
-    until: date,
-    ...(folder !== undefined && { folder }),
-  });
-  return version;
-}
+const versionAt = (entry: CatalogEntry, date: string, io: SourceIo) =>
+  versionOn(entry, date, io, history(entry).folder);
 
 /** One change for each section of a version's changelog. The version stands before its heading, since every changelog has the same headings. */
 function changesIn(version: string, sections: readonly ParsedSection[]): StatedChange[] {

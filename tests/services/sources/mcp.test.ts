@@ -597,6 +597,15 @@ describe('the text at a commit from before the site listed its versions', () => 
     expect(await result).toEqual({ state: 'no_such_version' });
   });
 
+  it.each([404, 422])('is none at a commit that GitHub does not know: %i', async (status) => {
+    const { result, requests } = readFrom(
+      { [menu]: { status: 404 }, [files]: { status } },
+      { entry: await mcpEntry('MCP-2024-11-05'), version: at(EARLIER) },
+    );
+    expect(await result).toEqual({ state: 'no_such_version' });
+    expect(requests).toEqual([{ url: menu }, { url: files }]);
+  });
+
   it('fails when its list of files can not be read', async () => {
     const { result } = readFrom(
       { [menu]: { status: 404 }, [files]: { status: 403 } },
@@ -655,6 +664,19 @@ describe('the versions of an entry', () => {
       [commits(FOLDER, 'per_page=1&until=2024-01-01T23%3A59%3A59Z')]: json('[]'),
     });
     expect(await mcpAdapter.versionAt?.(entry, '2024-01-01', before)).toBeUndefined();
+  });
+
+  it('are the text of the list today, with its links to the site', async () => {
+    const entry = await current();
+    const { io, requests } = fakeHosts({});
+    // The end of a year that has begun is ahead of the clock.
+    const version = await mcpAdapter.versionAt?.(entry, '9999-12-31', io);
+    if (!version) throw new Error('No version was in force.');
+    expect(version).toMatchObject({ version: MAIN, isLatest: true, published: '2026-07-28' });
+    expect(requests).toEqual([]);
+    const read = await documentFrom(pagesAt(MAIN), { entry, version });
+    expect(read).toEqual(await documentFrom(pagesAt(MAIN), { entry }));
+    expect(read.sections[0]?.url).toBe(`${SITE}2026-07-28`);
   });
 });
 

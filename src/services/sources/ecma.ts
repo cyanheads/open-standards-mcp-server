@@ -144,6 +144,10 @@ function titlePage({ sections, title = '' }: HtmlDocument): Printed | undefined 
   };
 }
 
+/** What a page says it is, for the message about one that is another. */
+const pageName = (document: HtmlDocument): string =>
+  titlePage(document)?.text ?? document.title ?? document.pageTitle ?? '';
+
 /** Whether a page was read to its end. Some editions leave out `</html>`, and none leaves out this. */
 const isWhole = ({ html }: HtmlPage) => /<\/body>/i.test(html.slice(-1000));
 
@@ -154,7 +158,7 @@ function readEdition(page: HtmlPage, { number }: Standard, edition: string): Htm
   if (printed?.standard === number && printed.edition === edition) return document;
   throw broken(
     page.url,
-    `The page for edition ${edition} of ECMA-${number} is another one, "${printed?.text ?? document.title}".`,
+    `The page for edition ${edition} of ECMA-${number} is another one, "${pageName(document)}".`,
   );
 }
 
@@ -313,7 +317,7 @@ async function readDraft(
   const document = readHtml([first], ecmarkup);
   const printed = titlePage(document);
   if (printed?.standard !== number || printed.edition !== undefined) {
-    throw broken(url, `The page of ${entry.id} is another one, "${printed?.text}".`);
+    throw broken(url, `The page of ${entry.id} is another one, "${pageName(document)}".`);
   }
   const { published: version, text: statusText } = printed;
   if (version === undefined || !isWhole(first)) {

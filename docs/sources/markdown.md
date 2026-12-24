@@ -344,7 +344,7 @@ No document has a copyright line. `ext-auth`'s licence file has "Copyright (c) 2
 | Index fill: 5 dated versions, 8 extensions | 124 |
 
 - `ParsedDocument.version` is the full commit id. **`main` is the text**: the publisher corrects dated versions there, and the site shows them. `server/tools` of 2025-06-18 differs between the 2026-07-28 release tag and `main`, in its JSON examples.
-- **`versionAt`**: `GET /repos/modelcontextprotocol/modelcontextprotocol/commits?path=docs/specification/{version}&until={date}T23:59:59Z&per_page=1` gives the last commit of that day. One API request. `versions()` is the same address without `until`: the last 100 commits to the folder, or to the file of an extension or a proposal.
+- **`versionAt`**: `GET /repos/modelcontextprotocol/modelcontextprotocol/commits?path=docs/specification/{version}&until={date}T23:59:59Z&per_page=1` gives the last commit of that day. One API request. For today or a later day it is the text the list has, and nothing is asked. `versions()` is the same address without `until`: the last 100 commits to the folder, or to the file of an extension or a proposal.
 - **A commit other than the listed one** has the pages its own `docs.json` lists. The site's navigation lists versions since the second half of 2025. For an older commit, the pages are the files of the version's folder, from one tree request, `_index.md` of March 2025 included. The shortcodes of those first weeks (`{{< callout >}}`) stay in the text. Links go to GitHub at that commit.
 - **A text made of several files** has the commit as its stamp, so checking it at the same commit takes no request.
 - **404 on a page** of a known version: that version has no such page. `server/discover` starts with 2026-07-28.

@@ -126,12 +126,15 @@ const Examples = z.array(z.object({ example: z.number(), html: z.string(), markd
 /** The Markdown and the HTML of each example by its number. */
 type ExampleCode = ReadonlyMap<number, ReadonlyMap<string, string>>;
 
-/** Undefined for a version up to 0.12, which has no test file. The list links one for 0.11 and 0.12 all the same. */
+/** The list links a test file for this version and the one before it all the same. */
+const LAST_WITHOUT_TEST_FILE = '0.12';
+
+/** Undefined for a version without a test file. */
 async function loadExamples(version: string, io: SourceIo): Promise<ExampleCode | undefined> {
+  if (!isLaterVersion(version, LAST_WITHOUT_TEST_FILE)) return undefined;
   const url = `${LIST_URL}${version}/spec.json`;
-  const answer = await io.http.json({ url, expect: [404] }, io);
-  if (answer.state === 'status') return undefined;
-  const parsed = Examples.safeParse(answer.body);
+  const { body } = await io.http.json({ url }, io);
+  const parsed = Examples.safeParse(body);
   if (!parsed.success) {
     throw broken(url, `The examples of CommonMark ${version} can't be read.`, parsed.error);
   }

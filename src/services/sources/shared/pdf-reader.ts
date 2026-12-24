@@ -4,7 +4,7 @@
  */
 
 import { setImmediate as nextTurn } from 'node:timers/promises';
-import { type McpError, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
+import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { getDocumentProxy } from 'unpdf';
 import type { PDFDocumentProxy, PDFPageProxy } from 'unpdf/pdfjs';
 import type { ParsedSection } from '../../../domain/model.js';
@@ -69,30 +69,22 @@ async function takeTurn(signal: AbortSignal): Promise<() => void> {
   };
 }
 
-const damaged = (url: string, cause: unknown): McpError =>
-  serviceUnavailable(
-    "The publisher's file could not be read as a PDF.",
-    { reason: 'source_unavailable', url },
-    { cause },
-  );
+/** Whether PDF.js found something wrong with a file. It names such an error by its kind, `InvalidPDFException`, `PasswordException`, or `UnknownErrorException` for all that it has no kind for. Any other error is a mistake in this program, or the caller's own. */
+const isDamage = (error: unknown) => error instanceof Error && error.name.endsWith('Exception');
 
 /** Reads one page with `read`. A page that PDF.js can't read makes the whole file unreadable: a gap must not look like a removed section. */
 async function readPage<T>(
   document: PDFDocumentProxy,
   number: number,
-  { signal, url }: PdfFile,
+  { signal }: PdfFile,
   read: (page: PDFPageProxy) => Promise<T>,
 ): Promise<T> {
   await nextTurn();
   signal.throwIfAborted();
-  try {
-    const page = await document.getPage(number);
-    const content = await read(page);
-    page.cleanup();
-    return content;
-  } catch (error) {
-    throw damaged(url, error);
-  }
+  const page = await document.getPage(number);
+  const content = await read(page);
+  page.cleanup();
+  return content;
 }
 
 /** Pages looked at to tell what kind of file it is. */
@@ -197,7 +189,7 @@ async function readDocument(document: PDFDocumentProxy, file: PdfFile): Promise<
  *
  * The text before the first heading is a section with the id and role `front`, and the lines of a contents list are in one with the role `toc`.
  *
- * @throws McpError with `data.reason: 'source_unavailable'` when the bytes are no PDF or a page of it is damaged. The signal's own reason when that fires, also while the file waits for its turn.
+ * @throws McpError with `data.reason: 'source_unavailable'` when the bytes are no PDF, ask for a password, or are damaged in any place that is read. The signal's own reason when that fires, also while the file waits for its turn.
  */
 export async function readPdf(file: PdfFile): Promise<PdfReading> {
   if (file.bytes.byteLength > MOST_BYTES) return { state: 'unreadable', why: 'too_large' };
@@ -207,14 +199,19 @@ export async function readPdf(file: PdfFile): Promise<PdfReading> {
     const document = await getDocumentProxy(file.bytes, {
       fontExtraProperties: true,
       verbosity: 0,
-    }).catch((error: unknown) => {
-      throw damaged(file.url, error);
     });
     try {
       return await readDocument(document, file);
     } finally {
       await document.loadingTask.destroy();
     }
+  } catch (cause) {
+    if (!isDamage(cause)) throw cause;
+    throw serviceUnavailable(
+      "The publisher's file could not be read as a PDF.",
+      { reason: 'source_unavailable', url: file.url },
+      { cause },
+    );
   } finally {
     endTurn();
   }

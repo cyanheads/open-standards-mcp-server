@@ -5,7 +5,7 @@
 
 import { z } from '@cyanheads/mcp-ts-core';
 import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
-import type { DocumentVersion, SourceStamp } from '../../../domain/model.js';
+import type { CatalogEntry, DocumentVersion, SourceStamp } from '../../../domain/model.js';
 import type { HttpResult, SourceIo } from '../source-adapter.js';
 
 const API = 'https://api.github.com/repos';
@@ -81,13 +81,10 @@ const Tree = z.object({
   truncated: z.boolean(),
 });
 
-/** The paths of every file in a repository at a branch or commit, and that commit. One API request. */
-export async function repositoryFiles(
-  { ref = 'main', repo }: { ref?: string; repo: string },
-  io: SourceIo,
-): Promise<{ commit: string; paths: string[] }> {
-  const url = `${API}/${repo}/git/trees/${ref}?recursive=1`;
-  const { body } = await io.http.json({ url }, io);
+const treeUrl = ({ ref, repo }: Omit<GitHubFile, 'path'>) =>
+  `${API}/${repo}/git/trees/${ref}?recursive=1`;
+
+function filesIn(body: unknown, url: string, repo: string): { commit: string; paths: string[] } {
   const parsed = Tree.safeParse(body);
   if (!parsed.success) {
     throw broken(url, `GitHub's list of the files in ${repo} can't be read.`, parsed.error);
@@ -95,6 +92,26 @@ export async function repositoryFiles(
   const { sha: commit, tree, truncated } = parsed.data;
   if (truncated) throw broken(url, `GitHub's list of the files in ${repo} is not whole.`);
   return { commit, paths: tree.filter(({ type }) => type === 'blob').map(({ path }) => path) };
+}
+
+/** The paths of every file on a repository's `main`, and the commit that is at. One API request. */
+export async function repositoryFiles(
+  { repo }: { repo: string },
+  io: SourceIo,
+): Promise<{ commit: string; paths: string[] }> {
+  const url = treeUrl({ repo, ref: 'main' });
+  const { body } = await io.http.json({ url }, io);
+  return filesIn(body, url, repo);
+}
+
+/** The paths of every file in a repository at a commit. Undefined when it has no such commit. One API request. */
+export async function filesAtCommit(
+  { commit, repo }: { commit: string; repo: string },
+  io: SourceIo,
+): Promise<string[] | undefined> {
+  const url = treeUrl({ repo, ref: commit });
+  const answer = await io.http.json({ url, expect: [404, 422] }, io);
+  return answer.state === 'status' ? undefined : filesIn(answer.body, url, repo).paths;
 }
 
 const Commits = z.array(
@@ -113,7 +130,7 @@ const Commits = z.array(
 export async function commitsOf(
   { path, repo }: Omit<GitHubFile, 'ref'>,
   io: SourceIo,
-  { folder = path, until }: { folder?: string; until?: string } = {},
+  { folder = path, until }: { folder?: string | undefined; until?: string } = {},
 ): Promise<DocumentVersion[]> {
   const query = new URLSearchParams({
     path: folder,
@@ -136,4 +153,25 @@ export async function commitsOf(
       textUrl: rawUrl(file),
     };
   });
+}
+
+/**
+ * The version of an entry in force at the end of a day, `YYYY-MM-DD`: the last commit to its file, or to anything in `folder`. One API request. Undefined before the first commit.
+ *
+ * Of a day that isn't over, it is the text as the list has it, by the commit that text is stored under, and nothing is asked. Its last commit has the same words, which would be read again and stored over it with links to that commit.
+ */
+export async function versionOn(
+  { id, published, textUrl = '', url }: CatalogEntry,
+  date: string,
+  io: SourceIo,
+  folder?: string,
+): Promise<DocumentVersion | undefined> {
+  const file = fileAt(textUrl);
+  if (!file) throw new Error(`${id} has no file.`);
+  if (date >= new Date().toISOString().slice(0, 10)) {
+    const { ref: version } = file;
+    return { version, isLatest: true, url, textUrl, ...(published !== undefined && { published }) };
+  }
+  const [last] = await commitsOf(file, io, { folder, until: date });
+  return last;
 }

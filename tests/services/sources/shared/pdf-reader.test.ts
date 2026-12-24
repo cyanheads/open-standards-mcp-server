@@ -83,6 +83,34 @@ describe('a file that is damaged', () => {
     const pages = [[sentence(1)], undefined, [sentence(3)]];
     await expect(read(smallPdf({ pages }))).rejects.toMatchObject(DAMAGED);
   });
+
+  it('refuses a file that asks for a password', async () => {
+    const file = new TextDecoder('latin1').decode(pagesOf(1));
+    const key = `<${'ab'.repeat(32)}>`;
+    const locked = file.replace(
+      'trailer\n<<',
+      `trailer\n<< /Encrypt << /Filter /Standard /V 1 /R 2 /P -4 /O ${key} /U ${key} >> /ID [(a) (a)]`,
+    );
+    expect(locked).not.toBe(file);
+    await expect(read(new TextEncoder().encode(locked))).rejects.toMatchObject({
+      ...DAMAGED,
+      cause: { name: 'PasswordException' },
+    });
+  });
+
+  it('is told from a mistake of the program while it reads a page', async () => {
+    const mistake = new TypeError('A mistake in the program.');
+    const layout = {
+      get hasRuledTables(): never {
+        throw mistake;
+      },
+    };
+    const bytes = smallPdf({ pages: [[{ text: 'It has no tags.', y: 700 }]] });
+    const { signal } = new AbortController();
+    await expect(readPdf({ bytes, layout, signal, url: URL })).rejects.toBe(mistake);
+    // The turn goes on to the next file all the same.
+    expect((await read(pagesOf(1))).state).toBe('read');
+  });
 });
 
 describe('several callers', () => {

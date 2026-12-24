@@ -636,6 +636,24 @@ describe('a draft', () => {
     expect(asked()).toEqual([DRAFT_262]);
   });
 
+  it.each<[string, FakePage, string]>([
+    ['its line', draft402(), 'Draft ECMA-402 / December 23, 2026'],
+    [
+      'the heading on top',
+      draftPage(replaced(index, DATE, 'Soon').replace(/<title>[^<]*/, '<title>TC39')),
+      'ECMAScript® 2027 Language Specification',
+    ],
+    [
+      'the title of the page',
+      draftPage(ERROR_PAGE.replace('<title>Error', '<title>TC39').replaceAll('h1>', 'h2>')),
+      'TC39',
+    ],
+    ['nothing', draftPage('<body><h2>Moved</h2><p>Gone.</p></body>'), ''],
+  ])('names a page that is another one by %s', async (_, first, name) => {
+    const { result } = read(draft(262), { [DRAFT_262]: first });
+    await expect(result).rejects.toThrow(`The page of ECMA262-draft is another one, "${name}".`);
+  });
+
   // This one has no menu whose pages could be missed.
   it.each<[string, FakePage]>([
     ['is that of the other draft', draftPage(index)],

@@ -325,7 +325,7 @@ describe('the code of the examples', () => {
   it('is that of the page for a version without a test file', async () => {
     const { result, requests } = read('0.5');
     const document = await documentIn(result);
-    expect(requests).toEqual([{ url: pageUrl('0.5') }, { url: examplesUrl('0.5') }]);
+    expect(requests).toEqual([{ url: pageUrl('0.5') }]);
     expect(examplesIn(document)).toEqual([
       [
         'Example 1',
@@ -342,6 +342,38 @@ describe('the code of the examples', () => {
         '<pre><code>a   a\nὐ   a\n</code></pre>',
       ],
     ]);
+  });
+
+  it.each(['0.31.2', '0.21', '0.14'] as const)(
+    'fails for %s when its test file is gone, since the page lacks spaces that count',
+    async (version) => {
+      const { result } = read(version, { [examplesUrl(version)]: notFound });
+      await expect(result).rejects.toMatchObject(UNAVAILABLE);
+    },
+  );
+
+  it('is looked for from 0.13 on, the first version with a test file', async () => {
+    /** The page of 0.14 under the number of an older version. */
+    const readAs = (version: string) => {
+      const url = `${SITE}${version}/`;
+      const body = replaced(
+        fixtureText('commonmark/0.14.html'),
+        'Version 0.14',
+        `Version ${version}`,
+      );
+      const { io, requests } = fakeHosts({
+        [url]: htmlPage(body),
+        [`${url}spec.json`]: notFound,
+      });
+      const entry = { ...entryOf('0.14'), id: `COMMONMARK-${version}`, version, url, textUrl: url };
+      return { result: commonmarkAdapter.read?.({ entry }, io), requests };
+    };
+    const last = readAs('0.12');
+    expect(examplesIn(await documentIn(last.result)).length).toBeGreaterThan(1);
+    expect(last.requests).toEqual([{ url: `${SITE}0.12/` }]);
+    const first = readAs('0.13');
+    await expect(first.result).rejects.toMatchObject(UNAVAILABLE);
+    expect(first.requests.at(-1)).toEqual({ url: `${SITE}0.13/spec.json` });
   });
 
   it('names its language outside the examples too, and keeps the indentation', async () => {

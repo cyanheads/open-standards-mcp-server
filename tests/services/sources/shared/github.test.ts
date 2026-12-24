@@ -3,7 +3,8 @@
  * @module tests/services/sources/shared/github
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CatalogEntry } from '../../../../src/domain/model.js';
 import {
   blobUrl,
   commitsOf,
@@ -14,6 +15,7 @@ import {
   readFile,
   repositoryFiles,
   requireFile,
+  versionOn,
 } from '../../../../src/services/sources/shared/github.js';
 import { type FakePage, fakeHosts, READ_AT } from '../../../helpers/fake-hosts.js';
 import { fixtureText } from '../../../helpers/fixtures.js';
@@ -267,6 +269,40 @@ describe('the commits to a file', () => {
   it.each(NOT_AN_ANSWER)('are not taken from %s', async (_, page) => {
     const url = `${COMMITS}path=spec.md&per_page=100`;
     await expect(commitsOf(SPEC, at(url, page).io)).rejects.toMatchObject(unavailable(url));
+  });
+});
+
+describe('the version of an entry in force on a day', () => {
+  const listed = {
+    id: 'X',
+    url: 'https://image.test/',
+    textUrl: raw('spec.md', MAIN, IMAGE),
+  } as CatalogEntry;
+  const last = JSON.stringify([JSON.parse(fixtureText('github/commits.json'))[0]]);
+  const asked = (until: string) =>
+    `https://api.github.com/repos/opencontainers/image-spec/commits?path=spec.md&per_page=1&until=${until}T23%3A59%3A59Z`;
+  beforeEach(() => {
+    // The last second of a day by UTC, which is how GitHub counts too.
+    vi.useFakeTimers({ now: Date.parse('2026-12-24T23:59:59Z'), toFake: ['Date'] });
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it('is the last commit by then once the day is over, and not called the latest', async () => {
+    const { io, requests } = at(asked('2026-12-23'), json(last));
+    expect(await versionOn(listed, '2026-12-23', io)).toMatchObject({
+      version: '76b8bae5ddf58550c02bf3fdae5e5a8c28b16e14',
+      isLatest: false,
+    });
+    expect(requests).toEqual([{ url: asked('2026-12-23') }]);
+  });
+
+  it.each(['2026-12-24', '2026-12-31'])('is the text of the list on %s', async (date) => {
+    const { io, requests } = fakeHosts({});
+    const version = { version: MAIN, isLatest: true, url: listed.url, textUrl: listed.textUrl };
+    expect(await versionOn(listed, date, io)).toEqual(version);
+    const dated = { ...listed, published: '2026-01-02' };
+    expect(await versionOn(dated, date, io)).toEqual({ ...version, published: '2026-01-02' });
+    expect(requests).toEqual([]);
   });
 });
 

@@ -581,6 +581,16 @@ describe('a list that is not whole', () => {
     ['an empty overview', OVERVIEW, markdown('')],
     ['an error page for an overview', OVERVIEW, markdown('<!DOCTYPE html><title>Error</title>')],
     ['no overview', OVERVIEW, { status: 404 }],
+    [
+      'an overview whose tables have another column in place of the stage',
+      OVERVIEW,
+      markdown(replaced(PAGE, '| Stage ', '| Phase ')),
+    ],
+    [
+      'an overview whose tables link no extension',
+      OVERVIEW,
+      markdown(PAGE.replace(/^\| \[([^\]]+)\]\([^)]+\)/gm, '| $1')),
+    ],
     ['a repository that is gone', extensionTree('ext-events'), { status: 404 }],
     ['an empty list of files', extensionTree('ext-events'), json('')],
     ['a file without a title that is gone', DPOP, { status: 404 }],

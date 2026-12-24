@@ -1075,6 +1075,10 @@ describe('the versions of a document', () => {
     const at = await versionsOf(id, { [day]: answer }, '2024-10-13');
     expect(at.requests).toEqual([{ url: day }]);
     expect(at.versions).toMatchObject({ published: '2024-10-13', isLatest: false });
+    // A day that isn't over has the text of the list.
+    const now = await versionsOf(id, {}, '9999-12-31');
+    expect(now.versions).toMatchObject({ version: MAIN, isLatest: true });
+    expect(now.requests).toEqual([]);
   });
 });
 
@@ -1164,9 +1168,20 @@ describe('the changes that the publisher states', () => {
     expect(await changesBetween(older, newer)).toMatchObject({ changes: [], requests: [] });
   });
 
-  it('fail when the file is not there', async () => {
+  it.each<[string, FakePage]>([
+    ['is not there', { status: 404 }],
+    [
+      'names its releases in another way',
+      markdown(fixtureText('cloudevents/RELEASE_NOTES.md').replace(/^## v/gm, '## Release ')),
+    ],
+  ])('fail when the file %s', async (_, file) => {
     await expect(
-      changesBetween('CLOUDEVENTS-1.0', 'CLOUDEVENTS-1.0.2', { status: 404 }),
+      changesBetween('CLOUDEVENTS-1.0', 'CLOUDEVENTS-1.0.2', file),
     ).rejects.toMatchObject(unavailable(NOTES));
+  });
+
+  it('are none when the file has none after the older one', async () => {
+    const { changes } = await changesBetween('CLOUDEVENTS-1.0.2', 'CLOUDEVENTS-draft');
+    expect(changes).toEqual([]);
   });
 });

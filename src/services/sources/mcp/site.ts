@@ -8,11 +8,11 @@ import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { DocumentPage, SourceStamp } from '../../../domain/model.js';
 import { isoDate } from '../../../domain/reference/versions.js';
 import {
+  filesAtCommit,
   type GitHubFile,
   headCommit,
   rawUrl,
   readFile,
-  repositoryFiles,
   requireFile,
 } from '../shared/github.js';
 import { linkedBlocks } from '../shared/markdown-reader.js';
@@ -141,7 +141,7 @@ export async function siteVersions(
 }
 
 /**
- * The pages of one version as they were at a commit. Undefined when it had none.
+ * The pages of one version as they were at a commit. Undefined when it had none, and when there is no such commit.
  *
  * For a commit from before the site's navigation listed versions, they are the files of the version's folder, for one API request. They then stand in the order of `known`, and the others after them.
  */
@@ -153,7 +153,8 @@ export async function pagesAt(
 ): Promise<DocumentPage[] | undefined> {
   const versions = await siteVersions(commit, io);
   if (versions) return versions.find(({ name }) => name === version)?.pages;
-  const { paths } = await repositoryFiles({ repo: MCP_REPO, ref: commit }, io);
+  const paths = await filesAtCommit({ repo: MCP_REPO, commit }, io);
+  if (!paths) return undefined;
   const folder = `docs/${folderOf(version)}`;
   const types = typesPage(version);
   const pages = paths.flatMap((path): DocumentPage[] => {

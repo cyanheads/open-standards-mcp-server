@@ -27,6 +27,7 @@ import {
   isCommit,
   rawUrl,
   readFile,
+  versionOn,
 } from './github.js';
 import { linkedBlocks, readMarkdown, uniqueIds } from './markdown-reader.js';
 import { sectionRole } from './section-roles.js';
@@ -249,17 +250,18 @@ export async function readRepositoryDocument(
  * @param until `YYYY-MM-DD`: only the version in force at the end of that day.
  */
 export async function repositoryVersions(
-  { id, published, textUrl, url, version }: CatalogEntry,
+  entry: CatalogEntry,
   io: SourceIo,
   { hasPages, until }: { hasPages: boolean; until?: string },
 ): Promise<DocumentVersion[]> {
+  const { id, published, textUrl, url, version } = entry;
   if (version === undefined) {
     const file = fileAt(textUrl ?? '');
     if (!file) throw new Error(`${id} has no file.`);
-    return await commitsOf(file, io, {
-      ...(hasPages && { folder: folderOf(file).replace(/\/$/, '') }),
-      ...(until !== undefined && { until }),
-    });
+    const folder = hasPages ? folderOf(file).replace(/\/$/, '') : undefined;
+    if (until === undefined) return await commitsOf(file, io, { folder });
+    const found = await versionOn(entry, until, io, folder);
+    return found ? [found] : [];
   }
   if (until !== undefined && (published === undefined || published > until)) return [];
   return [

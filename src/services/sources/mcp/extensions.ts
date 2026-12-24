@@ -62,6 +62,8 @@ function readOverview(text: string, url: string): Overview {
       if (name && stage && key) stages.set(key, { name: name.text, stage });
     }
   }
+  // Otherwise every extension would read as one whose stage nobody has stated.
+  if (stages.size === 0) throw broken(url, "The page of MCP's extensions has no table of stages.");
   return { repositories, stages };
 }
 
