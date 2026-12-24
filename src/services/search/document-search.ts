@@ -170,11 +170,11 @@ export class DocumentSearch {
     }
     const filter = {
       bodies: given(request.bodies),
-      group: request.group === undefined ? undefined : normaliseText(request.group) || undefined,
+      group: request.group === undefined ? undefined : nameOf(request.group) || undefined,
       publishedAfter: dateOf(request.publishedAfter),
       publishedBefore: dateOf(request.publishedBefore),
       query,
-      statuses: given(request.statuses)?.map(normaliseText),
+      statuses: given(request.statuses)?.map(nameOf),
     };
     if (Object.values(filter).every((value) => value === undefined)) {
       throw validationError(
@@ -292,6 +292,12 @@ export class DocumentSearch {
     );
   }
 }
+
+/** The name of a status or a group, also when it was pasted with quotation marks around it. */
+const nameOf = (text: string): string =>
+  normaliseText(text)
+    .replace(/^(["'])(.+)\1$/, '$2')
+    .trim();
 
 /** @throws McpError `invalid_input` for text that isn't a date, or a day that doesn't exist. */
 function dateOf(text: string | undefined): string | undefined {
