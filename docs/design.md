@@ -78,7 +78,7 @@ export interface DocumentRef {
 
 export interface Currency {
   isCurrent?: boolean;     // false when replaced, withdrawn, retired, historic, expired, or not the edition in force; absent when unknown
-  isDraft: boolean;        // the body has not finished this document
+  isDraft?: boolean;       // the body has not finished this document. Absent when unknown
   status: string;          // the body's own words
   supersededBy: DocumentRef[];   // what the publisher states replaced it: the ends of the chain
   updatedBy: DocumentRef[];      // changes this text; not merged into it
@@ -300,7 +300,7 @@ An entry is a publication with its own identifier and its own status. Something 
 | Body | Terms with `isCurrent: false` | Terms with `isDraft: true` |
 |:-----|:------------------------------|:---------------------------|
 | ietf (RFC) | Historic, or any RFC with `obsoleted_by` | none |
-| ietf (draft) | RFC published, Expired, Replaced, Withdrawn by Submitter, Withdrawn by IETF. A row whose state is empty (one today) is skipped, and gives no entry | Active, Expired, Replaced, Withdrawn |
+| ietf (draft) | RFC, Expired, Replaced, Withdrawn by Submitter, Withdrawn by IETF. A row whose state is empty (one today) is skipped, and gives no entry | Active, Expired, Replaced, Withdrawn |
 | w3c | Retired, or named in the `supersedes` link of a newer spec. W3C records the link on the newer one, and the adapter inverts it. Its `html` and `dom` series, in favour of WHATWG's | Working Draft, First Public Working Draft, Candidate Recommendation Snapshot and Draft, Draft Note, Draft Registry |
 | nist | Withdrawn, or a page that names a replacement (FIPS 140-2, still listed as Final) | the draft statuses |
 | ecma, graphql, json-schema, commonmark | Every edition, release, or version but the one in force | drafts |
@@ -333,7 +333,7 @@ TypeScript is camelCase. Everything a caller sends or reads is snake_case. `src/
 { id, title, body, version?, published?, url,
   text: 'indexed' | 'live' | 'link_only',   // in the index; read when asked for; no readable text
   text_read_on?,          // living documents only: when the text was read
-  currency: { is_current?, is_draft, status, superseded_by[], updated_by[], newer_in_series[],
+  currency: { is_current?, is_draft?, status, superseded_by[], updated_by[], newer_in_series[],
               withdrawn_on?, expires_on?, checked_at },
                           // a ref is { document?, title, url, version?, status?, is_draft?, via?, in_force? }
   publisher_note?,        // the publisher's own warning about the document
@@ -418,7 +418,7 @@ A document that resolves but has no readable text is a success with its link and
 
 Output: `searched_for` (the words and phrases used), `results`, `documents`, `total` (sections with every word), `total_some_words`, `superseded_matches`, `coverage`, `not_searched`, `next_cursor?`.
 
-- **Result:** `document`, `section`, `heading`, `path` (headings above it), `anchor?`, `informative`, `is_current?`, `is_draft`, `status`, `matched` (`all_words` or `some_words`), `missing_words`, `keywords` (requirement keywords in the section), `passage: { text, kind, label?, anchor?, page?, whole }`, `url`. `whole: false` means the passage is part of a longer block.
+- **Result:** `document`, `section`, `heading`, `path` (headings above it), `anchor?`, `informative`, `is_current?`, `is_draft?`, `status`, `matched` (`all_words` or `some_words`), `missing_words`, `keywords` (requirement keywords in the section), `passage: { text, kind, label?, anchor?, page?, whole }`, `url`. `whole: false` means the passage is part of a longer block.
 - **`coverage`:** one row per body in scope: `body`, `documents` (in the index's scope), `indexed`, `read_now`, `unreadable`, `complete`.
 - **`documents` that names a group** (`JSON Schema 2020-12`, `SAML 2.0`) searches every member.
 - **`not_searched`:** `reference`, `reason`, `guidance`, `candidates?`, `url?`.
@@ -461,7 +461,7 @@ Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 | `limit` | 20, cap 1,000 | |
 | `cursor` | string? | |
 
-Output: `results` (`id`, `title`, `body`, `published?`, `group?`, `is_current?`, `is_draft`, `status`, `superseded_by` as ids, or titles for documents outside the catalog, `text`, `url`), `total`, `next_cursor?`. Rows are the whole record, so there is no document table.
+Output: `results` (`id`, `title`, `body`, `published?`, `group?`, `is_current?`, `is_draft?`, `status`, `superseded_by` as ids, or titles for documents outside the catalog, `text`, `url`), `total`, `next_cursor?`. Rows are the whole record, so there is no document table.
 
 Relevance order is four tiers, BM25 inside each: current published documents, drafts a working group adopted, documents no longer current, individual drafts. Anyone can submit an individual draft. Expired, replaced, and withdrawn drafts (32,556 of 45,150) are left out and counted in the notice, unless `statuses` names their status.
 
@@ -883,7 +883,7 @@ CREATE TABLE entries (
   listed INTEGER NOT NULL DEFAULT 1,         -- 0: found on its own page, absent from the list
   detail_at TEXT, detail TEXT,               -- when its own page was read, and what it added
   series TEXT, series_default INTEGER, title TEXT NOT NULL, names TEXT, abstract TEXT, keywords TEXT,
-  grp TEXT, published TEXT, version TEXT, status TEXT, is_current INTEGER, is_draft INTEGER,        -- is_current is null when unknown
+  grp TEXT, published TEXT, version TEXT, status TEXT, is_current INTEGER, is_draft INTEGER,        -- is_current and is_draft are null when unknown
   tier INTEGER NOT NULL, indexable INTEGER NOT NULL, json TEXT NOT NULL);  -- json: the rest of ListedEntry, relations as ids
 CREATE INDEX entries_series ON entries (series);
 CREATE TABLE aliases (key TEXT, entry INTEGER, PRIMARY KEY (key, entry)) WITHOUT ROWID;
@@ -1102,7 +1102,7 @@ A document that isn't fully read is completed first, within 40 seconds. What is 
 | `glossary` | The NIST glossary: 3,898 terms with 7,779 definitions | With its list |
 | `terminology_section` | `terms` of definition blocks under a heading that contains terminology, definitions, glossary, or terms (`documentDefinitions()` in `domain/statements.ts` gives these and the `defines` rows) | When the document is stored, in the same transaction |
 
-- **`key`** is the term folded as names are, with its last word made singular (`-ies` to `-y`, `-es` after `s`, `x`, `ch`, or `sh`, then `-s`). `CORS-preflight request` and `cors preflight requests` share a key. The query is folded the same way.
+- **`key`** is the term folded as names are, but keeping `standard`, `specification`, `spec`, and `module`, since a `module map` is not a `map`. Its last word loses its plural ending, and words such as `CORS`, `HTTPS`, and `TTLS` keep their S. `CORS-preflight request` and `cors preflight requests` share a key. The query is folded the same way.
 - **webref gives the place and not the words.** The text is the block whose `ids` hold the anchor, with the list it introduces (`blockRun()`), unless that list is an algorithm's: then `steps_follow` is true. If the document isn't stored, up to 5 are read within 10 seconds. A definition whose text still can't be had is returned with `text_missing` and its link.
 - **A NIST term's sources** are matched to entries through the resolver, and each definition's currency is its source document's. One whose source isn't in the catalog has `source`, the printed name, in place of `document`, and no `is_current`: the server doesn't know. The glossary's own `[Superseded]` note on a source is used where there is one.
 - **A marked definition that is informative**, or that another spec exports the same way, is returned like any other. The caller sees where each comes from.
@@ -1228,6 +1228,7 @@ export interface ReadRequest {
 export type ReadResult =
   | { state: 'unchanged' }
   | { state: 'read'; document: ParsedDocument }
+  | { state: 'no_such_version' }
   | { state: 'unreadable'; why: 'no_text' | 'too_large' | 'too_long' | 'broken_link' };  // link only, with a notice
 
 export interface StatedChange { title: string; url: string; text: string }
@@ -1248,7 +1249,9 @@ export interface SourceAdapter {
   statedChanges?(older: ParsedDocument, newer: ParsedDocument, io: SourceIo): Promise<{ changes: StatedChange[]; more?: string }>;
 }
 
-export interface SourceIo { http: HostClient; signal: AbortSignal; priority: 'call' | 'fill' }
+/** `deadlineAt`, in epoch milliseconds, lets a retry that can't finish in time fail at once. */
+export interface CallScope { signal: AbortSignal; deadlineAt: number; priority: 'call' | 'fill' }
+export interface SourceIo extends CallScope { http: HostClient }
 ```
 
 `registry.ts` gives each list to one adapter, and an entry is read by the adapter whose list it came from. An adapter fetches and parses. It never writes to the store, computes a chain, or decides `isCurrent`. A page that comes back but doesn't parse as expected (no headings, no list rows) throws `source_unavailable`, and nothing is stored: a missing section must not look like a removed one.
@@ -1256,7 +1259,8 @@ export interface SourceIo { http: HostClient; signal: AbortSignal; priority: 'ca
 ### HTTP
 
 - `User-Agent: open-standards-mcp-server/<version> (+https://github.com/cyanheads/open-standards-mcp-server)`.
-- **Two lanes per host.** `SourceIo.priority` chooses.
+- **`HostClient` has `text`, `json`, and `bytes`.** Each takes a request and the call's scope. A request that names a stored copy can answer `unchanged`, one that lists an expected status can answer with it, and one with a size limit can answer `too_large`. Everything else that isn't a body throws. HTML is read as bytes, since a page can name its charset in a `meta` tag.
+- **Two lanes per host.** `CallScope.priority` chooses.
 
   | Lane | Starts | Order |
   |:-----|:-------|:------|

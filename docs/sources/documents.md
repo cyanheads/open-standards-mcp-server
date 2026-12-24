@@ -333,16 +333,16 @@ Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. O
 | Class | `status` | Entries | `isDraft` |
 |:------|:---------|--:|:--|
 | `standard_type-oasis-standard` | OASIS Standard | 203 | false |
-| `standard_type-oasis-committee-project-specification` | the stage printed above the file links, "Committee Specification 02" | 243 | false |
+| `standard_type-oasis-committee-project-specification` | the stage named in "Cite as", "Committee Specification 02" | 243 | false |
 | `standard_type-tech-memo` | Technical Memorandum | 4 | false |
-| none | empty | 1 | false |
+| none | the stage named in "Cite as", "Committee Specification 01" | 1 | false |
 
 - The current version of an entry is the highest errata with the text merged in, then the OASIS Standard, then the highest stage number.
 - `isDraft` is true only for a file at a draft stage: `csd`, `csprd`, `psd`, `cnd`, `wd`. A committee specification is finished work that is not an OASIS Standard, and `status` says so.
 - `isCurrent` is always true: OASIS publishes no supersession and no withdrawal. `meaning` in the `statuses` topic says so.
 - `newerInSeries` lists higher versions in the same series. 67 documents have one: MQTT 3.1.1 has MQTT 5.0.
 - An errata list goes in `updatedBy` when no merged text exists.
-- The words "OASIS Standard:" above the file links are on every entry, committee specifications included. Read the type from the class.
+- The words "OASIS Standard:" above the file links are on every entry, committee specifications included. Read the type from the class, and the stage from "Cite as". At least one citation names no stage: take that one from the title page of the document.
 - "Latest version" can point at another version: TAXII 2.1 gives the address of TAXII 2.0. Never take the version from it.
 
 ### Fetch

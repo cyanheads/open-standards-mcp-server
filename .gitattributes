@@ -11,6 +11,9 @@
 *.mcpb binary
 *.sqlite binary
 
+# Publishers' pages, kept byte for byte: their charsets and line endings are what the parsers are tested on
+tests/fixtures/** -text
+
 # Machine-generated files - collapse in PR diffs, exclude from language stats
 bun.lock linguist-generated
 CHANGELOG.md linguist-generated
