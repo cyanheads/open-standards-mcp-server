@@ -17,7 +17,7 @@ import type {
 } from '../../domain/model.js';
 import type { ListId } from '../sources/source-adapter.js';
 import { BodyColumn } from './catalog-store.js';
-import { type Database, jsonColumn, readRow } from './database.js';
+import { canonicalJson, type Database, jsonColumn, readRow } from './database.js';
 
 /** `index`: part of the corpus every search covers. `named`: read because a call named it, and searched only when a call names it. */
 export type DocumentScope = 'index' | 'named';
@@ -271,9 +271,14 @@ const numbered = ({ number, heading }: Pick<ParsedSection, 'number' | 'heading'>
   number === undefined ? heading : `${number} ${heading}`;
 
 function encodeSection(section: ParsedSection): EncodedSection {
-  const { blocks, heading, id, ...rest } = section;
+  const { blocks, heading: printed, id, ...rest } = section;
+  const heading = printed.toWellFormed();
   const isSearched = SEARCHED_ROLES.has(section.role);
-  const body = blocks.map((block) => block.text).join(BLOCK_GAP);
+  // A column is UTF-8, which has no form for half of a surrogate pair. Its replacement has the same length.
+  const body = blocks
+    .map((block) => block.text)
+    .join(BLOCK_GAP)
+    .toWellFormed();
   const json: SectionJson = {
     ...rest,
     ...(!isSearched && { heading, body }),
@@ -283,7 +288,7 @@ function encodeSection(section: ParsedSection): EncodedSection {
   };
   return {
     id,
-    heading: isSearched ? numbered(section) : '',
+    heading: isSearched ? numbered({ ...section, heading }) : '',
     body: isSearched ? body : '',
     json: canonicalJson(json),
   };
@@ -304,15 +309,6 @@ function decodeSection(row: z.infer<typeof SectionRow>): ParsedSection {
       return block;
     }),
   };
-}
-
-/** JSON with the keys of every object in one order, so that equal values give equal text. */
-function canonicalJson(value: unknown): string {
-  return JSON.stringify(value, (_key, part: unknown) =>
-    part !== null && typeof part === 'object' && !Array.isArray(part)
-      ? Object.fromEntries(Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)))
-      : part,
-  );
 }
 
 function encodeDocument(document: ParsedDocument) {
@@ -470,7 +466,7 @@ export class DocumentStore {
     const entryRowid = Number(entry.rowid);
     const sameVersion = this.find(entryRowid, version);
     const old = (isLatest ? this.find(entryRowid) : undefined) ?? sameVersion;
-    if (partial && old?.hash !== undefined && !old.partial && old.version === version) return old;
+    if (partial && sameVersion?.hash !== undefined && !sameVersion.partial) return sameVersion;
     // A version that a call once asked for by name has become the latest.
     if (sameVersion !== undefined && sameVersion.rowid !== old?.rowid) {
       this.remove(sameVersion.rowid);

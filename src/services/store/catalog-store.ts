@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { BODIES } from '../../domain/bodies.js';
 import type { BodyId, DocumentPage, Erratum, SourceStamp } from '../../domain/model.js';
 import type { ListedEntry, ListId, ListLoad, RelationTarget } from '../sources/source-adapter.js';
-import { type Database, jsonColumn, readRow } from './database.js';
+import { canonicalJson, type Database, jsonColumn, readRow } from './database.js';
 
 /** What the catalog works out about an entry, and the store keeps in columns to look up and sort by. */
 export interface EntryFacts {
@@ -232,7 +232,7 @@ function encodeEntry(entry: ListedEntry, facts: EntryFacts) {
     is_draft: flag(facts.isDraft),
     tier: facts.tier,
     indexable: Number(indexable),
-    json: JSON.stringify(others),
+    json: canonicalJson(others),
   } satisfies Record<string, SQLInputValue>;
 }
 type EncodedEntry = ReturnType<typeof encodeEntry>;
@@ -259,7 +259,7 @@ type LoadedList = Extract<ListLoad, { state: 'loaded' }>;
 interface OldRow {
   columns: Readonly<Record<string, SQLOutputValue>>;
   current: StoredEntry;
-  /** The list's own words, when the document's page has added to them. */
+  /** What the list last said, when the document's page has added to it. */
   under: ListedEntry | null;
 }
 
@@ -464,7 +464,7 @@ export class CatalogStore {
       } else {
         const ready = this.#ready(entry);
         facts.set(rowid, ready.facts);
-        if (this.#update(old, ready, { list, listed: false, under: null })) {
+        if (this.#update(old, ready, { list, listed: false, under: old.under })) {
           change.changed.push(rowid);
         }
       }
@@ -678,22 +678,27 @@ export class CatalogStore {
 
   /** Makes the addresses of these entries what their facts say. One that two entries claim goes to the more current of them, and to the one that came first when they are alike. */
   #setAddresses(facts: ReadonlyMap<number, EntryFacts>): void {
+    const stored = new Map(
+      this.#database
+        .prepare(
+          'SELECT url, entry, version FROM urls WHERE entry IN (SELECT value FROM json_each(?))',
+        )
+        .all(JSON.stringify([...facts.keys()]))
+        .map((row) => [String(row.url), row]),
+    );
     const wanted = new Map<string, { entry: number; tier: number; version: string | null }>();
     for (const [entry, { tier, urls }] of facts) {
       for (const { url, version = null } of urls) {
-        if (tier < (wanted.get(url)?.tier ?? 9)) wanted.set(url, { entry, tier, version });
+        const rival = wanted.get(url)?.tier ?? 9;
+        const isOwner = stored.get(url)?.entry === entry;
+        if (tier < rival || (tier === rival && isOwner)) wanted.set(url, { entry, tier, version });
       }
     }
     const drop = this.#database.prepare('DELETE FROM urls WHERE url = ?');
-    for (const row of this.#database
-      .prepare(
-        'SELECT url, entry, version FROM urls WHERE entry IN (SELECT value FROM json_each(?))',
-      )
-      .all(JSON.stringify([...facts.keys()]))) {
-      const url = String(row.url);
+    for (const [url, { entry, version }] of stored) {
       const next = wanted.get(url);
-      if (next === undefined) drop.run(url);
-      else if (next.entry === row.entry && next.version === row.version) wanted.delete(url);
+      if (next === undefined || next.entry !== entry) drop.run(url);
+      else if (next.version === version) wanted.delete(url);
     }
     const put = this.#database.prepare(
       'INSERT INTO urls (url, entry, version) VALUES (?1, ?2, ?3) ON CONFLICT (url) DO UPDATE SET entry = excluded.entry, version = excluded.version WHERE entry = ?2 OR coalesce((SELECT tier FROM entries WHERE rowid = urls.entry), 9) > ?4',

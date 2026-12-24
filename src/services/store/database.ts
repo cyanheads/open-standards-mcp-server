@@ -4,7 +4,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { accessSync, constants, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import {
@@ -132,6 +132,15 @@ export function jsonColumn<T>(schema: z.ZodType<T>) {
     .pipe(schema);
 }
 
+/** JSON with the keys of every object in one order, so that equal values give equal text. */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, part: unknown) =>
+    part !== null && typeof part === 'object' && !Array.isArray(part)
+      ? Object.fromEntries(Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : part,
+  );
+}
+
 /** A transaction can't wait for a promise: another statement would run inside it meanwhile. */
 type Synchronous<T> = T extends PromiseLike<unknown> ? never : T;
 
@@ -180,12 +189,14 @@ export class Database {
   /**
    * Opens the file in `folder`, and makes both when they aren't there.
    *
-   * When that can't be done (the folder can't be written, the disk is full, the file is damaged), it logs why, sets `problem`, and opens an empty database in memory. It never deletes a damaged file, since another process can be using it.
+   * When that can't be done (the folder or the file can't be written, the disk is full, the file is damaged), it logs why, sets `problem`, and opens an empty database in memory. It never deletes a damaged file, since another process can be using it.
    */
   static async open(folder: string): Promise<Database> {
     const path = join(folder, DATABASE_FILE_NAME);
     try {
       mkdirSync(folder, { recursive: true });
+      // SQLite opens a file that it can only read like any other, and then fails at every write.
+      if (existsSync(path)) accessSync(path, constants.W_OK);
       return new Database(await connect(path), { folder });
     } catch (error) {
       const problem =
