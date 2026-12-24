@@ -8,7 +8,7 @@ import type { Locator, ParsedReference, ReferenceTarget } from '../model.js';
 import { nameKey, normaliseText } from '../text.js';
 import { HAND_NAMES } from './names.js';
 import { matchIdentifier } from './patterns.js';
-import { decodeEscapes, fragmentLocator, readUrl } from './urls.js';
+import { decodeEscapes, fragmentLocator, readUrl, urlBody } from './urls.js';
 import { isoDate, lastDay } from './versions.js';
 
 /** The longest citation that is read, in characters. */
@@ -27,6 +27,8 @@ export interface Mention {
 export interface ParsedCitation extends ParsedReference {
   /** Set only on a target of kind `name`: the identifiers in the text, in order. `RFC 2119 and RFC 8174` has two. */
   mentions?: Mention[];
+  /** Set only on a target of kind `name`: the page of the MCP specification that it is when no document has the name, as in `MCP tools`. `locator` is then a place on that page, and `placeOnPage()` joins the two. */
+  page?: string;
   /** Set with `mentions`: `nameKey()` of the text without them. */
   unmentioned?: string;
   /** Set when a name was split from an address, or an identifier from words after it: `nameKey()` of the two together, since both can be one title, as in "Considerations for G.723 Annex A" and "SAML Conformance Clause for AS4/ebMS". */
@@ -119,6 +121,8 @@ const MARKER =
   /(?:§+|#(?=\S)|(?:sections?|sects?|secs?|clauses?|chapters?|appendix|appendices|annex|pages?|pp?|lines?|success criteri(?:on|a)|sc|controls?|examples?)(?![\w-])\.?) ?/iy;
 
 interface Marker {
+  /** `§`, which announces a place and nothing else. */
+  isSign: boolean;
   kind: MarkerKind;
   length: number;
 }
@@ -133,7 +137,7 @@ function markerAt(text: string, at: number): Marker | undefined {
   if (printed === undefined) return undefined;
   const word = printed.toLowerCase().replace(/[ .]/g, '');
   const kind = printed[0] === '#' ? 'fragment' : (MARKER_KINDS.get(word.slice(0, 3)) ?? 'section');
-  return { kind, length: printed.length };
+  return { isSign: printed[0] === '§', kind, length: printed.length };
 }
 
 const REQUIREMENT = /^\[?(mqtt-\d+(?:\.\d+)+-\d+)\]?$/i;
@@ -247,11 +251,16 @@ function cutFront(text: string): Cut | undefined {
   return at > 0 ? accept(rest.slice(0, at), rest.slice(at + length)) : undefined;
 }
 
+/** How many words that could announce a place are tried in one citation. A title has two or three. */
+const MAX_MARKERS = 12;
+
 /** `RFC 9110, Section 15.6.4`: the document first. `from` is where to start looking, past an address. */
 function cutBack(text: string, from: number): Cut | undefined {
-  for (let i = Math.max(from, 1); i < text.length; i++) {
+  let tried = 0;
+  for (let i = Math.max(from, 1); i < text.length && tried < MAX_MARKERS; i++) {
     const marker = markerAt(text, i);
     if (!marker) continue;
+    tried++;
     const document = unwrap(text.slice(0, i));
     if (document === '') continue;
     const value = text.slice(i + marker.length);
@@ -259,7 +268,7 @@ function cutBack(text: string, from: number): Cut | undefined {
     const isNumberSign = marker.kind === 'fragment' && (text[i - 1] === ' ' || /^\d/.test(value));
     if (isNumberSign && from === 0 && !isIdentifier(document)) continue;
     const locator =
-      addressAfter(marker.kind, value, from > 0) ??
+      addressAfter(marker.kind, value, from > 0 || marker.isSign) ??
       (isIdentifier(document) ? addressAfter(marker.kind, value, true) : undefined);
     if (locator) return { document, locator };
   }
@@ -280,13 +289,21 @@ function withVersion(target: ReferenceTarget, version: string): Versioned | unde
   return { kind: 'id', body: target.body, id, version };
 }
 
+/** A page of a document that is kept as several, with the place on it when there is one: `server/tools#tool-names`, `server/tools#3.2`. */
+export function placeOnPage(page: string, place: Locator | undefined): Locator {
+  if (!place) return { kind: 'text', value: page };
+  // No such document has numbered lines, pages, or examples, so a heading that no page has is looked for.
+  const isCount = place.kind === 'page' || place.kind === 'line' || place.kind === 'example';
+  return isCount
+    ? { kind: 'text', value: `${page} ${place.kind} ${place.value}` }
+    : { kind: 'anchor', value: `${page}#${place.value}` };
+}
+
 /** The place an address and a word after it name together. Two that disagree are kept as one text, which no heading has, so that neither is lost. */
 function joinLocators(first: Locator | undefined, second: Locator): Locator {
   if (!first) return second;
-  if (first.kind === 'text' && second.kind !== 'text') {
-    // A page of a document kept as several, and the place on it.
-    return { kind: 'anchor', value: `${first.value}#${second.value}` };
-  }
+  // Of an address, only a page is a text.
+  if (first.kind === 'text') return placeOnPage(first.value, second);
   const isSame = first.value.replace(/^(?:section|appendix)-/i, '') === second.value;
   return isSame ? first : { kind: 'text', value: `${first.value} ${second.value}` };
 }
@@ -343,25 +360,18 @@ function readPage(
   target: Extract<ReferenceTarget, { kind: 'series' }>,
   page: string,
 ): ParsedCitation {
-  const hasAnchor = page.includes('#');
-  const locator: Locator = { kind: hasAnchor ? 'anchor' : 'text', value: page };
-  if (hasAnchor || target.version !== undefined) return { target, locator };
+  if (page.includes('#')) return { target, locator: { kind: 'anchor', value: page } };
+  if (target.version !== undefined) return { target, locator: placeOnPage(page, undefined) };
   const name = { kind: 'name', key: nameKey(`MCP ${page}`) } as const;
-  return HAND_NAMES.has(name.key) ? { target: name } : { target: name, locator };
+  return HAND_NAMES.has(name.key) ? { target: name } : { target: name, page };
 }
-
-/** Whether a citation is an MCP page that is written like a name: `MCP tools`. */
-export const isPageName = ({ target, locator }: ParsedReference): boolean =>
-  target.kind === 'name' &&
-  locator?.kind === 'text' &&
-  target.key.startsWith('mcp ') &&
-  target.key === nameKey(`MCP ${locator.value}`);
 
 /** Longest identifier, in words: `NIST Special Publication 800-57 Part 1 Revision 5`. */
 const MAX_IDENTIFIER_WORDS = 8;
 
 function findMentions(text: string): Pick<ParsedCitation, 'mentions' | 'unmentioned'> {
-  const words = text.split(' ');
+  // A Markdown link has its text and its address side by side.
+  const words = text.replaceAll('](', '] (').split(' ');
   // A name without a number, such as the first word of "JavaScript Object Notation", counts only when nothing has one.
   const numbered: Mention[] = [];
   const plain: Mention[] = [];
@@ -400,8 +410,33 @@ function findMentions(text: string): Pick<ParsedCitation, 'mentions' | 'unmentio
 export function parseReference(text: string): ParsedCitation | undefined {
   const pasted = normaliseText(text).replace(/#?:~:\S*/g, '');
   const written = pasted.length > MAX_REFERENCE_LENGTH ? '' : unwrap(pasted);
-  if (written === '') return undefined;
+  return written === '' ? undefined : (readLink(written) ?? readCitation(written));
+}
 
+/** A whole Markdown link, `[RFC 9110](https://www.rfc-editor.org/rfc/rfc9110)`. Its address says which document is meant, whatever words are linked, and a place that only the words name is kept. Undefined for other text. */
+function readLink(written: string): ParsedCitation | undefined {
+  const middle = written.lastIndexOf('](');
+  if (middle === -1 || !written.startsWith('[') || !written.endsWith(')')) return undefined;
+  const words = unwrap(written.slice(1, middle));
+  const url = unwrap(written.slice(middle + 2, -1));
+  const linked = readUrl(url);
+  const label = words === '' ? undefined : readCitation(words);
+  // Someone's own page about a standard is no address of it.
+  const isElsewhere = linked?.target.kind === 'url' && urlBody(linked.target.url) === undefined;
+  if (!linked || isElsewhere) return label;
+  if (linked.locator || !label) return { ...linked, written: url };
+  if (label.locator && label.target.kind !== 'name') return label;
+  const marker = markerAt(words, 0);
+  const place =
+    label.locator ??
+    (marker
+      ? addressAfter(marker.kind, words.slice(marker.length), false)
+      : plainAddress(unwrap(words)));
+  return { ...linked, ...(place && { locator: place }), written: url };
+}
+
+/** `parseReference()` for text that has been brought to one spelling. */
+function readCitation(written: string): ParsedCitation {
   const address = /^\S+/.exec(written)?.[0] ?? '';
   const isAddress = readUrl(address) !== undefined;
   if (!isAddress || address === written) {

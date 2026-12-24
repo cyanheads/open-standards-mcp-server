@@ -39,10 +39,10 @@ export function normaliseText(text: string): string {
 
 /** Letters and digits, joined by single dots or by plus signs, with any plus signs that follow: `1.3`, `C++`, `foo+json`. */
 const KEY_WORD = /[\p{L}\p{N}\p{M}]+(?:(?:\.|\++)[\p{L}\p{N}\p{M}]+)*\+*/gu;
-/** A version number, alone or after a word: `v2`, `TLSv1.3`, `IPv6`. */
-const JOINED_VERSION = /^(\p{L}{2,})?v(\d+(?:\.\d+)*)$/iu;
+/** A number, alone after a `v` or joined to the word before it: `v2`, `TLSv1.3`, `IPv6`, `OAuth2`, `SHA256`. */
+const JOINED_NUMBER = /^(?:(\p{L}{2,}?)?v|(\p{L}+))(\d+(?:\.\d+)*)$/iu;
 
-/** The words of a key without accents, in the case they were written in, and without the words that only announce a version: `Level 2`, `Version 2`, `v2`, and `2` are one. */
+/** The words of a key without accents, in the case they were written in, and without the words that only announce a version: `Level 2`, `Version 2`, `v2`, and `2` are one. A number is a word of its own, whether it was joined to the one before it or not. */
 function keyWords(text: string): string[] {
   const folded = normaliseText(text)
     .replace(TRADEMARK_SIGNS, ' ')
@@ -52,7 +52,7 @@ function keyWords(text: string): string[] {
   const written = folded.match(KEY_WORD) ?? [];
   const words = written.flatMap(
     (word) =>
-      JOINED_VERSION.exec(word)
+      JOINED_NUMBER.exec(word)
         ?.slice(1)
         .filter((part) => part !== undefined) ?? [word],
   );

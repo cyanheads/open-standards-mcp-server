@@ -747,17 +747,17 @@ type Resolution =
 
 ### Steps
 
-1. **Normalise.** Drop a `:~:text=` fragment. A reference still over 500 characters is `not_found`, with the advice to pass one citation at a time. Apply NFC. Map curly quotes to straight ones, U+2010–2015, U+2212, U+FE58, U+FE63, and U+FF0D to `-`, and every Unicode space to one space. Drop zero-width characters. Remove one pair of wrapping brackets, quotes, or backticks, a leading `see`, `cf.`, or `per`, and trailing punctuation.
+1. **Normalise.** Drop a `:~:text=` fragment. A reference still over 500 characters is `not_found`, with the advice to pass one citation at a time. Apply NFC. Map curly quotes to straight ones, U+2010–2015, U+2212, U+FE58, U+FE63, and U+FF0D to `-`, and every Unicode space to one space. Drop zero-width characters. Remove one pair of wrapping brackets, quotes, or backticks, a leading `see`, `cf.`, or `per`, and trailing punctuation. In a Markdown link, `[RFC 9110](https://www.rfc-editor.org/rfc/rfc9110)`, the address says which document is meant and the words can add the place. A link to any other site is read by its words.
 2. **URL.** Anything starting `http://` or `https://` goes to the URL table. The server never fetches a URL a caller sends. It looks for the catalog entry with that address and fetches the catalog's own.
 3. **A bare address that names its document.** `AC-2(3)`, `ac-2.3`, and `IA-5(1)(h)` (the 20 control families only) mean SP 800-53. `MQTT-3.1.0-2` means MQTT.
 4. **The whole string** against the identifier patterns.
 5. **Cut the locator off once**, then match the document half against the patterns.
 6. **A version suffix:** ` as of <date>`, the version in force at the end of that day, month, or year, or `@<date, commit, or number>`. For WHATWG, `@2026-07` names the Review Draft of that month.
 7. **An identifier followed by a bare address:** `RFC 9110 15.6.4`, `WCAG 2.1 1.4.11`, `SP 800-53 AC-2(3)`.
-8. **An MCP page:** `MCP tools`, once `MCP Tasks` and `MCP Apps` have been tried as names.
+8. **An MCP page:** `MCP tools`, once `MCP Tasks` and `MCP Apps` have been tried as names. A place on it stays with it: `MCP server/tools §3.2` is `server/tools#3.2`.
 9. **A name**, by its key.
 
-**The locator cut is a scan, not a pattern.** `cut()` walks word starts once with a sticky marker expression (`§`, `#`, `section`, `sec.`, `sect.`, `clause`, `chapter`, `appendix`, `annex`, `page`, `p.`, `line`, `lines`, `SC`, `success criterion`, `control`, `example`), checks that an address follows, and splits there. It reads `Section 15.6.4 of RFC 9110` the same way from the front, splitting at the last ` of `, ` in `, or ` from `. Steps never call back into `parseReference`. Every identifier pattern is anchored at both ends. The slowest of 9,900 references at the 500-character limit took 27 ms, and an ordinary one takes under 10 µs.
+**The locator cut is a scan, not a pattern.** `cut()` walks word starts once with a sticky marker expression (`§`, `#`, `section`, `sec.`, `sect.`, `clause`, `chapter`, `appendix`, `annex`, `page`, `p.`, `line`, `lines`, `SC`, `success criterion`, `control`, `example`), checks that an address follows, and splits there. It tries at most 12 such words. After `§` a heading can begin with a small letter, since that sign announces nothing else. It reads `Section 15.6.4 of RFC 9110` the same way from the front, splitting at the last ` of `, ` in `, or ` from `. Steps never call back into `parseReference`. Every identifier pattern is anchored at both ends. A reference at the 500-character limit takes at most about 2 ms, and an ordinary one under 10 µs.
 
 ### Identifier patterns
 
@@ -784,7 +784,7 @@ type Resolution =
 
 ### Names
 
-The key folds accents and case, turns everything but letters, digits, `.`, and `+` into spaces, drops `the`, `standard`, `specification`, `spec`, and `module`, and drops `level`, `version`, or `v` before a digit. `CSS Grid Layout Module Level 2` and `css grid layout 2` share a key. `aliases.key` in the store holds one for:
+The key folds accents and case, turns everything but letters, digits, `.`, and `+` into spaces, drops `the`, `standard`, `specification`, `spec`, and `module`, and drops `level`, `version`, or `v` before a digit. A number joined to a word is a word of its own: `OAuth2`, `TLSv1.3`, and `SHA256` are `OAuth 2`, `TLS 1.3`, and `SHA-256`. `CSS Grid Layout Module Level 2` and `css grid layout 2` share a key. `aliases.key` in the store holds one for:
 
 - every title, title without its version, and short name;
 - an acronym the title gives in parentheses: `JSON Web Token (JWT)` adds `jwt`;
@@ -794,6 +794,8 @@ The key folds accents and case, turns everything but letters, digits, `.`, and `
 The hand-written names in `names.ts`, for names no title contains, are not in the table. The resolver reads them first, since some stand for a series or a group. They start with: `OAuth 2.0` → RFC 6749 · `PKCE` → RFC 7636 · `JSON` → RFC 8259 · `URI` → RFC 3986 · `UUID` → RFC 9562 · `ABNF` → RFC 5234 · `CSV` → RFC 4180 · `QUIC` → RFC 9000 · `UDP` → RFC 768 · `IPv4` → RFC 791 · `IPv6` → RFC 8200 · `SMTP` → RFC 5321 · `Problem Details` → RFC 9457 · `X.509` → RFC 5280 · `TLS 1.2` → RFC 5246 · `TLS 1.3` → RFC 8446 · `OIDC Core` → openid-connect-core · `DID Core` → did-1.0 · `WebAuthn` → series webauthn · `ARIA` → series wai-aria · `HTTP` → RFC 9110, 9111, 9112, 9113, 9114 · `OAuth` → RFC 6749, 6750, 9700, draft-ietf-oauth-v2-1 · `MCP Tasks`, `MCP Apps` → their series · `MCP Auth` → the group `MCP-AUTH`.
 
 A name with several targets is ambiguous. A test checks that every target exists.
+
+A name that nothing has is tried twice more: without its publisher (`W3C Encoding`, `IETF OAuth 2.0`), and then with its last word in the other number (`JSON Web Tokens`). The second is only for words of five letters or more, since `HTTPS` is no plural.
 
 **Every id leads back to its own entry.** A caller passes an id from one answer into the next call. No id is a plain word that people use for another document: W3C's `encoding` is `w3c-encoding`, and `encoding` is a name.
 
@@ -828,6 +830,7 @@ Across 11,639 entries of the RFC, W3C, and WHATWG lists, 701 of 15,445 keys fit 
 | `RFC 26` | `never_issued` |
 | `RFC 99999` | `not_found`; the guidance gives the highest number issued |
 | `RFC 2119 and RFC 8174` | `ambiguous` with both, since every identifier found inside an unmatched string becomes a candidate |
+| `RFC 9110 (June 2022)`, `HTTP Semantics, RFC 9110` | `found`: the rest is the document's own date or title. With another date or title it is a candidate |
 | `RFC 9110 §15.6.4 and §9.2` | `section_not_found`, with the advice to pass several sections in `sections` |
 
 A tool that reads one document treats a group of several as `ambiguous_document` and lists its members, unless the section asked for is in only one. `standards_get_documents` returns them all, and the searches cover them all.

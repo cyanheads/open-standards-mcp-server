@@ -20,8 +20,8 @@ const MONTHS: readonly string[] = [
   'december',
 ];
 
-/** A month's name or its first three letters, as part of a larger pattern. */
-const MONTH = `(${MONTHS.map((name) => `${name.slice(0, 3)}(?:${name.slice(3)})?`).join('|')})\\.?`;
+/** A month's name or its first three letters, as part of a larger pattern, and `Sept`. */
+const MONTH = `(${MONTHS.map((name) => `${name.slice(0, 3)}(?:${name.slice(3)})?`).join('|')}|sept)\\.?`;
 const MONTH_YEAR = new RegExp(`^${MONTH},? ?(\\d{4})$`, 'i');
 const DAY_MONTH_YEAR = new RegExp(`^(\\d{1,2}) ${MONTH},? (\\d{4})$`, 'i');
 const MONTH_DAY_YEAR = new RegExp(`^${MONTH} (\\d{1,2}),? (\\d{4})$`, 'i');

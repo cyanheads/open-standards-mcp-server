@@ -7,7 +7,7 @@ import { BODIES } from '../bodies.js';
 import type { BodyId, CatalogEntry, Locator, ReferenceTarget, Resolution } from '../model.js';
 import { nameKey } from '../text.js';
 import { HAND_NAMES } from './names.js';
-import { isPageName, type ParsedCitation } from './parse.js';
+import { type ParsedCitation, placeOnPage } from './parse.js';
 import { urlBody, urlGuesses } from './urls.js';
 import { compareVersions, isoDate, lastDay } from './versions.js';
 
@@ -443,18 +443,27 @@ const PUBLISHER_WORDS: ReadonlyMap<string, BodyId> = new Map<string, BodyId>([
   ['oasis', 'oasis'],
 ]);
 
-/** Every entry a key names, by hand or in the catalog. The hand-written names say which document people mean, so they go first. */
-function lookUpName(key: string, catalog: CatalogLookup): CatalogEntry[] {
+/** Every entry with exactly this key, by hand or in the catalog. The hand-written names say which document people mean, so they go first. */
+function entriesNamed(key: string, catalog: CatalogLookup): readonly CatalogEntry[] {
   const targets = HAND_NAMES.get(key);
-  if (targets) {
-    return uniqueEntries(
-      targets.flatMap((target) => {
-        const result = resolveTarget(target, catalog);
-        return result.outcome === 'found' ? result.entries : [];
-      }),
-    );
-  }
-  const named = catalog.named(key);
+  if (!targets) return catalog.named(key);
+  return uniqueEntries(
+    targets.flatMap((target) => {
+      const result = resolveTarget(target, catalog);
+      return result.outcome === 'found' ? result.entries : [];
+    }),
+  );
+}
+
+/** The key with its last word in the other number: `json web token` for `json web tokens`. Undefined for a short word, since `HTTPS` is no plural. */
+function otherNumber(key: string): string | undefined {
+  if (/\p{L}{4}[^\P{L}s]s$/u.test(key)) return key.slice(0, -1);
+  return /\p{L}{4}[^\P{L}s]$/u.test(key) ? `${key}s` : undefined;
+}
+
+/** Every entry a key names, as it is written, with its publisher beside it, or in the other number. */
+function lookUpName(key: string, catalog: CatalogLookup): CatalogEntry[] {
+  const named = entriesNamed(key, catalog);
   if (named.length > 0) return [...named];
   const words = key.split(' ');
   for (const [word, rest] of [
@@ -463,10 +472,11 @@ function lookUpName(key: string, catalog: CatalogLookup): CatalogEntry[] {
   ] as const) {
     const body = PUBLISHER_WORDS.get(word ?? '');
     if (body === undefined || rest.length === 0) continue;
-    const own = catalog.named(rest.join(' ')).filter((entry) => entry.body === body);
+    const own = entriesNamed(rest.join(' '), catalog).filter((entry) => entry.body === body);
     if (own.length > 0) return own;
   }
-  return [];
+  const other = otherNumber(key);
+  return other === undefined ? [] : [...entriesNamed(other, catalog)];
 }
 
 function resolveName(
@@ -522,9 +532,9 @@ function nearNames(key: string, catalog: CatalogLookup): CatalogEntry[] {
 }
 
 /**
- * Whether the words around an identifier only describe its document: they hold the whole title, and no number but the date it was published. That is a bibliography's entry.
+ * Whether the words around an identifier only describe its document: they are the date it was published, or hold the whole title and no number but that date. That is a bibliography's entry.
  *
- * @param own The identifier, when it is a name without a number: those words are among the others. A title that is no more than this name, such as "GraphQL", says nothing of the rest.
+ * @param own The identifier, when it is a name without a number: those words are among the others. A title that is no more than this name, such as "CloudEvents", says nothing of the rest.
  */
 function isDescription(
   words: string,
@@ -532,6 +542,10 @@ function isDescription(
   own: string | undefined,
 ): boolean {
   if (words === '' || words === own) return true;
+  const date = isoDate(words);
+  if (date !== undefined && published !== '') {
+    return published.startsWith(date) || date.startsWith(published);
+  }
   const key = nameKey(title);
   if (key === own) return false;
   const around = ` ${words} `;
@@ -620,13 +634,11 @@ export function resolveReference(
     locator = undefined;
   } else if (target.kind === 'name') {
     const named = resolveName(target, catalog) ?? resolveNumberedName(target, catalog);
-    const isPage = isPageName(citation);
-    if (named) {
-      result = named;
-      // `MCP DPoP` is a document, so the word is no page of another one.
-      if (isPage) locator = undefined;
-    } else if (isPage) {
+    // `MCP DPoP` is a document, so the word is no page of another one.
+    if (named) result = named;
+    else if (citation.page !== undefined) {
       result = resolveSeries({ kind: 'series', body: 'mcp', series: 'MCP' }, catalog);
+      locator = placeOnPage(citation.page, locator);
     } else {
       const { mentioned, ...byMentions } = resolveMentions(citation, catalog) ?? {
         ...missing(nearNames(target.key, catalog)),

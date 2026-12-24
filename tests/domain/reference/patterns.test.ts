@@ -1,0 +1,248 @@
+/**
+ * @fileoverview Every printed identifier the server says it accepts, with the document it names, and look-alikes that name none.
+ * @module tests/domain/reference/patterns
+ */
+
+import { describe, expect, it } from 'vitest';
+import type { BodyId, ReferenceTarget } from '../../../src/domain/model.js';
+import { matchIdentifier, REFERENCE_PATTERNS } from '../../../src/domain/reference/patterns.js';
+
+const id = (body: BodyId, name: string, version?: string): ReferenceTarget => ({
+  kind: 'id',
+  body,
+  id: name,
+  ...(version !== undefined && { version }),
+});
+const series = (body: BodyId, name: string, version?: string): ReferenceTarget => ({
+  kind: 'series',
+  body,
+  series: name,
+  ...(version !== undefined && { version }),
+});
+const group = (name: string): ReferenceTarget => ({ kind: 'group', id: name });
+const uncovered = (body: string): ReferenceTarget => ({ kind: 'uncovered', body });
+
+/** What each form that callers are shown must name. */
+const SHOWN: [string, ReferenceTarget][] = [
+  ['RFC 9110', id('ietf', 'RFC9110')],
+  ['rfc9110', id('ietf', 'RFC9110')],
+  ['RFC-9110', id('ietf', 'RFC9110')],
+  ['IETF RFC 9110', id('ietf', 'RFC9110')],
+  ['RFC 0768', id('ietf', 'RFC768')],
+  ['BCP 14', group('BCP14')],
+  ['STD 97', group('STD97')],
+  ['FYI 36', group('FYI36')],
+  [
+    'draft-ietf-httpapi-idempotency-key-header',
+    id('ietf', 'draft-ietf-httpapi-idempotency-key-header'),
+  ],
+  [
+    'draft-ietf-httpapi-idempotency-key-header-07',
+    id('ietf', 'draft-ietf-httpapi-idempotency-key-header', '07'),
+  ],
+  ['I-D.ietf-oauth-v2-1', id('ietf', 'draft-ietf-oauth-v2-1')],
+  ['WCAG 2.2', series('w3c', 'wcag', '2.2')],
+  ['WCAG22', series('w3c', 'wcag', '2.2')],
+  ['W3C WCAG 2.1', series('w3c', 'wcag', '2.1')],
+  [
+    'W3C.REC-xml-20081126',
+    { kind: 'url', url: 'w3.org/tr/2008/rec-xml-20081126', version: '2008-11-26' },
+  ],
+  ['SP 800-53', series('nist', 'SP800-53')],
+  ['NIST SP 800-53 Rev. 5', series('nist', 'SP800-53', '5')],
+  ['800-53r5', series('nist', 'SP800-53', '5')],
+  ['SP 800-63B-4', series('nist', 'SP800-63B', '4')],
+  ['SP 800-57 Part 1 Rev. 5', series('nist', 'SP800-57pt1', '5')],
+  ['SP 800-160 Vol. 2', series('nist', 'SP800-160v2')],
+  ['SP 800-45 Version 2', series('nist', 'SP800-45', '2')],
+  // NIST's page for "Rev. 1a" is an update of Rev. 1, at `/pubs/sp/800/22/r1/upd1/final`.
+  ['SP 800-22 Rev. 1a', series('nist', 'SP800-22', '1')],
+  ['NIST.SP.800-207', series('nist', 'SP800-207')],
+  ['SP 800-57', series('nist', 'SP800-57')],
+  ['FIPS 186-5', series('nist', 'FIPS186', '5')],
+  ['FIPS PUB 186-5', series('nist', 'FIPS186', '5')],
+  ['FIPS 197', series('nist', 'FIPS197')],
+  ['NIST CSF 2.0', id('nist', 'CSF2.0')],
+  ['NIST AI RMF 1.0', id('nist', 'AIRMF1.0')],
+  ['ECMA-262', series('ecma', 'ECMA262')],
+  ['ECMA-262 17th edition', series('ecma', 'ECMA262', '2026')],
+  ['ECMA-402', series('ecma', 'ECMA402')],
+  ['ECMAScript 2026', series('ecma', 'ECMA262', '2026')],
+  ['ES2026', series('ecma', 'ECMA262', '2026')],
+  ['ES6', series('ecma', 'ECMA262', '2015')],
+  ['ECMAScript', series('ecma', 'ECMA262')],
+  ['OpenAPI 3.1', series('openapi', 'OPENAPI', '3.1')],
+  ['OAS 3.1.1', series('openapi', 'OPENAPI', '3.1.1')],
+  ['OpenAPI', series('openapi', 'OPENAPI')],
+  ['Swagger 2.0', series('openapi', 'OPENAPI', '2.0')],
+  ['Arazzo 1.0.1', series('openapi', 'ARAZZO', '1.0.1')],
+  ['OpenAPI Overlay 1.0.0', series('openapi', 'OVERLAY', '1.0.0')],
+  ['JSON Schema 2020-12', group('JSONSCHEMA-2020-12')],
+  ['JSON Schema Core 2020-12', series('json-schema', 'JSONSCHEMA-CORE', '2020-12')],
+  ['JSON Schema Validation 2020-12', series('json-schema', 'JSONSCHEMA-VALIDATION', '2020-12')],
+  ['JSON Schema draft-07', group('JSONSCHEMA-draft-07')],
+  ['GraphQL', series('graphql', 'GRAPHQL')],
+  ['GraphQL September 2026', series('graphql', 'GRAPHQL', '2026-09')],
+  ['GraphQL 2026-09', series('graphql', 'GRAPHQL', '2026-09')],
+  ['MQTT 5.0', series('oasis', 'MQTT', '5.0')],
+  ['MQTT v5', series('oasis', 'MQTT', '5.0')],
+  ['MQTT 3.1.1', series('oasis', 'MQTT', '3.1.1')],
+  ['SAML 2.0', group('SAML-2.0')],
+  ['SAML Core 2.0', series('oasis', 'SAML-CORE', '2.0')],
+  ['SAMLCore', series('oasis', 'SAML-CORE', '2.0')],
+  ['saml-core-2.0-os', series('oasis', 'SAML-CORE', '2.0')],
+  ['MCP', series('mcp', 'MCP')],
+  ['MCP 2025-11-25', series('mcp', 'MCP', '2025-11-25')],
+  ['MCP draft', series('mcp', 'MCP', 'draft')],
+  ['SEP-2663', id('mcp', 'SEP-2663')],
+  ['CloudEvents 1.0.2', series('cloudevents', 'CLOUDEVENTS', '1.0.2')],
+  ['CloudEvents', series('cloudevents', 'CLOUDEVENTS')],
+  ['OCI image spec', series('oci', 'OCI-IMAGE')],
+  ['OCI Distribution Spec v1.1', series('oci', 'OCI-DISTRIBUTION', '1.1')],
+  ['runtime-spec 1.3.0', series('oci', 'OCI-RUNTIME', '1.3.0')],
+  ['OCI', group('OCI')],
+  ['CommonMark 0.31.2', series('commonmark', 'COMMONMARK', '0.31.2')],
+  ['CommonMark', series('commonmark', 'COMMONMARK')],
+  ['NIST IR 8259', uncovered('NIST IR')],
+  ['ISO/IEC 27001:2022', uncovered('ISO/IEC')],
+  ['IEEE 802.11', uncovered('IEEE')],
+  ['ETSI EN 301 549', uncovered('ETSI')],
+  ['ITU-T X.680', uncovered('ITU-T')],
+  ['PCI DSS', uncovered('PCI DSS')],
+  ['FIDO2', uncovered('FIDO')],
+];
+
+describe('REFERENCE_PATTERNS', () => {
+  it.each(SHOWN)('reads its example "%s"', (example, target) => {
+    expect(matchIdentifier(example)).toEqual(target);
+  });
+
+  it('shows callers no example that is not among those above', () => {
+    const examples = REFERENCE_PATTERNS.flatMap((row) => row.examples);
+    expect(examples.toSorted()).toEqual(SHOWN.map(([example]) => example).toSorted());
+  });
+
+  it('reads each example by the form it is shown under', () => {
+    const misplaced = REFERENCE_PATTERNS.flatMap(({ build, examples, pattern }) =>
+      examples.filter((example) => {
+        const match = pattern.exec(example);
+        const target = SHOWN.find(([shown]) => shown === example)?.[1];
+        return !match || JSON.stringify(build(match)) !== JSON.stringify(target);
+      }),
+    );
+    expect(misplaced).toEqual([]);
+  });
+
+  it('is anchored at both ends and ignores case, so that no identifier is found inside another text', () => {
+    const loose = REFERENCE_PATTERNS.filter(
+      ({ pattern }) => !/^\^.*\$$/s.test(pattern.source) || pattern.flags !== 'i',
+    );
+    expect(loose.map(({ form }) => form)).toEqual([]);
+  });
+});
+
+describe('matchIdentifier', () => {
+  it.each<[ReferenceTarget, string[]]>([
+    [
+      id('ietf', 'RFC9110'),
+      ['rfc 09110', 'RFC no. 9110', 'RFC #9110', 'rfc9110.txt', 'Request for Comments 9110'],
+    ],
+    [id('ietf', 'RFC9110'), ['doi:10.17487/RFC9110', '10.17487/RFC9110']],
+    [id('ietf', 'RFC10107'), ['RFC 10107', 'RFC10107']],
+    [group('BCP14'), ['bcp14', 'BCP-14', 'IETF BCP 014']],
+    [
+      id('ietf', 'draft-ietf-oauth-v2-1', '18'),
+      [
+        'draft-ietf-oauth-v2-1-18',
+        'draft-ietf-oauth-v2-1-18.txt',
+        'draft-ietf-oauth-v2-1-18.html',
+        'DRAFT-IETF-OAUTH-V2-1-18.xml',
+        'I-D.ietf-oauth-v2-1-18',
+        'I-D.draft-ietf-oauth-v2-1-18',
+      ],
+    ],
+    [series('w3c', 'wcag', '2.2'), ['WCAG 2.2', 'wcag22', 'WCAG v2.2', 'WCAG version 2.2']],
+    [
+      series('nist', 'SP800-53', '5'),
+      [
+        'NIST Special Publication 800-53 Revision 5',
+        'NIST Special Publication (SP) 800-53 Rev. 5',
+        'NIST SP 800-53r5',
+        'NIST.SP.800-53r5',
+        'sp800-53 rev5',
+        '800-53 Rev 5',
+        'SP 800-53 (Rev. 5)',
+        '10.6028/NIST.SP.800-53r5',
+        'NIST.SP.800-53r5 upd1',
+      ],
+    ],
+    [series('nist', 'SP800-53', '5.2.0'), ['SP 800-53 Rev. 5.2.0', 'NIST SP 800-53r5.2.0']],
+    [series('nist', 'SP800-57pt1', '5'), ['SP 800-57pt1r5', 'NIST SP 800-57, Part 1, Rev. 5']],
+    [series('nist', 'SP800-160v1', '1'), ['SP 800-160v1r1', 'SP 800-160 Volume 1 Revision 1']],
+    [id('nist', 'SP800-53r6-ipd'), ['SP 800-53r6 ipd', 'NIST SP 800-53 Rev. 6 (IPD)']],
+    [series('nist', 'FIPS140', '3'), ['FIPS 140-3', 'FIPS140-3', 'NIST FIPS Publication 140-3']],
+    [
+      series('ecma', 'ECMA262', '2026'),
+      ['ECMA-262, 17th edition', 'ECMA 262 (2026)', 'ES17', 'ECMAScript 2026 Language'],
+    ],
+    [
+      series('ecma', 'ECMA262', '2026'),
+      ['ECMAScript 2026 Language Specification', 'the ECMAScript 2026 specification'],
+    ],
+    [series('ecma', 'ECMA262', '5.1'), ['ES5', 'ES5.1', 'ECMAScript 5', 'ECMA-262 5th edition']],
+    [series('openapi', 'OPENAPI', '3.1'), ['OpenAPI Specification 3.1', 'OpenAPI v3.1', 'OAS3.1']],
+    [group('JSONSCHEMA-draft-07'), ['JSON Schema Draft 7', 'json-schema draft 07']],
+    [group('JSONSCHEMA'), ['JSON Schema', 'the JSON Schema specification']],
+    [series('graphql', 'GRAPHQL'), ['GraphQL specification', 'the GraphQL spec']],
+    [series('graphql', 'GRAPHQL', 'draft'), ['GraphQL draft']],
+    [series('oasis', 'MQTT', '5.0'), ['MQTT version 5.0', 'mqtt-v5.0', 'OASIS MQTT 5']],
+    [series('oasis', 'MQTT', '3.1'), ['MQTT 3.1']],
+    [group('SAML-2.0'), ['SAML', 'SAML v2.0', 'SAML 2', 'OASIS SAML 2.0']],
+    [series('oasis', 'SAML-BINDINGS', '2.0'), ['SAML Bindings', 'SAML 2.0 Bindings', 'SAMLBind']],
+    [
+      series('mcp', 'MCP', '2025-11-25'),
+      ['Model Context Protocol 2025-11-25', 'MCP specification 2025-11-25'],
+    ],
+    [
+      series('oci', 'OCI-IMAGE'),
+      ['image-spec', 'OCI Image', 'OCI image format specification', 'opencontainers/image-spec'],
+    ],
+    [series('oci', 'OCI-IMAGE', '1.1'), ['OCI Image Spec 1.1', 'image-spec v1.1']],
+    [
+      series('commonmark', 'COMMONMARK', '0.31.2'),
+      ['CommonMark Spec 0.31.2', 'Common Mark 0.31.2'],
+    ],
+    [uncovered('ISO'), ['ISO 27001', 'ISO 8601', 'iso 9001:2015', 'ISO 8601-1:2019']],
+    [uncovered('IEC'), ['IEC 62443']],
+    [uncovered('ANSI'), ['ANSI X9.62']],
+    [uncovered('3GPP'), ['3GPP TS 33.501']],
+    [uncovered('PCI DSS'), ['PCI DSS 4.0', 'PCI DSS v4.0.1']],
+    [uncovered('FIDO'), ['CTAP', 'CTAP 2.1', 'FIDO']],
+  ])('gives %j for the ways it is written', (target, spellings) => {
+    expect(spellings.map(matchIdentifier)).toEqual(spellings.map(() => target));
+  });
+
+  it.each([
+    ['an algorithm and no edition', 'ES256'],
+    ['OCI’s words alone', 'image'],
+    ['OCI’s words alone', 'runtime'],
+    ['OCI’s words alone', 'distribution'],
+    ['a version and no name', '2.2'],
+    ['a number of six digits', 'RFC 123456'],
+    ['no number', 'RFC'],
+    ['a month that does not exist', 'GraphQL Smarch 2026'],
+    ['text after an identifier', 'RFC 9110 and more'],
+    ['text before an identifier', 'my RFC 9110'],
+    ['a NIST number of no series', '1800-53'],
+    ['a letter that begins a word', 'SP 800-53abc'],
+    ['a year that is no edition', 'ES1999'],
+  ])('reads nothing in %s: "%s"', (_, text) => {
+    expect(matchIdentifier(text)).toBeUndefined();
+  });
+
+  it('reads an identifier of 120 characters and none longer', () => {
+    const draft = (length: number) => `draft-${'a'.repeat(length - 6)}`;
+    expect(matchIdentifier(draft(120))).toEqual(id('ietf', draft(120)));
+    expect(matchIdentifier(draft(121))).toBeUndefined();
+  });
+});

@@ -5,7 +5,7 @@
 
 import type { BodyId, ReferenceTarget } from '../../domain/model.js';
 import { HAND_NAMES } from '../../domain/reference/names.js';
-import { isPageName, type ParsedCitation } from '../../domain/reference/parse.js';
+import type { ParsedCitation } from '../../domain/reference/parse.js';
 import { targetBody } from '../../domain/reference/resolve.js';
 import { urlGuesses } from '../../domain/reference/urls.js';
 import type { ListContent, ListId, SourceAdapter } from '../sources/source-adapter.js';
@@ -77,7 +77,7 @@ export class ListPlan {
     if (target.kind !== 'name') return this.#roundsOf([target]);
     const byHand = HAND_NAMES.get(target.key);
     if (byHand) return this.#roundsOf(byHand);
-    if (isPageName(citation)) {
+    if (citation.page !== undefined) {
       return this.#roundsOf([{ kind: 'series', body: 'mcp', series: 'MCP' }]);
     }
     const named = this.giving('entries').filter(({ isNamed }) => isNamed);

@@ -40,6 +40,8 @@ const NAMES: readonly (readonly [names: readonly string[], targets: readonly Nam
   [['URN'], rfc(8141)],
   [['IRI'], rfc(3987)],
   [['UUID'], rfc(9562)],
+  // "WebSockets" is the title of the WHATWG's standard for the API.
+  [['WebSocket'], rfc(6455)],
   [['ABNF'], rfc(5234)],
   [['CSV'], rfc(4180)],
   [['UTF-8'], rfc(3629)],
@@ -75,7 +77,7 @@ const NAMES: readonly (readonly [names: readonly string[], targets: readonly Nam
   [['Basic Authentication', 'HTTP Basic Authentication'], rfc(7617)],
   [['robots.txt'], rfc(9309)],
   [['security.txt'], rfc(9116)],
-  [['X.509'], rfc(5280)],
+  [['X.509', 'X509'], rfc(5280)],
   [['OCSP'], rfc(6960)],
   [['HMAC'], rfc(2104)],
   [['PKCS #1'], rfc(8017)],
