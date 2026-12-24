@@ -1,16 +1,22 @@
 /**
- * @fileoverview The source for OASIS: the list of what it has approved, the stages of each document, and the text of one stage from its HTML page.
+ * @fileoverview The source for OASIS: the list of what it has approved, the stages of each document, and the text of one stage from its HTML page, or from its PDF when it has no page.
  * @module src/services/sources/oasis
  */
 
 import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
-import type { CatalogEntry, DocumentVersion, ParsedSection } from '../../domain/model.js';
+import type {
+  CatalogEntry,
+  DocumentVersion,
+  ParsedSection,
+  SourceStamp,
+} from '../../domain/model.js';
 import { compareStages, readOasisFile, stageStatus } from '../../domain/reference/oasis-files.js';
 import { canonicalUrl } from '../../domain/reference/urls.js';
 import { nameKey } from '../../domain/text.js';
 import { readTopics, topicLines } from './oasis/dita.js';
 import { readOasisHtml } from './oasis/html.js';
 import { loadOasisList } from './oasis/list.js';
+import { isPdf, readOasisPdf } from './oasis/pdf.js';
 import { isSamlPart, loadSamlErrata, readSaml } from './oasis/saml.js';
 import { documentNotices } from './shared/document-notices.js';
 import { type HtmlDocument, visibleText } from './shared/html-reader.js';
@@ -83,7 +89,10 @@ async function findStage(
 ): Promise<DocumentVersion | undefined> {
   const expected = addressOf(stage);
   const folder = expected.slice(0, expected.lastIndexOf('/') + 1);
-  const pages = (await listFolder(folder, io)).filter((name) => /\.html?$/i.test(name));
+  // Where the listed stage has no page, neither have the others.
+  const pages = (await listFolder(folder, io)).filter((name) =>
+    isPdf(expected) ? isPdf(name) : /\.html?$/i.test(name),
+  );
   const isStage = (name: string) => {
     const file = readOasisFile(pathOf(folder + name));
     return (
@@ -130,7 +139,11 @@ const textOf = (sections: readonly ParsedSection[]) =>
 
 /** Fails unless the page is the document that was asked for, at its stage. The first address of the document on its title page is its own, under "This version". */
 function checkPage(
-  { pageTitle = '', sections, title = pageTitle }: HtmlDocument,
+  {
+    pageTitle = '',
+    sections,
+    title = pageTitle,
+  }: Pick<HtmlDocument, 'pageTitle' | 'sections' | 'title'>,
   entry: CatalogEntry,
   { stage, url }: { stage: string; url: string },
 ): void {
@@ -140,8 +153,17 @@ function checkPage(
     if (printed.id.toLowerCase() !== entry.id.toLowerCase()) continue;
     const own = printed.merged ?? printed.stage ?? printed.folderStage;
     if (own === undefined || own === stage) return;
-    throw broken(url, `The page for ${entry.id} at stage ${stage} holds stage ${own}.`);
+    throw broken(url, `The text for ${entry.id} at stage ${stage} holds stage ${own}.`);
   }
+  // "Document Location: http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-x509-token-profile-1.0"
+  const address = `${new URL(url).host}${pathOf(url)}`.toLowerCase();
+  if (
+    opening
+      .toLowerCase()
+      .split(/\s+/)
+      .some((word) => word.endsWith(address))
+  )
+    return;
   // "This version: docs.oasis-open.org/soa-rm/v1.0/"
   const folder = url.slice(url.indexOf('//') + 2, url.lastIndexOf('/') + 1).toLowerCase();
   if (/\d\.\d/.test(folder) && opening.toLowerCase().includes(folder)) return;
@@ -153,7 +175,7 @@ function checkPage(
   const isNamed = names.some((name) => printed.includes(name) || name.includes(printed));
   // The server answers for a folder with a list of its files.
   if (printed !== '' && isNamed && !/^index of \//i.test(title)) return;
-  throw broken(url, `The page for ${entry.id} is not that document.`);
+  throw broken(url, `The text for ${entry.id} is not that document.`);
 }
 
 /** `OASIS Standard, 07 March 2019`, as the title page has it. */
@@ -191,8 +213,50 @@ function checkOutline(sections: readonly ParsedSection[], { id }: CatalogEntry, 
   if (missing.length * 4 <= printed.length) return;
   throw broken(
     url,
-    `The page of ${id} lists ${printed.length} numbered sections, and ${missing.length} of them were not found in its text.`,
+    `The text of ${id} lists ${printed.length} numbered sections, and ${missing.length} of them were not found below that list.`,
   );
+}
+
+/** Reads a document from its PDF. */
+async function readFile(
+  {
+    entry,
+    have,
+    isLatest,
+    url,
+  }: { entry: CatalogEntry; have: SourceStamp | undefined; isLatest: boolean; url: string },
+  io: SourceIo,
+): Promise<ReadResult> {
+  const file = await readOasisPdf({ have, url }, io);
+  if (file.state !== 'text') {
+    const isMissing = file.state === 'unreadable' && file.why === 'broken_link';
+    return isMissing && !isLatest ? { state: 'no_such_version' } : file;
+  }
+  if (canonicalUrl(file.url) !== canonicalUrl(url)) {
+    throw broken(url, `The address of ${entry.id} leads to ${file.url}.`);
+  }
+  const { sections, stamp } = file;
+  const stage = stageAt(url);
+  checkPage(file, entry, { stage, url });
+  checkOutline(sections, entry, url);
+  const status = isLatest ? entry.currency.status : (stageStatus(stage) ?? stage);
+  const printed = sections
+    .filter(({ role }) => role === 'front')
+    .flatMap(({ blocks }) => blocks)
+    .find(({ text }) => text.startsWith(`${status}, `) && /\d{4}$/.test(text));
+  return {
+    state: 'read',
+    document: {
+      entryId: entry.id,
+      version: stage,
+      isLatest,
+      partial: false,
+      sections,
+      stamp,
+      statusText: printed?.text ?? statusLine(sections, status),
+      ...documentNotices(sections),
+    },
+  };
 }
 
 async function read(
@@ -211,6 +275,7 @@ async function read(
   }
   const isLatest = url === textUrl;
   if (isSamlPart(entry)) return readSaml({ entry, have }, { url, version: stageAt(url) }, io);
+  if (isPdf(url)) return readFile({ entry, have, isLatest, url }, io);
   const answer = await io.http.bytes({ url, have, expect: [404] }, io);
   if (answer.state === 'unchanged') return { state: 'unchanged' };
   if (answer.state === 'status') {
@@ -261,6 +326,8 @@ export const oasisAdapter: SourceAdapter = {
       id: 'oasis-errata',
       bodies: ['oasis'],
       gives: ['errata'],
+      // OASIS keeps no list of errata for its other standards.
+      ids: /^SAML/i,
       needs: ['oasis'],
       refreshHours: 168,
     },

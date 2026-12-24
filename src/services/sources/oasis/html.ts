@@ -199,7 +199,7 @@ function placed(sections: readonly ParsedSection[]): ParsedSection[] {
 }
 
 /** The first row of a table of terms. */
-const TERMS_HEADER = /^terms?\tdefinitions?$/i;
+const TERMS_HEADER = /^terms?\t(?:definitions?|descriptions?)$/i;
 /** "Table 1: Terminology" */
 const CAPTION = /^(?:figure|table)\s*\d/i;
 /** What stands between a term and its definition. An en dash can touch the term: "Trust Engine– The trust engine of a Web service is…" */
@@ -228,7 +228,7 @@ function printedTerm({ defines = [], kind, text }: Block): PrintedTerm | undefin
   return { term, definition, isSetApart: term !== lead || /[^ ]/.test(between) };
 }
 
-const definitionOf = (term: string, definition: string) => ({
+export const definitionOf = (term: string, definition: string) => ({
   kind: 'definition' as const,
   text: `${term}\n${definition}`,
   terms: [term],
@@ -285,7 +285,7 @@ function termRows({ headerRows = 0, kind, text }: Block, isGlossary: boolean): s
 }
 
 /** Gives each row of a table of terms a block. The header, "Term" and "Definition", says no more than that. */
-function tabledDefinitions(table: Block, isGlossary: boolean): Block[] {
+export function tabledDefinitions(table: Block, isGlossary: boolean): Block[] {
   const pairs = termRows(table, isGlossary);
   if (pairs.length === 0) return [table];
   const { anchor: _, headerRows: __, ids: all = [], ...own } = table;

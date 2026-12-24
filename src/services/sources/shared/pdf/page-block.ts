@@ -51,6 +51,8 @@ export interface TextBlock extends OnPages {
 
 /** A table, or the rows of one that stand on a page. */
 export interface TableBlock extends OnPages {
+  /** Where its columns end, in points from the left, when it has borders. */
+  columns?: readonly number[];
   headerRows: number;
   kind: 'table';
   rows: {

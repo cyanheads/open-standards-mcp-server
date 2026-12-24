@@ -3,6 +3,7 @@
  * @module src/services/sources/shared/pdf/headings
  */
 
+import { sectionRole } from '../section-roles.js';
 import { printed, withoutPage } from './contents.js';
 import type { OutlineEntry } from './outline.js';
 import type { PageBlock, TextBlock } from './page-block.js';
@@ -54,6 +55,17 @@ function isWithin(short: string, long: string): boolean {
   return at === short.length;
 }
 
+/** Whether a heading names a part that most documents have, such as "Notices" or "A. Acknowledgments". An outline or a contents list can leave it out. */
+function isUsualPart({ isWhole, kind, ...block }: Compared): boolean {
+  if (kind !== 'heading' || !isWhole) return false;
+  const role = sectionRole(
+    printed({ ...block, kind })
+      .trim()
+      .replace(/^[A-Z]\.\s+/, ''),
+  );
+  return role === 'acknowledgements' || role === 'boilerplate' || role === 'changes';
+}
+
 type Compared = TextBlock & { folded: string; isWhole: boolean };
 
 /** Text of a block that a title can be compared with. */
@@ -70,10 +82,13 @@ class HeadingFinder {
   readonly #texts: readonly (Compared | undefined)[];
   /** The places of each page's blocks. */
   readonly #onPage = new Map<number, { first: number; end: number }>();
+  /** Whether the heading of a usual part counts when no list names it. */
+  readonly #takesUsualParts: boolean;
   readonly #used = new Set<number>();
 
-  constructor(blocks: readonly PageBlock[]) {
+  constructor(blocks: readonly PageBlock[], takesUsualParts: boolean) {
     this.#blocks = blocks;
+    this.#takesUsualParts = takesUsualParts;
     this.#texts = blocks.map(compared);
     for (const [i, { page }] of blocks.entries()) {
       const range = this.#onPage.get(page);
@@ -257,12 +272,16 @@ class HeadingFinder {
     // What the outline has isn't missing, also when its heading wasn't found: a list in the text can name it.
     const listed = entries.map(({ title }) => readHeading(title).number);
     const numbers = new Set([...found.map(numberAt), ...listed]);
-    const all: FoundHeading[] = [];
+    const all = this.#usualPartsBefore(Math.min(after, found[0]?.first ?? after));
     const lookFor = (from: number, to: number, above: FoundHeading | undefined) => {
       const number = above && numberAt(above);
       for (let first = Math.max(from, after); first < to; first++) {
         const text = this.#texts[first];
         if (text === undefined || this.#used.has(first)) continue;
+        if (this.#takesUsualParts && isUsualPart(text)) {
+          all.push({ ...this.#settle(first, first + 1), level: 1, page: text.page });
+          continue;
+        }
         const own = readHeading(printed(text)).number;
         if (own === undefined || numbers.has(own)) continue;
         const isDeeper =
@@ -279,6 +298,15 @@ class HeadingFinder {
       lookFor(heading.end, found[i + 1]?.first ?? this.#blocks.length, heading);
     }
     return all;
+  }
+
+  /** The headings of usual parts before a place. The copyright notice can stand before the contents list. */
+  #usualPartsBefore(end: number): FoundHeading[] {
+    if (!this.#takesUsualParts) return [];
+    return this.#texts.slice(0, end).flatMap((text, first) => {
+      if (text === undefined || this.#used.has(first) || !isUsualPart(text)) return [];
+      return [{ ...this.#settle(first, first + 1), level: 1, page: text.page }];
+    });
   }
 
   /** The titles of the contents list, without their page numbers, and the place after its last line. */
@@ -300,6 +328,9 @@ class HeadingFinder {
     const found: FoundHeading[] = [];
     const { after, titles } = this.#readContents();
     const listed = new Set([...titles].map((title) => title.replace(LABEL, '')));
+    found.push(...this.#usualPartsBefore(after));
+    /** The numbered titles that have their section. A later line with the same words refers to it. */
+    const taken = new Set<string>();
     for (let first = after; first < this.#blocks.length; first++) {
       const text = this.#texts[first];
       if (text === undefined || this.#used.has(first) || CAPTION.test(text.folded)) continue;
@@ -311,6 +342,12 @@ class HeadingFinder {
         text.kind === 'heading' &&
         (listed.size < FEWEST_ENTRIES || readHeading(printed(text)).number !== undefined);
       if (end === undefined && !isTagged) continue;
+      const { heading, number } = readHeading(printed(text));
+      if (number !== undefined) {
+        const title = `${number} ${fold(heading)}`;
+        if (taken.has(title)) continue;
+        taken.add(title);
+      }
       const match = this.#settle(first, end ?? first + 1);
       found.push({ ...match, level: text.level ?? 1, page: text.page });
     }
@@ -318,11 +355,16 @@ class HeadingFinder {
   }
 }
 
-/** Finds where the sections of a document begin, in document order. The blocks must have their footnotes' marks taken out. */
+/**
+ * Finds where the sections of a document begin, in document order. The blocks must have their footnotes' marks taken out.
+ *
+ * With `omitsUsualParts`, a heading such as "Notices" or "A. Acknowledgments" begins a section also when neither the outline nor the contents list has it.
+ */
 export function findHeadings(
   blocks: readonly PageBlock[],
   outline: readonly OutlineEntry[],
+  omitsUsualParts = false,
 ): FoundHeading[] {
-  const finder = new HeadingFinder(blocks);
+  const finder = new HeadingFinder(blocks, omitsUsualParts);
   return outline.length < FEWEST_ENTRIES ? finder.fromContents() : finder.fromOutline(outline);
 }

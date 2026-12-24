@@ -16,6 +16,7 @@ import { placeNotes } from './pdf/notes.js';
 import { readOutline } from './pdf/outline.js';
 import { readPageContent } from './pdf/page-content.js';
 import { readFontStyles } from './pdf/page-rows.js';
+import { readPageRules } from './pdf/page-rules.js';
 import { buildSections } from './pdf/sections.js';
 import { readTaggedPage } from './pdf/tagged-page.js';
 import { type PdfLayout, readUntaggedPages, type UntaggedPage } from './pdf/untagged-page.js';
@@ -23,7 +24,7 @@ import { type PdfLayout, readUntaggedPages, type UntaggedPage } from './pdf/unta
 export interface PdfFile {
   /** The reader takes them over: the array is empty afterwards. */
   bytes: Uint8Array;
-  /** What the publisher's files without tags have in common. It says nothing about one with tags. */
+  /** What the publisher's files without tags have in common. It says nothing about one that is read by its tags. */
   layout?: PdfLayout;
   signal: AbortSignal;
   /** Address of the file. A section's link is `${url}#page=${page}`. */
@@ -161,7 +162,10 @@ async function readUntagged(document: PDFDocumentProxy, file: PdfFile): Promise<
       await readPage(document, number, file, async (page) => {
         const content = await readPageContent(page);
         const runs = content.items.flatMap((item) => (item.type === 'text' ? [item.run] : []));
-        return { content, styles: await readFontStyles(page, runs) };
+        const styles = await readFontStyles(page, runs);
+        return file.layout?.hasRuledTables
+          ? { content, rules: await readPageRules(page), styles }
+          : { content, styles };
       }),
     );
   }
@@ -170,15 +174,16 @@ async function readUntagged(document: PDFDocumentProxy, file: PdfFile): Promise<
 
 async function readDocument(document: PDFDocumentProxy, file: PdfFile): Promise<PdfReading> {
   if (document.numPages > MOST_PAGES) return { state: 'unreadable', why: 'too_long' };
-  const hasTags = await isTagged(document, file);
+  const hasTags = !file.layout?.ignoresTags && (await isTagged(document, file));
   if (!hasTags && (await isScan(document, file))) return { state: 'unreadable', why: 'no_text' };
   const pages = await (hasTags ? readTagged : readUntagged)(document, file);
   const outline = await readOutline(document);
   const blocks = placeArtifacts(pages).flatMap((page) => settleContents(placeNotes(page)));
-  let headings = findHeadings(blocks, outline);
+  const { omitsUsualParts } = file.layout ?? {};
+  let headings = findHeadings(blocks, outline, omitsUsualParts);
   if (!hasTags) {
     // The outline of the AI RMF leads to the wrong pages for a third of its chapters, and the contents list names them all.
-    const listed = findHeadings(blocks, []);
+    const listed = findHeadings(blocks, [], omitsUsualParts);
     if (listed.length > headings.length) headings = listed;
   }
   const sections = buildSections(blocks, headings, file.url);

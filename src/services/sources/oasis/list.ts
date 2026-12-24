@@ -273,14 +273,19 @@ const VERSION_IN_TITLE = /\bversion (\d+(?:\.\d+)+)\.?$/i;
 /** A page that only leads to the pages of its document. */
 const isIndexPage = ({ path }: LinkedFile) => /(?:-index|\.toc|\/oasis_cover)$/i.test(path);
 
+/** An edition that holds the parts of a standard in one file, as AMQP 1.0's does. A search would find each passage twice. */
+const REPEATS_PARTS = /-COMPLETE-/;
+
 /** What can stand under one name is one entry, and each `Stage` in `stages` a version of it. */
 function toEntry(id: string, stages: readonly Stage[]): ListedEntry {
   const [current] = stages.toSorted((a, b) => compareStages(b.version, a.version));
   if (current === undefined) throw new Error(`${id} has no stage.`);
   const { approval, citation, files, isErrata, kind, status } = current;
   const pages = files.filter(({ extension }) => extension !== 'pdf');
-  const text = pages.find((page) => !isIndexPage(page));
-  const url = (text ?? pages[0] ?? files[0])?.url ?? LIST_URL;
+  const text =
+    pages.find((page) => !isIndexPage(page)) ??
+    files.find((file) => file.extension === 'pdf' && !isIndexPage(file));
+  const url = (pages.find((page) => page === text) ?? pages[0] ?? text)?.url ?? LIST_URL;
   const title = oneLine(citation?.title ?? '') || approval.title;
   const [, before, printed, after] = VERSION_IN_ID.exec(id) ?? [];
   const version = printed ?? VERSION_IN_TITLE.exec(title)?.[1];
@@ -299,7 +304,7 @@ function toEntry(id: string, stages: readonly Stage[]): ListedEntry {
     url,
     published: approvedOn(approval),
     aliases: [...new Set(names)].filter((name) => name !== '' && name !== title),
-    indexable: kind === 'standard' && text !== undefined,
+    indexable: kind === 'standard' && text !== undefined && !REPEATS_PARTS.test(id),
     ...(version !== undefined && { version }),
     ...(!isErrata && { series: printed === undefined ? id : `${before}${after}` }),
     ...(text && { textUrl: text.url }),

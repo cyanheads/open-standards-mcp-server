@@ -446,7 +446,7 @@ Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 | No section has every word | `No section contains all of these words. These contain some of them; missing_words names the rest.` |
 | Nothing matched | `No section searched contains these words. This does not show that no standard covers it. Try fewer or other words, or find the document with standards_search_documents and name it in documents.` With `documents`: `… or leave out documents to search everything in the index.` |
 | Nothing could be searched, and that is no failure | `No text was searched, so this page shows nothing.` |
-| A body in scope isn't complete | `Searched {indexed} of {documents} {body} documents, {read_now} of them read just now. {n} of the others have no text this server can read.` For the three bodies with the most documents left out, then `{n} more publishers were not searched whole; coverage has the counts.` and once `Name a document in documents to have it searched now.` |
+| A body in scope isn't complete | `Searched {indexed} of {documents} {body} documents, {read_now} of them read just now. {n} of the others have no text this server can read.` For the three bodies with the most documents left out, then `{n} more publishers were not searched whole; coverage has the counts.` (or `1 more publisher was not …`) and once `Name a document in documents to have it searched now.` |
 | `superseded_matches` > 0 | `{n} more sections match in documents that are no longer current. Set include_superseded to see them.` |
 | `not_searched` isn't empty | `{n} of the named documents could not be searched; not_searched says why.` Without `documents`: `{n} documents likely to match could not be read; not_searched says why.` |
 | The query contains a citation and `documents` is empty | `{id} is a document. To search only inside it, pass it in documents.` |
@@ -1411,13 +1411,14 @@ src/
                                     page-block.ts  furniture.ts  notes.ts  outline.ts  headings.ts
                                     section-number.ts  join-blocks.ts  hyphens.ts  lists.ts  list-marks.ts
                                     sections.ts  contents.ts  page-rows.ts  untagged-page.ts
-                                    untagged-table.ts  hidden-text.ts
+                                    untagged-measures.ts  untagged-contents.ts  untagged-table.ts
+                                    page-rules.ts  ruled-table.ts  joined-tables.ts  hidden-text.ts
                                     section-roles.ts  superscript.ts  document-notices.ts  typescript-types.ts
         profiles/                   one file per markup family, docbook.ts among them
       ietf-rfc.ts  ietf-draft.ts  w3c.ts  webref.ts  whatwg.ts  ecma.ts  openid.ts  openapi.ts
       json-schema.ts  graphql.ts  mcp.ts  cloudevents.ts  oci.ts  commonmark.ts
       nist.ts                       with nist/ list.ts  oscal.ts  pdf.ts  pages.ts  glossary.ts
-      oasis.ts                      with oasis/ list.ts  html.ts  saml.ts
+      oasis.ts                      with oasis/ list.ts  html.ts  dita.ts  pdf.ts  saml.ts
     catalog/                        catalog-service.ts  catalog-reader.ts  list-plan.ts  list-loader.ts
                                     shared-loads.ts  entry-facts.ts
     library/                        library-service.ts  document-reader.ts  held-text.ts  merge-pages.ts
@@ -1477,7 +1478,7 @@ tests/                              mirrors src/; excerpts of real pages in test
 - An update to an RFC isn't merged into the text it updates. 1,065 RFCs that nothing has obsoleted have at least one.
 - Requirements stated as algorithm steps are counted and not listed.
 - RFC definitions come only from terminology sections.
-- 36 of the 203 OASIS Standards are link only. The server reads the 166 whose HTML is on OASIS's document servers, and SAML 2.0's PDFs. No other OASIS PDF is read.
+- 27 of the 203 OASIS Standards are link only. Most of them are ZIP files or stand on `www.oasis-open.org`, one is over the size limit for PDFs, and CAP 1.1 and OpenDocument 1.0 have only their corrections as text.
 - **Some PDFs hold wrong text.** FIPS 197's has no `i` after an `f`, so a search for "finite field" misses it there. Formula letters in FIPS 186-5 come through as U+FFFD, because the file names the wrong ones. Every passage from a PDF names its page. A page that is only a picture has no text, such as § 4.3 of SP 800-92, and a file that is a scan throughout, such as SP 800-16, is link only.
 - A W3C page whose publisher leaves out `</html>`, and which was cut off exactly between two blocks of its last section, is read as whole.
 - NIST's lists name no replacement. Until a document's own page has been read, its `is_current` rests on the list, and the result says so.

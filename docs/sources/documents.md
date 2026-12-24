@@ -134,7 +134,7 @@ A numbered heading that the outline lacks is added when the contents list names 
 
 **No outline** (FIPS 180-4, 200, 202): a section starts at each heading-tagged block after the last contents entry, and at each block whose text equals a contents entry with its leader dots and page number removed. FIPS 200 tags only four of its seven headings; the contents supply "4 Security Control Selection", tagged as a paragraph, and two appendices. A caption that the contents list names is no section. Where there is a contents list, a tagged heading that isn't in it counts only with a number, since SP 800-22 tags pieces of its formulas. "A Security" and "B Examples" are numbered A and B when the letters run in order.
 
-### Untagged PDFs (SAML 2.0, SP 800-92, the AI RMF)
+### Untagged PDFs (OASIS, SP 800-92, the AI RMF)
 
 Everything comes from where the text stands, its size, and its font.
 
@@ -142,6 +142,7 @@ Everything comes from where the text stands, its size, and its font.
 - **A block** begins where the gap to the row above is over 1.3 times the text size, or where the font changes to or from one whose letters all have one width. Those rows are `code`, with their line breaks and the indentation of the page.
 - **A table** needs proof: a bold row of column names over text that keeps to the columns, or a list in two columns with at least three rows. In a glossary the second kind gives definitions, and terms set apart by commas are several terms. The names in the boxes of a drawing are no table.
 - **Sections** come from the outline, or from the contents list when that finds more: the outline of the AI RMF leads to the wrong page for a third of its chapters.
+- **OASIS's PDFs** other than SAML's are read this way also when they have tags, since those call numbered headings list items. Numbers in one column of the left margin count the lines and go to `ids`, unless they begin again on every page (EDXL-DE). A row without one is part of a table or a drawing. A table is found by the borders of its cells, and goes on over a page break when its columns stay where they are. A line that leaves room for the first word of the next one ends its paragraph.
 - **A scan is not read.** SP 800-16 is one: its pages are pictures, with the letters that a program took them for laid over them, invisible. Many are wrong ("ACQUISmON"), so they aren't NIST's words. A file whose sampled pages mostly have invisible text and no other gives `no_text`.
 - A page that is only a picture has no text: nine of the 72 of SP 800-92, with § 4.3 and Appendix C.
 
@@ -345,11 +346,13 @@ Row check: at least 400 `<details>` and at least 180 of type `oasis-standard`. O
 
 `readOasisFile()` in `domain/reference/oasis-files.ts` is the one place that reads a file name, for the list and for an address a caller pastes.
 
-**PDFs that are read: SAML 2.0's eight, and no others.** Of the 203 OASIS Standards, 172 link HTML, 22 only a PDF, and 9 neither. HTML is read from `docs.oasis-open.org` and `docs.oasis-open-projects.org`, which hold it for 169. The other 34 are link only, and so are CAP 1.1 and OpenDocument 1.0, which have HTML for the list of their corrections alone.
+**Text comes from HTML, and from the PDF where there is none.** Both are read from `docs.oasis-open.org` and `docs.oasis-open-projects.org`. 38 documents have only a PDF there, besides SAML 2.0's eight. DITA 1.0 and WebCGM 2.0 and 2.1, whose HTML is a set of pages behind an index, are among them: `textUrl` is the PDF, and `url` stays the index page. Two of the 38 can't be read: Akoma Ntoso 2.0 Part 2 is 47.7 MB (`too_large`), and the fonts of the SAML Token Profile 1.0 don't say which letters they show (`no_text`: fewer than half of its characters are letters).
+
+Of the 203 OASIS Standards, 176 have text. Most of the other 27 are ZIP files or stand on `www.oasis-open.org`. CAP 1.1 and OpenDocument 1.0 have text for the list of their corrections alone.
 
 `seriesDefault` is the highest version that is an OASIS Standard, or the highest of any type when none is.
 
-451 approvals give 501 documents, SAML's eight among them. HTML exists for 454. `indexable` is true for 273: the 265 OASIS Standard documents with HTML, and SAML's eight. 32 approvals link no file of a kind that is read. Each is an entry with a link only, whose id comes from its title (`RELAX-NG-SPECIFICATION`) and which has no `series`, so a bare "XACML" can't lead to one. Two approvals, of CAP 1.1 and OpenDocument 1.0, link the text of their corrections alone: the standard has an entry with a link beside that of the list. That makes 535 entries. A name that a standard shares with the list of its corrections means the standard.
+451 approvals give 501 documents, SAML's eight among them. `textUrl` is set on 500 of the entries: 454 with HTML and 46 with a PDF. `indexable` is true for 310, the OASIS Standard documents among them. AMQP 1.0's complete edition is not, since it repeats the parts, which are. 32 approvals link no file of a kind that is read. Each is an entry with a link only, whose id comes from its title (`RELAX-NG-SPECIFICATION`) and which has no `series`, so a bare "XACML" can't lead to one. Two approvals, of CAP 1.1 and OpenDocument 1.0, link the text of their corrections alone: the standard has an entry with a link beside that of the list. That makes 535 entries. A name that a standard shares with the list of its corrections means the standard.
 
 `aliases` are the title, the name in brackets in "Cite as" (`mqtt-v5.0`, on 309 entries), and the file name.
 

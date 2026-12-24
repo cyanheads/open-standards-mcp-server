@@ -6,9 +6,9 @@
 /** What stands between a number and the words after it. */
 const BREAK = '\\.?[\\s:.—–-]*';
 
-/** `4.5`, `1.`, `Section 3`, and `Chapter 2`. A space can be missing, as in `1.1Security Level 1`, or stand inside the number, as in `4. 11 Mitigation`. */
+/** `4.5`, `1.`, `Section 3`, and `Chapter 2`, but not the day in `01 January 2007`. A space can be missing, as in `1.1Security Level 1`, or stand inside the number, as in `4. 11 Mitigation`. */
 const NUMBER = new RegExp(
-  `^(?:(?:Section|SECTION|Chapter|CHAPTER)\\s+)?(\\d{1,2}(?:\\s?\\.\\s?\\d{1,3})*)(?=\\.?(?:[\\s:—–]|\\p{Lu}\\p{Ll}|$))${BREAK}`,
+  `^(?:(?:Section|SECTION|Chapter|CHAPTER)\\s+)?(?!\\d{1,2}\\s\\p{L}+\\s\\d{4}$)(\\d{1,2}(?:\\s?\\.\\s?\\d{1,3})*)(?=\\.?(?:[\\s:—–]|\\p{Lu}\\p{Ll}|$))${BREAK}`,
   'u',
 );
 /** `Appendix A` and `Annex 2`. */

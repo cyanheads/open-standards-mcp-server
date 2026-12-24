@@ -5,6 +5,7 @@
 
 import type { PDFPageProxy } from 'unpdf/pdfjs';
 import type { PageContent } from './page-content.js';
+import type { RuledTable } from './ruled-table.js';
 import { linesOf, type TextLine, type TextRun } from './text-lines.js';
 
 /** What stands at one height of a page, or of one column of it, from left to right. */
@@ -18,6 +19,8 @@ export interface PageRow {
   isDrawn?: boolean;
   /** Set in a font whose letters all have one width. */
   isMono: boolean;
+  /** It is running text, and no row of a table. */
+  isText?: boolean;
   /** From left to right, the spaces between them included. */
   runs: TextRun[];
   /** The size that most of its characters have. */
@@ -28,6 +31,8 @@ export interface PageRow {
 /** One page with its rows, from the top to the bottom. */
 export interface PageRows extends Pick<PageContent, 'edges' | 'page'> {
   rows: PageRow[];
+  /** From the top to the bottom. Their text is in none of the rows. */
+  tables: RuledTable[];
   /** Text that runs up or down the page, or at an angle, in the order it is drawn. */
   turned: TextRun[];
 }
@@ -36,6 +41,8 @@ export interface PageRows extends Pick<PageContent, 'edges' | 'page'> {
 export interface FontStyle {
   isBold: boolean;
   isMono: boolean;
+  /** Its letters are shapes, such as bullets. */
+  isOrnament: boolean;
 }
 
 /** The fonts of a page by PDF.js's own names for them. */
@@ -43,6 +50,7 @@ export type FontStyles = ReadonlyMap<string, FontStyle>;
 
 /** `Medi` is the bold of Nimbus Roman. */
 const BOLD = /bold|black|heavy|demi|-medi\b/i;
+const ORNAMENT = /dingbats|wingdings/i;
 const MONO = /courier|consol|mono|typewriter|cmtt/i;
 
 /** Reads how the fonts of some runs look, from the names they have in the file: `CAAAAA+Arial-BoldMT`. */
@@ -56,9 +64,15 @@ export async function readFontStyles(
   for (const { font: id } of runs) {
     if (styles.has(id)) continue;
     const font: unknown = page.commonObjs.has(id) ? page.commonObjs.get(id) : undefined;
-    const isNamed = typeof font === 'object' && font !== null && 'name' in font;
-    const name = isNamed && typeof font.name === 'string' ? font.name : '';
-    styles.set(id, { isBold: BOLD.test(name), isMono: MONO.test(name) });
+    const isFont = typeof font === 'object' && font !== null;
+    const name = isFont && 'name' in font && typeof font.name === 'string' ? font.name : '';
+    // A program that makes a PDF can give its fonts names of its own.
+    const isMarkedMono = isFont && 'isMonospace' in font && font.isMonospace === true;
+    styles.set(id, {
+      isBold: BOLD.test(name),
+      isMono: isMarkedMono || MONO.test(name),
+      isOrnament: ORNAMENT.test(name),
+    });
   }
   return styles;
 }
@@ -175,14 +189,21 @@ const SAME_HEIGHT = 3;
 /** A header stands on at least this part of the pages, since a new chapter can have a new one, and on three. */
 const LEAST_PART = 0.05;
 const LEAST_PAGES = 3;
+/** Outside the margins, a row that is no running text is one on at least this part of the pages. */
+const LEAST_OUTSIDE = 0.5;
 
 /** A header's text without what changes from page to page. */
-const pattern = (row: PageRow) =>
-  lineOf(row)
-    .text.replace(/\s+/g, '')
-    .replace(/\d+|^[ivxl]+$/gi, '#');
+const pattern = (text: string) => text.replace(/\s+/g, '').replace(/\d+|^[ivxl]+$/gi, '#');
 
-/** Leaves out the rows that many pages have at one height of their upper or lower margin, whatever their numbers. */
+/** The texts that can show a row to be a header: the whole of it, and its first piece when others stand apart from that, such as the title of the page's section. */
+function patternsOf(row: PageRow): string[] {
+  const whole = pattern(lineOf(row).text);
+  const [first = []] = piecesOf(row);
+  const opening = pattern(first.map(({ text }) => text).join(''));
+  return opening.length < 6 || opening === whole ? [whole] : [whole, opening];
+}
+
+/** Leaves out the rows that many pages have at one height of their upper or lower margin, whatever their numbers. A page can have a wider margin than most. */
 export function withoutFurniture(pages: readonly PageRows[]): PageRows[] {
   /** How often each text stands at each height. */
   const uses = new Map<string, number>();
@@ -191,19 +212,30 @@ export function withoutFurniture(pages: readonly PageRows[]): PageRows[] {
     baseline > edges.top - TOP_MARGIN || baseline < edges.bottom + BOTTOM_MARGIN;
   for (const page of pages) {
     for (const row of page.rows) {
-      if (!inMargin(page, row)) continue;
-      const key = `${placeOf(row)} ${pattern(row)}`;
-      uses.set(key, (uses.get(key) ?? 0) + 1);
+      if (!inMargin(page, row) && !row.isDrawn) continue;
+      for (const text of patternsOf(row)) {
+        const key = `${placeOf(row)} ${text}`;
+        uses.set(key, (uses.get(key) ?? 0) + 1);
+      }
     }
   }
-  const least = Math.max(LEAST_PAGES, pages.length * LEAST_PART);
-  const isFurniture = (row: PageRow) => {
-    const [place, text] = [placeOf(row), pattern(row)];
-    const same = [place - 1, place, place + 1].map((near) => uses.get(`${near} ${text}`) ?? 0);
-    return same.reduce((total, count) => total + count) >= least;
+  const usesOf = (row: PageRow) => {
+    const place = placeOf(row);
+    const counts = patternsOf(row).map((text) =>
+      [place - 1, place, place + 1].reduce(
+        (total, near) => total + (uses.get(`${near} ${text}`) ?? 0),
+        0,
+      ),
+    );
+    return Math.max(...counts);
+  };
+  const isFurniture = (page: PageRows, row: PageRow) => {
+    if (!inMargin(page, row) && !row.isDrawn) return false;
+    const part = inMargin(page, row) ? LEAST_PART : LEAST_OUTSIDE;
+    return usesOf(row) >= Math.max(LEAST_PAGES, pages.length * part);
   };
   return pages.map((page) => ({
     ...page,
-    rows: page.rows.filter((row) => !(inMargin(page, row) && isFurniture(row))),
+    rows: page.rows.filter((row) => !isFurniture(page, row)),
   }));
 }

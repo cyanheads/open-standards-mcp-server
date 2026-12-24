@@ -3,30 +3,43 @@
  * @module src/services/sources/shared/pdf/untagged-page
  */
 
-import { sectionRole } from '../section-roles.js';
 import { withoutPage } from './contents.js';
 import type { PageText } from './furniture.js';
+import { joinTables, mendWords } from './joined-tables.js';
 import { readMark, readOrdinal } from './list-marks.js';
-import type { PageBlock, TextBlock } from './page-block.js';
+import type { PageBlock, TableBlock, TextBlock } from './page-block.js';
 import type { PageContent } from './page-content.js';
 import {
   type FontStyles,
   lineOf,
   type PageRow,
   type PageRows,
-  piecesOf,
   rowsOf,
   toRow,
   withoutFurniture,
 } from './page-rows.js';
+import type { PageRules } from './page-rules.js';
+import { findRuledTables, type RuledTable } from './ruled-table.js';
 import { readHeading } from './section-number.js';
 import { linesOf, type TextLine, type TextRun } from './text-lines.js';
+import { inOneColumn, plainContents } from './untagged-contents.js';
+import {
+  CAPTION,
+  CONTENTS_LINE,
+  isHeading,
+  type Measures,
+  measure,
+  rounded,
+  SAME_COLUMN,
+} from './untagged-measures.js';
 import { type GridTable, LOOSE, type PairTable, tableAt } from './untagged-table.js';
 
 /** What stands in the margin beside a row and is no part of its text. */
 export interface RowMargin {
   /** The addresses it gives the row. Empty when it has a number that is no address. */
   ids: string[];
+  /** Set when only running text has such a margin, so that the row is in no table. */
+  isText?: boolean;
   /** The row's own text. Empty when the margin numbers a blank line. */
   runs: TextRun[];
 }
@@ -35,145 +48,109 @@ export interface RowMargin {
 export interface PdfLayout {
   /** Every list in two columns is a glossary: a term on the left, and its description on the right. */
   hasDefinitions?: boolean;
+  /** Its programs can be set in the font of the text. Of those, XML is recognised. */
+  hasPlainPrograms?: boolean;
+  /** The cells of its tables have borders. */
+  hasRuledTables?: boolean;
+  /** Its paragraphs can follow each other without a gap. */
+  hasTightParagraphs?: boolean;
+  /** Its files are read by their layout, also when they have tags. */
+  ignoresTags?: boolean;
+  /** Its contents lists and outlines can leave out the notices, the acknowledgments, and the revision history. */
+  omitsUsualParts?: boolean;
   /**
-   * Begins the reading of one file. The function is called for each row of it, from the first to the last, and takes off what stands in the margin.
+   * Begins the reading of one file, given all its pages. The function is called for each row of it, from the first to the last, and takes off what stands in the margin.
    *
    * A row that it gives nothing for is part of a drawing, a table, a header, or a footer.
    */
-  readMargins?(): (row: PageRow) => RowMargin | undefined;
+  readMargins?(pages: readonly PageRows[]): (row: PageRow) => RowMargin | undefined;
 }
 
 /** One page as PDF.js gives it. */
 export interface UntaggedPage {
   content: PageContent;
+  /** Absent when the layout has no tables with borders. */
+  rules?: PageRules;
   styles: FontStyles;
 }
 
-/** What the whole document says of one page's text. */
-interface Measures {
-  /** The size of the running text. */
-  body: number;
-  /** The sizes of its headings from that of a chapter's title down. A larger one, such as that of the document's title, is at the top, too. */
-  headings: readonly number[];
-  /** For each size of text, how far below each other its lines stand, where that is known. */
-  leading: ReadonlyMap<number, number>;
-}
-
-const rounded = (size: number) => Math.round(size * 2) / 2;
-
-/** The key that has been counted most. */
-function most(counts: ReadonlyMap<number, number>): number {
-  let [found, highest] = [0, 0];
-  for (const [key, count] of counts) if (count > highest) [found, highest] = [key, count];
-  return found;
-}
-
-const count = (counts: Map<number, number>, key: number, by = 1) =>
-  counts.set(key, (counts.get(key) ?? 0) + by);
-
-const CONTENTS_LINE = /\.{4,}\s*(?:(?:[A-Z]{1,2}-|\d+-)?\d+|[ivxl]+)$/i;
-const CAPTION = /^(?:Algorithm|Exhibit|Fig(?:ure|\.)|Table)\s+[\dA-Z][-.\d]*[.:]?\s/;
-
-/** Whether a row looks like a heading: a bold one that is larger than the running text or begins with a number such as 2.1, or one that is much larger. The number 1 alone can be that of a step. */
-function isHeading(row: PageRow, body: number): boolean {
-  const { text } = lineOf(row);
-  if (row.isMono || !/\p{L}{2}|^\S+\s+\p{L}/u.test(text) || CAPTION.test(text)) return false;
-  if (CONTENTS_LINE.test(text)) return false;
-  const { number } = readHeading(text);
-  // The names of two columns.
-  if (number === undefined && piecesOf(row).length > 1) return false;
-  return row.isBold
-    ? row.size > body * 1.05 || (number?.includes('.') ?? false)
-    : row.size > body * 1.25;
-}
-
-function measure(pages: readonly PageRows[]): Measures {
-  const characters = new Map<number, number>();
-  const gaps = new Map<number, Map<number, number>>();
-  for (const { rows } of pages) {
-    for (const [i, row] of rows.entries()) {
-      const size = rounded(row.size);
-      count(characters, size, lineOf(row).text.length);
-      const next = rows[i + 1];
-      if (next === undefined || rounded(next.size) !== size) continue;
-      const ofSize = gaps.get(size) ?? new Map<number, number>();
-      gaps.set(size, count(ofSize, rounded(row.baseline - next.baseline)));
-    }
-  }
-  const body = most(characters);
-  const headings = new Set<number>();
-  /** The smallest size of a chapter's title, such as `3 Security` or `Appendix A`. */
-  let top = Number.POSITIVE_INFINITY;
-  for (const { rows } of pages) {
-    for (const row of rows) {
-      if (!isHeading(row, body)) continue;
-      const size = rounded(row.size);
-      headings.add(size);
-      const { number } = readHeading(lineOf(row).text);
-      if (number !== undefined && !number.includes('.')) top = Math.min(top, size);
-    }
-  }
-  const sizes = [...headings].sort((a, b) => b - a);
-  return {
-    body,
-    headings: sizes.some((size) => size === top) ? sizes.filter((size) => size <= top) : sizes,
-    leading: new Map([...gaps].map(([size, ofSize]) => [size, most(ofSize)])),
-  };
-}
-
-/** Two texts that begin this close to each other, in points, are in one column. */
-const SAME_COLUMN = 3;
-
 /** A document whose programs would be a larger part than this is typed in their font. SAML's schemas make up two thirds of one of its parts. */
 const MOST_CODE = 0.85;
-/** A contents list has at least this many lines on its page. */
-const FEWEST_CONTENTS = 3;
+/** The line that says who holds the copyright is a paragraph of its own, also right below another one. */
+const COPYRIGHT_LINE = /^\s*Copyright\s+(?:©|\(C\))/i;
 /** A title of a contents list takes at most this many lines. */
 const LONGEST_TITLE = 6;
 
-/** The columns of a font whose letters have one width, in parts of its size. */
+/** The columns of Courier, in parts of its size. */
 const MONO_WIDTH = 0.6;
+/** Those of a narrower font, such as Computer Modern Typewriter, are at least so wide. */
+const NARROW_WIDTH = 0.48;
+
+/** How wide the letters of a program are, in points, by its longest piece in a row. */
+function letterWidth({ runs, size }: PageRow): number {
+  const [longest] = runs.toSorted((a, b) => b.text.length - a.text.length);
+  const measured = longest ? longest.width / longest.text.length / size : 0;
+  const isNarrow = measured >= NARROW_WIDTH && measured < MONO_WIDTH * 0.95;
+  return size * (isNarrow ? measured : MONO_WIDTH);
+}
 
 /** A row of a program, with the space between its pieces as wide as on the page. */
 function codeLine(row: PageRow): TextLine {
+  const width = letterWidth(row);
   let text = '';
   for (const run of row.runs) {
-    const column = Math.round((run.start - row.start) / (row.size * MONO_WIDTH));
+    const column = Math.round((run.start - row.start) / width);
     text = text.padEnd(column) + run.text;
   }
   return { ...lineOf(row), text: text.trimEnd() };
 }
 
-/** The number at the end of a row, when it stands apart from the text. */
-const pageNumberOf = (row: PageRow): string | undefined => {
-  const pieces = piecesOf(row);
-  const text = pieces.length > 1 ? pieces.at(-1)?.map((run) => run.text) : undefined;
-  return /^\s*(\d{1,3}|[ivxl]+)\s*$/.exec(text?.join('') ?? '')?.[1];
-};
-
-/** The rows of a page that are lines of a contents list without leader dots: under its heading, with their page numbers in one column. */
-function plainContents(rows: readonly PageRow[]): ReadonlySet<PageRow> {
-  const first = rows.findIndex((row) => sectionRole(lineOf(row).text.trim()) === 'toc');
-  const numbered = first === -1 ? [] : rows.slice(first).filter((row) => pageNumberOf(row));
-  const ends = new Map<number, number>();
-  for (const { end } of numbered) count(ends, Math.round(end));
-  const column = most(ends);
-  const lines = numbered.filter(({ end }) => Math.abs(end - column) <= SAME_COLUMN);
-  return new Set(lines.length >= FEWEST_CONTENTS ? lines : []);
-}
-
 type Draft = Omit<TextBlock, 'lastPage' | 'page'>;
+
+const TAG = /^\s*<(?:[/?!]|[\w:.-]+(?:[\s/>]|$))/;
+
+/** Whether a paragraph is XML and nothing else. One that only names an element, as in `<Subject>`, is text. */
+function isXml({ kind, lines }: Draft): boolean {
+  const text = lines.map((line) => line.text).join('\n');
+  return (
+    kind === 'paragraph' &&
+    TAG.test(text) &&
+    /(?:>[?*+]?|\])\s*$/.test(text) &&
+    /<[/?!]|\/>|=\s*["”'’]/.test(text)
+  );
+}
 
 /** Puts the rows of a column into blocks. */
 class Flow {
   readonly blocks: Draft[] = [];
   readonly #contents: ReadonlySet<PageRow>;
+  /** How far to the right the rows go that begin at a place. */
+  readonly #edges: ReadonlyMap<number, number>;
+  readonly #isPlain: boolean;
+  readonly #isTight: boolean;
   readonly #measures: Measures;
   #above: PageRow | undefined;
+  /** How far to the right the lines of the open block go. */
+  #reach = 0;
 
-  constructor(measures: Measures, contents: ReadonlySet<PageRow> = new Set()) {
+  constructor(
+    measures: Measures,
+    { hasPlainPrograms = false, hasTightParagraphs = false }: PdfLayout = {},
+    { contents, rows }: { contents: ReadonlySet<PageRow>; rows: readonly PageRow[] } = {
+      contents: new Set(),
+      rows: [],
+    },
+  ) {
+    const edges = new Map<number, number>();
+    for (const { end, isDrawn = false, start } of rows) {
+      const place = Math.round(start);
+      if (!isDrawn) edges.set(place, Math.max(edges.get(place) ?? 0, end));
+    }
+    this.#edges = edges;
     this.#measures = measures;
     this.#contents = contents;
+    this.#isPlain = hasPlainPrograms;
+    this.#isTight = hasTightParagraphs;
   }
 
   /** Whether more than a line's height is between two rows. */
@@ -209,11 +186,13 @@ class Flow {
 
   #extend(block: Draft, line: TextLine, { ids }: PageRow): void {
     block.lines.push(line);
+    this.#reach = Math.max(this.#reach, line.end);
     if (ids) block.ids = [...(block.ids ?? []), ...ids];
   }
 
   #push(block: Draft, { ids }: PageRow): void {
     this.blocks.push({ ...block, ...(ids && { ids }) });
+    this.#reach = Math.max(...block.lines.map(({ end }) => end));
   }
 
   /** Whether a row is a further line of the open block, given that no gap is between them. */
@@ -228,9 +207,28 @@ class Flow {
     if (row.isMono && (row.size !== last.size || Math.abs(row.start - last.start) > SAME_COLUMN)) {
       return false;
     }
+    const isInXml =
+      this.#isPlain &&
+      TAG.test(first.text) &&
+      (/^\s*[<>]|=\s*["”'’]|>\s*$/.test(lineOf(row).text) || row.start > first.start + row.size);
+    if (this.#isTight && !isInXml && this.#hasRoom(row)) return false;
     // In running text a footnote's mark can stand at the beginning of a line, too.
     const isNextNote = block.kind === 'note' && beginsNote(row);
-    return !this.#beginsItem(block, row) && !isNextNote && !CAPTION.test(lineOf(row).text);
+    const { text } = lineOf(row);
+    const isSetApart = CAPTION.test(text) || COPYRIGHT_LINE.test(text);
+    return !this.#beginsItem(block, row) && !isNextNote && !isSetApart;
+  }
+
+  /** Whether the row above leaves room for the first word of a row, so that a new line was wanted there. The right edge is at least as far as any line of the block goes, or any line of the page that begins where the row does. */
+  #hasRoom(row: PageRow): boolean {
+    const above = this.#above;
+    // The label of a reference can stand on a line of its own.
+    if (above === undefined || /^\s*\[[^\]]*\]\s*$/.test(lineOf(above).text)) return false;
+    const { text } = lineOf(row);
+    const [word = ''] = text.trimStart().split(' ', 1);
+    const letter = (row.end - row.start) / Math.max(1, text.length);
+    const edge = Math.max(this.#edges.get(Math.round(row.start)) ?? row.end, this.#reach);
+    return above.end + (word.length + 3) * letter < edge;
   }
 
   /** Whether a row in the middle of a block begins an item. A bullet does. A dash or a number can stand at the beginning of any line, so it must stand out from the text above, or be the number after the one above. */
@@ -353,18 +351,29 @@ class UntaggedPageReader {
     this.#layout = layout;
   }
 
-  read(rows: readonly PageRow[], drawn: readonly TextRun[], styles: FontStyles): void {
+  read({ rows: printed, tables }: PageRows, drawn: readonly TextRun[], styles: FontStyles): void {
+    const rows = inOneColumn(printed, styles);
+    const ruled = [...tables];
     const contents = plainContents(rows);
-    let flow = new Flow(this.#measures, contents);
+    const page = { contents, rows };
+    let flow = new Flow(this.#measures, this.#layout, page);
     const settle = () => {
       this.#addText(flow.blocks);
-      flow = new Flow(this.#measures, contents);
+      flow = new Flow(this.#measures, this.#layout, page);
     };
     for (let at = 0; at < rows.length; ) {
       const row = rows[at];
       if (row === undefined) break;
+      const [next] = ruled;
+      if (next && row.baseline < next.bottom) {
+        settle();
+        this.#addRuled(next);
+        ruled.shift();
+        continue;
+      }
       const { hasDefinitions = false } = this.#layout;
-      const isText = contents.has(row) || isHeading(row, this.#measures.body);
+      const isText =
+        contents.has(row) || isHeading(row, this.#measures.body) || row.isText === true;
       const table = isText
         ? undefined
         : tableAt(rows, at, styles, hasDefinitions ? 'pairs' : 'any');
@@ -387,11 +396,14 @@ class UntaggedPageReader {
       }
     }
     settle();
+    for (const table of ruled) this.#addRuled(table);
   }
 
   #addText(blocks: readonly Draft[]): void {
     for (const block of blocks) {
-      this.blocks.push({ ...block, page: this.#page, lastPage: this.#page });
+      const own = { ...block, page: this.#page, lastPage: this.#page };
+      const isProgram = this.#layout.hasPlainPrograms === true && isXml(block);
+      this.blocks.push(isProgram ? { ...own, kind: 'code' } : own);
     }
   }
 
@@ -406,7 +418,11 @@ class UntaggedPageReader {
     if (runs.length > 0) this.#addText([{ kind: 'figure', lines: linesOf(runs) }]);
   }
 
-  #addTable(headerRows: number, cells: TextLine[][][], ids: readonly string[] = []): void {
+  #addTable(
+    headerRows: number,
+    cells: TextLine[][][],
+    { columns, ids = [] }: Pick<TableBlock, 'columns' | 'ids'> = {},
+  ): void {
     this.blocks.push({
       kind: 'table',
       headerRows,
@@ -414,6 +430,7 @@ class UntaggedPageReader {
       lastPage: this.#page,
       rows: cells.map((row, index) => ({ cells: row, index })),
       rowsInTree: cells.length,
+      ...(columns && { columns }),
       ...(ids.length > 0 && { ids: [...ids] }),
     });
   }
@@ -422,11 +439,15 @@ class UntaggedPageReader {
     this.#addTable(headerRows, rows);
   }
 
+  #addRuled({ columns, headerRows, rows }: RuledTable): void {
+    this.#addTable(headerRows, rows, { columns });
+  }
+
   #addPairs({ pairs }: PairTable): void {
     this.#addTable(
       0,
       pairs.map(({ left, right }) => [left.map(lineOf), right.map(lineOf)]),
-      [...new Set(pairs.flatMap(({ left, right }) => [...left, ...right]).flatMap(idsOf))],
+      { ids: [...new Set(pairs.flatMap(({ left, right }) => [...left, ...right]).flatMap(idsOf))] },
     );
   }
 
@@ -455,32 +476,52 @@ class UntaggedPageReader {
 
 const idsOf = ({ ids = [] }: PageRow): readonly string[] => ids;
 
+/** In a font of ornaments the letters l, m, and n are a disc, a circle, and a square. */
+const withBullets = (run: TextRun, styles: FontStyles): TextRun =>
+  styles.get(run.font)?.isOrnament ? { ...run, text: run.text.replace(/[lmn]/g, '•') } : run;
+
 /** The rows of each page, without what stands in its margins. */
 function readRows(pages: readonly UntaggedPage[], layout: PdfLayout): PageRows[] {
-  const readMargin = layout.readMargins?.();
-  const found = pages.map(({ content: { edges, items, page }, styles }): PageRows => {
-    const runs = items.flatMap((item) => (item.type === 'text' ? [item.run] : []));
-    const rows = rowsOf(
-      runs.filter(({ isTurned }) => !isTurned),
-      styles,
+  const printed = pages.map(({ content: { edges, items, page }, rules, styles }): PageRows => {
+    const runs = items.flatMap((item) =>
+      item.type === 'text' ? [withBullets(item.run, styles)] : [],
     );
+    const upright = runs.filter(({ isTurned }) => !isTurned);
+    const tables = rules ? findRuledTables(rules, upright, styles) : [];
+    const inTables = new Set(tables.flatMap((table) => [...table.runs]));
     return {
       edges,
       page,
+      rows: rowsOf(
+        upright.filter((run) => !inTables.has(run)),
+        styles,
+      ),
+      tables,
       turned: runs.filter(({ isTurned, text }) => isTurned && /\S/.test(text)),
-      rows:
-        readMargin === undefined
-          ? rows
-          : rows.flatMap((row): PageRow[] => {
-              const margin = readMargin(row);
-              if (margin === undefined) return [{ ...row, isDrawn: true }];
-              const { ids, runs: own } = margin;
-              return own.some(({ text }) => /\S/.test(text))
-                ? [{ ...toRow(own, styles), ...(ids.length > 0 && { ids }) }]
-                : [];
-            }),
     };
   });
+  const readMargin = layout.readMargins?.(printed);
+  const found =
+    readMargin === undefined
+      ? printed
+      : printed.map((page, i) => ({
+          ...page,
+          rows: page.rows.flatMap((row): PageRow[] => {
+            const margin = readMargin(row);
+            if (margin === undefined) return [{ ...row, isDrawn: true }];
+            const { ids, isText = false, runs } = margin;
+            const styles = pages[i]?.styles ?? new Map();
+            return runs.some(({ text }) => /\S/.test(text))
+              ? [
+                  {
+                    ...toRow(runs, styles),
+                    ...(ids.length > 0 && { ids }),
+                    ...(isText && { isText }),
+                  },
+                ]
+              : [];
+          }),
+        }));
   const rows = found.flatMap((page) => page.rows);
   // SP 800-16 is set in Courier throughout, so that the font says nothing of a program there.
   const isTyped = rows.filter(({ isMono }) => isMono).length > rows.length * MOST_CODE;
@@ -494,32 +535,6 @@ function readRows(pages: readonly UntaggedPage[], layout: PdfLayout): PageRows[]
   );
 }
 
-const textOf = (cells: readonly TextLine[][]) =>
-  cells.map((lines) => lines.map(({ text }) => text).join(' ')).join('\t');
-
-/** Makes one table of two when a page ends with the first and the next begins with the same column names, which are then left out. */
-function joinTables(pages: readonly PageText[]): void {
-  const headers = new Map<PageBlock, string>();
-  for (const [i, { blocks }] of pages.entries()) {
-    const above = pages[i - 1]?.blocks.at(-1);
-    for (const block of blocks) {
-      if (block.kind !== 'table') continue;
-      const names = block.rows.slice(0, block.headerRows).map(({ cells }) => textOf(cells));
-      headers.set(block, names.join('\n'));
-    }
-    const [table] = blocks;
-    if (above?.kind !== 'table' || table?.kind !== 'table') continue;
-    if (!headers.get(table) || headers.get(table) !== headers.get(above)) continue;
-    // The number says that the two are one. Its rows go on counting from page to page.
-    const from = (above.rows.at(-1)?.index ?? 0) + 1;
-    table.rows = table.rows
-      .slice(table.headerRows)
-      .map((row, at) => ({ ...row, index: from + at }));
-    table.headerRows = 0;
-    table.rowsInTree = above.rowsInTree;
-  }
-}
-
 /** Reads the pages of a whole document, since a page alone doesn't show which of its text is a header, or how large the running text is. */
 export function readUntaggedPages(
   pages: readonly UntaggedPage[],
@@ -527,7 +542,8 @@ export function readUntaggedPages(
 ): PageText[] {
   const rows = readRows(pages, layout);
   const measures = measure(rows);
-  const read = rows.map(({ edges, page, rows: own, turned }, i): PageText => {
+  const read = rows.map((own, i): PageText => {
+    const { edges, page, turned } = own;
     const { content, styles = new Map() } = pages[i] ?? {};
     const reader = new UntaggedPageReader(page, measures, layout);
     const drawn = content?.items.flatMap((item) => (item.type === 'text' ? [item.run] : [])) ?? [];
@@ -536,5 +552,6 @@ export function readUntaggedPages(
     return { artifacts: [], blocks: reader.blocks, edges, page };
   });
   joinTables(read);
+  mendWords(read.flatMap(({ blocks }) => blocks));
   return read;
 }
