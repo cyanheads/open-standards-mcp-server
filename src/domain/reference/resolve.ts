@@ -507,11 +507,19 @@ function nearNames(key: string, catalog: CatalogLookup): CatalogEntry[] {
 
 /**
  * Whether the words around an identifier only describe its document: they hold the whole title, and no number but the date it was published. That is a bibliography's entry.
+ *
+ * @param own The identifier, when it is a name without a number: those words are among the others. A title that is no more than this name, such as "GraphQL", says nothing of the rest.
  */
-function isDescription(words: string, { title, published = '' }: CatalogEntry): boolean {
-  if (words === '') return true;
+function isDescription(
+  words: string,
+  { title, published = '' }: CatalogEntry,
+  own: string | undefined,
+): boolean {
+  if (words === '' || words === own) return true;
+  const key = nameKey(title);
+  if (key === own) return false;
   const around = ` ${words} `;
-  const name = ` ${nameKey(title)} `;
+  const name = ` ${key} `;
   if (!around.includes(name)) return false;
   const dates = new Set(published.split('-').flatMap((part) => [part, String(Number(part))]));
   return around
@@ -543,7 +551,7 @@ function resolveMentions(
     only &&
     shared.length === 1 &&
     known.length === mentions.length &&
-    isDescription(unmentioned, only)
+    isDescription(unmentioned, only, mentions[0]?.name)
   ) {
     const exact = known.find(({ result }) => result.version !== undefined) ?? first;
     const mentioned = known.find(({ locator }) => locator)?.locator;

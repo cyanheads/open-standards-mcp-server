@@ -18,6 +18,8 @@ export const MAX_REFERENCE_LENGTH = 500;
 export interface Mention {
   /** The place its address names, when it is a URL with a fragment. */
   locator?: Locator;
+  /** Its words as a key, when it is a name without a number: `graphql`. */
+  name?: string;
   target: ReferenceTarget;
 }
 
@@ -375,7 +377,8 @@ function findMentions(text: string): Pick<ParsedCitation, 'mentions' | 'unmentio
       const found = target ? { target } : count === 1 ? readUrl(piece) : undefined;
       if (found && found.target.kind !== 'uncovered') {
         const isNumbered = /\d/.test(piece);
-        (isNumbered ? numbered : plain).push(found);
+        if (isNumbered) numbered.push(found);
+        else plain.push({ ...found, name: nameKey(piece) });
         used = count;
         // It stays among the words around, which can be the document's title.
         if (!isNumbered) rest.push(...words.slice(i, i + count));
