@@ -434,7 +434,10 @@ describe('the archive', () => {
   it('may unpack to 32,000,000 bytes and no more', async () => {
     const text = exportText();
     const size = strToU8(BOM + text).length;
-    const filled = (bytes: number) => ({ body: archive(text + ' '.repeat(bytes - size)) });
+    // Stored as they are, since packing so many blanks takes longer than reading them.
+    const filled = (bytes: number) => ({
+      body: zipSync({ [NAME]: strToU8(BOM + text + ' '.repeat(bytes - size)) }, { level: 0 }),
+    });
     await expect(load(filled(32_000_000)).list).resolves.toMatchObject({ state: 'loaded' });
     await expect(load(filled(32_000_001)).list).rejects.toMatchObject({
       ...UNAVAILABLE,

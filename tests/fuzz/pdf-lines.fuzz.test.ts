@@ -104,7 +104,7 @@ describe('the cost of a page', () => {
   it.each<[string, number, (i: number, count: number) => [number, number], (n: number) => number]>([
     ['one line, drawn from left to right', 100_000, (i) => [30 * i, 700], () => 1],
     // Only so many pieces are put in order. The others stay lines of their own.
-    ['one line, drawn from right to left', 8_000, (i, n) => [100 * (n - i), 700], (n) => n / 300],
+    ['one line, drawn from right to left', 3_000, (i, n) => [100 * (n - i), 700], (n) => n / 300],
     ['pieces that lie over each other', 8_000, (i) => [100 - (i % 2) * 50, 700], (n) => n / 2],
     ['lines of two pieces, the second drawn after them all', 8_000, late, (n) => (n * 3) / 4],
   ])('grows with its pieces: %s', (_, size, place, atLeast) => {

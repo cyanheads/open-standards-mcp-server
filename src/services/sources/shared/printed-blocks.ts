@@ -80,7 +80,8 @@ function readsAsText(lines: readonly string[]): boolean {
   const words = text.split(/\s+/);
   const plain = words.filter((word) => /^["'(]?[A-Za-z][A-Za-z'-]*["'),.:;?!]*$/.test(word));
   if (words.length < 8 || plain.length < 0.8 * words.length) return false;
-  return isFilled(lines, Math.max(...lines.map(({ length }) => length)) - RAGGED);
+  const widest = lines.reduce((most, { length }) => Math.max(most, length), 0);
+  return isFilled(lines, widest - RAGGED);
 }
 
 const DRAWN = /[+|]\s*[-=]{2,}|[-=]{5,}|^\s*\|.*\|\s*$|\+-|<-{2,}|-{2,}>|::=/;

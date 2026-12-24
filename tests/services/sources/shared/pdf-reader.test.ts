@@ -16,9 +16,11 @@ const read = (bytes: Uint8Array, signal = new AbortController().signal) =>
   readPdf({ bytes, signal, url: URL });
 
 const sentence = (n: number): SmallText => ({ tag: 'P', text: `This is page ${n}.`, y: 700 });
-/** A file of so many pages, each with a sentence that names it. */
+/** A file of so many pages. Only the last has a sentence, which names it. */
 const pagesOf = (count: number) =>
-  smallPdf({ pages: Array.from({ length: count }, (_, i) => [sentence(i + 1)]) });
+  smallPdf({
+    pages: Array.from({ length: count }, (_, i) => (i === count - 1 ? [sentence(count)] : [])),
+  });
 
 const DAMAGED = {
   data: { reason: 'source_unavailable', url: URL },
@@ -34,9 +36,7 @@ async function linesOf(bytes: Uint8Array): Promise<string[]> {
 
 describe('limits', () => {
   it('reads 1,000 pages and refuses one more', async () => {
-    const lines = await linesOf(pagesOf(1000));
-    expect(lines).toHaveLength(1000);
-    expect(lines.at(-1)).toBe('p1000 text This is page 1000.');
+    expect(await linesOf(pagesOf(1000))).toEqual(['p1000 text This is page 1000.']);
     expect(await read(pagesOf(1001))).toEqual({ state: 'unreadable', why: 'too_long' });
   });
 

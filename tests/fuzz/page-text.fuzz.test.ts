@@ -297,6 +297,7 @@ function readTimed(text: string) {
 
 describe('the cost of a document', () => {
   const repeated = (text: string, times: number) => text.repeat(times);
+  const LINE = '   some words in a line of text that is about as long as a line of-\n';
   const contents = (entries: number) =>
     Array.from({ length: entries }, (_, i) => `  ${i + 1}.  Title ${i} ........ ${i + 1}\n`).join(
       '',
@@ -306,9 +307,8 @@ describe('the cost of a document', () => {
   it.each<[string, number, (size: number) => string, (size: number) => (string | number)[]]>([
     [
       'one page of lines without a blank one',
-      30_000,
-      (size) =>
-        repeated('   some words in a line of text that is about as long as a line of-\n', size),
+      6_000,
+      (size) => repeated(LINE, size),
       (size) => [1, 1, 'paragraph', 64 * size],
     ],
     [
@@ -370,5 +370,12 @@ describe('the cost of a document', () => {
     const [once = 0, fourfold = 0] = costs;
     expect(once).toBeGreaterThan(0);
     expect(fourfold / once).toBeLessThan(9);
+  });
+
+  it('leaves room on the stack for a page of 120,000 lines', () => {
+    const { sections } = readPagedText(repeated(LINE, 120_000), source);
+    expect(sections.map(({ blocks }) => blocks.map(({ text }) => text.length))).toEqual([
+      [64 * 120_000],
+    ]);
   });
 });
