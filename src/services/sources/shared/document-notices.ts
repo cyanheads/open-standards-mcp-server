@@ -51,16 +51,15 @@ const DEFINED_KEYWORD =
 const DEFINED_ITEM =
   /^["“]?(?:MUST|SHALL|SHOULD|MAY)\b.{0,40}?(?:--|[–—:]) ?the item (?:is|should)\b/i;
 
+/** XPath and XQuery Functions 3.1: "The auxiliary verb must, when rendered in small capitals, indicates a precondition for conformance." */
+const DEFINED_VERB = /^the auxiliary verb (?:MUST|SHALL|SHOULD|MAY)\b.{0,60}?\bindicates\b/i;
+
 const QUOTE = /["“”'‘’`]/;
 /** FIPS 201-3 has spaces inside the quotation marks: "“ SHALL ” and “ SHALL NOT ”". */
 const LIST_GAP = /^ ?["”'’`]?\s*[,/]?\s*(?:and\/or|and|or)?\s*["“'‘`]?\s?$/;
 
 const isQuoted = (text: string, { end, start }: KeywordMatch) =>
   QUOTE.test(text[start - 1] ?? '') || QUOTE.test(text[end] ?? '');
-
-/** XPath and XQuery Functions 3.1: "The auxiliary verb must, when rendered in small capitals, indicates a precondition for conformance." */
-const isNamed = (text: string, { start }: KeywordMatch) =>
-  /\bauxiliary verb $/i.test(text.slice(Math.max(0, start - 20), start));
 
 /** Nothing but a comma or "and" stands between two keywords. A rule uses one at a time. */
 function areListed(
@@ -79,10 +78,9 @@ function mentions(text: string): KeywordMatch[] {
   return found.filter(
     (keyword, i) =>
       isQuoted(text, keyword) ||
-      isNamed(text, keyword) ||
       areListed(text, found[i - 1], keyword) ||
       areListed(text, keyword, found[i + 1]) ||
-      (i === 0 && DEFINED_KEYWORD.test(text)),
+      (i === 0 && (DEFINED_KEYWORD.test(text) || DEFINED_VERB.test(text))),
   );
 }
 
@@ -97,6 +95,7 @@ const isAboutKeywords = (sentence: string) =>
 const definesKeyword = ({ text }: Block) =>
   DEFINED_KEYWORD.test(text) ||
   DEFINED_ITEM.test(text) ||
+  DEFINED_VERB.test(text) ||
   /^this (?:word|phrase|term)\b.{0,80}\bmean/is.test(text);
 
 /** XHTML 1.0 has a definition of "May" and one of "Must". */
@@ -138,20 +137,24 @@ function remarksOf(block: Block): Remarks {
 /**
  * The passages of a section that are about the keywords. Each is a run of sentences from one block, or several whole blocks.
  *
- * The last one is what the section's glossary says of them, when other terms stand between.
+ * The last one is all definitions of a keyword in the section. A run of some of them is no passage of its own: XPath and XQuery Functions 3.1 has more to say below that of "must".
  */
 function passagesIn({ blocks }: ParsedSection): string[][] {
   const passages: string[][] = [];
   const remarks = blocks.map(remarksOf);
+  const defining = blocks.filter(definesKeyword);
   for (let i = 0; i < blocks.length; i++) {
     const { runs = [], whole } = remarks[i] ?? {};
     let end = i + 1;
     if (whole) while (remarks[end]?.whole) end++;
-    if (end > i + 1) passages.push(blocks.slice(i, end).map(({ text }) => text));
-    else passages.push(...runs.map((run) => [run]));
+    const together = blocks.slice(i, end);
+    const isPart =
+      together.length < defining.length && together.every((block) => defining.includes(block));
+    if (together.length === 1) passages.push(...runs.map((run) => [run]));
+    else if (!isPart) passages.push(together.map(({ text }) => text));
     i = end - 1;
   }
-  passages.push(blocks.filter(definesKeyword).map(({ text }) => text));
+  passages.push(defining.map(({ text }) => text));
   return passages;
 }
 

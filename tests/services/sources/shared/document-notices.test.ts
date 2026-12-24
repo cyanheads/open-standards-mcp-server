@@ -612,11 +612,22 @@ describe('keywordConvention', () => {
           item(
             'The auxiliary verb must, when rendered in small capitals, indicates a precondition for conformance.',
           ),
+          // Below it, the document says what follows for each kind of rule.
+          item(
+            'When the sentence relates to an implementation of a function then an implementation is not conformant unless it behaves as stated.',
+          ),
+          item(
+            'The auxiliary verb may, when rendered in small capitals, indicates optional or discretionary behavior.',
+          ),
           item(
             'The auxiliary verb should, when rendered in small capitals, indicates desirable or recommended behavior.',
           ),
-        ])?.caseRule,
-      ).toBe('upper');
+        ]),
+      ).toMatchObject({
+        caseRule: 'upper',
+        quote:
+          'The auxiliary verb must, when rendered in small capitals, indicates a precondition for conformance.\nThe auxiliary verb may, when rendered in small capitals, indicates optional or discretionary behavior.\nThe auxiliary verb should, when rendered in small capitals, indicates desirable or recommended behavior.',
+      });
     });
   });
 
