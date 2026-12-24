@@ -1,0 +1,116 @@
+<pre class='newpage'><span id="page-5" ></span>
+<span class="grey"><a href="./rfc1122">RFC1122</a>                       INTRODUCTION                  October 1989</span>
+
+
+<span class="h2"><a class="selflink" id="section-1" href="#section-1">1</a>.  INTRODUCTION</span>
+
+   This document is one of a pair that defines and discusses the</pre>
+<pre class='newpage'><span id="page-21" ></span>
+<span class="grey"><a href="./rfc1122">RFC1122</a>                        LINK LAYER                   October 1989</span>
+
+
+<span class="h2"><a class="selflink" id="section-2" href="#section-2">2</a>. LINK LAYER</span>
+
+   2.1  INTRODUCTION</pre>
+<pre class='newpage'><span id="page-27" ></span>
+<span class="grey"><a href="./rfc1122">RFC1122</a>                      INTERNET LAYER                 October 1989</span>
+
+
+<span class="h2"><a class="selflink" id="section-3" href="#section-3">3</a>. INTERNET LAYER PROTOCOLS</span>
+
+   3.1 INTRODUCTION</pre>
+<pre class='newpage'><span id="page-77" ></span>
+<span class="grey"><a href="./rfc1122">RFC1122</a>                  TRANSPORT LAYER -- UDP             October 1989</span>
+
+
+<span class="h2"><a class="selflink" id="section-4" href="#section-4">4</a>. TRANSPORT PROTOCOLS</span>
+
+   4.1  USER DATAGRAM PROTOCOL -- UDP
+
+      4.1.1  INTRODUCTION</pre>
+<pre class='newpage'><span id="page-82" ></span>
+<span class="grey"><a href="./rfc1122">RFC1122</a>                  TRANSPORT LAYER -- TCP             October 1989</span>
+
+
+   4.2  TRANSMISSION CONTROL PROTOCOL -- TCP
+
+      4.2.1  INTRODUCTION
+
+         The Transmission Control Protocol TCP [TCP:1] is the primary
+         virtual-circuit transport protocol for the Internet suite.  TCP
+         provides reliable, in-sequence delivery of a full-duplex stream
+         of octets (8-bit bytes).  TCP is used by those applications
+         needing reliable, connection-oriented transport service, e.g.,
+         mail (SMTP), file transfer (FTP), and virtual terminal service
+         (Telnet); requirements for these application-layer protocols
+         are described in [INTRO:1].
+
+      4.2.2  PROTOCOL WALK-THROUGH
+
+         4.2.2.1  Well-Known Ports: <a href="./rfc793#section-2.7">RFC-793 Section&nbsp;2.7</a>
+
+            DISCUSSION:
+                 TCP reserves port numbers in the range 0-255 for</pre>
+<pre class='newpage'><span id="page-83" ></span>
+<span class="grey"><a href="./rfc1122">RFC1122</a>                  TRANSPORT LAYER -- TCP             October 1989</span>
+
+                 an analogous optimization within the application.
+
+         4.2.2.3  Window Size: <a href="./rfc793#section-3.1">RFC-793 Section&nbsp;3.1</a>
+
+            The window size MUST be treated as an unsigned number, or
+            else large window sizes will appear like negative windows</pre>
+<pre class='newpage'><span id="page-85" ></span>
+<span class="grey"><a href="./rfc1122">RFC1122</a>                  TRANSPORT LAYER -- TCP             October 1989</span>
+
+
+         4.2.2.5  TCP Options: <a href="./rfc793#section-3.1">RFC-793 Section&nbsp;3.1</a>
+
+            A TCP MUST be able to receive a TCP option in any segment.
+            reset the connection and log the reason.
+
+         4.2.2.6  Maximum Segment Size Option: <a href="./rfc793#section-3.1">RFC-793 Section&nbsp;3.1</a>
+
+            TCP MUST implement both sending and receiving the Maximum
+            Segment Size option [TCP:4].</pre>
+<pre class='newpage'><span id="page-86" ></span>
+<span class="grey"><a href="./rfc1122">RFC1122</a>                  TRANSPORT LAYER -- TCP             October 1989</span>
+
+
+         4.2.2.7  TCP Checksum: <a href="./rfc793#section-3.1">RFC-793 Section&nbsp;3.1</a>
+
+            Unlike the UDP checksum (see <a href="#section-4.1.3.4">Section 4.1.3.4</a>), the TCP
+            checksum is never optional.  The sender MUST generate it and
+            the receiver MUST check it.
+
+         4.2.2.8  TCP Connection State Diagram: <a href="./rfc793#section-3.2">RFC-793 Section&nbsp;3.2</a>,
+            page 23
+
+            There are several problems with this diagram:
+
+            (a)  The arrow from SYN-SENT to SYN-RCVD should be labeled
+                 with "snd SYN,ACK", to agree with the text on page 68
+                 and with Figure 8.</pre>
+<pre class='newpage'><span id="page-87" ></span>
+<span class="grey"><a href="./rfc1122">RFC1122</a>                  TRANSPORT LAYER -- TCP             October 1989</span>
+
+
+            (c)  It is possible to go directly from FIN-WAIT-1 to the
+                 TIME-WAIT state (see page 75 of the spec).
+
+
+         4.2.2.9  Initial Sequence Number Selection: <a href="./rfc793#section-3.3">RFC-793 Section&nbsp;</a>
+            <a href="#section-3.3">3.3</a>, page 27
+
+            A TCP MUST use the specified clock-driven selection of
+            initial sequence numbers.
+
+         4.2.2.10  Simultaneous Open Attempts: <a href="./rfc793#section-3.4">RFC-793 Section&nbsp;3.4</a>, page
+            32
+
+            There is an error in Figure 8: the packet on line 7 should
+            be identical to the packet on line 5.
+
+            A TCP MUST support simultaneous open attempts.
+
+            DISCUSSION:</pre>

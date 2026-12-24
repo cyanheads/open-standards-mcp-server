@@ -1,0 +1,17 @@
+<pre class='newpage'><span id="page-21" ></span>
+port of the specified protocol.  The first bit corresponds to port 0,
+the second to port 1, etc.  If the bit map does not include a bit for a
+protocol of interest, that bit is assumed zero.  The appropriate values
+and mnemonics for ports and protocols are specified in [<a href="./rfc1010" title="&quot;Assigned Numbers&quot;">RFC-1010</a>].
+
+For example, if PROTOCOL=TCP (6), the 26th bit corresponds to TCP port
+<span class="h2"><a class="selflink" id="section-25" href="#section-25">25</a> (SMTP).  </span>If this bit is set, a SMTP server should be listening on TCP
+port 25; if zero, SMTP service is not supported on the specified
+address.
+
+The purpose of WKS RRs is to provide availability information for
+servers for TCP and UDP.  If a server supports both TCP and UDP, or has
+multiple Internet addresses, then multiple WKS RRs are used.
+
+WKS RRs cause no additional section processing.
+</pre>

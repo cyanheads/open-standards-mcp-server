@@ -359,7 +359,11 @@ function candidatesFor(
       weight,
       heading: {
         continuations,
-        heading,
+        // The table of RFC 1305 has "H.  Appendix H. Analysis of Errors…", and that of RFC 4122 "Appendix A - Sample Implementation".
+        heading: heading.replace(
+          /^appendix ([A-Z])(?:[.:]| ?[–—-]+)? +(?=\S)/i,
+          (whole, letter: string) => (letter.toUpperCase() === cited ? '' : whole),
+        ),
         ...(cited !== undefined && { number: cited }),
         ...(cited === undefined && within !== undefined && { within }),
       },
@@ -463,7 +467,8 @@ export function readContents(lines: readonly Line[]): DocumentContents {
     for (const candidates of options) {
       const [only] = candidates;
       if (only === undefined || candidates.some((candidate) => placed.has(candidate))) continue;
-      if (candidates.length === 1 && only.weight >= 18) headings.set(only.line, only.heading);
+      if (candidates.length > 1 || only.weight < 18 || headings.has(only.line)) continue;
+      headings.set(only.line, only.heading);
     }
     for (const { address, key } of wanted) known.add(address ?? `"${key}"`);
   }

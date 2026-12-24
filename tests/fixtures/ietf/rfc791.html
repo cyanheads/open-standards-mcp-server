@@ -1,0 +1,256 @@
+<pre>RFC:  791
+
+
+
+
+
+
+
+                           INTERNET PROTOCOL
+
+</pre>
+<pre class='newpage'><span id="page-i" ></span>
+September 1981
+                                                       Internet Protocol
+
+
+
+                           TABLE OF CONTENTS
+
+    PREFACE ........................................................ <a href="#page-iii">iii</a>
+
+<a href="#section-1">1</a>.  INTRODUCTION ..................................................... <a href="#page-1">1</a>
+
+  <a href="#section-1.1">1.1</a>  Motivation .................................................... <a href="#page-1">1</a>
+  <a href="#section-1.2">1.2</a>  Scope ......................................................... <a href="#page-1">1</a>
+  <a href="#section-1.3">1.3</a>  Interfaces .................................................... <a href="#page-1">1</a>
+  <a href="#section-1.4">1.4</a>  Operation ..................................................... <a href="#page-2">2</a>
+
+<a href="#section-2">2</a>.  OVERVIEW ......................................................... <a href="#page-5">5</a>
+
+  <a href="#section-2.1">2.1</a>  Relation to Other Protocols ................................... <a href="#page-9">9</a>
+  <a href="#section-2.2">2.2</a>  Model of Operation ............................................ <a href="#page-5">5</a>
+  <a href="#section-2.3">2.3</a>  Function Description .......................................... <a href="#page-7">7</a>
+  <a href="#section-2.4">2.4</a>  Gateways ...................................................... <a href="#page-9">9</a>
+
+<a href="#section-3">3</a>.  SPECIFICATION ................................................... <a href="#page-11">11</a>
+
+  <a href="#section-3.1">3.1</a>  Internet Header Format ....................................... <a href="#page-11">11</a>
+  <a href="#section-3.2">3.2</a>  Discussion ................................................... <a href="#page-23">23</a>
+  <a href="#section-3.3">3.3</a>  Interfaces ................................................... <a href="#page-31">31</a>
+
+APPENDIX A:  Examples &amp; Scenarios ................................... <a href="#page-34">34</a>
+APPENDIX B:  Data Transmission Order ................................ <a href="#page-39">39</a>
+
+GLOSSARY ............................................................ <a href="#page-41">41</a>
+
+REFERENCES .......................................................... <a href="#page-45">45</a>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<span class="grey">                                                                [Page i]</span></pre>
+<pre class='newpage'><span id="page-ii" ></span>
+<span class="grey">                                                          September 1981</span>
+Internet Protocol
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[Page ii]</pre>
+<pre class='newpage'><span id="page-iii" ></span>
+September 1981
+                                                       Internet Protocol
+
+
+
+                                PREFACE
+
+
+
+This document specifies the DoD Standard Internet Protocol.  This
+document is based on six earlier editions of the ARPA Internet Protocol
+Specification, and the present text draws heavily from them.  There have
+been many contributors to this work both in terms of concepts and in
+terms of text.  This edition revises aspects of addressing, error
+handling, option codes, and the security, precedence, compartments, and
+handling restriction features of the internet protocol.
+
+
+<span class="grey">                                                              [Page iii]</span></pre>
+<pre class='newpage'><span id="page-1" ></span>
+<span class="grey">                                                          September 1981</span>
+
+
+RFC:  791
+Replaces:  <a href="./rfc760">RFC 760</a>
+IENs 128, 123, 111,
+80, 54, 44, 41, 28, 26
+
+                           INTERNET PROTOCOL
+
+                         DARPA INTERNET PROGRAM
+                         PROTOCOL SPECIFICATION
+
+
+
+                            1.  INTRODUCTION
+
+<span class="h3"><a class="selflink" id="section-1.1" href="#section-1.1">1.1</a>.  Motivation</span>
+
+  The Internet Protocol is designed for use in interconnected systems of
+  packet-switched computer communication networks.  Such a system has
+  been called a "catenet" [<a href="#ref-1" title="&quot;The Catenet Model for Internetworking,&quot;">1</a>].  The internet protocol provides for
+  transmitting blocks of data called datagrams from sources to
+  destinations, where sources and destinations are hosts identified by
+  fixed length addresses.  The internet protocol also provides for
+  fragmentation and reassembly of long datagrams, if necessary, for
+  transmission through "small packet" networks.
+
+<span class="h3"><a class="selflink" id="section-1.2" href="#section-1.2">1.2</a>.  Scope</span>
+
+
+<span class="grey">                                                                [Page 1]</span></pre>
+<pre class='newpage'><span id="page-4" ></span>
+<span class="grey">                                                          September 1981</span>
+Internet Protocol
+
+
+
+
+
+
+
+[Page 4]</pre>
+<pre class='newpage'><span id="page-5" ></span>
+September 1981
+                                                       Internet Protocol
+
+
+
+                              2.  OVERVIEW
+
+<span class="h3"><a class="selflink" id="section-2.1" href="#section-2.1">2.1</a>.  Relation to Other Protocols</span>
+
+  The following diagram illustrates the place of the internet protocol
+  in the protocol hierarchy:
+
+
+<span class="grey">                                                                [Page 5]</span></pre>
+<pre class='newpage'><span id="page-6" ></span>
+<span class="grey">                                                          September 1981</span>
+Internet Protocol
+Overview
+
+
+
+    It sends this datagram and the local network address to the local
+    network interface.
+
+    The local network interface creates a local network header, and
+    attaches the datagram to it, then sends the result via the local
+    network.
+
+
+[Page 6]</pre>
+<pre class='newpage'><span id="page-7" ></span>
+September 1981
+                                                       Internet Protocol
+                                                                Overview
+
+
+
+<span class="h3"><a class="selflink" id="section-2.3" href="#section-2.3">2.3</a>.  Function Description</span>
+
+  The function or purpose of Internet Protocol is to move datagrams
+  through an interconnected set of networks.  This is done by passing
+  the datagrams from one internet module to another until the
+  destination is reached.  The internet modules reside in hosts and
+  gateways in the internet system.  The datagrams are routed from one
+  internet module to another through individual networks based on the
+  interpretation of an internet address.  Thus, one important mechanism
+
+<span class="grey">                                                                [Page 7]</span></pre>
+<pre class='newpage'><span id="page-8" ></span>
+<span class="grey">                                                          September 1981</span>
+Internet Protocol
+Overview
+
+
+
+    Examples of address mappings may be found in "Address Mappings" [<a href="#ref-5" title="&quot;Address Mappings,&quot;">5</a>].
+
+  Fragmentation
+
+    Fragmentation of an internet datagram is necessary when it
+    originates in a local net that allows a large packet size and must
+    traverse a local net that limits packets to a smaller size to reach
+
+[Page 8]</pre>

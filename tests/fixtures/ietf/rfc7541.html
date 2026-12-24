@@ -1,0 +1,74 @@
+<pre class='newpage'><span id="page-25" ></span>
+<span class="grey"><a href="./rfc7541">RFC 7541</a>                          HPACK                         May 2015</span>
+
+
+<span class="h2"><a class="selflink" id="appendix-A" href="#appendix-A">Appendix A</a>.  Static Table Definition</span>
+
+   The static table (see <a href="#section-2.3.1">Section 2.3.1</a>) consists in a predefined and
+   unchangeable list of header fields.
+
+   The static table was created from the most frequent header fields
+   used by popular web sites, with the addition of HTTP/2-specific
+   pseudo-header fields (see Section 8.1.2.1 of [<a href="#ref-HTTP2" title="&quot;Hypertext Transfer Protocol Version 2 (HTTP/2)&quot;">HTTP2</a>]).  For header
+   fields with a few frequent values, an entry was added for each of
+   these frequent values.  For other header fields, an entry was added
+   with an empty value.
+
+   Table 1 lists the predefined header fields that make up the static
+   table and gives the index of each entry.
+
+          +-------+-----------------------------+---------------+
+          | Index | Header Name                 | Header Value  |
+          +-------+-----------------------------+---------------+
+          | 1     | :authority                  |               |
+          | 2     | :method                     | GET           |
+          | 3     | :method                     | POST          |
+          | 4     | :path                       | /             |
+          | 5     | :path                       | /index.html   |
+          | 6     | :scheme                     | http          |
+          | 7     | :scheme                     | https         |
+          | 27    | content-language            |               |
+          | 28    | content-length              |               |
+          | 29    | content-location            |               |
+          | 30    | content-range               |               |
+
+
+
+<span class="grey">Peon &amp; Ruellan               Standards Track                   [Page 25]</span></pre>
+<pre class='newpage'><span id="page-26" ></span>
+<span class="grey"><a href="./rfc7541">RFC 7541</a>                          HPACK                         May 2015</span>
+
+
+          | 31    | content-type                |               |
+          | 32    | cookie                      |               |
+          | 33    | date                        |               |
+          | 34    | etag                        |               |
+          | 35    | expect                      |               |</pre>
+<pre class='newpage'><span id="page-27" ></span>
+      literal.
+
+   code as bits:  The Huffman code for the symbol represented as a
+      base-2 integer, aligned on the most significant bit (MSB).
+
+   code as hex:  The Huffman code for the symbol, represented as a
+      hexadecimal integer, aligned on the least significant bit (LSB).
+
+   len:  The number of bits for the code representing the symbol.
+
+   As an example, the code for the symbol 47 (corresponding to the ASCII
+   character "/") consists in the 6 bits "0", "1", "1", "0", "0", "0".
+   This corresponds to the value 0x18 (in hexadecimal) encoded in 6
+   bits.
+
+                                                        code
+                          code as bits                 as hex   len
+        sym              aligned to MSB                aligned   in
+                                                       to LSB   bits
+       (  0)  |11111111|11000                             1ff8  [13]
+       (  1)  |11111111|11111111|1011000                7fffd8  [23]
+       (  2)  |11111111|11111111|11111110|0010         fffffe2  [28]
+       (  3)  |11111111|11111111|11111110|0011         fffffe3  [28]
+       (  4)  |11111111|11111111|11111110|0100         fffffe4  [28]
+       (  5)  |11111111|11111111|11111110|0101         fffffe5  [28]
+       (  6)  |11111111|11111111|11111110|0110         fffffe6  [28]
+       (  7)  |11111111|11111111|11111110|0111         fffffe7  [28]</pre>

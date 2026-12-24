@@ -1,0 +1,233 @@
+<pre class='newpage'>                               -v-
+
+
+
+
+
+                            CONTENTS
+
+
+
+PREFACE..................................................... <a href="#page-iii">iii</a>
+
+
+Section
+   <a href="#appendix-I">I</a>.  INTRODUCTION.........................................   <a href="#page-1">1</a>
+
+  II.  FRAMEWORK............................................   <a href="#page-2">2</a>
+
+ III.  SYNTAX...............................................   <a href="#page-4">4</a>
+       <a href="#appendix-A">A</a>. Notational Conventions............................   <a href="#page-4">4</a>
+       <a href="#appendix-B">B</a>. Lexical Analysis of Messages......................   <a href="#page-5">5</a>
+       <a href="#appendix-C">C</a>. General Syntax of Messages........................  <a href="#page-13">13</a>
+       <a href="#appendix-D">D</a>. Syntax of General Addressee Items.................  <a href="#page-15">15</a>
+       <a href="#appendix-E">E</a>. Supporting Constructs.............................  <a href="#page-15">15</a>
+
+  IV.  SEMANTICS............................................  <a href="#page-17">17</a>
+       <a href="#appendix-A">A</a>. Address Fields....................................  <a href="#page-17">17</a>
+       <a href="#appendix-B">B</a>. Reference Specification Fields....................  <a href="#page-22">22</a>
+       <a href="#appendix-C">C</a>. Other Fields and Syntactic Items..................  <a href="#page-23">23</a>
+       <a href="#appendix-D">D</a>. Dates and Times...................................  <a href="#page-24">24</a>
+
+   <a href="#appendix-V">V</a>.  EXAMPLES.............................................  <a href="#page-25">25</a>
+       <a href="#appendix-A">A</a>. Addresses.........................................  <a href="#page-25">25</a>
+       <a href="#appendix-B">B</a>. Address Lists.....................................  <a href="#page-26">26</a>
+       <a href="#appendix-C">C</a>. Originator Items..................................  <a href="#page-26">26</a>
+       <a href="#appendix-D">D</a>. Complete Headers..................................  <a href="#page-28">28</a>
+
+
+Appendix
+   <a href="#appendix-A">A</a>.  ALPHABETICAL LISTING OF SYNTAX RULES.................  <a href="#page-31">31</a>
+   <a href="#appendix-B">B</a>.  SIMPLE PARSING.......................................  <a href="#page-35">35</a>
+
+BIBLIOGRAPHY................................................  <a href="#page-37">37</a>
+</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                        1
+<span class="h2"><a class="selflink" id="appendix-I" href="#appendix-I">I</a>. Introduction</span>
+
+
+
+
+
+                        I.  INTRODUCTION
+</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                        2
+II. Framework
+
+
+
+
+
+                         II.  FRAMEWORK
+
+
+
+
+     Since there are many message systems which exist outside the
+ARPANET environment, as well as those within it, it may be useful
+to consider the general framework, and resulting capabilities and</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                        3
+II. Framework
+
+
+
+RECEIVER  of  a  message  can exercise an extraordinary amount of
+control over the message's  appearance.   The  amount  of  actual
+control  available  to  message  receivers is contingent upon the
+capabilities of their individual message systems.</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                        4
+III. Syntax
+
+
+
+
+
+                          III.  SYNTAX
+
+
+
+     This  syntax  is  given  in  five  parts.   The  first  part
+describes  the  notation  used  in the specification.  The second
+part describes the base-level lexical analyzers  which  feed  the
+higher-level  parser  described  in the succeeding sections.  The
+third part gives a  general  syntax  for  messages  and  standard
+header  fields;  and  the  fourth  part  specifies  the syntax of
+addresses.  A final part  specifies  some  general  syntax  which
+supports the other sections.
+
+
+
+<span class="h2"><a class="selflink" id="appendix-A" href="#appendix-A">A</a>.  NOTATIONAL CONVENTIONS</span>
+
+These specifications are made in an  augmented  Backus-Naur  Form
+(BNF).  Differences  from  standard  BNF  involve  the  naming of
+rules, the indication of repetition and of "local" alternatives.
+
+
+<span class="h2"><a class="selflink" id="section-1" href="#section-1">1</a>.  Rule naming</span>
+
+Angle brackets ("&lt;", "&gt;") are not used, in general.  The name  of</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                        5
+III. Syntax
+  A. Notational Conventions
+
+
+
+<span class="h2"><a class="selflink" id="section-4" href="#section-4">4</a>.  &lt;number&gt;element</span>
+
+"&lt;n&gt;(element)" is  equivalent  to  "&lt;n&gt;*&lt;n&gt;(element)";  that  is,
+exactly  &lt;n&gt;  occurrences of (element).  Thus 2DIGIT is a 2-digit</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                        6
+III. Syntax
+  B. Lexical Analysis
+
+
+
+a.  Folding and unfolding of headers
+
+    Each header item can be viewed as a single, logical  line  of
+    ASCII characters.  For convenience, the field-body portion of</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                       17
+IV. Semantics
+ A. Address Fields
+
+
+
+
+
+                         IV.  SEMANTICS
+
+
+
+<span class="h2"><a class="selflink" id="appendix-A" href="#appendix-A">A</a>.  ADDRESS FIELDS</span>
+
+
+<span class="h2"><a class="selflink" id="section-1" href="#section-1">1</a>.  General</span>
+
+a.  The phrase part of a host-phrase in an address  specification
+    (i.e.,  the  host's name for the mailbox) is understood to be
+    whatever the receiving FTP Server allows (for example,  TENEX</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                       18
+IV. Semantics
+ A. Address Fields
+
+
+
+    phrase; only they have any  meaning  within  this  construct.
+    The phrase part of indicated host-phrases should contain text
+    which the referenced  host  can  resolve  to  a  file.   This
+    standard is not a protocol and so does not prescribe HOW data</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                       19
+IV. Semantics
+ A. Address Fields
+
+
+
+    the  publishing  of  specifications  for these extended data-
+    types.  In the absence of defined semantics,  any  occurrence
+    of  an address in this form may be treated as a quoted-string
+    address.</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                       25
+<span class="h2"><a class="selflink" id="appendix-V" href="#appendix-V">V</a>. Examples</span>
+<span class="h2"><a class="selflink" id="appendix-A" href="#appendix-A">A</a>. Addresses</span>
+
+
+
+
+
+                          V.  EXAMPLES
+
+
+<span class="h2"><a class="selflink" id="appendix-A" href="#appendix-A">A</a>.  ADDRESSES</span>
+
+
+<span class="h2"><a class="selflink" id="section-1" href="#section-1">1</a>.  Alfred E. Neuman &lt;Neuman at BBN-TENEXA&gt;</span>
+
+<span class="h2"><a class="selflink" id="section-2" href="#section-2">2</a>.  Neuman@BBN-TENEXA</span></pre>
+<pre class='newpage'>Standard for the Format of Text Messages                       26
+<span class="h2"><a class="selflink" id="appendix-V" href="#appendix-V">V</a>. Examples</span>
+<span class="h2"><a class="selflink" id="appendix-B" href="#appendix-B">B</a>. Address Lists</span>
+
+
+
+<span class="h2"><a class="selflink" id="appendix-B" href="#appendix-B">B</a>.  ADDRESS LISTS</span>
+
+    Gourmets:  Pompous Person &lt;WhoZiWhatZit at Cordon-Bleu&gt;,
+               Cooks:  Childs at WGBH, Galloping Gourmet at
+                       ANT (Australian National Television);,
+               Wine Lovers:  Cheapie at Discount-Liquors,
+                             Port at Portugal;;,
+    Jones at SEA
+
+This group list example points  out  the  use  of  comments,  the
+nesting  of groups, and the mixing of addresses and groups.  Note
+that the two consecutive semi-colons  preceding  "Jones  at  SEA"
+mean that Jones is NOT a member of the Gourmets group.
+
+
+<span class="h2"><a class="selflink" id="appendix-C" href="#appendix-C">C</a>.  ORIGINATOR ITEMS</span>
+
+
+<span class="h2"><a class="selflink" id="section-1" href="#section-1">1</a>.  Author-sent</span>
+
+George Jones logs into  his  Host  as  "Jones".   He  sends  mail</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                       27
+<span class="h2"><a class="selflink" id="appendix-V" href="#appendix-V">V</a>. Examples</span>
+<span class="h2"><a class="selflink" id="appendix-C" href="#appendix-C">C</a>. Originator Items</span>
+
+
+
+<span class="h2"><a class="selflink" id="section-4" href="#section-4">4</a>.  Secretary-sent, for user of shared directory</span>
+
+George Jones' secretary sends mail for George in his capacity  as
+a  member  of  Group  while  logged  in as Secy at Host.  Replies
+should go to Group.</pre>
+<pre class='newpage'>Standard for the Format of Text Messages                       28
+<span class="h2"><a class="selflink" id="appendix-V" href="#appendix-V">V</a>. Examples</span>
+<span class="h2"><a class="selflink" id="appendix-C" href="#appendix-C">C</a>. Originator Items</span>
+
+
+
+<span class="h2"><a class="selflink" id="section-8" href="#section-8">8</a>.  Example of INCORRECT use</span>
+
+George desires a reply to go  to  his  secretary;  therefore  his</pre>

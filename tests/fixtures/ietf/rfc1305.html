@@ -1,0 +1,86 @@
+<pre>Network Working Group                           David L. Mills
+described in <a href="#appendix-H">Appendix H</a>.
+Table of Contents
+
+<span class="h2"><a class="selflink" id="section-1" href="#section-1">1</a>.       Introduction  </span> 1
+
+<span class="h3"><a class="selflink" id="section-1.1" href="#section-1.1">1.1</a>.     Related Technology  </span>   2
+
+<span class="h2"><a class="selflink" id="section-2" href="#section-2">2</a>.       System Architecture  </span>  4
+
+<span class="h3"><a class="selflink" id="section-2.1" href="#section-2.1">2.1</a>.     Implementation Model  </span> 6
+
+<span class="h3"><a class="selflink" id="section-2.2" href="#section-2.2">2.2</a>.     Network Configurations 7</span>
+
+
+<span class="h2"><a class="selflink" id="appendix-H" href="#appendix-H">H</a>.       <a href="#appendix-H">Appendix H</a>. Analysis of Errors and Correctness Principles</span>
+
+98
+
+<span class="h3"><a class="selflink" id="appendix-H.1" href="#appendix-H.1">H.1</a>.     Introduction   98</span>
+
+<span class="h3"><a class="selflink" id="appendix-H.2" href="#appendix-H.2">H.2</a>.     Timestamp Errors       98</span>
+
+<span class="h3"><a class="selflink" id="appendix-H.3" href="#appendix-H.3">H.3</a>.     Measurement Errors     100</span>
+
+<span class="h3"><a class="selflink" id="appendix-H.4" href="#appendix-H.4">H.4</a>.     Network Errors 101</span>
+
+List of Figures
+
+Figure 1. Implementation Model  6
+
+Figure 4. NTP Message Header    50
+
+Figure 5. NTP Control Message Header    54
+
+Table 12. Notation Used in Error Analysis       98
+
+Introduction
+This document constitutes a formal specification of the Network Time
+Protocol (NTP) Version 3, which is used to synchronize timekeeping among
+a set of distributed time servers and clients. It defines the
+architectures, algorithms, entities and protocols used by NTP and is
+intended primarily for implementors. A companion document [<a href="#ref-MIL91a">MIL91a</a>]
+summarizes the requirements, analytical models, algorithmic analysis and
+
+Related Technology
+
+Other mechanisms have been specified in the Internet protocol suite to
+record and transmit the time at which an event takes place, including
+the Daytime protocol [<a href="#ref-POS83a">POS83a</a>], Time Protocol [<a href="#ref-POS83b">POS83b</a>], ICMP Timestamp
+message [<a href="#ref-DAR81b">DAR81b</a>] and IP Timestamp option [<a href="#ref-SU81">SU81</a>]. Experimental results on
+measured clock offsets and roundtrip delays in the Internet are
+discussed in [<a href="#ref-MIL83a">MIL83a</a>], [<a href="#ref-MIL85b">MIL85b</a>], [<a href="#ref-COL88">COL88</a>] and [<a href="#ref-MIL88a">MIL88a</a>]. Other
+
+System Architecture
+
+In the NTP model a number of primary reference sources, synchronized by
+wire or radio to national standards, are connected to widely accessible
+resources, such as backbone gateways, and operated as primary time
+
+Network Configurations
+
+The synchronization subnet is a connected network of primary and
+secondary time servers, clients and interconnecting transmission paths.
+A primary time server is directly synchronized to a primary reference
+source, usually a radio clock. A secondary time server derives
+appropriate for typical crystal-controlled oscillators with or without
+temperature compensation or oven control.
+
+<span class="h2"><a class="selflink" id="appendix-H" href="#appendix-H">Appendix H</a>. Analysis of Errors and Correctness Principles</span>
+
+Introduction
+
+This appendix contains an analysis of errors arising in the generation
+and processing of NTP timestamps and the determination of delays and
+offsets. It establishes error bounds as a function of measured roundtrip
+delay and dispersion to the root (primary reference source) of the
+synchronization subnet. It also discusses correctness assertions about
+these error bounds and the time-transfer, filtering and selection
+algorithms used in NTP.
+
+Timestamp Errors
+
+The standard second (1 s) is defined as &lt;169&gt;9,192,631,770 periods of
+the radiation corresponding to the transition between the two hyperfine
+levels of the ground state of the cesium-133 atom&lt;170&gt; [<a href="#ref-ALL74b">ALL74b</a>], which</pre>

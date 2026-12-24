@@ -257,17 +257,21 @@ A subseries number is a set: 370 of them name 453 RFCs, 46 name more than one (B
 
 The page is one `pre` per printed page, plain text inside, with headings in `span.h1` to `span.h6`. A `.txt` file is the same with form feeds between pages and no spans. The unit is the line.
 
-1. **Page header**: on every page but the first, up to four lines at the top, before the first blank one. A line belongs to it when it stands, digits ignored, on a tenth of the pages, names the RFC or its page, is a number that goes up from page to page, or stands where the name of the open section usually does. Grey alone is no reason: the RFC Editor's tool prints the first line of a page in grey when it is text too (RFC 197, 283, 905). **Page footer**: the last line, when it contains `[Page n]`, roman numerals included, is a number that goes up from page to page, or stands on half of the pages.
+1. **Page header**: on every page but the first, up to four lines at the top, before the first blank one. A line belongs to it when it stands, digits ignored, on a tenth of the pages, names the RFC or its page, is a number that goes up from page to page, or stands where the name of the open section usually does. RFC 768 has the date first, then its name and number, then the open section. Grey alone is no reason: the RFC Editor's tool prints the first line of a page in grey when it is text too (RFC 197, 283, 905). **Page footer**: the last line, when it contains `[Page n]`, roman numerals included, is a number that goes up from page to page, or stands on half of the pages.
+
+   RFC 783, 789, 814, 827, 852, and 878 have a blank line after every line, and two between paragraphs. Where at least five sentences go on below a blank line, and more than go on in the next line, one blank line is left out.
 2. **Title**: `span.h1` with no anchor. Several are joined.
 3. **Heading**, in this order:
    - a line that the document's own table of contents names, by number and title, in the order of the table. The table can print a number the text doesn't (RFC 2046 § 9 twice); the text's is the address. Of the 12,196 sections that 243 tables name, 12,158 are found. The lines of a table are `code` and never headings;
-   - a heading span whose number follows the last accepted one, or which stands alone between blank lines and starts with a capital;
+   - a heading span whose number follows the last accepted one, or which stands alone between blank lines and starts with a capital. A title without a letter is a row of a table (RFC 619), and a number such as 127.1 needs a period after it;
    - a heading span with no anchor and no number: the rest of the heading before it;
    - a line underlined with dashes of about its own length (RFC 768);
    - `Appendix X`, `Appendix X.N`, or `Annex X`, standing alone, and "Chapter 1 -- Overview" (RFC 987) and Roman parts (RFC 733), whose sections begin again at 1 in each part and are cited with it, `III.B.3`;
-   - a numbered line of at most 70 characters, standing alone, not ending in `.`, `,`, `:`, or `;`, not starting in lowercase, whose number follows. In RFC 1122 this one finds 108 of 113;
+   - a numbered line of at most 70 characters, standing alone, not ending in `.`, `,`, `:`, or `;`, not starting in lowercase, whose number follows. In RFC 1122 this one finds 108 of 113. In the column of the text it is an item of a list when the same number also stands at the margin;
    - an unnumbered line from a closed list (the role names above, `Abstract`, `Introduction`, `Discussion`, `Security Considerations`, `IANA Considerations`, `Preface`), standing alone at or left of the body's indentation or centred;
-   - in a document that numbers nothing, a line standing alone to the left of the text under it (RFC 854, 1149), or centred in capitals (RFC 739, 1340).
+   - in a document that numbers nothing, a line standing alone to the left of the text under it (RFC 854, 1149), or centred in capitals (RFC 739, 1340). A document with one number counts too when it has more such lines than numbered ones: the number is an item of a list (RFC 773, 792).
+
+   A run of spaces in a heading is one space, and a row of dashes behind it is left out (RFC 1011). "Appendix H." in front of the title is left out when H is the number.
 
    A name that stands alone more than three times, such as "OTHER REFERENCES:" in RFC 1011, is a label and no heading.
 
@@ -280,15 +284,23 @@ The page is one `pre` per printed page, plain text inside, with headings in `spa
    - `list_item`: starts with `o`, `*`, `-`, `+`, `N.`, `(x)`, `x)`, or, among the references, `[ref]`, and the rest is filled. Elsewhere a paragraph can begin with a citation (RFC 8446 § 4.4.2.1), so `[ref]` needs a wide gap or a hanging indentation there. Items with no blank line between them split at each marker of the same kind and indentation;
    - `definition`: a term on its own line, behind a list marker or not, or followed by two or more spaces, with the remaining lines at one deeper indentation and filled;
    - `paragraph`: lines after the first share one indentation, are filled, and draw nothing;
-   - `code`: everything else, layout kept. Tables drawn in text are `code`.
+   - `code`: everything else, layout kept. Tables drawn in text are `code`. Lines of 66 columns or more with an even right edge are text, unless more than a third of them have a gap of four spaces, as the cipher suites of RFC 5246 have.
 
    *Filled*: the next line's first word would not have fitted within 63 columns, on all lines or on three for every one that fails. Sentences count as filled within their own widest line too, since some pages are 52 columns wide. A sentence right above a figure or a definition in `::=` is a paragraph of its own.
-7. **Paragraph across a page break**: joined when the last line is at least 35 characters long, the next page's first line has the same indentation and no list marker, and either the last line doesn't end a sentence or the next begins in lowercase.
+7. **Paragraph across a page break**: joined when the last line is at least 35 characters long, the next page's first line has the same indentation, or stands below the text of an item whose first line ends the page, and has no list marker, and either the last line doesn't end a sentence or the next begins in lowercase.
 8. **Joining lines**: with a space, but with nothing after a hyphen that follows a letter or digit: "application-" + "level" is "application-level". The space stays when the next word is exactly `and`, `or`, `nor`, or `to` (RFC 7540 § 6.8, "security- or privacy-sensitive"); "up-" + "to-date" has none (RFC 5545).
 9. **Author addresses**: in a section of that name, the e-mail address is dropped from its line, and the line with it when only a label such as `EMail:` is left.
 10. **Role**: a document with no heading at all is one section with role `body`, and so is a `Status of …` or `Copyright …` section that holds the document's text because no heading follows it.
 
 `legal` is the `Copyright Notice` and `Full Copyright Statement` sections.
+
+Where a page doesn't tell two things apart, the text is whole and its division can be wrong:
+
+- RFC 733 has the name of the open section in the header of four pages, marked as a heading, so "A. Addresses" and "B. Address Lists" open a section each.
+- RFC 675 lists its references as items 8 to 14 in the column of the text, and they are read as sections with those numbers.
+- RFC 734 and 828 have titles in the column of their text, which are paragraphs, and so is a name such as "Acknowledgment" there.
+- A sentence whose second line stands deeper than its first is read as a term with its description (RFC 197).
+- A capital `O` is kept as the mark of an item. RFC 283 has it for a bullet, and in RFC 4861 § 4.2 it is the name of a flag.
 
 ### Keywords and definitions
 
@@ -705,20 +717,20 @@ For each page: sections, numbered and informative ones, blocks by kind, tagged k
 | Page | Sections | Numbered | Informative | paragraph | list_item | definition | note | code | table | Keywords | Terms | Visible | Kept |
 |:--|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|
 | RFC 1 | 22 | 5 | 0 | 35 | 12 | 0 | 0 | 26 | 0 | 0 | 0 | 12,752 | 12,332 |
-| RFC 768 | 9 | 0 | 0 | 16 | 5 | 0 | 0 | 6 | 0 | 0 | 0 | 3,700 | 3,547 |
+| RFC 768 | 9 | 0 | 0 | 16 | 5 | 0 | 0 | 4 | 0 | 0 | 0 | 3,700 | 3,478 |
 | RFC 791 | 21 | 16 | 0 | 275 | 15 | 40 | 0 | 55 | 0 | 0 | 0 | 59,918 | 57,769 |
-| RFC 959 | 50 | 47 | 0 | 425 | 13 | 7 | 0 | 73 | 0 | 0 | 0 | 90,245 | 86,082 |
+| RFC 959 | 50 | 47 | 0 | 426 | 13 | 7 | 0 | 72 | 0 | 0 | 0 | 90,245 | 86,082 |
 | RFC 1035 | 74 | 71 | 0 | 246 | 75 | 58 | 0 | 120 | 0 | 0 | 0 | 82,951 | 78,835 |
 | RFC 1149 | 7 | 0 | 0 | 8 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 2,314 | 2,218 |
-| RFC 2119 | 12 | 9 | 0 | 15 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 3,455 | 3,272 |
-| RFC 2616 | 262 | 256 | 0 | 981 | 214 | 64 | 0 | 169 | 0 | 0 | 0 | 316,683 | 305,983 |
+| RFC 2119 | 12 | 9 | 0 | 14 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 3,455 | 3,272 |
+| RFC 2616 | 262 | 256 | 0 | 981 | 214 | 66 | 0 | 167 | 0 | 0 | 0 | 316,683 | 305,983 |
 | RFC 3986 | 84 | 74 | 0 | 236 | 38 | 5 | 0 | 115 | 0 | 0 | 0 | 103,182 | 98,599 |
-| RFC 5280 | 117 | 110 | 0 | 555 | 262 | 0 | 0 | 352 | 0 | 0 | 0 | 253,636 | 241,820 |
-| RFC 6749 | 125 | 119 | 0 | 355 | 151 | 98 | 0 | 56 | 0 | 0 | 0 | 120,374 | 116,108 |
-| RFC 7230 | 107 | 100 | 0 | 519 | 66 | 4 | 0 | 96 | 0 | 0 | 0 | 157,199 | 149,598 |
-| RFC 7231 | 157 | 150 | 0 | 565 | 103 | 14 | 0 | 86 | 0 | 0 | 0 | 177,332 | 169,016 |
+| RFC 5280 | 117 | 110 | 0 | 557 | 262 | 1 | 0 | 352 | 0 | 0 | 0 | 253,636 | 241,820 |
+| RFC 6749 | 125 | 119 | 0 | 355 | 151 | 100 | 0 | 54 | 0 | 0 | 0 | 120,374 | 116,108 |
+| RFC 7230 | 107 | 100 | 0 | 518 | 66 | 4 | 0 | 97 | 0 | 0 | 0 | 157,199 | 149,598 |
+| RFC 7231 | 157 | 150 | 0 | 563 | 103 | 14 | 0 | 88 | 0 | 0 | 0 | 177,332 | 169,016 |
 | RFC 8174 | 11 | 5 | 0 | 18 | 3 | 0 | 0 | 5 | 0 | 0 | 0 | 4,343 | 4,080 |
-| RFC 8446 | 140 | 133 | 0 | 630 | 237 | 8 | 0 | 267 | 0 | 0 | 0 | 242,632 | 232,572 |
+| RFC 8446 | 140 | 133 | 0 | 631 | 237 | 8 | 0 | 266 | 0 | 0 | 0 | 242,632 | 232,572 |
 | RFC 8650 | 33 | 26 | 10 | 115 | 42 | 35 | 0 | 19 | 5 | 26 | 0 | 31,826 | 31,434 |
 | RFC 9000 | 218 | 211 | 0 | 1,055 | 372 | 205 | 8 | 49 | 7 | 556 | 0 | 306,134 | 304,637 |
 | RFC 9110 | 310 | 302 | 0 | 1,210 | 518 | 574 | 33 | 161 | 12 | 445 | 0 | 378,365 | 376,158 |
@@ -729,8 +741,8 @@ For each page: sections, numbered and informative ones, blocks by kind, tagged k
 | RFC 9846 | 144 | 137 | 0 | 526 | 302 | 247 | 0 | 89 | 5 | 511 | 0 | 252,419 | 251,411 |
 | RFC 10107 | 20 | 13 | 0 | 34 | 18 | 15 | 0 | 0 | 0 | 0 | 0 | 8,809 | 8,672 |
 | draft-ietf-httpapi-idempotency-key-header-07 | 30 | 22 | 0 | 77 | 78 | 18 | 0 | 9 | 0 | 38 | 0 | 17,555 | 17,230 |
-| …-key-header-00.txt | 28 | 22 | 0 | 78 | 53 | 0 | 0 | 15 | 0 | 0 | 0 | 16,589 | 16,447 |
-| draft-ietf-tls-rfc4346-bis-00.txt | 116 | 105 | 0 | 413 | 83 | 164 | 0 | 240 | 0 | 0 | 0 | 171,481 | 161,892 |
+| …-key-header-00.txt | 28 | 22 | 0 | 77 | 53 | 0 | 0 | 16 | 0 | 0 | 0 | 16,589 | 16,447 |
+| draft-ietf-tls-rfc4346-bis-00.txt | 117 | 105 | 0 | 408 | 83 | 166 | 0 | 242 | 0 | 0 | 0 | 171,481 | 161,892 |
 | /TR/WCAG20 | 99 | 80 | 8 | 161 | 164 | 97 | 132 | 0 | 0 | 0 | 0 | 78,293 | 75,936 |
 | /TR/WCAG21 | 131 | 117 | 14 | 342 | 428 | 166 | 296 | 0 | 0 | 7 | 96 | 121,709 | 107,471 |
 | /TR/WCAG22 | 142 | 128 | 16 | 377 | 441 | 183 | 328 | 0 | 0 | 7 | 101 | 131,073 | 114,976 |

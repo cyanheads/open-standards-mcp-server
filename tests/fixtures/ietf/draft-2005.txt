@@ -1,0 +1,162 @@
+
+                                                              Tim Dierks
+                                                             Independent
+                                                           Eric Rescorla
+INTERNET-DRAFT                                   Network Resonance, Inc.
+<draft-ietf-tls-rfc4346-bis-00.txt>  February 2006 (Expires August 2006)
+
+                            The TLS Protocol
+                              Version 1.2
+
+Table of Contents
+
+   1.        Introduction                                                4
+   1.1       Differences from TLS 1.1                                    5
+   1.1       Requirements Terminology                                    5
+
+
+
+Dierks & Rescorla            Standards Track                     [Page 1]   7.4.6.    Server hello done                                           58
+   7.4.7.    Client certificate                                          58
+   7.4.8.    Client Certificate URLs                                     59
+
+
+
+Dierks & Rescorla            Standards Track                     [Page 2]draft-ietf-tls-rfc4346-bis-00.txt  TLS                     February 2006
+
+
+   7.4.9.    Client key exchange message                                 61
+   7.4.9.1.  RSA encrypted premaster secret message                      62
+   7.4.9.2.  Client Diffie-Hellman public value                          64
+   7.4.10.   Certificate verify                                          64
+   7.4.10.   Finished                                                    65
+   8.        Cryptographic computations                                  66
+   8.1.      Computing the master secret                                 66
+   8.1.1.    RSA                                                         67
+   8.1.2.    Diffie-Hellman                                              67draft-ietf-tls-rfc4346-bis-00.txt  TLS                     February 2006
+
+
+1.1 Differences from TLS 1.1
+   This document is a revision of the TLS 1.1 [TLS1.1] protocol which
+   contains improved flexibility, particularly for negotiation of
+   cryptographic algorithms. The major changes are:
+
+     - Merged in TLS Extensions and AES Cipher Suites from external
+     documents.
+
+     - Replacement of MD5/SHA-1 combination in the PRF
+
+     - Replacement of MD5/SHA-1 combination in the digitally-signed
+     element.
+
+     - Allow the client to indicate which hash functions it supports.
+
+
+1.1 Requirements Terminology
+
+   Keywords "MUST", "MUST NOT", "REQUIRED", "SHOULD", "SHOULD NOT" and
+   "MAY" that appear in this document are to be interpreted as described
+   in RFC 2119 [REQ].
+
+2. Goals
+
+   The goals of TLS Protocol, in order of their priority, are:
+draft-ietf-tls-rfc4346-bis-00.txt  TLS                     February 2006
+
+
+7.4.10. Certificate verify
+
+   When this message will be sent:
+       This message is used to provide explicit verification of a client
+       certificate. This message is only sent following a client
+       certificate that has signing capability (i.e. all certificates
+       except those containing fixed Diffie-Hellman parameters). When
+       sent, it MUST immediately follow the client key exchange message.
+
+   Structure of this message:
+       struct {
+            Signature signature;
+       } CertificateVerify;
+
+       The Signature type is defined in 7.4.3. If the SignatureAlgorithm
+       is DSA, then the sha_hash value must be used. If it is RSA,
+       the same function (denoted Hash) must be used as was used to
+       create the signature for the client's certificate.
+
+       CertificateVerify.signature.hash
+           Hash(handshake_messages);
+
+       CertificateVerify.signature.sha_hash
+           SHA(handshake_messages);
+
+   Here handshake_messages refers to all handshake messages sent or
+   received starting at client hello up to but not including this
+   message, including the type and length fields of the handshake
+   messages. This is the concatenation of all the Handshake structures
+   as defined in 7.4 exchanged thus far.
+
+7.4.10. Finished
+
+   When this message will be sent:
+       A finished message is always sent immediately after a change
+       cipher spec message to verify that the key exchange and
+       authentication processes were successful. It is essential that a
+       change cipher spec message be received between the other
+
+
+
+Dierks & Rescorla            Standards Track                    [Page 65]draft-ietf-tls-rfc4346-bis-00.txt  TLS                     February 2006
+
+
+   Intellectual Property Statement
+
+      The IETF takes no position regarding the validity or scope of any
+      Intellectual Property Rights or other rights that might be claimed to
+      pertain to the implementation or use of the technology described in
+      this document or the extent to which any license under such rights
+      might or might not be available; nor does it represent that it has
+      made any independent effort to identify any such rights.  Information
+      on the procedures with respect to rights in RFC documents can be
+      found in BCP 78 and BCP 79.
+
+      Copies of IPR disclosures made to the IETF Secretariat and any
+      assurances of licenses to be made available, or the result of an
+      attempt made to obtain a general license or permission for the use of
+      such proprietary rights by implementers or users of this
+      specification can be obtained from the IETF on-line IPR repository at
+      http://www.ietf.org/ipr.
+
+      The IETF invites any interested party to bring to its attention any
+      copyrights, patents or patent applications, or other proprietary
+      rights that may cover technology that may be required to implement
+      this standard.  Please address the information to the IETF at
+      ietf-ipr@ietf.org.
+
+
+   Disclaimer of Validity
+
+      This document and the information contained herein are provided on an
+      "AS IS" basis and THE CONTRIBUTOR, THE ORGANIZATION HE/SHE REPRESENTS
+      OR IS SPONSORED BY (IF ANY), THE INTERNET SOCIETY AND THE INTERNET
+      ENGINEERING TASK FORCE DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED,
+      INCLUDING BUT NOT LIMITED TO ANY WARRANTY THAT THE USE OF THE
+      INFORMATION HEREIN WILL NOT INFRINGE ANY RIGHTS OR ANY IMPLIED
+      WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+
+
+   Copyright Statement
+
+      Copyright (C) The Internet Society (2006).  This document is subject
+      to the rights, licenses and restrictions contained in BCP 78, and
+      except as set forth therein, the authors retain all their rights.
+
+
+   Acknowledgment
+
+      Funding for the RFC Editor function is currently provided by the
+      Internet Society.
+
+
+
+
+Dierks & Rescorla            Standards Track                   [Page 112]

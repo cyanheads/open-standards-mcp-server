@@ -1,0 +1,108 @@
+<pre class='newpage'>                          Table of Contents
+   
+   
+   
+   
+     <a href="#section-1">1</a>   SCOPE AND FIELD OF APPLICATION........................ <a href="#page-3">3</a>
+     <a href="#section-1.1">1.1</a>   This International Standard specifies:.............. <a href="#page-3">3</a>
+     <a href="#section-1.2">1.2</a>   The procedures are defined in terms of:............. <a href="#page-4">4</a></pre>
+<pre class='newpage'>  <a href="#section-3.2.28">3.2.28</a>   owner (of a network connection):................ <a href="#page-12">12</a>
+     <a href="#section-5.4">5.4</a>   Classes and options................................ <a href="#page-21">21</a>
+     <a href="#section-5.4.1">5.4.1</a>   General.......................................... <a href="#page-21">21</a>
+     <a href="#section-5.4.2">5.4.2</a>   Negotiation...................................... <a href="#page-22">22</a>
+     <a href="#section-5.4.3">5.4.3</a>   Choice of network connection..................... <a href="#page-22">22</a>
+     <a href="#section-5.4.4">5.4.4</a>   Characteristics of Class 0....................... <a href="#page-23">23</a>
+     <a href="#section-5.4.5">5.4.5</a>   Characteristics of Class 1....................... <a href="#page-23">23</a>
+     <a href="#section-5.4.6">5.4.6</a>   Characteristics of Class 2....................... <a href="#page-24">24</a>
+     <a href="#section-5.4.6.1">5.4.6.1</a>   General........................................ <a href="#page-24">24</a>
+     <a href="#section-5.4.6.2">5.4.6.2</a>   Use of explicit flow control................... <a href="#page-24">24</a>
+     <a href="#section-5.4.6.3">5.4.6.3</a>   Non-use of explicit flow control............... <a href="#page-24">24</a>
+     <a href="#section-5.4.7">5.4.7</a>   Characteristics of Class 3....................... <a href="#page-24">24</a>
+     <a href="#section-5.4.8">5.4.8</a>   Characteristics of Class 4....................... <a href="#page-25">25</a></pre>
+<pre class='newpage'>  <a href="#section-6.4">6.4</a>   Concatenation and separation....................... <a href="#page-31">31</a>
+     6.9    Association   of   TPDUs   with   transport
+       connections
+          .................................................... <a href="#page-45">45</a>
+     <a href="#section-6.9.1">6.9.1</a>   Purpose.......................................... <a href="#page-45">45</a>
+     <a href="#section-6.9.2">6.9.2</a>   Network service primitives....................... <a href="#page-46">46</a>
+     <a href="#section-6.9.3">6.9.3</a>   TPDUs and parameters uses........................ <a href="#page-46">46</a></pre>
+<pre class='newpage'>  <a href="#section-10.2.5">10.2.5</a>   Release......................................... <a href="#page-89">89</a>
+     11   SPECIFICATION FOR CLASS 3: ERROR RECOVERY AND
+       MULTIPLEXING CLASS
+          .................................................... <a href="#page-90">90</a>
+     <a href="#section-11.1">11.1</a>   Functions of Class 3.............................. <a href="#page-90">90</a>
+     <a href="#section-11.2">11.2</a>   Procedures for Class 3............................ <a href="#page-90">90</a>
+     <a href="#section-11.2.1">11.2.1</a>   Procedures applicable at all times.............. <a href="#page-90">90</a></pre>
+<pre class='newpage'>  5.4.6  Characteristics of Class 2
+   
+     5.4.6.1  General
+   
+     Class 2 provides a way to multiplex several transport connections
+     onto  a  single network connection.  This class has been designed
+     to be used with type A network connections.
+   
+   
+   
+   
+     5.4.6.2  Use of explicit flow control
+   
+     The objective is to provide flow control to help avoid congestion
+     at transport-connection-end-points and on the network connection.
+     Typical use is when traffic is  heavy  and  continuous,  or  when
+     there  is  intensive  multiplexing.   Use  of  flow  control  can
+     optimize response times and resource utilization.
+   
+   
+   
+   
+     5.4.6.3  Non-use of explicit flow control
+   
+     The objective is to provide a  basic  transport  connection  with
+     minimal  overheads  suitable  when  explicit disconnection of the
+     transport connection is desirable.  The option would typically be
+     used for unsophisticated terminals, and when no multiplexing onto
+     network  connections  is  required.   Expedited  data  is   never
+     available.
+   
+   
+   
+   
+     5.4.7  Characteristics of Class 3
+   
+     Class 3 provides the characteristics of Class 2 plus the  ability
+     to  recover  from network disconnect or reset.  Selection of this
+     class is usually based upon reliability criteria.   Class  3  has
+     been designed to be used with type B network connections.
+   </pre>
+<pre class='newpage'>  5.4.8  Characteristics of Class 4
+   
+     Class 4  provides  the  characteristics  of  Class  3,  plus  the
+     capability  to  detect  and  recover from errors which occur as a
+     result of the  low  grade  of  service  available  from  the  NS-
+     provider.   The  kinds  of  errors  to be detected include:  TPDU
+     loss, TPDU delivery out of sequence, TPDU  duplication  and  TPDU
+     corruption.   These  errors  may  affect control TPDUs as well as
+     data TPDUs.
+   
+     This class also provides for increased throughput capability  and
+     additional  resilience  against network failure. Class 4 has been
+     designed to be used with type C network connections.
+   
+   
+   
+   </pre>
+<pre class='newpage'>  11  SPECIFICATION FOR CLASS 3: ERROR  RECOVERY  AND  MULTIPLEXING
+     CLASS
+   
+     11.1  Functions of Class 3
+   
+     Class 3 provides the  functionality  of  Class  2  (with  use  of
+     explicit  flow  control)  plus  the  ability  to  recover after a
+     failure signalled by the Network Layer without involving the user
+     of the transport service.
+   
+     The mechanisms used to achieve this functionality also allow  the
+     implementation of more flexible flow control.
+   
+   
+   </pre>

@@ -11,6 +11,8 @@ const PAGE_LABEL = /\[page\s+([a-z]-?\d{1,3}|\d{1,4}|[ivxlc]{1,7})\s*\]/i;
 const PAGE_NUMBER = /^\W{0,3}(?:page\s{0,9})?(\d{1,3}|[ivxl]{1,6})\W{0,3}$/i;
 /** What the header of an RFC prints. It counts alone, since an RFC of two pages has one header. "RFC: 793" is on a title page. */
 const NAMES_RFC = /\bRFC[\s#-]{0,5}\d{1,4}\b/i;
+/** `28 Aug 1980`. */
+const DATE = /^\s*(?:\d{1,2}\s+)?[A-Z][a-z]{2,8}\.?\s+(?:\d{1,2},\s+)?19\d\d$/;
 const MAX_HEADER_LINES = 4;
 
 type Page = readonly Line[];
@@ -21,6 +23,9 @@ const pageNumberOf = (line: Line | undefined) =>
 /** Header lines differ from page to page only in their numbers. Empty for a line without letters, which is no evidence. */
 const withoutDigits = (text: string) =>
   /\p{L}/u.test(text) ? text.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim() : '';
+
+/** A line as the name of a section or a document, however it is set. */
+const nameKey = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();
 
 function count(texts: Iterable<string>): Map<string, number> {
   const times = new Map<string, number>();
@@ -39,16 +44,18 @@ function areNumbered(lines: readonly (Line | undefined)[]): boolean {
 }
 
 /**
- * Marks the headers. A header is made of up to four lines at the top of a page, before the first blank one. The first page has none.
+ * Marks the headers. A header is made of up to four lines at the top of a page, before the first blank one. The first page that is printed has none.
  *
  * The RFC Editor's tool prints the first line of most pages in grey, whatever it says, so that alone is no reason.
  */
-function leaveOutHeaders(pages: readonly Page[]): void {
+function leaveOutHeaders(all: readonly Page[], first: number): void {
+  const pages = all.slice(first + 1);
   const runs = pages.map((page) => {
-    const first = page.findIndex((line) => !isBlank(line));
-    const end = page.findIndex((line, i) => i > first && isBlank(line));
-    return first === -1 || first > 3 ? [] : page.slice(first, end === -1 ? undefined : end);
+    const top = page.findIndex((line) => !isBlank(line));
+    const end = page.findIndex((line, i) => i > top && isBlank(line));
+    return top === -1 || top > 3 ? [] : page.slice(top, end === -1 ? undefined : end);
   });
+  const names = count(all.flat().map(({ text }) => nameKey(text)));
   const areTopsNumbered = areNumbered(runs.map(([line]) => line));
   const times = count(
     runs.flatMap((run) => [
@@ -73,6 +80,11 @@ function leaveOutHeaders(pages: readonly Page[]): void {
       line.isLeftOut = isHeader(line, i);
       if (!line.isLeftOut && run.length > MAX_HEADER_LINES) break;
     }
+    // RFC 768 has the date above its name, and the open section below.
+    const [date, name, section] = run;
+    if (!date || !name || !DATE.test(date.text) || !NAMES_RFC.test(name.text)) continue;
+    for (const line of [date, name]) line.isLeftOut = true;
+    if (section && (names.get(nameKey(section.text)) ?? 0) > 1) section.isLeftOut = true;
   }
   // The name of the open section stands below the document's, and some sections are only one page long.
   for (let i = 1; i < MAX_HEADER_LINES; i++) {
@@ -112,6 +124,6 @@ export function leaveOutPageFurniture({ lines, pageIds, printedIds }: PrintedPag
   for (const line of lines) pages[line.page]?.push(line);
   // A page can be empty before the first one that is printed.
   const first = pages.findIndex((page) => !page.every(isBlank));
-  leaveOutHeaders(pages.slice(first + 1));
+  leaveOutHeaders(pages, first);
   leaveOutFooters(pages, printedIds);
 }

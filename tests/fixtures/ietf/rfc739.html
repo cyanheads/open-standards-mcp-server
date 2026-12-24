@@ -1,0 +1,196 @@
+<pre>NWG/RFC# 739                                         JBP 11 Nov 77 42341
+Assigned Numbers
+
+
+
+Network Working Group                                          J. Postel
+Request for Comments: 739                                        USC-ISI
+NIC: 42341                                              11 November 1977
+
+
+
+                            <span class="h1">ASSIGNED NUMBERS</span>
+
+
+
+
+This Network Working Group Request for Comments documents the currently
+assigned values from several series of numbers used in network protocol
+implementations.  This RFC will be updated periodically, and in any case
+current information can be obtained from Jon Postel. The assignment of
+numbers is also handled by Jon.  If you are developing a protocol or
+application that will require the use of a link, socket, etc. please
+contact Jon to receive a number assignment.
+
+<span class="grey">                                                                [Page 1]</span></pre>
+<pre class='newpage'><span id="page-2" ></span>
+<span class="grey">NWG/RFC# 739                                         JBP 11 Nov 77 42341</span>
+Assigned Numbers
+Assigned Link Numbers
+
+
+
+                         ASSIGNED LINK NUMBERS
+
+   The word "link" here refers to a field in the original ARPANET
+   Host/IMP interface leader.  The link was originally defined as an 8
+   bit field.  Some time after the ARPANET Host-to-Host (AHHP) protocol
+   was defined and, by now, some time ago the definition of this field
+   was changed to "Message-ID" and the length to 12 bits. The name link
+   now refers to the high order 8 bits of this 12 bit message-id field.
+   The low order 4 bits of the message-id field are to be zero unless
+   specifically specified otherwise for the particular protocol used on
+   that link.  The Host/IMP interface is defined in BBN report 1822 [<a href="#ref-2" title="&quot;Specifications for the Interconnection of a Host and an IMP,&quot;">2</a>].
+
+   Link Assignments:
+
+      Decimal   Octal     Description                         References
+      -------   -----     -----------                         ----------
+      0         0         AHHP Control Messages                    [<a href="#ref-1" title="&quot;ARPANET Protocol Handbook,&quot;">1</a>,<a href="#ref-3" title="&quot;Host/Host Protocol for the ARPA Network,&quot;">3</a>]
+      1         1         Reserved
+      2-71      2-107     AHHP Regular Messages                    [<a href="#ref-1" title="&quot;ARPANET Protocol Handbook,&quot;">1</a>,<a href="#ref-3" title="&quot;Host/Host Protocol for the ARPA Network,&quot;">3</a>]
+      72-151    110-227   Reserved
+      152       230       PARC Universal Protocol
+      153       231       TIP Status Reporting
+      154       232       TIP Accounting
+      155-158   233-236   Internet Protocol                      [<a href="#ref-35" title="&quot;Specification of Internet Transmission Control Program -- TCP (version 2),&quot;">35</a>,<a href="#ref-36" title="&quot;Specification of Internet Transmission Control Program -- TCP-3,&quot;">36</a>]
+      159-191   237-277   Measurements                              [<a href="#ref-28" title="&quot;Formation of a Network Measurement Group (NMG),&quot;">28</a>]
+      192-195   300-303   Message Switching Protocol               [<a href="#ref-4" title="&quot;A System for Interrprocess Communication in a Resource Sharing Computer Network,&quot;">4</a>,<a href="#ref-5" title="&quot;A Proposed Experiment with a Message Switching Protocol,&quot;">5</a>]
+      196-255   304-377   Experimental Protocols
+
+
+<span class="grey">                                                                [Page 2]</span></pre>
+<pre class='newpage'><span id="page-3" ></span>
+<span class="grey">NWG/RFC# 739                                         JBP 11 Nov 77 42341</span>
+Assigned Numbers
+Assigned Socket Numbers
+
+
+
+                        ASSIGNED SOCKET NUMBERS
+
+   Sockets are used in the AHHP [<a href="#ref-1" title="&quot;ARPANET Protocol Handbook,&quot;">1</a>,<a href="#ref-3" title="&quot;Host/Host Protocol for the ARPA Network,&quot;">3</a>] to name the ends of logical
+   connections which carry long term conversations.  For the purpose of
+   providing services to all callers an Initial Connection Procedure ICP
+   [<a href="#ref-1" title="&quot;ARPANET Protocol Handbook,&quot;">1</a>,<a href="#ref-34" title="&quot;Official Initial Connection Protocol,&quot;">34</a>] is used between the user process and the server process.  This
+   list specifies the socket used by the server process as its contact
+   socket.
+
+   Socket Assignments:
+
+      General Assignments:
+
+         Decimal   Octal     Description
+         -------   -----     -----------
+         0-63      0-77      Network Wide Standard Function
+         64-127    100-177   Hosts Specific Functions
+         128-223   200-337   Reserved for Future Use
+         224-255   340-377   Any Experimental Function
+
+
+<span class="grey">                                                                [Page 3]</span></pre>
+<pre class='newpage'><span id="page-4" ></span>
+<span class="grey">NWG/RFC# 739                                         JBP 11 Nov 77 42341</span>
+Assigned Numbers
+Assigned Socket Numbers
+
+
+
+      Specific Assignments:
+
+         Decimal   Octal     Description                      References
+         -------   -----     -----------                      ----------
+         Network Standard Functions
+         1         1         Old Telnet                              [<a href="#ref-6" title="&quot;Telnet Protocol,&quot;">6</a>]
+         3         3         Old File Transfer                   [<a href="#ref-7" title="&quot;File Transfer Protocol,&quot;">7</a>,<a href="#ref-8" title="&quot;FTPSRV -- Extensions for Tenex Paged Files,&quot;">8</a>,<a href="#ref-9" title="&quot;One More Try on the FTP,&quot;">9</a>]
+
+<span class="grey">                                                                [Page 4]</span></pre>
+<pre class='newpage'><span id="page-5" ></span>
+<span class="grey">NWG/RFC# 739                                         JBP 11 Nov 77 42341</span>
+Assigned Numbers
+Assigned Network Numbers
+
+
+
+                        ASSIGNED NETWORK NUMBERS
+
+   This list of network numbers is used in the internetwork protocols
+   now under development, the field is 8 bits in size.
+
+   Assigned Network Numbers
+
+<span class="grey">                                                                [Page 5]</span></pre>
+<pre class='newpage'><span id="page-6" ></span>
+<span class="grey">NWG/RFC# 739                                         JBP 11 Nov 77 42341</span>
+Assigned Numbers
+Assigned Internet Message Versions
+
+
+
+                   ASSIGNED INTERNET MESSAGE VERSIONS
+
+   In the internetwork protocols there is a field to identify the
+   version of the internetwork general protocol.  This field is 4 bits
+   in size.
+
+
+<span class="grey">                                                                [Page 6]</span></pre>
+<pre class='newpage'><span id="page-7" ></span>
+<span class="grey">NWG/RFC# 739                                         JBP 11 Nov 77 42341</span>
+Assigned Numbers
+Assigned Internet Message Formats
+
+
+
+                   ASSIGNED INTERNET MESSAGE FORMATS
+
+   In the internetwork protocols there is a field to identify the format
+   of the host level specific protocol.  This field is 8 bits in size.
+
+   Assigned Internet Message Formats
+
+<span class="grey">                                                                [Page 7]</span></pre>
+<pre class='newpage'><span id="page-8" ></span>
+<span class="grey">NWG/RFC# 739                                         JBP 11 Nov 77 42341</span>
+Assigned Numbers
+Assigned Internet Message Types
+
+
+
+                    ASSIGNED INTERNET MESSAGE TYPES
+
+   In the internetwork old protocol there is a field to identify the
+   type of the message.  This field is 4 bits in size.
+
+   Assigned Internet Message Types
+
+<span class="grey">                                                                [Page 8]</span></pre>
+<pre class='newpage'><span id="page-9" ></span>
+<span class="grey">NWG/RFC# 739                                         JBP 11 Nov 77 42341</span>
+Assigned Numbers
+References
+
+
+
+                               REFERENCES
+
+   [<a id="ref-1">1</a>]    Feinler, E. "ARPANET Protocol Handbook," NIC 7104, Defense
+          Communications Agency, 1 April 1976.
+
+<span class="grey">                                                                [Page 9]</span></pre>
+<pre class='newpage'><span id="page-10" ></span>
+<span class="grey">NWG/RFC# 739                                         JBP 11 Nov 77 42341</span>
+Assigned Numbers
+References
+
+
+
+
+<span class="grey">                                                               [Page 10]</span></pre>
+<pre class='newpage'><span id="page-11" ></span>
+<span class="grey">NWG/RFC# 739                                         JBP 11 Nov 77 42341</span>
+Assigned Numbers
+References
+
+
+</pre>

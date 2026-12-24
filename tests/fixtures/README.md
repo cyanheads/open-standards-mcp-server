@@ -96,10 +96,48 @@ The operators that draw a page stay as they are, with the tags and the entries o
 | `fips140-3.pdf` | 4 to 10 | An announcement numbered from 1 before a body numbered from 1; titles that begin a paragraph; the contents; three items in one tag |
 | `fips180-4.pdf` | 5, 10, 15 | No outline; characters of the font Symbol; formulas drawn out of order |
 | `fips186-5.pdf` | 53 to 55 | Steps set as paragraphs; a sentence over a page break before a capital; a footnote's mark in a table |
+| `fips197.pdf` | 10 | A glossary with a row for each printed line; letters missing from the text |
 | `fips198-1.pdf` | 10, 11 | The labels of a drawing; a table with a header row |
 | `fips200.pdf` | 6, 10, 12 | No outline, with a heading tagged as a paragraph; four footnotes of one paragraph |
 | `fips203.pdf` | 45 | A footnote inside a paragraph; soft hyphens; a list inside a step |
 | `sp800-16.pdf` | 20, 21 | A scan with invisible text over its pictures |
 | `sp800-207.pdf` | 18 to 20 | Text that is in no tag; a line of text up the margin |
+| `sp800-207-acronyms.pdf` | 54 | A list of acronyms with an empty column |
 | `sp800-38d.pdf` | 8 to 10 | A list of figures; headings whose number is tagged as the label of a list |
 | `sp800-88r2.pdf` | 21, 46 | Footnotes of a table; a form that isn't tagged |
+
+## `nist/lists/`: NIST's lists and the pages of its publications
+
+From `https://csrc.nist.gov/publications/fips`, `https://csrc.nist.gov/publications/sp800`, and the address of each publication below `https://csrc.nist.gov/pubs/`. Works of the US government, as above. A page keeps the part from its title to its history. The site's menus, the share buttons, the control families, the topics, and every e-mail address are left out.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `fips.html` | The table, whole | 13 rows, with FIPS 140-2 still listed as final |
+| `sp800.html`, `sp800.tsv` | The table with its first row, and the values of all 232 rows | Every stage of a draft; numbers that several publications share. `spList()` in `tests/helpers/nist-site.ts` puts the table back together, byte for byte |
+| `fips140-2.html` | `fips/140-2/upd2/final` | Replaced and not withdrawn; the date of a change notice |
+| `fips186-3.html`, `fips186-4.html` | `fips/186-3/final`, `fips/186-4/final` | A chain of two replacements |
+| `fips186-5.html` | `fips/186-5/final` | A spreadsheet with the id of the PDF; a planning note set as a paragraph |
+| `fips186-5-ipd.html` | `fips/186-5/ipd` | An obsolete draft |
+| `sp800-16.html` | `sp/800/16/final` | A number of which every revision is withdrawn |
+| `sp800-38d.html` | `sp/800/38/d/final` | A month where the list has a day |
+| `sp800-38dr1-2prd.html` | `sp/800/38/d/r1/2prd` | A call for comments: "N/A" for an abstract, and no file |
+| `sp800-53r4.html`, `sp800-53r4-upd3.html` | `sp/800/53/r4/final`, `sp/800/53/r4/upd3/final` | The first printing, withdrawn for an update of itself, and the last |
+| `sp800-53r5.html`, `sp800-53r5-upd1.html` | `sp/800/53/r5/final`, `sp/800/53/r5/upd1/final` | The same for the revision in force |
+| `sp800-63-2.html` | `sp/800/63/2/final` | Four replacements |
+| `sp800-126r2.html` | `sp/800/126/r2/final` | A final with later finals and no replacement |
+| `error-404.html` | The page for an address that isn't there | An error page |
+
+## `nist/controls/`: NIST's controls as data
+
+From `https://github.com/usnistgov/oscal-content`, below `nist.gov/`. Works of the US government, as above. Whole elements are cut out, in the layout of the files. A catalog keeps a few of its controls, the parameters they insert, the links among them, and the resources they cite. The assessment parts stay on AC-2(3) of Rev. 5 and on CA-3(3) of Rev. 4.
+
+| File | Excerpt | What it shows |
+|:--|:--|:--|
+| `sp800-53r5.json` | AC-1, AC-2, AC-2(3), AC-2(10), AC-7, AC-13, SC-19, and the introduction to PM | Three lists inside each other; parameters in a choice; controls withdrawn for an item, for two controls, and for none |
+| `sp800-53r4.json` | AT-5, CA-3, CA-3(3), CP-10, CP-10(3), RA-5, RA-5(5), SC-27, SC-29 | "Withdrawn" with a capital; labels that say who defines them; related controls in the links of the guidance |
+| `sp800-53r{4,5}-{low,moderate,high,privacy}.json` | A few ids of each baseline | Baselines |
+| `sp800-171r3.json` | 03.01.01, 03.01.08, 03.01.13, 03.01.14, 03.05.06 | Ids with a prefix; labels after the title; replacements by a bare number; links without words |
+| `sp800-172r3.json` | 03.01.03E, 03.01.06E, 03.01.14E, 03.09.02E, 03.13.05E | Effects on an adversary; replacements in SP 800-171; a choice of one |
+| `sp800-218.json` | PS, PS.3, PS.3.1 | Examples; places in other documents |
+| `csf2.0.json` | GV.OC-01, ID.BE, ID.BE-04, PR.IP, RS.AN-04, and what is above them | Categories of CSF 1.1 that went elsewhere |
+| `airmf1.0.json` | GOVERN, GOVERN 1, GOVERN 1.1 | A statement in a part named "overview"; the actions and the reading list of the playbook |

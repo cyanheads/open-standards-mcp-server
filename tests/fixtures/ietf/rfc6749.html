@@ -1,0 +1,27 @@
+<pre class='newpage'><span id="page-60" ></span>
+<span class="grey"><a href="./rfc6749">RFC 6749</a>                        OAuth 2.0                   October 2012</span>
+
+
+<span class="h3"><a class="selflink" id="section-10.15" href="#section-10.15">10.15</a>.  Open Redirectors</span>
+
+   The authorization server, authorization endpoint, and client
+   redirection endpoint can be improperly configured and operate as open
+   redirectors.  An open redirector is an endpoint using a parameter to</pre>
+<pre class='newpage'><span id="page-61" ></span>
+<span class="grey"><a href="./rfc6749">RFC 6749</a>                        OAuth 2.0                   October 2012</span>
+
+
+   the client to construct a redirection URI that will pass the
+   authorization server validation but will send the authorization code
+   or access token to an endpoint under the control of the attacker.
+
+<span class="h3"><a class="selflink" id="section-10.16" href="#section-10.16">10.16</a>.  Misuse of Access Token to Impersonate Resource Owner in Implicit</span>
+<span class="h3">        Flow</span>
+
+   For public clients using implicit flows, this specification does not
+   provide any method for the client to determine what client an access
+   token was issued to.
+
+   A resource owner may willingly delegate access to a resource by
+   granting an access token to an attacker's malicious client.  This may
+   be due to phishing or some other pretext.  An attacker may also steal</pre>

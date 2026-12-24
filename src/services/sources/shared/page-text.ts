@@ -7,7 +7,7 @@ import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { ParsedSection } from '../../../domain/model.js';
 import { headingSlug } from './html-reader.js';
 import { leaveOutPageFurniture } from './page-furniture.js';
-import { keepLayout, readLayout } from './printed-blocks.js';
+import { keepLayout, readLayout, textColumn } from './printed-blocks.js';
 import {
   indentOf,
   isBlank,
@@ -147,10 +147,14 @@ class PagedReader {
     const isItem = /^\s*(?:o|\*|-|\+|\d+\.|\(\w+\)|\w\))\s/.test(next.text);
     const isDrawn = /^\s*[|+]|[|+]$/.test(last);
     if (isEnd || isItem || isDrawn || last.trim().length < 35) return undefined;
-    return indentOf(last) === indentOf(next.text) ? i : undefined;
+    const column = indentOf(next.text);
+    // An item whose first line ends the page goes on below its text, not below its mark.
+    return column === indentOf(last) || column === textColumn(last) ? i : undefined;
   }
 
-  #startSection({ anchor, heading, number, within }: FoundHeading, line: Line): void {
+  #startSection({ anchor, heading: printed, number, within }: FoundHeading, line: Line): void {
+    // An even right edge widens the gaps in a heading, and RFC 1011 has a row of dashes in some.
+    const heading = printed.replace(/\s+/g, ' ').replace(/ [-=_]{3,}(?= |$)/g, '');
     const pageId = this.#pageIds[line.page];
     const parent = within === undefined ? this.#parentOf(number) : this.#byNumber.get(within);
     const landing = this.#hasAnchors ? (anchor ?? pageId) : undefined;
@@ -234,6 +238,30 @@ class PagedReader {
   }
 }
 
+/**
+ * Leaves out the blank line after every line of a document typed with double spacing, such as RFC 783 and RFC 814. Two blank lines stand between its paragraphs.
+ */
+function closeDoubleSpacing(lines: readonly Line[]): void {
+  const goesOn = (line: Line, next: Line | undefined) =>
+    line.text.length >= 45 &&
+    next !== undefined &&
+    // The bullet `o` is no word.
+    /^\s*(?:a|[a-z]{2,})\b/.test(next.text) &&
+    indentOf(line.text) === indentOf(next.text);
+  const blanks: Line[] = [];
+  let single = 0;
+  let double = 0;
+  for (const [i, line] of lines.entries()) {
+    const [below, next] = [lines[i + 1], lines[i + 2]];
+    if (goesOn(line, below)) single++;
+    if (below === undefined || !isBlank(below) || isBlank(line)) continue;
+    if (goesOn(line, next)) double++;
+    if (next?.page === line.page) blanks.push(below);
+  }
+  // A few sentences can go on below a blank line in any document.
+  if (double >= 5 && double > single) for (const blank of blanks) blank.isLeftOut = true;
+}
+
 function readPages(
   pages: PrintedPages,
   { title: listed, url }: PagedSource,
@@ -246,14 +274,17 @@ function readPages(
     });
   }
   leaveOutPageFurniture(pages);
+  closeDoubleSpacing(pages.lines);
   const title = pages.lines
     .filter((line) => isTitle(line) && !line.isLeftOut)
     .map((line) => line.text.trim())
     .filter((text) => !/^-+$/.test(text))
     .join(' ');
   const numbered = new Outline(pages.lines);
-  const hasNumbers = [...numbered.headings.values()].some(({ number }) => number !== undefined);
-  const outline = hasNumbers ? numbered : new Outline(pages.lines, true);
+  const numbers = [...numbered.headings.values()].flatMap(({ number }) => number ?? []);
+  // A single number is more often an item of a list, as in RFC 773, when there are titles without one.
+  const plain = numbers.length < 2 ? new Outline(pages.lines, true) : undefined;
+  const outline = plain && plain.headings.size > numbered.headings.size ? plain : numbered;
   const sections = new PagedReader(pages, outline, url, hasAnchors).read(title || listed);
   for (const section of sections) if (holdsTheText(section, sections)) section.role = 'body';
   return { sections, ...(title !== '' && { title }) };

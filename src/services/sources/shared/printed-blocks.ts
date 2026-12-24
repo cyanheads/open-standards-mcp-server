@@ -16,8 +16,11 @@ function kindOfMark(mark: string): string {
   return mark.length > 1 ? 'letter' : mark;
 }
 
-/** Marks that are only a sign for "item". */
+/** Marks that are only a sign for "item". `O` isn't one: some old RFCs have it for a bullet, but in RFC 4861 § 4.2 it is the name of a flag. */
 const isSign = (mark: string) => /^[o*+•-]$/.test(mark);
+
+/** The column in which the text of a line begins, after the mark of an item. */
+export const textColumn = (line: string) => BULLET.exec(line)?.[0].length ?? indentOf(line);
 
 /**
  * Joins the lines of a paragraph. A word that was split at a hyphen is made whole: "application-" and "level" are "application-level".
@@ -81,14 +84,17 @@ function readsAsText(lines: readonly string[]): boolean {
 }
 
 const DRAWN = /[+|]\s*[-=]{2,}|[-=]{5,}|^\s*\|.*\|\s*$|\+-|<-{2,}|-{2,}>|::=/;
-/** Two words with a gap of three or more spaces between them, which text has only after a sentence. */
-const hasColumns = (line: string) =>
-  /\S\s{3,}\S/.test(
+/** Two words with a gap of `width` or more spaces between them. Text has gaps of three only after a sentence. Set to an even right edge it has them anywhere, and hardly ever one of four. */
+const hasGap = (line: string, width: 3 | 4) =>
+  (width === 3 ? /\S\s{3,}\S/ : /\S\s{4,}\S/).test(
     line
       .trim()
       .replace(/([.?!:])\s{2,}/g, '$1 ')
       .replace(BULLET, ''),
   );
+/** Whether more than a third of the lines have such a gap, as the rows of a table have. */
+const hasColumns = (lines: readonly string[], width: 3 | 4 = 3) =>
+  3 * lines.filter((line) => hasGap(line, width)).length > lines.length;
 
 /** A block without its addresses. */
 export type LayoutBlock = Pick<Block, 'kind' | 'text'> &
@@ -124,7 +130,7 @@ function readItems(lines: readonly string[], body: number): LayoutBlock[] | unde
   const isText = items.every(
     (item) => new Set(item.slice(1).map(indentOf)).size <= 2 && isFilled(item),
   );
-  if (!isText || lines.filter(hasColumns).length > lines.length / 3) return undefined;
+  if (!isText || hasColumns(lines)) return undefined;
   return items.map((item) => readItem(item, body));
 }
 
@@ -223,10 +229,9 @@ export function readLayout(
   if (!isText && !isFilled(lines)) return asCode;
   const [first = ''] = lines;
   const asParagraph: LayoutBlock[] = [{ kind: 'paragraph', text: joinLines(lines) }];
-  // Text set to an even right edge has gaps anywhere.
   const isJustified = lines.length >= 3 && lines.slice(0, -1).every((line) => line.length >= 66);
-  if (isJustified) return asParagraph;
-  if (lines.filter(hasColumns).length > (lines.length > 2 ? lines.length / 3 : 0)) return asCode;
+  if (isJustified && !hasColumns(lines, 4)) return asParagraph;
+  if (lines.length > 2 ? hasColumns(lines) : lines.some((line) => hasGap(line, 3))) return asCode;
   const isSnippet =
     lines.length === 1 &&
     margin >= body + 3 &&

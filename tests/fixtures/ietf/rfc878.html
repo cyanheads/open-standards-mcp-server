@@ -1,0 +1,224 @@
+<pre>     Request for Comments: 878
+     Obsoletes RFCs: <a href="./rfc851">851</a>, <a href="./rfc802">802</a>
+     
+     
+     
+     
+     
+     
+     
+     
+                  <span class="h1">The ARPANET 1822L Host Access Protocol</span>
+     
+     
+     
+                                  <a href="./rfc878">RFC 878</a></pre>
+<pre class='newpage'>1822L Host Access Protocol                          December 1983
+     <a href="./rfc878">RFC 878</a>
+     
+     
+     
+                             Table of Contents
+     
+     
+     
+     
+     
+     <a href="#section-1">1</a>   INTRODUCTION.......................................... <a href="#page-1">1</a>
+     
+     <a href="#section-2">2</a>   THE ARPANET 1822L HOST ACCESS PROTOCOL................ <a href="#page-3">3</a>
+     <a href="#section-2.1">2.1</a>   Addresses and Names................................. <a href="#page-5">5</a>
+     <a href="#section-2.2">2.2</a>   Name Translations................................... <a href="#page-7">7</a>
+     <a href="#section-2.2.1">2.2.1</a>   Authorization and Effectiveness................... <a href="#page-7">7</a>
+     <a href="#section-2.2.2">2.2.2</a>   Translation Policies............................. <a href="#page-11">11</a>
+     <a href="#section-2.2.3">2.2.3</a>   Reporting Destination Host Downs................. <a href="#page-13">13</a>
+     <a href="#section-2.2.4">2.2.4</a>   1822L and 1822 Interoperability.................. <a href="#page-15">15</a>
+     <a href="#section-2.3">2.3</a>   Uncontrolled Packets............................... <a href="#page-16">16</a>
+     <a href="#section-2.4">2.4</a>   Establishing Host-IMP Communications............... <a href="#page-19">19</a>
+     <a href="#section-2.5">2.5</a>   Counting RFNMs When Using 1822L.................... <a href="#page-20">20</a>
+     <a href="#section-2.6">2.6</a>   1822L Name Server.................................. <a href="#page-23">23</a>
+     
+     <a href="#section-3">3</a>   1822L LEADER FORMATS................................. <a href="#page-25">25</a>
+     <a href="#section-3.1">3.1</a>   Host-to-IMP 1822L Leader Format.................... <a href="#page-26">26</a>
+     <a href="#section-3.2">3.2</a>   IMP-to-Host 1822L Leader Format.................... <a href="#page-34">34</a>
+     
+     <a href="#section-4">4</a>   REFERENCES........................................... <a href="#page-42">42</a>
+     
+     <a href="#appendix-A">A</a>   1822L-IP ADDRESS MAPPINGS............................ <a href="#page-43">43</a>
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+                                   - i -
+     </pre>
+<pre class='newpage'>1822L Host Access Protocol                          December 1983
+     <a href="./rfc878">RFC 878</a>
+     
+     
+     
+                                  FIGURES
+     
+     
+     
+     
+     <a href="#section-2.1">2.1</a>  1822 Address Format.................................. <a href="#page-5">5</a>
+     <a href="#section-2.2">2.2</a>  1822L Name Format.................................... <a href="#page-6">6</a>
+     <a href="#section-2.3">2.3</a>  1822L Address Format................................. <a href="#page-6">6</a>
+     <a href="#section-3.1">3.1</a>  Host-to-IMP 1822L Leader Format..................... <a href="#page-27">27</a>
+     <a href="#section-3.2">3.2</a>  NDM Message Format.................................. <a href="#page-30">30</a>
+     <a href="#section-3.3">3.3</a>  IMP-to-Host 1822L Leader Format..................... <a href="#page-35">35</a>
+     <a href="#section-3.4">3.4</a>  Name Server Reply Format............................ <a href="#page-38">38</a>
+     <a href="#appendix-A.1">A.1</a>  1822 Class A Mapping................................ <a href="#page-44">44</a>
+     <a href="#appendix-A.2">A.2</a>  1822L Class A Mapping............................... <a href="#page-44">44</a>
+     <a href="#appendix-A.3">A.3</a>  1822L Class B Mapping............................... <a href="#page-45">45</a>
+     <a href="#appendix-A.4">A.4</a>  1822L Class C Mapping............................... <a href="#page-46">46</a>
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+     
+                                  - ii -
+     </pre>
+<pre class='newpage'>1822L Host Access Protocol                          December 1983
+     <a href="./rfc878">RFC 878</a>
+     
+     
+     
+     <span class="h2"><a class="selflink" id="section-1" href="#section-1">1</a>  INTRODUCTION</span>
+     
+     
+     This RFC specifies the ARPANET 1822L Host Access Protocol,  which
+     
+     will allow hosts to use logical addressing (i.e., host names that
+     
+     are independent of their physical location  on  the  ARPANET)  to
+     
+     communicate  with  each  other.  This new host access protocol is
+     
+     known as the ARPANET 1822L (for Logical)  Host  Access  Protocol,
+     
+                                   - 1 -
+     </pre>
+<pre class='newpage'>1822L Host Access Protocol                          December 1983
+     <a href="./rfc878">RFC 878</a>
+     
+     
+     
+     o <a href="#section-2.2.4">Section 2.2.4</a> was rewritten for clarity.
+     
+     
+                                   - 2 -
+     </pre>
+<pre class='newpage'>1822L Host Access Protocol                          December 1983
+     <a href="./rfc878">RFC 878</a>
+     
+     
+     
+     <span class="h2"><a class="selflink" id="section-2" href="#section-2">2</a>  THE ARPANET 1822L HOST ACCESS PROTOCOL</span>
+     
+     
+     The ARPANET 1822L Host Access  Protocol  allows  a  host  to  use
+     
+     logical  addressing  to  communicate  with  other  hosts  on  the
+     
+     ARPANET.  Basically, logical addressing allows hosts to refer  to
+     
+     each  other  using  an  1822L  name  (see  section  2.1) which is
+     
+     independent of a host's physical location in  the  network.   IEN
+     
+                                   - 3 -
+     </pre>
+<pre class='newpage'>1822L Host Access Protocol                          December 1983
+     <a href="./rfc878">RFC 878</a>
+     
+     
+     
+     using the 1822 or the 1822L protocol.  When a host comes up on an
+     
+     
+                                   - 4 -
+     </pre>
+<pre class='newpage'>1822L Host Access Protocol                          December 1983
+     <a href="./rfc878">RFC 878</a>
+     
+     
+     
+     <span class="h3"><a class="selflink" id="section-2.1" href="#section-2.1">2.1</a>  Addresses and Names</span>
+     
+     
+     The 1822 protocol defines one form of host specification, and the
+     
+     1822L  protocol  defines  two additional ways to identify network
+     
+     hosts.  These three forms are 1822 addresses,  1822L  names,  and
+     
+     1822L addresses.
+     
+     
+     <span class="h2"><a class="selflink" id="section-1822" href="#section-1822">1822</a> addresses are  </span>the  24-bit  host  addresses  found  in  1822
+     
+     leaders.  They have the following format:
+     
+     
+            1              8 9                              24
+           +----------------+---------------------------------+
+           |                |                                 |
+           |  Host number   |           IMP number            |
+           |                |                                 |
+           +----------------+---------------------------------+
+     
+     
+                            1822 Address Format
+                                Figure 2.1
+     
+                                   - 5 -
+     </pre>

@@ -160,10 +160,14 @@ export class Outline {
   /** Lines at the margin are headings, and so are centred ones in capitals. */
   readonly #readsMargin: boolean;
   #hasCentred = false;
+  /** The numbers that begin a line to the left of the text. */
+  readonly #atMargin = new Set<string>();
 
   constructor(lines: readonly Line[], readsMargin = false) {
     this.#lines = lines;
     this.#readsMargin = readsMargin;
+    // The title is set like the headings where nothing marks it.
+    this.#hasCentred = lines.some((line) => isTitle(line) && !line.isLeftOut);
     let kept = -1;
     for (const [i, line] of lines.entries()) {
       this.#before.push(kept);
@@ -202,6 +206,12 @@ export class Outline {
     this.#hasParts = [/^\s*I\.?\s+[A-Z]/, /^\s*II\.?\s+[A-Z]/].every((part) =>
       alone.some(({ text }) => part.test(text)),
     );
+    for (const [i, line] of lines.entries()) {
+      const { number, title } = NUMBERED.exec(line.text)?.groups ?? {};
+      const isHeading =
+        !line.isLeftOut && /^[A-Z]/.test(title ?? '') && indentOf(line.text) < this.body;
+      if (number && isHeading && this.#isBlankBefore(i)) this.#atMargin.add(number);
+    }
     this.#startsAgain =
       this.#hasParts && alone.filter(({ text }) => /^\s*1\.\s+[A-Z]/.test(text)).length > 1;
     this.#listed = headings;
@@ -361,8 +371,11 @@ export class Outline {
     if (!this.#isBlankAfter(at) && !isTight) return false;
     const isInsideText = this.body > 0 && indent >= this.body;
     if (this.#isInContents && isInsideText && !/abstract|introduction/.test(key)) return false;
-    // These two lines say nothing else, wherever they stand.
-    const isLegal = /^(?:(?:full )?copyright statement|disclaimer of validity)$/.test(key);
+    // These lines say nothing else, wherever they stand.
+    const isLegal =
+      /^(?:(?:full )?copyright statement|disclaimer of validity|intellectual property statement)$/.test(
+        key,
+      );
     const isPlaced =
       indent < this.body ||
       indent === 0 ||
@@ -484,7 +497,8 @@ export class Outline {
 
   /** The RFC Editor's tool also marks lines that only begin with a number, such as "28 Aug 1980". */
   #isMarkedHeading(at: number, number: string, title: string, hasPeriod: boolean): boolean {
-    // "04 c c a where a is the amount of data" is a line of a figure.
+    // "04 c c a where a is the amount of data" is a line of a figure, and "1  487.6  288.7  86" a row of RFC 619's table.
+    if (!/[A-Za-z]/.test(title)) return false;
     if (this.#follows(number) && !/^[a-z]\s[a-z]\s/.test(title)) return true;
     return (
       this.#isBlankBefore(at) &&
@@ -492,7 +506,7 @@ export class Outline {
       /^[^a-z]/.test(title) &&
       !/[,;]$/.test(title) &&
       /[A-Za-z]{3}/.test(title) &&
-      (hasPeriod || number.includes('.') || !/^\d{3}/.test(number))
+      (hasPeriod || !/^\d{3}/.test(number))
     );
   }
 
@@ -506,7 +520,11 @@ export class Outline {
     const isTopLevel = !number.includes('.');
     if (this.#marked.has(number) || !this.#isBlankBefore(at)) return false;
     if (isTopLevel && !/^\d/.test(number)) return false;
-    if (title.length > 70 || !/[A-Za-z]{2}/.test(title) || /\s{4,}/.test(title)) return false;
+    if (title.length > 70 || !/[A-Za-z]{2}|^[A-Z]\.\d+$/.test(title) || /\s{4,}/.test(title)) {
+      return false;
+    }
+    // A document without numbered sections can have a numbered list.
+    if (this.#readsMargin && isTopLevel) return false;
     // To the left of the text there are only headings, such as "4.2.1.  http URI Scheme".
     if (isTopLevel || indent >= this.body) {
       if (/[.;,:]$/.test(title) && !/\b(?:etc|Inc)\.$/.test(title)) return false;
@@ -514,6 +532,8 @@ export class Outline {
       if (/^[a-z]/.test(title) && !/^[a-z]+[A-Z]/.test(title)) return false;
     }
     const isCentred = indent >= 20;
+    // "2.  Write it" in the column of the text is an item when "2.  Model" stands at the margin.
+    if (isTopLevel && indent === this.body && this.#atMargin.has(number)) return false;
     if (isTopLevel && indent > this.body) {
       if (!hasPeriod || (!isCentred && this.headings.size > 0 && this.#lastNumber !== undefined)) {
         return false;
