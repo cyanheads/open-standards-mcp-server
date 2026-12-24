@@ -147,7 +147,8 @@ function endsSentence(
 
   const word = wordBefore(text, stop, start);
   // A number or letter that opens the sentence is its label: `3.`, `A.1.`
-  if (stop - word.length === start && /^(?:[a-z]|[a-z]?\d+(?:\.\d+)*)$/i.test(word)) return false;
+  if (stop - word.length === start && /^(?:[a-z]|(?:[a-z]\.?)?\d+(?:\.\d+)*)$/i.test(word))
+    return false;
   // `non-U.S.`, `Sun, S.-T.`
   const part = word.slice(word.lastIndexOf('-') + 1);
   const lower = part.toLowerCase();

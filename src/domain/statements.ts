@@ -228,8 +228,23 @@ function conventionRange(
   return isTelling && quote.includes(block.text) ? whole : undefined;
 }
 
-const within = (offset: number, ranges: readonly (readonly [number, number])[]) =>
-  ranges.some(([start, end]) => offset >= start && offset < end);
+type Range = readonly [start: number, end: number];
+
+const isIn = (offset: number, [start, end]: Range) => offset >= start && offset < end;
+
+/** Whether an offset is in one of some ranges, which are in order and apart. The answer is found by halving, since a block can have as many ranges as sentences. */
+function coverOf(ranges: readonly Range[]): (offset: number) => boolean {
+  return (offset) => {
+    let low = 0;
+    let high = ranges.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((ranges[middle]?.[1] ?? 0) <= offset) low = middle + 1;
+      else high = middle;
+    }
+    return offset >= (ranges[low]?.[0] ?? Number.POSITIVE_INFINITY);
+  };
+}
 
 /** Reads the sections of one document, and keeps the counts. */
 class Extraction {
@@ -300,7 +315,7 @@ class Extraction {
       given !== undefined || this.#find(block.text.slice(start, end)).length > 0;
     const units = unitsOf(block, this.#find).filter(hasKeyword);
     const range = units.length > 0 && conventionRange(block, this.#document.convention?.quote);
-    const about = range ? units.filter(({ start }) => within(start, [range])).length : 0;
+    const about = range ? units.filter(({ start }) => isIn(start, range)).length : 0;
     this.#count('surrounding_text', section, about);
     this.#count(reason, section, units.length - about);
   }
@@ -391,8 +406,8 @@ class Extraction {
     const units = unitsOf(block, this.#find);
     const lastUnit = units.at(-1);
     const drafts = this.#numbered(block, context, introduction);
-    const numbered = drafts.map(({ start, end }): [number, number] => [start, end]);
-    const struck = text.includes('~~') ? struckRanges(text) : [];
+    const isNumbered = coverOf(drafts.map(({ start, end }) => [start, end]));
+    const isStruck = coverOf(text.includes('~~') ? struckRanges(text) : []);
     const tags = new Map<string, number>();
     for (const tag of block.keywords ?? []) tags.set(tag, (tags.get(tag) ?? 0) + 1);
 
@@ -417,13 +432,13 @@ class Extraction {
       if (keywords.length > 0 && convention === null) {
         convention = conventionRange(block, this.#document.convention?.quote);
       }
-      if (keywords.length > 0 && convention && within(unit.start, [convention])) {
+      if (keywords.length > 0 && convention && isIn(unit.start, convention)) {
         this.#count('surrounding_text', section, 1);
         continue;
       }
-      const standing = keywords.filter(({ start }) => !within(unit.start + start, struck));
+      const standing = keywords.filter(({ start }) => !isStruck(unit.start + start));
       if (standing.length < keywords.length) this.#count('withdrawn', section, 1);
-      const own = standing.filter(({ start }) => !within(unit.start + start, numbered));
+      const own = standing.filter(({ start }) => !isNumbered(unit.start + start));
       if (keywords.length === 0 && leading === i) leading++;
       const strength = strictest(own.map((keyword) => keyword.strength));
       if (strength === undefined) continue;

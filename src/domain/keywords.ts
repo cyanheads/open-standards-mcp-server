@@ -56,9 +56,13 @@ const isMonth = (keyword: string, rest: string) => keyword === 'May' && !/^\s+\p
 
 /** The words that are adjectives too. */
 const ADJECTIVE = /(?:REQUIRED|RECOMMENDED|OPTIONAL)$/i;
-/** The end of the text before one of them that says it of something: "is not", "are strongly", "is required or". */
-const SAID_OF =
-  /\b(?:are|be|been|being|is|was|were|becomes?|remains?|considered|makes? it)\s+(?:(?:\p{L}+ly|also|always|both|either|neither|never|not|now|only|still|then|thus)\s+){0,2}(?:\p{L}+,?\s+(?:and|but|nor|or)\s+)?$/iu;
+const ADVERBS =
+  '(?:(?:\\p{L}+ly|all|also|always|both|either|even|most|neither|never|no longer|not|now|often|only|sometimes|still|then|therefore|thus)\\s+){0,2}';
+/** The end of the text before one of them that says it of something: "is not", "are strongly", "is required or", "has been made", "nor are they". */
+const SAID_OF = new RegExp(
+  `\\b(?:are|be|been|being|is|was|were|becomes?|remains?|considered|makes? it)\\s+(?:(?:it|they)\\s+)?${ADVERBS}(?:(?:left|made)\\s+|\\p{L}+,?\\s+(?:and|but|nor|or)\\s+${ADVERBS})?$`,
+  'iu',
+);
 /** The end of the text before one that is negated from a distance: "is not generally". */
 const NEGATED = /\b(?:never|no longer|not)\s+(?:\p{L}+ly\s+|always\s+)?$/iu;
 

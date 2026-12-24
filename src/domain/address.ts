@@ -320,7 +320,9 @@ function findOnPage(index: AddressIndex, value: string): Place[] {
   const [path = '', inside] = value.split('#', 2);
   const pages = index.pages().get(fold(path.replace(/^\/|\/$/g, ''))) ?? [];
   if (inside === undefined || inside === '') {
-    return pages.flatMap((page) => index.sectionIds().exact.get(page) ?? []);
+    return pages.flatMap((page) =>
+      (index.sectionIds().exact.get(page) ?? []).filter(({ section }) => section.id === page),
+    );
   }
   return pages.flatMap((page) => {
     const exact = index.sectionIds().folded.get(fold(`${page}#${inside}`));
@@ -374,14 +376,14 @@ export function findAddress(index: AddressIndex, locator: Locator): Place[] {
     case 'text': {
       const value = locator.value.replace(/^#/, '');
       const byId = index.sectionIds().exact.get(value);
+      // The name of a page goes before an anchor or a heading of the same words, which any page can have.
+      const onPage = findOnPage(index, value);
+      if (onPage.length > 0) return onPage;
       if (byId) return byId;
       // `#example-42` is the example with its code, as `example 42` is.
       const example = /^example-(\d+)$/i.exec(value)?.[1];
       const printed = example === undefined ? [] : findExample(index, example);
-      if (printed.length > 0) return printed;
-      // A page's short name goes before a heading of the same words.
-      const onPage = findOnPage(index, value);
-      return onPage.length > 0 ? onPage : findText(index, value);
+      return printed.length > 0 ? printed : findText(index, value);
     }
     default:
       return locator.kind satisfies never;
