@@ -220,8 +220,10 @@ function conventionRange(
   if (quote === undefined || quote === '') return;
   const at = block.text.indexOf(quote);
   if (at !== -1) return block.kind === 'definition' ? whole : [at, at + quote.length];
-  // A quote of several blocks. A cell or an item of a word or two can be in it by chance.
-  return /\S\s+\S+\s+\S+\s+\S/.test(block.text) && quote.includes(block.text) ? whole : undefined;
+  // A quote of several blocks. A cell or an item of a word or two can be in it by chance, unless it is a keyword in quotation marks with its meaning in the next block (RFC 1122 § 1.3.2).
+  const isTelling =
+    /\S\s+\S+\s+\S+\s+\S/.test(block.text) || /^["“][A-Z]+(?: NOT)?["”]$/.test(block.text);
+  return isTelling && quote.includes(block.text) ? whole : undefined;
 }
 
 const within = (offset: number, ranges: readonly (readonly [number, number])[]) =>

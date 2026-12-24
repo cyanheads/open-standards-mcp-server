@@ -174,7 +174,7 @@ An image contributes its caption only.
 | JSON Schema | BSD 3-Clause | `https://github.com/json-schema-org/json-schema-spec/blob/main/LICENSE` |
 | GraphQL | OWFa 1.0 | `https://www.openwebfoundation.org/the-agreements/the-owf-1-0-agreements-granted-claims/owfa-1-0` |
 
-`copyright` is the first line of the document that starts "Copyright" or "©", with its year and holder. `authors` comes from the RFC index and the draft list, and is absent for every other body here.
+`copyright` is the first sentence of the first line that starts "Copyright" or "©" and has a year or a sign, in a section with role `front` or `boilerplate`, with "All rights reserved" when that follows. `authors` comes from the RFC index and the draft list, and is absent for every other body here.
 
 ### robots.txt
 
@@ -205,7 +205,7 @@ A **background read** is one no caller is waiting for: filling the index, refres
 | `title`, `abstract` | as given, whitespace collapsed; 707 abstracts are empty and stay absent |
 | `keywords` | without empty strings (two records hold one) |
 | `authors` | `authors[].titlepage_name`; nothing else from that object is stored |
-| `group` | `group.acronym`, absent when `none` (2,233) |
+| `group` | `group.acronym`, absent when `none` (2,233), or `NON WORKING GROUP` in the XML index |
 | `published` | `YYYY-MM` before 2002-05, `YYYY-MM-DD` from then on. Every record up to April 2002 has day `01`, which stands for an unknown day |
 | `url` | `https://www.rfc-editor.org/rfc/rfc{n}.html` |
 | `textUrl` | the same, when `formats` holds `html`; absent for RFC 8, 9, 51, 418, 500, 530, and 598, which are scans |
@@ -217,7 +217,7 @@ A subseries number is a set: 370 of them name 453 RFCs, 46 name more than one (B
 
 **Fallback.** If the JSON index fails to load, `rfc-index.xml` gives the same RFCs with month-only dates and uppercase statuses.
 
-**Errata.** `GET https://www.rfc-editor.org/errata.json`, 8,305 records, daily. Fields: `errata_id`, `doc-id`, `errata_status_code` (Verified 3,863; Held for Document Update 2,489; Rejected 1,199; Reported 754), `errata_type_code`, `section`, `orig_text`, `correct_text`, `notes`. Texts use CR LF. `submitter_name` is not stored.
+**Errata.** `GET https://www.rfc-editor.org/errata.json`, 8,305 records, daily. Fields: `errata_id`, `doc-id`, `errata_status_code` (Verified 3,863; Held for Document Update 2,489; Rejected 1,199; Reported 754), `errata_type_code`, `section`, `orig_text`, `correct_text`, `notes`. Texts use CR LF, which becomes LF. Fields of whitespace alone are absent. `submitter_name` is not stored.
 
 `section` is free text. Take the first match, from the start of the string, of an optional `In`, an optional `Section`, `Sections`, `Sec.`, `§`, `Appendix`, or `App.`, and then `N(.N)*` or `X(.N)*`. That places 7,389 errata; 100 of those name further sections, and each is a place. The other 916 (`GLOBAL`, empty, `Abstract`, `Page 89`) stay on the document. On 80 RFCs from 1969 to 2018, 1,006 of 1,011 section numbers placed this way exist in the parsed document.
 
@@ -288,7 +288,7 @@ The page is one `pre` per printed page, plain text inside, with headings in `spa
 
 ### Keywords and definitions
 
-- **Convention**: the first block outside references that names RFC 2119, RFC 8174, or BCP 14 together with "key words" or "interpreted as". `caseRule` is `upper` when it cites RFC 8174 or says "in all capitals", and `upper` for RFC 2119 alone, whose authors wrote them in capitals. RFC 791, 1035, and 3986 declare none.
+- **Convention**: the first passage that says the keywords are "to be interpreted" in some way, else the first that names at least two and what they mean. Contents, references, acknowledgements, indexes, and lists of changes are not looked at. `caseRule` is `any` when the document gives lowercase the same weight (RFC 2865, "whether capitalized or not"), or defines the words in lowercase and says nothing of case. Otherwise it is `upper`. RFC 1122, 1123, 1288, 1661, 1812, 2131, and 2821 define the words themselves. RFC 791, 1035, and 3986 declare none, and neither does RFC 2181, which says it doesn't use them.
 - **Tagged keywords**: `span.bcp14`, in RFC 8650 and later. 445 in RFC 9110, 511 in RFC 9846. Earlier RFCs match in text, outside `code`.
 - **Definitions**: `definition` blocks in sections whose heading names terminology, by the rule in [`design.md`](../design.md#definitions). RFC 2616 § 1.3 yields its terms this way; RFC 5280 yields none.
 
