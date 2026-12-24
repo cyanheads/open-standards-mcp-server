@@ -25,6 +25,8 @@ const NORMATIVE: Meaning = { as: 'section', informative: false };
 const INFORMATIVE: Meaning = { as: 'section', informative: true };
 const ALGORITHM: Meaning = { as: 'block', algorithm: true };
 const NOTE: Meaning = { as: 'block', note: true, informative: true };
+/** Edition 5.1 gives the list of its bibliography the class of an algorithm. */
+const REFERENCE: Meaning = { as: 'li', algorithm: false };
 const NOTE_CODE: Meaning = { as: 'pre', informative: true };
 const EXAMPLE: Meaning = { as: 'block', informative: true, label: 'example' };
 const GRAMMAR: Meaning = { as: 'pre', isFolded: true };
@@ -119,6 +121,8 @@ function meaningOf(element: HtmlElement, open: BlockKind | undefined): Meaning |
       return spanMeaning(element);
     case 'ol':
       return stepsOf(element);
+    case 'li':
+      return element.has('bibliography-entry') ? REFERENCE : undefined;
     case 'div':
       return divMeaning(element);
     case 'emu-rhs':
@@ -182,6 +186,13 @@ export const ecmarkup: Profile = {
     const anchor = container.id ?? ids[0];
     // The editions before Ecmarkup print it between the number and the words.
     const words = heading.replace(/^\((?:informative|normative)\) /, '');
-    return { as: 'section', id: anchor ?? number ?? headingSlug(words), anchor, heading: words };
+    return {
+      as: 'section',
+      id: anchor ?? number ?? headingSlug(words),
+      anchor,
+      heading: words,
+      // "Changes to FunctionDeclarationInstantiation", in Annex B, are steps that web browsers follow.
+      ...(/^changes to /i.test(words) && { role: 'body' }),
+    };
   },
 };

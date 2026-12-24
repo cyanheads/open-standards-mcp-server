@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang=en-GB-oxendict><head><meta content="width=device-width,initial-scale=1" name=viewport><meta charset=utf-8><meta content=https://tc39.es/ecmarkup/ecma-logo.png property=og:image><meta content="ECMAScript® 2027 Internationalization API Specification" property=og:title><meta content="Introduction
+<title>ECMAScript® 2027 Internationalization API Specification</title><script defer src="js/ecmarkup.js?cache=aA1Ocyd0"></script><style>@media print{@page :left{@bottom-right{content:'© Ecma International 2026'}}@page :right{@bottom-left{content:'© Ecma International 2026'}}@page :first{@bottom-left{content:''}@bottom-right{content:''}}@page :blank{@bottom-left{content:''}@bottom-right{content:''}}}</style><style>@import url(https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.0.1/styles/base16/solarized-light.min.css);@import url(https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.0.1/styles/a11y-dark.min.css) (prefers-color-scheme: dark);</style></head><body><div id=shortcuts-help>
+<ul>
+  <li><span>Toggle shortcuts help</span><code>?</code></li>
+</ul>
+</fieldset></div><div id=menu-toggle><svg height=54 style=width:100%;height:100%;stroke:currentColor viewBox="0 0 120 120" width=54 xmlns=http://www.w3.org/2000/svg>
+      <title>Menu</title>
+      <path d="M30,60 h60  M30,30 m0,5 h60  M30,90 m0,-5 h60" stroke-linecap=round stroke-width=10></path>
+    </svg></div><div class=menu-spacer id=menu-spacer></div><div id=menu><div id=menu-search><input id=menu-search-box placeholder=Search...><div class=inactive id=menu-search-results></div></div><div id=menu-pins><div class=menu-pane-header>Pins<button class=unpin-all>clear</button></div><ul id=menu-pins-list></ul></div><div class=menu-pane-header>Table of Contents</div><div id=menu-toc><ol class=toc><li><span class=item-toggle-none></span><a href=#introduction title=Introduction>Introduction</a></li><li><span class=item-toggle-none></span><a href=#scope title=Scope><span class=secnum>1</span> Scope</a></li></ol></div></div><div id=spec-container><h1 class=version>Draft ECMA-402 / December 23, 2026</h1><h1 class=title>ECMAScript® 2027 Internationalization API Specification</h1>
+<p><img id=ecma-logo src=img/ecma-logo.svg></p>
+<div id=metadata-block>
+  <h1>Contributing to this Specification</h1>
+  <p>This specification is developed on GitHub with the help of the ECMAScript community. There are a number of ways to contribute to the development of this specification:</p>
+  <ul>
+    <li>GitHub Repository: <a href=https://github.com/tc39/ecma402>https://github.com/tc39/ecma402</a></li>
+    <li>Issues: <a href=https://github.com/tc39/ecma402/issues>All Issues</a>, <a href=https://github.com/tc39/ecma402/issues/new>File a New Issue</a></li>
+    <li>Pull Requests: <a href=https://github.com/tc39/ecma402/pulls>All Pull Requests</a>, <a href=https://github.com/tc39/ecma402/pulls/new>Create a New Pull Request</a></li>
+    <li>Test Suite: <a href=https://github.com/tc39/test262>Test262</a></li>
+    <li>
+      Community:
+      <ul>
+        <li>Matrix: <a href=https://matrix.to/#/#tc39:matrix.org>#tc39:matrix.org</a></li>
+        <li>Matrix: <a href=https://matrix.to/#/#tc39-ecma402:matrix.org>#tc39-ecma402:matrix.org</a></li>
+      </ul>
+    </li>
+  </ul>
+  <p>Refer to the <emu-xref href=#sec-colophon id=_ref_0><a href=#sec-colophon>colophon</a></emu-xref> for more information on how this document is created.</p>
+</div>
+<emu-intro id=introduction>
+  <h1>Introduction</h1>
+  <p>This specification's source can be found at <a href=https://github.com/tc39/ecma402>https://github.com/tc39/ecma402</a>.</p>
+  <p>The ECMAScript 2027 Internationalization API Specification (ECMA-402 14<sup>th</sup> Edition), provides key language sensitive functionality as a complement to <emu-xref href=#ecma262 id=_ref_226><a href=#ecma262>ECMA-262</a></emu-xref>. Its functionality has been selected from that of well-established internationalization APIs such as those of the <dfn tabindex=-1 id=icu>Internationalization Components for Unicode (ICU) library</dfn> (<a href=https://unicode-org.github.io/icu-docs/ >https://unicode-org.github.io/icu-docs/</a>), of the .NET framework, or of the Java platform.</p>
+  <p>The 1<sup>st</sup> Edition API was developed by an ad-hoc group established by Ecma TC39 in September 2010 based on a proposal by Nebojša Ćirić and Jungshik Shin.</p>
+  <p>The 2<sup>nd</sup> Edition API was adopted by the General Assembly of June 2015, as a complement to the ECMAScript 6<sup>th</sup> Edition.</p>
+</emu-intro>
+<emu-clause id=scope>
+  <h1><span class=secnum>1</span> Scope</h1>
+  <p>This Standard defines the application programming interface for ECMAScript objects that support programs that need to adapt to the linguistic and cultural conventions used by different human languages and countries.</p>
+</emu-clause>
+
+<emu-clause id=conformance>
+  <h1><span class=secnum>2</span> Conformance</h1>
+</emu-clause>
+</emu-annex><emu-annex id=sec-copyright-and-software-license back-matter="">
+        <h1>Copyright & Software License</h1>
+        <p class=ECMAaddress>Ecma International</p>
+<p class=ECMAaddress>Web: <a href=https://ecma-international.org/ >https://ecma-international.org/</a></p>
+
+        <div class=copyright-notice id=copyright-notice><h2>Copyright Notice</h2>
+<p>COPYRIGHT NOTICE</p>
+
+<p>© 2026 Ecma International</p>
+
+<p>By obtaining and/or copying this work, you (the licensee) agree that you have read, understood, and will comply with the following terms and conditions.</p>
+
+<p>This document may be copied, published and distributed to others, and certain derivative works of it may be prepared, copied, published, and distributed, in whole or in part, provided that the above copyright notice and this Copyright License and Disclaimer are included on all such copies and derivative works. The only derivative works that are permissible under this Copyright License and Disclaimer are:</p>
+
+<p>(i) works which incorporate all or portion of this document for the purpose of providing commentary or explanation (such as an annotated version of the document),</p>
+      </emu-annex>
+</div></body></html>

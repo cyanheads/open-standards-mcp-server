@@ -1,0 +1,159 @@
+<!doctype html>
+<html>
+<head>
+  <title>ECMAScript Language Specification - ECMA-262 Edition 5.1</title>
+<body>
+<hgroup>
+  <h1 style="color: #ff6600;">Standard ECMA-262</h1>
+  <h1 style="color: #ff6600;">5.1 Edition / June 2011</h1>
+  <h1 style="font-size:250%;margin-top:20px;color: #ff6600;">ECMAScript&reg; Language Specification</h1></hgroup>
+
+<div id="unofficial">
+  <p>This is the HTML rendering of <em> Ecma-262 Edition 5.1, The ECMAScript Language Specification.</em>
+  <p>The PDF rendering of this document is located at <a
+  href="https://ecma-international.org/wp-content/uploads/ECMA-262_5.1_edition_june_2011.pdf">https://ecma-international.org/wp-content/uploads/ECMA-262_5.1_edition_june_2011.pdf</a>.</p>
+
+  <p>The PDF version is the definitive specification.  Any discrepancies between this HTML version and the PDF version are unintentional.</p>
+</div>
+<section>
+  <h1>Copyright notice</h1>
+
+  <p>Copyright &copy; 2011 Ecma International</p>
+</section>
+<section id="sec-1">
+  <h1><span class="secnum"><a href="#sec-1" title="link to this section">1</a></span> Scope</h1>
+  <p>This Standard defines the ECMAScript scripting language.</p>
+</section>
+<section id="sec-8">
+  <h1><span class="secnum"><a href="#sec-8" title="link to this section">8</a></span> Types</h1>
+  <section id="sec-8.12">
+    <h1><span class="secnum"><a href="#sec-8.12" title="link to this section">8.12</a></span> Algorithms for Object Internal
+        Methods</h1>
+    <section id="sec-8.12.8">
+      <h1><span class="secnum"><a href="#sec-8.12.8" title="link to this section">8.12.8</a></span> [[DefaultValue]] (hint)</h1>
+      <p>When the [[DefaultValue]] internal method of <var>O</var> is called with hint String, the following steps are taken:</p>
+
+      <ol class="proc">
+        <li>Let <i>toString</i> be the result of calling the [[Get]] internal method of object <i>O</i> with argument
+            "<code>toString</code>".</li>
+        <li>If <a href="#sec-9.11">IsCallable</a>(<i>toString)</i> is <b>true</b> then,
+          <ol class="block">
+            <li>Let <i>str</i> be the result of calling the [[Call]] internal method of <i>toString</i>, with <i>O</i> as the
+                <b>this</b> value and an empty argument list.</li>
+            <li>If <i>str</i> is a primitive value, return <i>str</i>.</li>
+          </ol>
+        </li>
+        <li>Let <i>valueOf</i> be the result of calling the [[Get]] internal method of object <i>O</i> with argument
+            "<code>valueOf</code>".</li>
+        <li>If <a href="#sec-9.11">IsCallable</a>(<i>valueOf)</i> is <b>true</b> then,
+          <ol class="block">
+            <li>Let <i>val</i> be the result of calling the [[Call]] internal method of <i>valueOf</i>, with <i>O</i> as the this
+                value and an empty argument list.</li>
+            <li>If <i>val</i> is a primitive value, return <i>val</i>.</li>
+          </ol>
+        </li>
+        <li>Throw a <b>TypeError</b> exception.</li>
+      </ol>
+
+    </section>
+  </section>
+</section>
+<section id="sec-12">
+  <h1><span class="secnum"><a href="#sec-12" title="link to this section">12</a></span> Statements</h1>
+  <section id="sec-12.9">
+    <h1><span class="secnum"><a href="#sec-12.9" title="link to this section">12.9</a></span> The <span style="font-family:
+        monospace">return</span> Statement</h1>
+    <h2>Syntax</h2>
+
+    <div class="gp">
+      <div class="lhs"><span class="nt">ReturnStatement</span> <span class="geq">:</span></div>
+      <div class="rhs"><code class="t">return</code> <code class="t">;</code></div>
+      <div class="rhs"><code class="t">return</code> <span class="grhsannot">[no <span class="nt">LineTerminator</span> here]</span> <span class="nt">Expression</span> <code class="t">;</code></div>
+    </div>
+
+    <h2>Semantics</h2>
+
+    <p>An ECMAScript program is considered syntactically incorrect if it contains a <code>return</code> statement that is not
+    within a <span class="nt">FunctionBody</span>. A <code>return</code> statement causes a function to cease execution and return
+    a value to the caller. If <span class="nt">Expression</span> is omitted, the return value is <b>undefined</b>. Otherwise, the
+    return value is the value of <span class="nt">Expression</span>.</p>
+
+    <p>A <span class="nt">ReturnStatement</span> is evaluated as follows:</p>
+
+    <ol class="proc">
+      <li>If the <i>Expression</i> is not present, return (<span style="font-family: sans-serif">return</span>, <span
+          style="font-family: sans-serif">undefined</span>, <span style="font-family: sans-serif">empty</span>).</li>
+      <li>Let <i>exprRef</i> be the result of evaluating <i>Expression</i>.</li>
+      <li>Return (<span style="font-family: sans-serif">return</span>, <a href="#sec-8.7.1">GetValue</a>(<i>exprRef</i>), <span
+          style="font-family: sans-serif">empty</span>).</li>
+    </ol>
+  </section>
+</section>
+<section id="sec-15">
+  <h1><span class="secnum"><a href="#sec-15" title="link to this section">15</a></span> Standard Built-in ECMAScript Objects</h1>
+  <section id="sec-15.9">
+    <h1><span class="secnum"><a href="#sec-15.9" title="link to this section">15.9</a></span> Date Objects</h1>
+    <section id="sec-15.9.1">
+      <h1><span class="secnum"><a href="#sec-15.9.1" title="link to this section">15.9.1</a></span> Overview of Date Objects and
+          Definitions of Abstract Operators</h1>
+      <section id="sec-15.9.1.15">
+        <h1><span class="secnum"><a href="#sec-15.9.1.15" title="link to this section">15.9.1.15</a></span> Date Time String
+            Format</h1>
+        <p class="Note">This format includes date-only forms:</p>
+
+        <pre class="Note">YYYY<br>YYYY-MM<br>YYYY-MM-DD</pre>
+
+        <p>It also includes &ldquo;date-time&rdquo; forms that consist of one of the above date-only forms immediately followed by
+        one of the following time forms with an optional time zone offset appended:</p>
+
+        <pre>THH:mm<br>THH:mm:ss<br>THH:mm:ss.sss</pre>
+      </section>
+    </section>
+  </section>
+</section>
+<section id="sec-A">
+  <h1><span class="secnum"><a href="#sec-A" title="link to this section">Annex A</a></span> <span
+      class="section-status">(informative)</span> Grammar Summary</h1>
+  <section id="sec-A.1">
+    <h1><span class="secnum"><a href="#sec-A.1" title="link to this section">A.1</a></span> Lexical Grammar</h1>
+    <div class="gp">
+      <div class="gsumxref"><a href="#sec-6">See clause 6</a></div>
+      <div class="lhs"><span class="nt">SourceCharacter</span> <span class="geq">::</span> </div>
+      <div class="rhs"><span class="gprose">any Unicode code unit</span></div>
+    </div>
+
+    <div class="gp">
+      <div class="gsumxref"><a href="#sec-7">See clause 7</a></div>
+      <div class="lhs"><span class="nt">InputElementDiv</span> <span class="geq">::</span> </div>
+      <div class="rhs"><span class="nt">WhiteSpace</span></div>
+      <div class="rhs"><span class="nt">LineTerminator</span></div>
+      <div class="rhs"><span class="nt">Comment</span></div>
+      <div class="rhs"><span class="nt">Token</span></div>
+      <div class="rhs"><span class="nt">DivPunctuator</span></div>
+    </div>
+
+  </section>
+</section>
+<section id="sec-C">
+  <h1><span class="secnum"><a href="#sec-C" title="link to this section">Annex C</a></span> <span
+      class="section-status">(informative)</span> The Strict Mode of ECMAScript</h1>
+  <p><b>The strict mode restriction and exceptions</b></p>
+
+  <ul>
+    <li>
+      <p>The identifiers "<code>implements</code>", "<code>interface</code>", "<code>let</code>", "<code>package</code>",
+      "<code>private</code>", "<code>protected</code>", "<code>public</code>", "<code>static</code>", and "<code>yield</code>" are
+      classified as <i>FutureReservedWord</i> tokens within <a href="#sec-10.1.1">strict mode code</a>. (7.6.12).</p>
+    </li>
+</section>
+<section>
+  <h1>Bibliography</h1>
+  <ol class="proc">
+    <li class="bibliography-entry">IEEE Std 754-2008: IEEE Standard for Floating-Point Arithmetic. Institute of Electrical and
+        Electronic Engineers, New York (2008)</li>
+    <li class="bibliography-entry">RFC 4627 "The application/json Media Type for JavaScript Object Notation (JSON)" , available at
+        &lt;http://tools.ietf.org/html/rfc4627&gt;</li>
+  </ol>
+</section>
+</body>
+</html>

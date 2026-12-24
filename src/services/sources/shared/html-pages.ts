@@ -22,7 +22,7 @@ export interface ContentsLink {
   number?: string;
   /** The address of the page, without the fragment. */
   page: string;
-  /** Without the number. */
+  /** The heading, without its number. */
   text: string;
 }
 
@@ -49,7 +49,8 @@ export function contentsLinks({ html, url }: HtmlPage): ContentsLink[] {
       links.push({
         fragment,
         page: address.href,
-        text: words ?? text,
+        // The menu of a draft of ECMAScript prints "SS:" for "Static Semantics:", and has the heading in full beside it.
+        text: element.attributes.get('title') ?? words ?? text,
         ...(number !== undefined && { number }),
       });
       open = undefined;

@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <title>ECMAScript 2015 Language Specification &ndash; ECMA-262 6th Edition</title>
+</head>
+<body>
+<hgroup>
+  <h1 style="color: #ff6600">Standard ECMA-262</h1>
+  <h1 style="color: #ff6600">6<sup>th</sup> Edition / June 2015</h1>
+  <h1 style="color: #ff6600; font-size: 225%; margin-top: 20px">ECMAScript<sup>&reg;</sup> 2015 Language Specification</h1>
+</hgroup>
+
+<div id="unofficial">
+  <p>This is the HTML rendering of <i>ECMA-262 6<sup>th</sup> Edition, The ECMAScript 2015 Language Specification</i>.</p>
+
+  <p>The PDF rendering of this document is located at <a
+  href="https://ecma-international.org/wp-content/uploads/ECMA-262_6th_edition_june_2015.pdf">https://ecma-international.org/wp-content/uploads/ECMA-262_6th_edition_june_2015.pdf</a>.</p>
+
+  <p>The PDF version is the definitive specification. Any discrepancies between this HTML version and the PDF version are
+  unintentional.</p>
+</div>
+<div class="copyright">
+  <p class="ECMAaddress">Ecma International</p>
+  <p><i>COPYRIGHT NOTICE</i></p>
+
+  <p><i>&copy; 2015 Ecma International</i></p>
+
+  <p><i>This document may be copied, published and distributed to others, and certain derivative works of it may be prepared,
+  copied, published, and distributed, in whole or in part, provided that the above copyright notice and this Copyright License and
+  Disclaimer are included on all such copies and derivative works. The only derivative works that are permissible under this
+  Copyright License and Disclaimer are:</i></p>
+</div>
+<section id="contents">
+  <h1>Contents</h1>
+  <ol class="toc">
+    <li>Introduction</li>
+    <li><span class="secnum"><a href="#sec-scope">1</a></span> Scope</li>
+    <li><span class="secnum"><a href="#sec-conformance">2</a></span> Conformance</li>
+    <li><span class="secnum"><a href="#sec-normative-references">3</a></span> Normative references</li>
+    <li><span class="secnum"><a href="#sec-overview">4</a></span> Overview
+      <ol class="toc">
+        <li><span class="secnum"><a href="#sec-web-scripting">4.1</a></span> Web Scripting</li>
+        <li><span class="secnum"><a href="#sec-ecmascript-overview">4.2</a></span> ECMAScript Overview
+          <ol class="toc">
+            <li><span class="secnum"><a href="#sec-objects">4.2.1</a></span> Objects</li>
+            <li><span class="secnum"><a href="#sec-strict-variant-of-ecmascript">4.2.2</a></span> The Strict Variant of
+                ECMAScript</li>
+          </ol>
+        </li>
+      </ol>
+    </li>
+    <li>Bibliography</li>
+  </ol>
+</section>
+
+<section>
+  <h1>Introduction</h1>
+
+  <p>This Ecma Standard defines the ECMAScript 2015 Language. It is the sixth edition of the ECMAScript Language Specification.
+  Since publication of the first edition in 1997, ECMAScript has grown to be one of the world&rsquo;s most widely used general
+  purpose programming languages. It is best known as the language embedded in web browsers but has also been widely adopted for
+  server and embedded applications. The sixth edition is the most extensive update to ECMAScript since the publication of the
+  first edition in 1997.</p>
+</section>
+<section id="sec-scope">
+  <h1><span class="secnum" id="sec-1"><a href="#sec-scope" title="link to this section">1</a></span> Scope</h1>
+
+  <p>This Standard defines the ECMAScript 2015 general purpose programming language.</p>
+</section>
+<section id="sec-abstract-operations">
+  <div class="front">
+    <h1><span class="secnum" id="sec-7"><a href="#sec-abstract-operations" title="link to this section">7</a></span> Abstract
+        Operations</h1>
+  <section id="sec-type-conversion">
+    <div class="front">
+      <h1><span class="secnum" id="sec-7.1"><a href="#sec-type-conversion" title="link to this section">7.1</a></span> Type
+          Conversion</h1>
+    <section id="sec-toboolean">
+      <h1><span class="secnum" id="sec-7.1.2"><a href="#sec-toboolean" title="link to this section">7.1.2</a></span> ToBoolean (
+          argument )</h1>
+      <p>The abstract operation ToBoolean converts <var>argument</var> to a value of type Boolean according to <a
+      href="#table-10">Table 10</a>:</p>
+
+      <figure>
+        <figcaption><span id="table-10">Table 10</span> &mdash; ToBoolean Conversions</figcaption>
+        <table class="real-table">
+          <tr>
+            <th>Argument Type</th>
+            <th>Result</th>
+          </tr>
+          <tr>
+            <td><a href="#sec-completion-record-specification-type">Completion Record</a></td>
+            <td>If <var>argument</var> is an <a href="#sec-completion-record-specification-type">abrupt completion</a>, return <var>argument</var>. Otherwise return ToBoolean(<var>argument</var>.[[value]]).</td>
+          </tr>
+          <tr>
+            <td>Undefined</td>
+            <td>Return <b>false</b>.</td>
+          </tr>
+          <tr>
+            <td>Null</td>
+            <td>Return <b>false</b>.</td>
+          </tr>
+        </table>
+      </figure>
+    </section>
+  </section>
+  <section id="sec-operations-on-objects">
+    <div class="front">
+      <h1><span class="secnum" id="sec-7.3"><a href="#sec-operations-on-objects" title="link to this section">7.3</a></span>
+          Operations on Objects</h1>
+    <section id="sec-setintegritylevel">
+      <h1><span class="secnum" id="sec-7.3.14"><a href="#sec-setintegritylevel" title="link to this section">7.3.14</a></span>
+          SetIntegrityLevel (O, level)</h1>
+      <p class="normalbefore">The abstract operation <span style="font-family: Times New Roman">SetIntegrityLevel</span> is used
+      to fix the set of own properties of an object. This abstract operation performs the following steps:</p>
+
+      <ol class="proc">
+        <li><a href="#sec-algorithm-conventions">Assert</a>: <a href="#sec-ecmascript-data-types-and-values">Type</a>(<i>O</i>) is
+            Object.</li>
+        <li><a href="#sec-algorithm-conventions">Assert</a>: <i>level</i> is either <code>"sealed"</code> or
+            <code>"frozen"</code>.</li>
+        <li>Let <i>status</i> be <i>O</i>.[[PreventExtensions]]().</li>
+        <li><a href="#sec-returnifabrupt">ReturnIfAbrupt</a>(<i>status</i>).</li>
+        <li>If <i>status</i> is <b>false</b>, return <b>false</b>.</li>
+        <li>Let <i>keys</i> be <i>O</i>.[[OwnPropertyKeys]]().</li>
+        <li><a href="#sec-returnifabrupt">ReturnIfAbrupt</a>(<i>keys</i>).</li>
+        <li>If <i>level</i> is <code>"sealed"</code>, then
+          <ol class="block">
+            <li>Repeat for each element <i>k</i> of <i>keys</i>,
+              <ol class="block">
+                <li>Let <i>status</i> be <a href="#sec-definepropertyorthrow">DefinePropertyOrThrow</a>(<i>O</i>, <i>k</i>,
+                    PropertyDescriptor{ [[Configurable]]: <b>false</b>}).</li>
+                <li><a href="#sec-returnifabrupt">ReturnIfAbrupt</a>(<i>status</i>).</li>
+              </ol>
+            </li>
+          </ol>
+        </li>
+        <li>Else <i>level</i> is <code>"frozen"</code>,
+          <ol class="block">
+            <li>Repeat for each element <i>k</i> of <i>keys</i>,
+              <ol class="block">
+                <li>Let <i>currentDesc</i> be <i>O</i>.[[GetOwnProperty]](<i>k</i>).</li>
+                <li><a href="#sec-returnifabrupt">ReturnIfAbrupt</a>(<i>currentDesc</i>).</li>
+                <li>If <i>currentDesc</i> is not <b>undefined</b>, then
+                  <ol class="block">
+                    <li>If <a href="#sec-isaccessordescriptor">IsAccessorDescriptor</a>(<i>currentDesc</i>) is <b>true</b>, then
+                      <ol class="block">
+                        <li>Let <i>desc</i> be the PropertyDescriptor{[[Configurable]]: <b>false</b>}.</li>
+                      </ol>
+                    </li>
+                    <li>Else,
+                      <ol class="block">
+                        <li>Let <i>desc</i> be the PropertyDescriptor { [[Configurable]]: <b>false</b>, [[Writable]]: <b>false</b>
+                            }.</li>
+                      </ol>
+                    </li>
+                    <li>Let <i>status</i> be <a href="#sec-definepropertyorthrow">DefinePropertyOrThrow</a>(<i>O</i>, <i>k</i>,
+                        <i>desc</i>).</li>
+                    <li><a href="#sec-returnifabrupt">ReturnIfAbrupt</a>(<i>status</i>).</li>
+                  </ol>
+                </li>
+              </ol>
+            </li>
+          </ol>
+        </li>
+        <li>Return <b>true</b>.</li>
+      </ol>
+    </section>
+  </section>
+</section>
+<section id="sec-ecmascript-language-statements-and-declarations">
+  <div class="front">
+    <h1><span class="secnum" id="sec-13"><a href="#sec-ecmascript-language-statements-and-declarations"
+        title="link to this section">13</a></span> ECMAScript Language: Statements and Declarations</h1>
+  <section id="sec-return-statement">
+    <div class="front">
+      <h1><span class="secnum" id="sec-13.10"><a href="#sec-return-statement" title="link to this section">13.10</a></span> The
+          <code>return</code> Statement</h1>
+      <h2>Syntax</h2>
+
+      <div class="gp">
+        <div class="lhs"><span class="nt">ReturnStatement</span><sub class="g-params">[Yield]</sub> <span class="geq">:</span></div>
+        <div class="rhs"><code class="t">return</code> <code class="t">;</code></div>
+        <div class="rhs"><code class="t">return</code> <span class="grhsannot">[no <span class="nt">LineTerminator</span> here]</span> <span class="nt">Expression</span><sub class="g-params">[In, ?Yield]</sub> <code class="t">;</code></div>
+      </div>
+
+      <div class="note">
+        <p><span class="nh">NOTE</span> A <code>return</code> statement causes a function to cease execution and return a value to
+        the caller. If <span class="nt">Expression</span> is omitted, the return value is <b>undefined</b>. Otherwise, the return
+        value is the value of <span class="nt">Expression</span>.</p>
+      </div>
+    </div>
+
+    <section id="sec-return-statement-runtime-semantics-evaluation">
+      <h1><span class="secnum" id="sec-13.10.1"><a href="#sec-return-statement-runtime-semantics-evaluation"
+          title="link to this section">13.10.1</a></span> Runtime Semantics: Evaluation</h1>
+      <div class="gp prod"><span class="nt">ReturnStatement</span> <span class="geq">:</span> <code class="t">return</code> <code class="t">;</code></div>
+      <ol class="proc">
+        <li>Return <a href="#sec-completion-record-specification-type">Completion</a>{[[type]]: <span style="font-family:
+            sans-serif">return</span>, [[value]]:  <b>undefined</b>, [[target]]:  <span style="font-family:
+            sans-serif">empty</span>}.</li>
+      </ol>
+      <div class="gp prod"><span class="nt">ReturnStatement</span> <span class="geq">:</span> <code class="t">return</code> <span class="nt">Expression</span> <code class="t">;</code></div>
+      <ol class="proc">
+        <li>Let <i>exprRef</i> be the result of evaluating <i>Expression</i>.</li>
+        <li>Let <i>exprValue</i> be <a href="#sec-getvalue">GetValue</a>(<i>exprRef</i>).</li>
+        <li><a href="#sec-returnifabrupt">ReturnIfAbrupt</a>(<i>exprValue</i>).</li>
+        <li>Return <a href="#sec-completion-record-specification-type">Completion</a>{[[type]]: <span style="font-family:
+            sans-serif">return</span>, [[value]]: <i>exprValue</i>, [[target]]: <span style="font-family:
+            sans-serif">empty</span>}.</li>
+      </ol>
+    </section>
+  </section>
+</section>
+<section id="sec-numbers-and-dates">
+  <div class="front">
+    <h1><span class="secnum" id="sec-20"><a href="#sec-numbers-and-dates" title="link to this section">20</a></span> Numbers and
+        Dates</h1>
+  <section id="sec-number-objects">
+    <div class="front">
+      <h1><span class="secnum" id="sec-20.1"><a href="#sec-number-objects" title="link to this section">20.1</a></span> Number
+          Objects</h1>
+    <section id="sec-properties-of-the-number-constructor">
+      <div class="front">
+        <h1><span class="secnum" id="sec-20.1.2"><a href="#sec-properties-of-the-number-constructor"
+            title="link to this section">20.1.2</a></span> Properties of the Number Constructor</h1>
+      <section id="sec-number.max_safe_integer">
+        <h1><span class="secnum" id="sec-20.1.2.6"><a href="#sec-number.max_safe_integer"
+            title="link to this section">20.1.2.6</a></span> Number.MAX_SAFE_INTEGER</h1>
+        <div class="note">
+          <p><span class="nh">NOTE</span>   The value of <code>Number.MAX_SAFE_INTEGER</code> is the largest integer n such that n
+          and n + 1 are both exactly representable as a Number value.</p>
+        </div>
+
+        <p>The value of Number.MAX_SAFE_INTEGER is 9007199254740991 (2<sup>53</sup>&minus;1).</p>
+
+        <p><br>This property has the attributes { [[Writable]]: <b>false</b>, [[Enumerable]]: <b>false</b>, [[Configurable]]:
+        <b>false</b> }.</p>
+      </section>
+    </section>
+  </section>
+</section>
+<section id="sec-text-processing">
+  <div class="front">
+    <h1><span class="secnum" id="sec-21"><a href="#sec-text-processing" title="link to this section">21</a></span> Text
+        Processing</h1>
+  <section id="sec-regexp-regular-expression-objects">
+    <div class="front">
+      <h1><span class="secnum" id="sec-21.2"><a href="#sec-regexp-regular-expression-objects"
+          title="link to this section">21.2</a></span> RegExp (Regular Expression) Objects</h1>
+    <section id="sec-pattern-semantics">
+      <div class="front">
+        <h1><span class="secnum" id="sec-21.2.2"><a href="#sec-pattern-semantics" title="link to this section">21.2.2</a></span>
+            Pattern Semantics</h1>
+      <section id="sec-disjunction">
+        <h1><span class="secnum" id="sec-21.2.2.3"><a href="#sec-disjunction" title="link to this section">21.2.2.3</a></span>
+            Disjunction</h1>
+        <p class="normalbefore">The production <span class="prod"><span class="nt">Disjunction</span> <span class="geq">::</span>
+        <span class="nt">Alternative</span> <code class="t">|</code> <span class="nt">Disjunction</span></span> evaluates as
+        follows:</p>
+
+        <ol class="proc">
+          <li>Evaluate <i>Alternative</i> to obtain a Matcher <i>m1</i>.</li>
+          <li>Evaluate <i>Disjunction</i> to obtain a Matcher <i>m2</i>.</li>
+          <li>Return an internal Matcher closure that takes two arguments, a State <i>x</i> and a Continuation <i>c</i>, and
+              performs the following steps when evaluated:
+            <ol class="nested proc">
+              <li><a href="#sec-call">Call</a> <i>m1</i>(<i>x</i>, <i>c</i>) and let <i>r</i> be its result.</li>
+              <li>If <i>r</i> is not <b>failure</b>, return <i>r</i>.</li>
+              <li><a href="#sec-call">Call</a> <i>m2</i>(<i>x</i>, <i>c</i>) and return its result.</li>
+            </ol>
+          </li>
+        </ol>
+      </section>
+    </section>
+  </section>
+</section>
+<section id="sec-grammar-summary">
+  <div class="front">
+    <h1><span class="secnum" id="sec-A"><a href="#sec-grammar-summary" title="link to this section">Annex&nbsp;A</a></span> <span
+        class="section-status">(informative)</span> Grammar Summary</h1>
+  <section id="sec-lexical-grammar">
+    <h1><span class="secnum" id="sec-A.1"><a href="#sec-lexical-grammar" title="link to this section">A.1</a></span> Lexical
+        Grammar</h1>
+    <div class="gp">
+      <div class="gsumxref"><a href="#sec-source-text">See 10.1</a></div>
+      <div class="lhs"><span class="nt">SourceCharacter</span> <span class="geq">::</span> </div>
+      <div class="rhs"><span class="gprose">any Unicode code point</span></div>
+    </div>
+
+    <div class="gp">
+      <div class="gsumxref"><a href="#sec-ecmascript-language-lexical-grammar">See clause 11</a></div>
+      <div class="lhs"><span class="nt">InputElementDiv</span> <span class="geq">::</span> </div>
+      <div class="rhs"><span class="nt">WhiteSpace</span></div>
+      <div class="rhs"><span class="nt">LineTerminator</span></div>
+      <div class="rhs"><span class="nt">Comment</span></div>
+      <div class="rhs"><span class="nt">CommonToken</span></div>
+      <div class="rhs"><span class="nt">DivPunctuator</span></div>
+      <div class="rhs"><span class="nt">RightBracePunctuator</span></div>
+    </div>
+  </section>
+</section>
+<section id="sec-additional-ecmascript-features-for-web-browsers">
+  <div class="front">
+    <h1><span class="secnum" id="sec-B"><a href="#sec-additional-ecmascript-features-for-web-browsers"
+        title="link to this section">Annex&nbsp;B</a></span> <span class="section-status">(normative)</span> Additional ECMAScript
+        Features for Web Browsers</h1>
+    <p>The ECMAScript language syntax and semantics defined in this annex are required when the ECMAScript host is a web browser.
+    The content of this annex is normative but optional if the ECMAScript host is not a web browser.</p>
+
+    <div class="note">
+      <p><span class="nh">NOTE</span> This annex describes various legacy features and other characteristics of web browser based
+      ECMAScript implementations. All of the language features and behaviours specified in this annex have one or more undesirable
+      characteristics and in the absence of legacy usage would be removed from this specification. However, the usage of these
+      features by large numbers of existing web pages means that web browsers must continue to support them. The specifications in
+      this annex defined the requirements for interoperable implementations of these legacy features.</p>
+
+      <p>These features are not considered part of the core ECMAScript language.  Programmers should not use or assume the
+      existence of these features and behaviours when writing new ECMAScript code. ECMAScript implementations are discouraged from
+      implementing these features unless the implementation is part of a web browser or is required to run the same legacy
+      ECMAScript code that web browsers encounter.</p>
+    </div>
+  </div>
+  <section id="sec-additional-syntax">
+    <div class="front">
+      <h1><span class="secnum" id="sec-B.1"><a href="#sec-additional-syntax" title="link to this section">B.1</a></span>
+          Additional Syntax</h1>
+    <section id="sec-additional-syntax-numeric-literals">
+      <h1><span class="secnum" id="sec-B.1.1"><a href="#sec-additional-syntax-numeric-literals"
+          title="link to this section">B.1.1</a></span> Numeric Literals</h1>
+      <p>The syntax and semantics of <a href="#sec-literals-numeric-literals">11.8.3</a> is extended as follows except that this
+      extension is not allowed for <a href="#sec-strict-mode-code">strict mode code</a>:</p>
+
+      <h2>Syntax</h2>
+
+      <div class="gp">
+        <div class="lhs"><span class="nt">NumericLiteral</span> <span class="geq">::</span></div>
+        <div class="rhs"><span class="nt">DecimalLiteral</span></div>
+        <div class="rhs"><span class="nt">BinaryIntegerLiteral</span></div>
+        <div class="rhs"><span class="nt">OctalIntegerLiteral</span></div>
+        <div class="rhs"><span class="nt">HexIntegerLiteral</span></div>
+        <div class="rhs"><span class="nt">LegacyOctalIntegerLiteral</span></div>
+      </div>
+    </section>
+  </section>
+</section>
+<section id="sec-strict-mode-of-ecmascript">
+  <h1><span class="secnum" id="sec-C"><a href="#sec-strict-mode-of-ecmascript"
+      title="link to this section">Annex&nbsp;C</a></span> <span class="section-status">(informative)</span> The Strict Mode of
+      ECMAScript</h1>
+  <p><b>The strict mode restriction and exceptions</b></p>
+
+  <ul>
+    <li>
+      <p><code>implements</code>, <code>interface</code>, <code>let</code>, <code>package</code>, <code>private</code>,
+      <code>protected</code>, <code>public</code>, <code>static</code>, and <code>yield</code> are reserved words within <a
+      href="#sec-strict-mode-code">strict mode code</a>. (<a href="#sec-reserved-words">11.6.2</a>).</p>
+    </li>
+  </ul>
+</section>
+<section>
+  <h1>Bibliography</h1>
+
+  <p><span class="marker">[1]&#x9;</span>IEEE Std 754-2008: <i>IEEE Standard for Floating-Point Arithmetic</i>. Institute of
+  Electrical and Electronic Engineers, New York (2008)</p>
+
+  <p><span class="marker">[2]&#x9;</span><i>The Unicode Standard, Version 5.0</i>, as amended by Unicode 5.1.0, or
+  successor.<br>&lt;<a href="http://www.unicode.org/versions/latest">http://www.unicode.org/versions/latest</a>&gt;</p>
+</section>
+</body>
+</html>

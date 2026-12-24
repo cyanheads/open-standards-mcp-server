@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en-GB-oxendict"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8"><meta charset="utf-8">
+<title>ECMA-262, 16<sup>th</sup> edition, June 2025<br>ECMAScript® 2025 Language&nbsp;Specification</title><script src="img/ecmarkup.js" defer="defer"></script><style>
+    </style></head><body><div id="shortcuts-help">
+<ul>
+  <li><span>Toggle shortcuts help</span><code>?</code></li>
+</ul></div><div id="menu-toggle"><svg xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; stroke:currentColor" viewBox="0 0 120 120" width="54" height="54">
+      <title>Menu</title>
+      <path stroke-width="10" stroke-linecap="round" d="M30,60 h60  M30,30 m0,5 h60  M30,90 m0,-5 h60"></path>
+    </svg></div><div id="menu-spacer" class="menu-spacer"></div><div id="menu"><div id="menu-search"><input type="text" id="menu-search-box" placeholder="Search..."><div id="menu-search-results" class="inactive"></div></div><div id="menu-pins"><div class="menu-pane-header">Pins<button class="unpin-all">clear</button></div><ul id="menu-pins-list"></ul></div><div class="menu-pane-header">Table of Contents</div><div id="menu-toc"><ol class="toc"><li><span class="item-toggle-none"></span><a href="#sec-scope" title="Scope"><span class="secnum">1</span> Scope</a></li><li><span class="item-toggle">+</span><a href="#sec-additional-ecmascript-features-for-web-browsers" title="Additional ECMAScript Features for Web Browsers"><span class="secnum">Annex B <span class="annex-kind">(normative)</span></span> Additional ECMAScript Features for Web Browsers</a></li></ol></div></div><div id="spec-container"><h1 class="title">ECMA-262, 16<sup>th</sup> edition, June 2025<br>ECMAScript® 2025 Language&nbsp;Specification</h1>
+<p><img src="img/ecma-logo.svg" id="ecma-logo" alt="Ecma International logo"></p>
+<div id="metadata-block">
+  <h1>About this Specification</h1>
+<emu-annex id="sec-additional-ecmascript-features-for-web-browsers" namespace="annexB" normative="">
+  <h1><span class="secnum">Annex B <span class="annex-kind">(normative)</span></span> Additional ECMAScript Features for Web Browsers</h1>
+  <emu-annex id="sec-other-additional-features">
+    <h1><span class="secnum">B.3</span> Other Additional Features</h1>
+    <emu-annex id="sec-block-level-function-declarations-web-legacy-compatibility-semantics">
+      <h1><span class="secnum">B.3.2</span> Block-Level Function Declarations Web Legacy Compatibility Semantics</h1>
+      <emu-annex id="sec-web-compat-blockdeclarationinstantiation">
+        <h1><span class="secnum">B.3.2.6</span> Changes to BlockDeclarationInstantiation</h1>
+        <p>During <emu-xref aoid="BlockDeclarationInstantiation" id="_ref_16768"><a href="#sec-blockdeclarationinstantiation">BlockDeclarationInstantiation</a></emu-xref> the following steps are performed in place of step <emu-xref href="#step-blockdeclarationinstantiation-createmutablebinding" id="_ref_873"><a href="#step-blockdeclarationinstantiation-createmutablebinding">3.a.ii.1</a></emu-xref>:</p>
+        <emu-alg replaces-step="step-blockdeclarationinstantiation-createmutablebinding"><ol start="1" class="nested-thrice"><li><span aria-hidden="true" class="list-marker">1. </span>If !&nbsp;<var>env</var>.HasBinding(<var>dn</var>) is <emu-val>false</emu-val>, then<ol><li><span aria-hidden="true" class="list-marker">   a. </span>Perform !&nbsp;<var>env</var>.CreateMutableBinding(<var>dn</var>, <emu-val>false</emu-val>).</li></ol></li></ol></emu-alg>
+        <p>During <emu-xref aoid="BlockDeclarationInstantiation" id="_ref_16769"><a href="#sec-blockdeclarationinstantiation">BlockDeclarationInstantiation</a></emu-xref> the following steps are performed in place of step <emu-xref href="#step-blockdeclarationinstantiation-initializebinding" id="_ref_874"><a href="#step-blockdeclarationinstantiation-initializebinding">3.b.iii</a></emu-xref>:</p>
+        <emu-alg replaces-step="step-blockdeclarationinstantiation-initializebinding"><ol start="3" class="nested-twice"><li><span aria-hidden="true" class="list-marker">iii. </span>Perform the following steps:<ol><li><span aria-hidden="true" class="list-marker">     1. </span>If the binding for <var>fn</var> in <var>env</var> is an uninitialized binding, then<ol><li><span aria-hidden="true" class="list-marker">        a. </span>Perform !&nbsp;<var>env</var>.InitializeBinding(<var>fn</var>, <var>fo</var>).</li></ol></li><li><span aria-hidden="true" class="list-marker">     2. </span>Else,<ol><li><span aria-hidden="true" class="list-marker">        a. </span><emu-xref href="#assert" id="_ref_16770"><a href="#assert">Assert</a></emu-xref>: <var>d</var> is a <emu-nt id="_ref_24008"><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt>.</li><li><span aria-hidden="true" class="list-marker">        b. </span>Perform !&nbsp;<var>env</var>.SetMutableBinding(<var>fn</var>, <var>fo</var>, <emu-val>false</emu-val>).</li></ol></li></ol></li></ol></emu-alg>
+      </emu-annex>
+    </emu-annex>
+    <emu-annex id="sec-variablestatements-in-catch-blocks">
+      <h1><span class="secnum">B.3.4</span> VariableStatements in Catch Blocks</h1>
+      <p>This modified behaviour also applies to <code>var</code> and <code>function</code> declarations introduced by <emu-xref href="#sec-function-calls-runtime-semantics-evaluation" id="_ref_16778"><a href="#sec-function-calls-runtime-semantics-evaluation">direct eval</a></emu-xref> calls contained within the <emu-nt id="_ref_24039"><a href="#prod-Block">Block</a></emu-nt> of a <emu-nt id="_ref_24040"><a href="#prod-Catch">Catch</a></emu-nt> clause. This change is accomplished by modifying the algorithm of <emu-xref href="#sec-evaldeclarationinstantiation" id="_ref_878"><a href="#sec-evaldeclarationinstantiation">19.2.1.3</a></emu-xref> as follows:</p>
+      <p>Step <emu-xref href="#step-evaldeclarationinstantiation-throw-duplicate-binding" id="_ref_879"><a href="#step-evaldeclarationinstantiation-throw-duplicate-binding">3.d.i.2.a.i</a></emu-xref> is replaced by:</p>
+      <emu-alg replaces-step="step-evaldeclarationinstantiation-throw-duplicate-binding"><ol start="1" class="nested-lots"><li><span aria-hidden="true" class="list-marker">i. </span>If <var>thisEnv</var> is not the <emu-xref href="#sec-environment-records" id="_ref_16779"><a href="#sec-environment-records">Environment Record</a></emu-xref> for a <emu-nt id="_ref_24041"><a href="#prod-Catch">Catch</a></emu-nt> clause, throw a <emu-val>SyntaxError</emu-val> exception.</li></ol></emu-alg>
+      <p>Step <emu-xref href="#step-evaldeclarationinstantiation-web-compat-bindingexists" id="_ref_880"><a href="#step-evaldeclarationinstantiation-web-compat-bindingexists">13.b.ii.4.a.i.i</a></emu-xref> is replaced by:</p>
+      <emu-alg replaces-step="step-evaldeclarationinstantiation-web-compat-bindingexists"><ol start="1" class="nested-lots"><li><span aria-hidden="true" class="list-marker">i. </span>If <var>thisEnv</var> is not the <emu-xref href="#sec-environment-records" id="_ref_16780"><a href="#sec-environment-records">Environment Record</a></emu-xref> for a <emu-nt id="_ref_24042"><a href="#prod-Catch">Catch</a></emu-nt> clause, let <var>bindingExists</var> be <emu-val>true</emu-val>.</li></ol></emu-alg>
+    </emu-annex>
+  </emu-annex>
+</emu-annex>
+</div><div id="references-pane-container"><div id="references-pane-spacer" class="menu-spacer"></div><div id="references-pane"><div class="menu-pane-header"><span></span><a></a><span id="references-pane-close"></span></div><div id="references-pane-table-container"><table id="references-pane-table"><tbody></tbody></table></div></div></div><div class="toolbox-container"><div class="toolbox"><a href="#">Syntax-Directed Operations</a></div></div><div class="toolbox-container"><div class="toolbox"><a>Permalink</a> <a href="#">Pin</a> <a href="#"></a></div></div></body></html>

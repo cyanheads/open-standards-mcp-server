@@ -232,6 +232,9 @@ function copyrightFrom(blocks: readonly Block[]): string {
   return lines.join(' ');
 }
 
+/** The line of a title page above the copyright line, when the whole notice follows: that of ECMAScript 2015. */
+const NOTICE_LINE = /^copyright notice$/i;
+
 const TERMS_HEADING =
   /\bcopyright\b|\blicen[cs](?:e|ing)\b|^notices?\b|^intellectual property rights\b/i;
 
@@ -241,7 +244,7 @@ const asPrinted = ({ marker, text }: Block) => (marker === undefined ? text : `$
 /**
  * A document's keyword convention, copyright line, and terms, to be spread into its `ParsedDocument`.
  *
- * The last two come from sections with the role `front` or `boilerplate` only, since a program printed in a document can carry a notice of its own. `legal` is every section given to the copyright notice, with what is under it. When no section is, it is the paragraph with the copyright line, as on the title page of a W3C specification. Paragraphs are separated by blank lines.
+ * The last two come from sections with the role `front` or `boilerplate` only, since a program printed in a document can carry a notice of its own. `legal` is every section given to the copyright notice, with what is under it, or all that a title page prints from the line "Copyright notice" on. When there is neither, it is the paragraph with the copyright line, as on the title page of a W3C specification. Paragraphs are separated by blank lines.
  *
  * @param sections The whole document.
  */
@@ -259,9 +262,14 @@ export function documentNotices(sections: readonly ParsedSection[]): DocumentNot
       copyright ??= copyrightFrom(blocks.slice(at));
       paragraph ??= holder.text;
     }
+    if (role === 'front') {
+      const from = blocks.findIndex(({ text }, i) => i === at - 1 && NOTICE_LINE.test(text));
+      if (from !== -1) legal.push(...blocks.slice(from).map(asPrinted));
+      continue;
+    }
     const isUnderOne = parent !== undefined && legalIds.has(parent);
     const isTerms = TERMS_HEADING.test(heading) && (holder || /\bcopyright\b/i.test(heading));
-    if (role === 'front' || !(isUnderOne || isTerms)) continue;
+    if (!isUnderOne && !isTerms) continue;
     legalIds.add(id);
     legal.push(...blocks.map(asPrinted));
   }

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en-GB-oxendict"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8"><meta charset="utf-8">
+<title>ECMAScript® 2026 Language&nbsp;Specification</title><script src="img/ecmarkup.js" defer="defer"></script><style>
+    </style></head><body><div id="shortcuts-help">
+<ul>
+  <li><span>Toggle shortcuts help</span><code>?</code></li>
+</ul></div><div id="menu-toggle"><svg xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; stroke:currentColor" viewBox="0 0 120 120" width="54" height="54">
+      <title>Menu</title>
+      <path stroke-width="10" stroke-linecap="round" d="M30,60 h60  M30,30 m0,5 h60  M30,90 m0,-5 h60"></path>
+    </svg></div><div id="menu-spacer" class="menu-spacer"></div><div id="menu"><div id="menu-search"><input type="text" id="menu-search-box" placeholder="Search..."><div id="menu-search-results" class="inactive"></div></div><div id="menu-pins"><div class="menu-pane-header">Pins<button class="unpin-all">clear</button></div><ul id="menu-pins-list"></ul></div><div class="menu-pane-header">Table of Contents</div><div id="menu-toc"><ol class="toc"><li><span class="item-toggle-none"></span><a href="#sec-intro" title="Introduction">Introduction</a></li><li><span class="item-toggle-none"></span><a href="#sec-scope" title="Scope"><span class="secnum">1</span> Scope</a></li><li><span class="item-toggle">+</span><a href="#sec-conformance" title="Conformance"><span class="secnum">2</span> Conformance</a><ol class="toc"><li><span class="item-toggle-none"></span><a href="#sec-conformance-legacy" title="Example Legacy Clause Heading"><span class="secnum">2.2</span> Example Legacy Clause Heading</a></li></ol></li><li><span class="item-toggle-none"></span><a href="#sec-bibliography" title="Bibliography">Bibliography</a></li></ol></div></div><div id="spec-container"><h1 class="version">ECMA-262, 17th edition, June 2026</h1><h1 class="title">ECMAScript® 2026 Language&nbsp;Specification</h1>
+<p><img src="img/ecma-logo.svg" id="ecma-logo" alt="Ecma International logo"></p>
+<div id="metadata-block">
+  <h1>About this Specification</h1>
+  <p>This document is available as <a href="">a single page</a> and as <a href="https://tc39.es/ecma262/2026/multipage/">multiple pages</a>.</p>
+  <h1>Contributing to this Specification</h1>
+  <p>This specification is developed on GitHub with the help of the 
+ECMAScript community. There are a number of ways to contribute to the 
+development of this specification:</p>
+  <ul>
+    <li>GitHub Repository: <a href="https://github.com/tc39/ecma262">https://github.com/tc39/ecma262</a></li>
+    <li>Issues: <a href="https://github.com/tc39/ecma262/issues">All Issues</a>, <a href="https://github.com/tc39/ecma262/issues/new">File a New Issue</a></li>
+    <li>Pull Requests: <a href="https://github.com/tc39/ecma262/pulls">All Pull Requests</a>, <a href="https://github.com/tc39/ecma262/pulls/new">Create a New Pull Request</a></li>
+    <li>Test Suite: <a href="https://github.com/tc39/test262">Test262</a></li>
+    <li>
+      Community:
+      <ul>
+        <li>Discourse: <a href="https://es.discourse.group/">https://es.discourse.group/</a></li>
+        <li>Chat: <a href="https://github.com/tc39/how-we-work/blob/HEAD/matrix-guide.md">Matrix</a></li>
+        <li>Mailing <emu-not-ref>List</emu-not-ref> Archives: <a href="https://esdiscuss.org/">https://esdiscuss.org/</a></li>
+      </ul>
+    </li>
+  </ul>
+  <p>Refer to the <emu-xref href="#sec-colophon" id="_ref_0"><a href="#sec-colophon">colophon</a></emu-xref> for more information on how this document is created.</p>
+</div>
+<emu-intro id="sec-intro">
+  <h1>Introduction</h1>
+  <p>This Ecma Standard defines the ECMAScript 2026 Language. It is the 
+seventeenth edition of the ECMAScript Language Specification. ECMAScript
+ is based on several originating technologies, the most well-known being
+ JavaScript (Netscape) and JScript (Microsoft). The language was 
+invented by Brendan Eich at Netscape and first appeared in that 
+company's Navigator 2.0 browser. Though best known as the language 
+embedded in web browsers, it has also been widely adopted for use 
+outside the browser, including server and embedded applications, and has
+ grown to be one of the world's most widely used general-purpose 
+programming languages.</p>
+</emu-intro>
+<emu-clause id="sec-conformance">
+  <h1><span class="secnum">2</span> Conformance</h1>
+  <p>A conforming implementation of ECMAScript must provide and support 
+all the types, values, objects, properties, functions, and program 
+syntax and semantics described in this specification.</p>
+  <p>A conforming implementation of ECMAScript may choose to implement or not implement <dfn tabindex="-1">Normative Optional</dfn>
+ subclauses, unless otherwise indicated. Web browsers are generally 
+required to implement all normative optional subclauses. (See Annex <emu-xref href="#sec-additional-ecmascript-features-for-web-browsers" id="_ref_3"><a href="#sec-additional-ecmascript-features-for-web-browsers">B</a></emu-xref>.)
+ If any Normative Optional behaviour is implemented, all of the 
+behaviour in the containing Normative Optional clause must be 
+implemented. A Normative Optional clause is denoted in this 
+specification with the words "Normative Optional" in a coloured box, as 
+shown below.</p>
+
+  <emu-clause id="sec-conformance-normative-optional" oldids="sec-conformance.normative-optional" example="" normative-optional=""><div class="attributes-tag"><emu-xref href="#sec-conformance" id="_ref_1016"><a href="#sec-conformance">Normative Optional</a></emu-xref></div><span id="sec-conformance.normative-optional"></span>
+    <h1><span class="secnum">2.1</span> Example Normative Optional Clause Heading</h1>
+    <p>Example clause contents.</p>
+  </emu-clause>
+  <p>A conforming implementation of ECMAScript must implement <dfn tabindex="-1">Legacy</dfn>
+ subclauses, unless they are also marked as Normative Optional. All of 
+the language features and behaviours specified within Legacy subclauses 
+have one or more undesirable characteristics. However, their continued 
+usage in existing applications prevents their removal from this 
+specification. These features are not considered part of the core 
+ECMAScript language. Programmers should not use or assume the existence 
+of these features and behaviours when writing new ECMAScript code.</p>
+
+  <emu-clause id="sec-conformance-legacy" example="" legacy=""><div class="attributes-tag"><emu-xref href="#sec-conformance" id="_ref_1017"><a href="#sec-conformance">Legacy</a></emu-xref></div>
+    <h1><span class="secnum">2.2</span> Example Legacy Clause Heading</h1>
+    <p>Example clause contents.</p>
+  </emu-clause>
+
+  <emu-clause id="sec-conformance-legacy-normative-optional" example="" legacy="" normative-optional=""><div class="attributes-tag"><emu-xref href="#sec-conformance" id="_ref_1018"><a href="#sec-conformance">Normative Optional</a></emu-xref>, <emu-xref href="#sec-conformance" id="_ref_1019"><a href="#sec-conformance">Legacy</a></emu-xref></div>
+    <h1><span class="secnum">2.3</span> Example Legacy Normative Optional Clause Heading</h1>
+    <p>Example clause contents.</p>
+  </emu-clause>
+</emu-clause>
+
+<emu-clause id="sec-notational-conventions">
+  <h1><span class="secnum">5</span> Notational Conventions</h1>
+  <emu-clause id="sec-syntactic-and-lexical-grammars">
+    <h1><span class="secnum">5.1</span> Syntactic and Lexical Grammars</h1>
+    <emu-clause id="sec-grammar-notation" namespace="grammar-notation">
+      <h1><span class="secnum">5.1.5</span> Grammar Notation</h1>
+      <emu-clause id="sec-one-of">
+        <h1><span class="secnum">5.1.5.5</span> one of</h1>
+        <p>When the words “<b>one of</b>” follow the colon(s) in a 
+grammar definition, they signify that each of the terminal symbols on 
+the following line or lines is an alternative definition. For example, 
+the lexical grammar for ECMAScript contains the production:</p>
+        <emu-grammar type="definition" example=""><emu-production name="NonZeroDigit" type="lexical" oneof="">
+    <emu-nt><a href="#prod-grammar-notation-NonZeroDigit">NonZeroDigit</a></emu-nt> <emu-geq>::</emu-geq> <emu-oneof>one of</emu-oneof> <emu-rhs><emu-t>1</emu-t> <emu-t>2</emu-t> <emu-t>3</emu-t> <emu-t>4</emu-t> <emu-t>5</emu-t> <emu-t>6</emu-t> <emu-t>7</emu-t> <emu-t>8</emu-t> <emu-t>9</emu-t></emu-rhs>
+</emu-production>
+</emu-grammar>
+        <p>which is merely a convenient abbreviation for:</p>
+        <emu-grammar type="definition" example=""><emu-production name="NonZeroDigit" type="lexical" id="prod-grammar-notation-NonZeroDigit">
+    <emu-nt><a href="#prod-grammar-notation-NonZeroDigit">NonZeroDigit</a></emu-nt> <emu-geq>::</emu-geq> <emu-rhs a="ksql3txo">
+        <emu-t>1</emu-t>
+    </emu-rhs>
+    <emu-rhs a="xkcxbwmk">
+        <emu-t>2</emu-t>
+    </emu-rhs>
+</emu-production>
+</emu-grammar>
+      </emu-clause>
+      <emu-clause id="sec-lookahead-restrictions">
+        <h1><span class="secnum">5.1.5.7</span> Lookahead Restrictions</h1>
+        <p>the definition:</p>
+        <emu-grammar type="definition" example=""><emu-production name="LookaheadExample" type="lexical" id="prod-grammar-notation-LookaheadExample">
+    <emu-nt><a href="#prod-grammar-notation-LookaheadExample">LookaheadExample</a></emu-nt> <emu-geq>::</emu-geq> <emu-rhs a="addtyof5">
+        <emu-t>n</emu-t>
+        <emu-gann>[lookahead ∉ { <emu-t>1</emu-t>, <emu-t>3</emu-t>, <emu-t>5</emu-t>, <emu-t>7</emu-t>, <emu-t>9</emu-t> }]</emu-gann>
+        <emu-nt id="_ref_17845"><a href="#prod-grammar-notation-DecimalDigits">DecimalDigits</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a="ol8hhyg0">
+        <emu-nt id="_ref_17846"><a href="#prod-grammar-notation-DecimalDigit">DecimalDigit</a></emu-nt>
+        <emu-gann>[lookahead ∉ <emu-nt id="_ref_17847"><a href="#prod-grammar-notation-DecimalDigit">DecimalDigit</a></emu-nt>]</emu-gann>
+    </emu-rhs>
+</emu-production>
+</emu-grammar>
+        <p>matches either the letter <code>n</code> followed by one or more decimal digits the first of which is even, or a decimal digit not followed by another decimal digit.</p>
+      </emu-clause>
+      <emu-clause id="sec-no-lineterminator-here">
+        <h1><span class="secnum">5.1.5.8</span> [no <emu-nt id="_ref_17848"><a href="#prod-LineTerminator">LineTerminator</a></emu-nt> here]</h1>
+        <p>If the phrase “[no <emu-nt id="_ref_17849"><a href="#prod-LineTerminator">LineTerminator</a></emu-nt> here]” appears in the right-hand side of a production of the syntactic grammar, it indicates that the production is <em>a restricted production</em>: it may not be used if a <emu-nt id="_ref_17850"><a href="#prod-LineTerminator">LineTerminator</a></emu-nt> occurs in the input stream at the indicated position. For example, the production:</p>
+        <emu-grammar type="definition" example=""><emu-production name="ThrowStatement" id="prod-grammar-notation-ThrowStatement">
+    <emu-nt><a href="#prod-grammar-notation-ThrowStatement">ThrowStatement</a></emu-nt> <emu-geq>:</emu-geq> <emu-rhs a="_07izqvp">
+        <emu-t>throw</emu-t>
+        <emu-gann>[no <emu-nt id="_ref_17851"><a href="#prod-LineTerminator">LineTerminator</a></emu-nt> here]</emu-gann>
+        <emu-nt id="_ref_17852"><a href="#prod-Expression">Expression</a></emu-nt>
+        <emu-t>;</emu-t>
+    </emu-rhs>
+</emu-production>
+</emu-grammar>
+        <p>indicates that the production may not be used if a <emu-nt id="_ref_17853"><a href="#prod-LineTerminator">LineTerminator</a></emu-nt> occurs in the script between the <code>throw</code> token and the <emu-nt id="_ref_17854"><a href="#prod-Expression">Expression</a></emu-nt>.</p>
+        <p>Unless the presence of a <emu-nt id="_ref_17855"><a href="#prod-LineTerminator">LineTerminator</a></emu-nt> is forbidden by a restricted production, any number of occurrences of <emu-nt id="_ref_17856"><a href="#prod-LineTerminator">LineTerminator</a></emu-nt>
+ may appear between any two consecutive tokens in the stream of input 
+elements without affecting the syntactic acceptability of the script.</p>
+      </emu-clause>
+      <emu-clause id="sec-but-not">
+        <h1><span class="secnum">5.1.5.9</span> but not</h1>
+        <p>The right-hand side of a production may specify that certain expansions are not permitted by using the phrase “<b>but not</b>” and then indicating the expansions to be excluded. For example, the production:</p>
+        <emu-grammar type="definition" example=""><emu-production name="Identifier" type="lexical" id="prod-grammar-notation-Identifier">
+    <emu-nt><a href="#prod-grammar-notation-Identifier">Identifier</a></emu-nt> <emu-geq>::</emu-geq> <emu-rhs a="v6xddc2h">
+        <emu-nt id="_ref_17857"><a href="#prod-IdentifierName">IdentifierName</a></emu-nt> <emu-gmod>but not <emu-nt id="_ref_17858"><a href="#prod-ReservedWord">ReservedWord</a></emu-nt></emu-gmod>
+    </emu-rhs>
+</emu-production>
+</emu-grammar>
+        <p>means that the nonterminal <emu-nt id="_ref_17859"><a href="#prod-grammar-notation-Identifier">Identifier</a></emu-nt> may be replaced by any sequence of code points that could replace <emu-nt id="_ref_17860"><a href="#prod-IdentifierName">IdentifierName</a></emu-nt> provided that the same sequence of code points could not replace <emu-nt id="_ref_17861"><a href="#prod-ReservedWord">ReservedWord</a></emu-nt>.</p>
+      </emu-clause>
+
+    </emu-clause>
+  </emu-clause>
+</emu-clause>
+<emu-clause id="sec-ecmascript-data-types-and-values">
+  <h1><span class="secnum">6</span> ECMAScript Data Types and Values</h1>
+  <emu-clause id="sec-ecmascript-language-types">
+    <h1><span class="secnum">6.1</span> ECMAScript Language Types</h1>
+    <emu-clause id="sec-numeric-types">
+      <h1><span class="secnum">6.1.6</span> Numeric Types</h1>
+      <p>ECMAScript has two built-in numeric types: Number and BigInt. The following <emu-xref href="#sec-algorithm-conventions-abstract-operations" id="_ref_1302"><a href="#sec-algorithm-conventions-abstract-operations">abstract operations</a></emu-xref>
+ are defined over these numeric types. The "Result" column shows the 
+return type, along with an indication if it is possible for some 
+invocations of the operation to return an <emu-xref href="#sec-completion-record-specification-type" id="_ref_1303"><a href="#sec-completion-record-specification-type">abrupt completion</a></emu-xref>.</p>
+      <emu-table id="table-numeric-type-ops" caption="Numeric Type Operations"><figure><figcaption>Table 2: Numeric Type Operations</figcaption>
+        <table>
+          <thead>
+            <tr>
+              <th>
+                Operation
+              </th>
+              <th>
+                Example source
+              </th>
+              <th>
+                Invoked by the <emu-xref aoid="Evaluation" id="_ref_1304"><a href="#sec-evaluation">Evaluation</a></emu-xref> semantics of ...
+              </th>
+              <th>
+                Result
+              </th>
+            </tr>
+          </thead>
+          <tbody><tr>
+            <td>
+              <emu-xref aoid="Number::unaryMinus" id="_ref_1305"><a href="#sec-numeric-types-number-unaryMinus">Number::unaryMinus</a></emu-xref>
+            </td>
+            <td rowspan="2">
+              <code>-x</code>
+            </td>
+            <td rowspan="2">
+              <emu-xref href="#sec-unary-minus-operator" title="" id="_ref_71"><a href="#sec-unary-minus-operator">Unary <code>-</code> Operator</a></emu-xref>
+            </td>
+            <td>
+              Number
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <emu-xref aoid="BigInt::unaryMinus" id="_ref_1306"><a href="#sec-numeric-types-bigint-unaryMinus">BigInt::unaryMinus</a></emu-xref>
+            </td>
+            <td>
+              BigInt
+            </td>
+          </tr>
+        </tbody></table>
+      </figure></emu-table>
+    </emu-clause>
+  </emu-clause>
+</emu-clause>
+<emu-clause id="sec-abstract-operations">
+  <h1><span class="secnum">7</span> Abstract Operations</h1>
+  <emu-clause id="sec-type-conversion">
+    <h1><span class="secnum">7.1</span> Type Conversion</h1>
+    <emu-clause id="sec-toboolean" oldids="table-toboolean-conversions,sec-IsHTMLDDA-internal-slot-to-boolean" type="abstract operation" aoid="ToBoolean"><span id="sec-IsHTMLDDA-internal-slot-to-boolean"></span><span id="table-toboolean-conversions"></span>
+      <h1><span class="secnum">7.1.2</span> ToBoolean ( <var>argument</var> )</h1>
+      <p>The abstract operation ToBoolean takes argument <var>argument</var> (an <emu-xref href="#sec-ecmascript-language-types" id="_ref_2071"><a href="#sec-ecmascript-language-types">ECMAScript language value</a></emu-xref>) and returns a Boolean. It converts <var>argument</var> to a value of type Boolean. It performs the following steps when called:</p>
+      <emu-alg><ol><li><span aria-hidden="true" class="list-marker">1. </span>If <var>argument</var> <emu-xref href="#sec-ecmascript-language-types-boolean-type" id="_ref_2073"><a href="#sec-ecmascript-language-types-boolean-type">is a Boolean</a></emu-xref>, return <var>argument</var>.</li><li><span aria-hidden="true" class="list-marker">2. </span>If <var>argument</var> is one of <emu-val>undefined</emu-val>, <emu-val>null</emu-val>, <emu-val>+0</emu-val><sub>𝔽</sub>, <emu-val>-0</emu-val><sub>𝔽</sub>, <emu-val>NaN</emu-val>, <emu-val>0</emu-val><sub>ℤ</sub>, or the empty String, return <emu-val>false</emu-val>.</li><li id="step-to-boolean-web-compat-insertion-point" normative-optional=""><div class="attributes-tag"><emu-xref href="#sec-conformance" id="_ref_2072"><a href="#sec-conformance">Normative Optional</a></emu-xref></div><span aria-hidden="true" class="list-marker">3. </span>If the <emu-xref href="#host" id="_ref_2074"><a href="#host">host</a></emu-xref> is a web browser or otherwise supports <emu-xref href="#sec-IsHTMLDDA-internal-slot" title="" id="_ref_204"><a href="#sec-IsHTMLDDA-internal-slot">The <var class="field">[[IsHTMLDDA]]</var> Internal Slot</a></emu-xref>, then<ol><li><span aria-hidden="true" class="list-marker">   a. </span>If <var>argument</var> <emu-xref href="#sec-object-type" id="_ref_2075"><a href="#sec-object-type">is an Object</a></emu-xref> and <var>argument</var> has an <var class="field">[[IsHTMLDDA]]</var> internal slot, return <emu-val>false</emu-val>.</li></ol></li><li><span aria-hidden="true" class="list-marker">4. </span>Return <emu-val>true</emu-val>.</li></ol></emu-alg>
+    </emu-clause>
+  </emu-clause>
+</emu-clause>
+<emu-clause id="sec-ecmascript-language-statements-and-declarations">
+  <h1><span class="secnum">14</span> ECMAScript Language: Statements and Declarations</h1>
+  <emu-clause id="sec-return-statement">
+    <h1><span class="secnum">14.10</span> The <code>return</code> Statement</h1>
+    <h2>Syntax</h2>
+    <emu-grammar type="definition"><emu-production name="ReturnStatement" params="Yield, Await" id="prod-ReturnStatement">
+    <emu-nt params="Yield, Await"><a href="#prod-ReturnStatement">ReturnStatement</a><emu-mods><emu-params>[Yield, Await]</emu-params></emu-mods></emu-nt> <emu-geq>:</emu-geq> <emu-rhs a="cykzgrgr" id="prod-zZYaGxQ8">
+        <emu-t>return</emu-t>
+        <emu-t>;</emu-t>
+    </emu-rhs>
+    <emu-rhs a="tybfdyhl" id="prod-TbDZIC37">
+        <emu-t>return</emu-t>
+        <emu-gann>[no <emu-nt id="_ref_22059"><a href="#prod-LineTerminator">LineTerminator</a></emu-nt> here]</emu-gann>
+        <emu-nt params="+In, ?Yield, ?Await" id="_ref_22060"><a href="#prod-Expression">Expression</a><emu-mods><emu-params>[+In, ?Yield, ?Await]</emu-params></emu-mods></emu-nt>
+        <emu-t>;</emu-t>
+    </emu-rhs>
+</emu-production>
+</emu-grammar>
+    <emu-note><span class="note">Note</span><div class="note-contents">
+      <p>A <code>return</code> statement causes a function to cease execution and, in most cases, returns a value to the caller. If <emu-nt id="_ref_22061"><a href="#prod-Expression">Expression</a></emu-nt> is omitted, the return value is <emu-val>undefined</emu-val>. Otherwise, the return value is the value of <emu-nt id="_ref_22062"><a href="#prod-Expression">Expression</a></emu-nt>. A <code>return</code> statement may not actually return a value to the caller depending on surrounding context. For example, in a <code>try</code> block, a <code>return</code> statement's <emu-xref href="#sec-completion-record-specification-type" id="_ref_7371"><a href="#sec-completion-record-specification-type">Completion Record</a></emu-xref> may be replaced with another <emu-xref href="#sec-completion-record-specification-type" id="_ref_7372"><a href="#sec-completion-record-specification-type">Completion Record</a></emu-xref> during evaluation of the <code>finally</code> block.</p>
+    </div></emu-note>
+    <emu-clause id="sec-return-statement-runtime-semantics-evaluation" type="sdo">
+      <h1><span class="secnum">14.10.1</span> Runtime Semantics: Evaluation</h1>
+      <emu-grammar><emu-production name="ReturnStatement" collapsed="">
+    <emu-nt><a href="#prod-ReturnStatement">ReturnStatement</a></emu-nt> <emu-geq>:</emu-geq> <emu-rhs a="cykzgrgr" id="prod-G_yzzAkQ">
+        <emu-t>return</emu-t>
+        <emu-t>;</emu-t>
+    </emu-rhs>
+</emu-production>
+</emu-grammar>
+      <emu-alg><ol><li><span aria-hidden="true" class="list-marker">1. </span>Return <emu-xref aoid="ReturnCompletion" id="_ref_7373"><a href="#sec-returncompletion">ReturnCompletion</a></emu-xref>(<emu-val>undefined</emu-val>).</li></ol></emu-alg>
+      <emu-grammar><emu-production name="ReturnStatement" collapsed="">
+    <emu-nt><a href="#prod-ReturnStatement">ReturnStatement</a></emu-nt> <emu-geq>:</emu-geq> <emu-rhs a="tpdzx2lh" id="prod-iroo5DiR">
+        <emu-t>return</emu-t>
+        <emu-nt id="_ref_22063"><a href="#prod-Expression">Expression</a></emu-nt>
+        <emu-t>;</emu-t>
+    </emu-rhs>
+</emu-production>
+</emu-grammar>
+      <emu-alg><ol><li><span aria-hidden="true" class="list-marker">1. </span>Let <var>exprRef</var> be ?&nbsp;<emu-xref aoid="Evaluation" id="_ref_7374"><a href="#sec-evaluation" class="e-user-code">Evaluation</a></emu-xref> of <emu-nt id="_ref_22064"><a href="#prod-Expression">Expression</a></emu-nt>.</li><li><span aria-hidden="true" class="list-marker">2. </span>Let <var>exprValue</var> be ?&nbsp;<emu-xref aoid="GetValue" id="_ref_7375"><a href="#sec-getvalue" class="e-user-code">GetValue</a></emu-xref>(<var>exprRef</var>).</li><li><span aria-hidden="true" class="list-marker">3. </span>If <emu-xref aoid="GetGeneratorKind" id="_ref_7376"><a href="#sec-getgeneratorkind">GetGeneratorKind</a></emu-xref>() is <emu-const>async</emu-const>, set <var>exprValue</var> to ?&nbsp;<emu-xref aoid="Await" id="_ref_7377"><a href="#await" class="e-user-code">Await</a></emu-xref>(<var>exprValue</var>).</li><li><span aria-hidden="true" class="list-marker">4. </span>Return <emu-xref aoid="ReturnCompletion" id="_ref_7378"><a href="#sec-returncompletion">ReturnCompletion</a></emu-xref>(<var>exprValue</var>).</li></ol></emu-alg>
+    </emu-clause>
+  </emu-clause>
+</emu-clause>
+<emu-clause id="sec-numbers-and-dates">
+  <h1><span class="secnum">21</span> Numbers and Dates</h1>
+  <emu-clause id="sec-number-objects">
+    <h1><span class="secnum">21.1</span> Number Objects</h1>
+    <emu-clause id="sec-properties-of-the-number-constructor">
+      <h1><span class="secnum">21.1.2</span> Properties of the Number Constructor</h1>
+      <emu-clause id="sec-number.max_safe_integer">
+        <h1><span class="secnum">21.1.2.6</span> Number.MAX_SAFE_INTEGER</h1>
+        <emu-note><span class="note">Note</span><div class="note-contents">
+          <p>Due to rounding behaviour necessitated by precision limitations of <emu-xref href="#sec-bibliography" id="_ref_10194"><a href="#sec-bibliography">IEEE 754-2019</a></emu-xref>, the <emu-xref href="#number-value-for" id="_ref_10195"><a href="#number-value-for">Number value for</a></emu-xref> every <emu-xref href="#integer" id="_ref_10196"><a href="#integer">integer</a></emu-xref> greater than <code>Number.MAX_SAFE_INTEGER</code> is shared with at least one other <emu-xref href="#integer" id="_ref_10197"><a href="#integer">integer</a></emu-xref>. Such large-magnitude <emu-xref href="#integer" id="_ref_10198"><a href="#integer">integers</a></emu-xref> are therefore not <emu-xref href="#safe-integer" id="_ref_636"><a href="#safe-integer">safe</a></emu-xref>,
+ and are not guaranteed to be exactly representable as Number values or 
+even to be distinguishable from each other. For example, both <code>9007199254740992</code> and <code>9007199254740993</code> evaluate to the Number value <emu-val>9007199254740992</emu-val><sub>𝔽</sub>.</p>
+        </div></emu-note>
+        <p>The value of <code>Number.MAX_SAFE_INTEGER</code> is <emu-val>9007199254740991</emu-val><sub>𝔽</sub> (<emu-xref aoid="𝔽" id="_ref_10199"><a href="#𝔽">𝔽</a></emu-xref>(2<span aria-hidden="true">**</span><sup>53</sup> - 1)).</p>
+        <p>This property has the attributes { <var class="field">[[Writable]]</var>: <emu-val>false</emu-val>, <var class="field">[[Enumerable]]</var>: <emu-val>false</emu-val>, <var class="field">[[Configurable]]</var>: <emu-val>false</emu-val> }.</p>
+      </emu-clause>
+
+      <emu-clause id="sec-number.max_value">
+        <h1><span class="secnum">21.1.2.7</span> Number.MAX_VALUE</h1>
+        <p>The value of <code>Number.MAX_VALUE</code> is the largest positive <emu-xref href="#finite" id="_ref_10200"><a href="#finite">finite</a></emu-xref> value of the <emu-xref href="#sec-ecmascript-language-types-number-type" id="_ref_10201"><a href="#sec-ecmascript-language-types-number-type">Number type</a></emu-xref>, which is approximately <emu-eqn class="inline">1.7976931348623157 × 10<span aria-hidden="true">**</span><sup>308</sup></emu-eqn>.</p>
+        <p>This property has the attributes { <var class="field">[[Writable]]</var>: <emu-val>false</emu-val>, <var class="field">[[Enumerable]]</var>: <emu-val>false</emu-val>, <var class="field">[[Configurable]]</var>: <emu-val>false</emu-val> }.</p>
+      </emu-clause>
+
+    </emu-clause>
+    <emu-clause id="sec-properties-of-the-number-prototype-object">
+      <h1><span class="secnum">21.1.3</span> Properties of the Number Prototype Object</h1>
+      <emu-clause id="sec-number.prototype.toexponential" type="built-in function">
+        <h1><span class="secnum">21.1.3.2</span> Number.prototype.toExponential ( <var>fractionDigits</var> )</h1>
+        <p>This method returns a String containing this Number value 
+represented in decimal exponential notation with one digit before the 
+significand's decimal point and <var>fractionDigits</var> digits after the significand's decimal point. If <var>fractionDigits</var> is <emu-val>undefined</emu-val>, it includes as many significand digits as necessary to uniquely specify the Number (just like in <emu-xref aoid="ToString" id="_ref_10217"><a href="#sec-tostring">ToString</a></emu-xref> except that in this case the Number is always output in exponential notation).</p>
+        <p>It performs the following steps when called:</p>
+        <emu-alg><ol><li><span aria-hidden="true" class="list-marker">1. </span>Let <var>x</var> be ?&nbsp;<emu-xref aoid="ThisNumberValue" id="_ref_10218"><a href="#sec-thisnumbervalue">ThisNumberValue</a></emu-xref>(<emu-val>this</emu-val> value).</li><li><span aria-hidden="true" class="list-marker">2. </span>Let <var>f</var> be ?&nbsp;<emu-xref aoid="ToIntegerOrInfinity" id="_ref_10219"><a href="#sec-tointegerorinfinity" class="e-user-code">ToIntegerOrInfinity</a></emu-xref>(<var>fractionDigits</var>).</li><li><span aria-hidden="true" class="list-marker">3. </span><emu-xref href="#assert" id="_ref_10220"><a href="#assert">Assert</a></emu-xref>: If <var>fractionDigits</var> is <emu-val>undefined</emu-val>, then <var>f</var> is 0.</li><li><span aria-hidden="true" class="list-marker">4. </span>If <var>x</var> is not <emu-xref href="#finite" id="_ref_10221"><a href="#finite">finite</a></emu-xref>, return <emu-xref aoid="Number::toString" id="_ref_10222"><a href="#sec-numeric-types-number-tostring">Number::toString</a></emu-xref>(<var>x</var>, 10).</li><li><span aria-hidden="true" class="list-marker">5. </span>If <var>f</var> &lt; 0 or <var>f</var> &gt; 100, throw a <emu-val>RangeError</emu-val> exception.</li><li><span aria-hidden="true" class="list-marker">6. </span>Set <var>x</var> to <emu-xref aoid="ℝ" id="_ref_10223"><a href="#ℝ">ℝ</a></emu-xref>(<var>x</var>).</li><li><span aria-hidden="true" class="list-marker">7. </span>Let <var>s</var> be the empty String.</li><li><span aria-hidden="true" class="list-marker">8. </span>If <var>x</var> &lt; 0, then<ol><li><span aria-hidden="true" class="list-marker">   a. </span>Set <var>s</var> to <emu-val>"-"</emu-val>.</li><li><span aria-hidden="true" class="list-marker">   b. </span>Set <var>x</var> to -<var>x</var>.</li></ol></li><li><span aria-hidden="true" class="list-marker">9. </span>If <var>x</var> = 0, then<ol><li><span aria-hidden="true" class="list-marker">   a. </span>Let <var>m</var> be the String value consisting of <var>f</var> + 1 occurrences of the code unit 0x0030 (DIGIT ZERO).</li><li><span aria-hidden="true" class="list-marker">   b. </span>Let <var>e</var> be 0.</li></ol></li><li><span aria-hidden="true" class="list-marker">10. </span>Else,<ol><li><span aria-hidden="true" class="list-marker">    a. </span>If <var>fractionDigits</var> is not <emu-val>undefined</emu-val>, then<ol><li><span aria-hidden="true" class="list-marker">       i. </span>Let <var>e</var> and <var>n</var> be <emu-xref href="#integer" id="_ref_10224"><a href="#integer">integers</a></emu-xref> such that 10<span aria-hidden="true">**</span><sup><var>f</var></sup> ≤ <var>n</var> &lt; 10<span aria-hidden="true">**(</span><sup><var>f</var> + 1</sup><span aria-hidden="true">)</span> and for which <var>n</var> × 10<span aria-hidden="true">**(</span><sup><var>e</var> - <var>f</var></sup><span aria-hidden="true">)</span> - <var>x</var> is as close to zero as possible. If there are two such sets of <var>e</var> and <var>n</var>, pick the <var>e</var> and <var>n</var> for which <var>n</var> × 10<span aria-hidden="true">**(</span><sup><var>e</var> - <var>f</var></sup><span aria-hidden="true">)</span> is larger.</li></ol></li><li><span aria-hidden="true" class="list-marker">    b. </span>Else,<ol><li id="step-number-proto-toexponential-intermediate-values"><span aria-hidden="true" class="list-marker">       i. </span>Let <var>e</var>, <var>n</var>, and <var>ff</var> be <emu-xref href="#integer" id="_ref_10225"><a href="#integer">integers</a></emu-xref> such that <var>ff</var> ≥ 0, 10<span aria-hidden="true">**</span><sup><var>ff</var></sup> ≤ <var>n</var> &lt; 10<span aria-hidden="true">**(</span><sup><var>ff</var> + 1</sup><span aria-hidden="true">)</span>, <emu-xref aoid="𝔽" id="_ref_10226"><a href="#𝔽">𝔽</a></emu-xref>(<var>n</var> × 10<span aria-hidden="true">**(</span><sup><var>e</var> - <var>ff</var></sup><span aria-hidden="true">)</span>) is <emu-xref aoid="𝔽" id="_ref_10227"><a href="#𝔽">𝔽</a></emu-xref>(<var>x</var>), and <var>ff</var> is as small as possible. Note that the decimal representation of <var>n</var> has <var>ff</var> + 1 digits, <var>n</var> is not divisible by 10, and the least significant digit of <var>n</var> is not necessarily uniquely determined by these criteria.</li><li><span aria-hidden="true" class="list-marker">       ii. </span>Set <var>f</var> to <var>ff</var>.</li></ol></li><li><span aria-hidden="true" class="list-marker">    c. </span>Let <var>m</var> be the String value consisting of the digits of the decimal representation of <var>n</var> (in order, with no leading zeroes).</li></ol></li><li><span aria-hidden="true" class="list-marker">11. </span>If <var>f</var> ≠ 0, then<ol><li><span aria-hidden="true" class="list-marker">    a. </span>Let <var>a</var> be the first code unit of <var>m</var>.</li><li><span aria-hidden="true" class="list-marker">    b. </span>Let <var>b</var> be the other <var>f</var> code units of <var>m</var>.</li><li><span aria-hidden="true" class="list-marker">    c. </span>Set <var>m</var> to the <emu-xref href="#string-concatenation" id="_ref_10228"><a href="#string-concatenation">string-concatenation</a></emu-xref> of <var>a</var>, <emu-val>"."</emu-val>, and <var>b</var>.</li></ol></li><li><span aria-hidden="true" class="list-marker">12. </span>If <var>e</var> = 0, then<ol><li><span aria-hidden="true" class="list-marker">    a. </span>Let <var>c</var> be <emu-val>"+"</emu-val>.</li><li><span aria-hidden="true" class="list-marker">    b. </span>Let <var>d</var> be <emu-val>"0"</emu-val>.</li></ol></li><li><span aria-hidden="true" class="list-marker">13. </span>Else,<ol><li><span aria-hidden="true" class="list-marker">    a. </span>If <var>e</var> &gt; 0, then<ol><li><span aria-hidden="true" class="list-marker">       i. </span>Let <var>c</var> be <emu-val>"+"</emu-val>.</li></ol></li><li><span aria-hidden="true" class="list-marker">    b. </span>Else,<ol><li><span aria-hidden="true" class="list-marker">       i. </span><emu-xref href="#assert" id="_ref_10229"><a href="#assert">Assert</a></emu-xref>: <var>e</var> &lt; 0.</li><li><span aria-hidden="true" class="list-marker">       ii. </span>Let <var>c</var> be <emu-val>"-"</emu-val>.</li><li><span aria-hidden="true" class="list-marker">       iii. </span>Set <var>e</var> to -<var>e</var>.</li></ol></li><li><span aria-hidden="true" class="list-marker">    c. </span>Let <var>d</var> be the String value consisting of the digits of the decimal representation of <var>e</var> (in order, with no leading zeroes).</li></ol></li><li><span aria-hidden="true" class="list-marker">14. </span>Set <var>m</var> to the <emu-xref href="#string-concatenation" id="_ref_10230"><a href="#string-concatenation">string-concatenation</a></emu-xref> of <var>m</var>, <emu-val>"e"</emu-val>, <var>c</var>, and <var>d</var>.</li><li><span aria-hidden="true" class="list-marker">15. </span>Return the <emu-xref href="#string-concatenation" id="_ref_10231"><a href="#string-concatenation">string-concatenation</a></emu-xref> of <var>s</var> and <var>m</var>.</li></ol></emu-alg>
+        <emu-note><span class="note">Note</span><div class="note-contents">
+          <p>For implementations that provide more accurate conversions 
+than required by the rules above, it is recommended that the following 
+alternative version of step <emu-xref href="#step-number-proto-toexponential-intermediate-values" id="_ref_638"><a href="#step-number-proto-toexponential-intermediate-values">10.b.i</a></emu-xref> be used as a guideline:</p>
+          <emu-alg replaces-step="step-number-proto-toexponential-intermediate-values"><ol start="1" class="nested-twice"><li><span aria-hidden="true" class="list-marker">i. </span>Let <var>e</var>, <var>n</var>, and <var>ff</var> be <emu-xref href="#integer" id="_ref_10232"><a href="#integer">integers</a></emu-xref> such that <var>ff</var> ≥ 0, 10<span aria-hidden="true">**</span><sup><var>ff</var></sup> ≤ <var>n</var> &lt; 10<span aria-hidden="true">**(</span><sup><var>ff</var> + 1</sup><span aria-hidden="true">)</span>, <emu-xref aoid="𝔽" id="_ref_10233"><a href="#𝔽">𝔽</a></emu-xref>(<var>n</var> × 10<span aria-hidden="true">**(</span><sup><var>e</var> - <var>ff</var></sup><span aria-hidden="true">)</span>) is <emu-xref aoid="𝔽" id="_ref_10234"><a href="#𝔽">𝔽</a></emu-xref>(<var>x</var>), and <var>ff</var> is as small as possible. If there are multiple possibilities for <var>n</var>, choose the value of <var>n</var> for which <emu-xref aoid="𝔽" id="_ref_10235"><a href="#𝔽">𝔽</a></emu-xref>(<var>n</var> × 10<span aria-hidden="true">**(</span><sup><var>e</var> - <var>ff</var></sup><span aria-hidden="true">)</span>) is closest in value to <emu-xref aoid="𝔽" id="_ref_10236"><a href="#𝔽">𝔽</a></emu-xref>(<var>x</var>). If there are two such possible values of <var>n</var>, choose the one that is even.</li></ol></emu-alg>
+        </div></emu-note>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>
+  <emu-clause id="sec-date-objects">
+    <h1><span class="secnum">21.4</span> Date Objects</h1>
+    <emu-clause id="sec-overview-of-date-objects-and-definitions-of-abstract-operations">
+      <h1><span class="secnum">21.4.1</span> Overview of Date Objects and Definitions of Abstract Operations</h1>
+      <emu-clause id="sec-time-related-constants">
+        <h1><span class="secnum">21.4.1.2</span> Time-related Constants</h1>
+        <p>These constants are referenced by algorithms in the following sections.</p>
+        <emu-eqn id="eqn-HoursPerDay" aoid="HoursPerDay"><div>HoursPerDay = 24</div></emu-eqn>
+        <emu-eqn id="eqn-MinutesPerHour" aoid="MinutesPerHour"><div>MinutesPerHour = 60</div></emu-eqn>
+        <emu-eqn id="eqn-SecondsPerMinute" aoid="SecondsPerMinute"><div>SecondsPerMinute = 60</div></emu-eqn>
+        <emu-eqn id="eqn-msPerSecond" aoid="msPerSecond"><div>msPerSecond = <emu-val>1000</emu-val><sub>𝔽</sub></div></emu-eqn>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>
+</emu-clause>
+<emu-annex id="sec-grammar-summary">
+  <h1><span class="secnum">Annex A <span class="annex-kind">(informative)</span></span> Grammar Summary</h1>
+
+  <emu-annex id="sec-lexical-grammar">
+    <h1><span class="secnum">A.1</span> Lexical Grammar</h1>
+    <emu-production name="SourceCharacter" type="lexical">
+    <emu-nt><a href="#prod-SourceCharacter">SourceCharacter</a></emu-nt> <emu-geq>::</emu-geq> <emu-rhs a="xks4vqzw">
+        <emu-gprose>any Unicode code point</emu-gprose>
+    </emu-rhs>
+</emu-production>
+    <emu-production name="InputElementDiv" type="lexical">
+    <emu-nt><a href="#prod-InputElementDiv">InputElementDiv</a></emu-nt> <emu-geq>::</emu-geq> <emu-rhs a="fctcswat">
+        <emu-nt><a href="#prod-WhiteSpace">WhiteSpace</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a="ozmczrck">
+        <emu-nt><a href="#prod-LineTerminator">LineTerminator</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a="ft16wloj">
+        <emu-nt><a href="#prod-Comment">Comment</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a="gxwilro0">
+        <emu-nt><a href="#prod-CommonToken">CommonToken</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a="kanqhgik">
+        <emu-nt><a href="#prod-DivPunctuator">DivPunctuator</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a="ehmup46z">
+        <emu-nt><a href="#prod-RightBracePunctuator">RightBracePunctuator</a></emu-nt>
+    </emu-rhs>
+</emu-production>
+  </emu-annex>
+</emu-annex>
+<emu-annex id="sec-additional-ecmascript-features-for-web-browsers" namespace="annexB" normative="">
+  <h1><span class="secnum">Annex B <span class="annex-kind">(normative)</span></span> Additional ECMAScript Features for Web Browsers</h1>
+  <p>The ECMAScript language syntax and semantics defined in this annex are required when the ECMAScript <emu-xref href="#host" id="_ref_17484"><a href="#host">host</a></emu-xref> is a web browser. The content of this annex is normative but optional if the ECMAScript <emu-xref href="#host" id="_ref_17485"><a href="#host">host</a></emu-xref> is not a web browser.</p>
+  <p>Some features defined in this annex are specified in this annex, and some are specified in the main body of this document.</p>
+  <emu-annex id="sec-additional-syntax">
+    <h1><span class="secnum">B.1</span> Additional Syntax</h1>
+
+    <emu-annex id="sec-html-like-comments">
+      <h1><span class="secnum">B.1.1</span> HTML-like Comments</h1>
+      <p>The syntax and semantics of <emu-xref href="#sec-comments" id="_ref_856"><a href="#sec-comments">12.4</a></emu-xref> is extended as follows except that this extension is not allowed when parsing source text using the <emu-xref href="#sec-context-free-grammars" id="_ref_17489"><a href="#sec-context-free-grammars">goal symbol</a></emu-xref> <emu-nt id="_ref_24744"><a href="#prod-Module">Module</a></emu-nt>:</p>
+      <h2>Syntax</h2>
+      <emu-grammar type="definition"><emu-production name="InputElementHashbangOrRegExp" type="lexical" id="prod-annexB-InputElementHashbangOrRegExp">
+    <emu-nt><a href="#prod-annexB-InputElementHashbangOrRegExp">InputElementHashbangOrRegExp</a></emu-nt> <emu-geq>::</emu-geq> <emu-rhs a="fctcswat">
+        <emu-nt id="_ref_24745"><a href="#prod-WhiteSpace">WhiteSpace</a></emu-nt>
+    </emu-rhs>
+</emu-production>
+</emu-grammar>
+    </emu-annex>
+  </emu-annex>
+</emu-annex>
+<emu-annex id="sec-bibliography" back-matter="">
+  <h1>Bibliography</h1>
+  <ol>
+    <li>
+      <dfn tabindex="-1">IEEE 754-2019</dfn>: <i>IEEE Standard for Floating-Point Arithmetic</i>. Institute of Electrical and Electronic Engineers, New York (2019)
+      <emu-note><span class="note">Note</span><div class="note-contents">
+        <p>There are no normative changes between IEEE 754-2008 and IEEE 754-2019 that affect the ECMA-262 specification.</p>
+      </div></emu-note>
+    </li>
+    <li>
+      <i>The Unicode Standard</i>, available at &lt;<a href="https://unicode.org/versions/latest">https://unicode.org/versions/latest</a>&gt;
+    </li>
+</emu-annex>
+<emu-annex id="sec-colophon" back-matter="">
+  <h1>Colophon</h1>
+</emu-annex><emu-annex id="sec-copyright-and-software-license" back-matter="">
+        <h1>Copyright &amp; Software License</h1>
+        <p class="ECMAaddress">Ecma International</p>
+<p class="ECMAaddress">Web: <a href="https://ecma-international.org/">https://ecma-international.org/</a></p>
+
+        <div class="copyright-notice" id="copyright-notice"><h2>Copyright Notice</h2>
+<div class="alternative-copyright">
+  <p>ALTERNATIVE COPYRIGHT NOTICE AND COPYRIGHT LICENSE</p>
+
+  <p>© 2026 Ecma International</p>
+
+
+  <p>
+    Permission under Ecma’s copyright to copy, modify, prepare derivative works
+    of, and distribute this work, with or without modification, for any purpose
+    and without fee or royalty is hereby granted, provided that you include the
+    following on ALL copies of the work or portions thereof, including
+    modifications:
+  </p>
+
+</div>
+</div>
+        <h2>Software License</h2>
+        <p>All Software contained in this document ("Software") is 
+protected by copyright and is being made available under the "BSD 
+License", included below. This Software may be subject to third party 
+rights (rights from parties other than Ecma International), including 
+patent rights, and no licenses under such third party rights are granted
+ under this license even if the third party concerned is a member of 
+Ecma International. SEE THE ECMA CODE OF CONDUCT IN PATENT MATTERS 
+AVAILABLE AT <a href="https://ecma-international.org/memento/codeofconduct.htm">https://ecma-international.org/memento/codeofconduct.htm</a> FOR INFORMATION REGARDING THE LICENSING OF PATENT CLAIMS THAT ARE REQUIRED TO IMPLEMENT ECMA INTERNATIONAL STANDARDS.</p>
+
+<p>Redistribution and use in source and binary forms, with or without 
+modification, are permitted provided that the following conditions are 
+met:</p>
+
+<ol>
+  <li>Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.</li>
+  <li>Redistributions in binary form must reproduce the above copyright 
+notice, this list of conditions and the following disclaimer in the 
+documentation and/or other materials provided with the distribution.</li>
+  <li>Neither the name of the authors nor Ecma International may be used
+ to endorse or promote products derived from this software without 
+specific prior written permission.</li>
+</ol>
+      </emu-annex>
+<div id="references-pane-container"><div id="references-pane-spacer" class="menu-spacer"></div><div id="references-pane"><div class="menu-pane-header"><span></span><a></a><span id="references-pane-close"></span></div><div id="references-pane-table-container"><table id="references-pane-table"><tbody></tbody></table></div></div></div></div><div class="toolbox-container"><div class="toolbox"><a href="#">Syntax-Directed Operations</a></div></div><div class="toolbox-container"><div class="toolbox"><a>Permalink</a> <a href="#">Pin</a> <a href="#"></a></div></div></body></html>

@@ -547,7 +547,7 @@ An earlier edition has `editionInForce` set to the latest edition, which is also
 
 ### Fetch
 
-An edition is one page: 8.3 MB for the seventeenth. The draft is `https://tc39.es/ecma262/multipage/`, whose menu links 38 pages as `{page}.html#{clause id}`; that menu is the map from clause to page. An id it lacks, such as a term's, is in `https://tc39.es/ecma262/assets/js/multipage.js` (34,484 ids), with which the pages send on old links; if that script changes its form, every page is read. `https://tc39.es/ecma402/` is one page. Editions have no multipage copy (404). A 404 on an edition: not published.
+An edition is one page: 8.3 MB for the seventeenth. The draft is `https://tc39.es/ecma262/multipage/`, whose menu links 38 pages as `{page}.html#{clause id}`; that menu is the map from clause to page. It prints "SS:" and "RS:" for "Static Semantics:" and "Runtime Semantics:" in 279 lines, so a heading is compared with the link's `title`. An id it lacks, such as a term's, is in `https://tc39.es/ecma262/assets/js/multipage.js` (34,484 ids), with which the pages send on old links; 506 ids of productions stand on two pages, and the first in the script is the chapter's, the other Annex A's. If that script is gone or changes its form, every page is read. `https://tc39.es/ecma402/` is one page. Editions have no multipage copy (404). A 404 on an edition: not published.
 
 Background reads of `262.ecma-international.org`, the daily check for a new edition included, are at least 10 seconds apart. A caller read of an edition goes ahead of them.
 
@@ -561,7 +561,8 @@ Background reads of `262.ecma-international.org`, the daily check for a new edit
 - Editions before Ecmarkup print "(informative)" in front of an annex's name. It is not part of the heading.
 - `emu-note` is an informative note.
 - `emu-annex` without `normative` is informative. A nested annex inherits.
-- `legal` is `Copyright & Software License`. Ecma requires the full notice to be viewable.
+- `legal` is `Copyright & Software License`. Ecma requires the full notice to be viewable. ECMAScript 2015 prints it on the title page, from the line "COPYRIGHT NOTICE" on.
+- "Changes to FunctionDeclarationInstantiation" and its like in Annex B are steps that browsers follow: role `body`.
 
 ### Keywords and definitions
 

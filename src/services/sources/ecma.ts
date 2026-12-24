@@ -272,13 +272,15 @@ const read = (
   },
 });
 
-/** The page of each id in the draft of ECMA-262, from the script with which its pages send on old links. Empty when the script has another form: then every page is read. */
+/** The page of each id in the draft of ECMA-262, from the script with which its pages send on old links. Empty when the script is gone or has another form: then every page is read. */
 async function pagesOfIds(base: string, io: SourceIo): Promise<ReadonlyMap<string, string>> {
   const url = new URL('../assets/js/multipage.js', base).href;
-  const { body } = await io.http.text({ url }, io);
+  const pages = new Map<string, string>();
+  const answer = await io.http.text({ url, expect: [404] }, io);
+  if (answer.state === 'status') return pages;
+  const { body } = answer;
   const start = body.indexOf("JSON.parse('{");
   const end = body.indexOf("}')", start);
-  const pages = new Map<string, string>();
   if (start === -1 || end === -1) return pages;
   let names: unknown;
   try {
@@ -289,7 +291,8 @@ async function pagesOfIds(base: string, io: SourceIo): Promise<ReadonlyMap<strin
   for (const [name, ids] of Object.entries(names ?? {})) {
     if (!Array.isArray(ids)) continue;
     const page = name === 'index' ? base : `${base}${name}.html`;
-    for (const id of ids) if (typeof id === 'string') pages.set(id, page);
+    // A production stands in its chapter and again in an annex. The script takes the first.
+    for (const id of ids) if (typeof id === 'string' && !pages.has(id)) pages.set(id, page);
   }
   return pages;
 }

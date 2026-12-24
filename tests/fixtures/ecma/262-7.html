@@ -1,0 +1,96 @@
+<!doctype html>
+<head><meta charset="utf-8">
+<title>ECMAScript® 2016 Language Specification</title><script type="application/json" id="menu-search-biblio">[{"type":"term","term":"%Proxy%","refId":"sec-proxy-constructor","namespace":"https://tc39.github.io/ecma262/","location":"","key":"%Proxy%"}]</script></head><body><!-- Google Tag Manager (noscript) -->
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-N24TS38C"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<!-- End Google Tag Manager (noscript) --><div id="menu-spacer"></div><div id="menu"><div id="menu-search"><input type="text" id="menu-search-box" placeholder="Search..."><div id="menu-search-results" class="inactive"></div></div><div id="menu-toc"><ol class="toc"><li><span class="item-toggle-none"></span><a href="#" title="Introduction"><span class="secnum"></span> Introduction</a></li><li><span class="item-toggle-none"></span><a href="#sec-scope" title="Scope"><span class="secnum">1</span> Scope</a></li><li><span class="item-toggle-none"></span><a href="#sec-bibliography" title="Bibliography"><span class="secnum">F</span> Bibliography</a></li></ol></div></div><h1 class="shortname">ECMA-262</h1><h1 class="version">7ᵗʰ Edition / June 2016</h1><h1 class="title">ECMAScript® 2016 Language Specification</h1><img src="img/ecma-logo.jpg">
+<emu-intro>
+  <h1><span class="secnum"></span>Introduction<span class="utils"><span class="anchor"><a href="#">#</a></span></span></h1>
+  <p>This Ecma Standard defines the ECMAScript 2016 Language. It is the seventh edition of the ECMAScript Language Specification. Since publication of the first edition in 1997, ECMAScript has grown to be one of the world's most widely used general purpose programming languages. It is best known as the language embedded in web browsers but has also been widely adopted for server and embedded applications.</p>
+  </p>
+</emu-intro>
+<emu-clause id="sec-scope">
+  <h1><span class="secnum">1</span>Scope<span class="utils"><span class="anchor"><a href="#sec-scope">#</a></span></span></h1>
+  <p>This Standard defines the ECMAScript 2016 general purpose programming language.</p>
+</emu-clause>
+<emu-clause id="sec-ecmascript-language-statements-and-declarations">
+  <h1><span class="secnum">13</span>ECMAScript Language: Statements and Declarations<span class="utils"><span class="anchor"><a href="#sec-ecmascript-language-statements-and-declarations">#</a></span></span></h1>
+  <emu-clause id="sec-return-statement">
+    <h1><span class="secnum">13.10</span>The <code>return</code> Statement<span class="utils"><span class="anchor"><a href="#sec-return-statement">#</a></span></span></h1>
+    <h2>Syntax</h2>
+    <emu-grammar><emu-production name="ReturnStatement" params="Yield">
+    <emu-nt params="Yield"><a href="#prod-ReturnStatement">ReturnStatement</a><emu-mods><emu-params>[Yield]</emu-params></emu-mods></emu-nt><emu-geq>:</emu-geq><emu-rhs a="0b293381"><emu-t>return</emu-t><emu-t>;</emu-t></emu-rhs>
+    <emu-rhs a="07ba34fa"><emu-t>return</emu-t><emu-gann>[no <emu-nt><a href="#prod-LineTerminator">LineTerminator</a></emu-nt> here]</emu-gann><emu-nt params="In, ?Yield"><a href="#prod-Expression">Expression</a><emu-mods><emu-params>[In, ?Yield]</emu-params></emu-mods></emu-nt><emu-t>;</emu-t></emu-rhs>
+</emu-production></emu-grammar>
+    <emu-note><span class="note">Note</span>
+      <p>A <code>return</code> statement causes a function to cease execution and return a value to the caller. If <emu-nt><a href="#prod-Expression">Expression</a></emu-nt> is omitted, the return value is <emu-val>undefined</emu-val>. Otherwise, the return value is the value of <emu-nt><a href="#prod-Expression">Expression</a></emu-nt>.</p>
+    </emu-note>
+
+    <!-- es6num="13.10.1" -->
+    <emu-clause id="sec-return-statement-runtime-semantics-evaluation">
+      <h1><span class="secnum">13.10.1</span>Runtime Semantics: Evaluation<span class="utils"><span class="anchor"><a href="#sec-return-statement-runtime-semantics-evaluation">#</a></span></span></h1>
+      <emu-grammar><emu-production name="ReturnStatement" collapsed="">
+    <emu-nt><a href="#prod-ReturnStatement">ReturnStatement</a></emu-nt><emu-geq>:</emu-geq><emu-rhs a="0b293381"><emu-t>return</emu-t><emu-t>;</emu-t></emu-rhs>
+</emu-production></emu-grammar>
+      <emu-alg><ol><li>Return <emu-xref aoid="Completion"><a href="#sec-completion-record-specification-type">Completion</a></emu-xref>{[[Type]]: <emu-const>return</emu-const>, [[Value]]: <emu-val>undefined</emu-val>, [[Target]]: <emu-const>empty</emu-const>}.
+      </li></ol></emu-alg>
+      <emu-grammar><emu-production name="ReturnStatement" collapsed="">
+    <emu-nt><a href="#prod-ReturnStatement">ReturnStatement</a></emu-nt><emu-geq>:</emu-geq><emu-rhs a="b4f7595f"><emu-t>return</emu-t><emu-nt><a href="#prod-Expression">Expression</a></emu-nt><emu-t>;</emu-t></emu-rhs>
+</emu-production></emu-grammar>
+      <emu-alg><ol><li>Let <var>exprRef</var> be the result of evaluating <emu-nt><a href="#prod-Expression">Expression</a></emu-nt>.</li><li>Let <var>exprValue</var> be ? <emu-xref aoid="GetValue"><a href="#sec-getvalue">GetValue</a></emu-xref>(<var>exprRef</var>).</li><li>Return <emu-xref aoid="Completion"><a href="#sec-completion-record-specification-type">Completion</a></emu-xref>{[[Type]]: <emu-const>return</emu-const>, [[Value]]: <var>exprValue</var>, [[Target]]: <emu-const>empty</emu-const>}.
+      </li></ol></emu-alg>
+    </emu-clause>
+  </emu-clause>
+</emu-clause>
+<emu-annex id="sec-grammar-summary">
+  <h1><span class="secnum">A</span>Grammar Summary<span class="utils"><span class="anchor"><a href="#sec-grammar-summary">#</a></span></span></h1>
+  <emu-annex id="sec-lexical-grammar">
+    <h1><span class="secnum">A.1</span>Lexical Grammar<span class="utils"><span class="anchor"><a href="#sec-lexical-grammar">#</a></span></span></h1>
+    <emu-production name="SourceCharacter" type="lexical">
+    <emu-nt><a href="#prod-SourceCharacter">SourceCharacter</a></emu-nt><emu-geq>::</emu-geq><emu-rhs a="c64b38bd"><emu-gprose>any Unicode code point</emu-gprose></emu-rhs>
+</emu-production>
+    <emu-production name="InputElementDiv" type="lexical">
+    <emu-nt><a href="#prod-InputElementDiv">InputElementDiv</a></emu-nt><emu-geq>::</emu-geq><emu-rhs a="1424dc49"><emu-nt><a href="#prod-WhiteSpace">WhiteSpace</a></emu-nt></emu-rhs>
+    <emu-rhs a="3b331ccd"><emu-nt><a href="#prod-LineTerminator">LineTerminator</a></emu-nt></emu-rhs>
+    <emu-rhs a="153d7a58"><emu-nt><a href="#prod-Comment">Comment</a></emu-nt></emu-rhs>
+    <emu-rhs a="83158895"><emu-nt><a href="#prod-CommonToken">CommonToken</a></emu-nt></emu-rhs>
+    <emu-rhs a="28035084"><emu-nt><a href="#prod-DivPunctuator">DivPunctuator</a></emu-nt></emu-rhs>
+    <emu-rhs a="121314a7"><emu-nt><a href="#prod-RightBracePunctuator">RightBracePunctuator</a></emu-nt></emu-rhs>
+</emu-production>
+  </emu-annex>
+</emu-annex>
+<emu-annex id="sec-additional-ecmascript-features-for-web-browsers" namespace="annexB" normative="">
+  <h1><span class="secnum">B</span>Additional ECMAScript Features for Web Browsers<span class="utils"><span class="anchor"><a href="#sec-additional-ecmascript-features-for-web-browsers">#</a></span></span></h1>
+  <emu-annex id="sec-other-additional-features">
+    <h1><span class="secnum">B.3</span>Other Additional Features<span class="utils"><span class="anchor"><a href="#sec-other-additional-features">#</a></span></span></h1>
+    <emu-annex id="sec-block-level-function-declarations-web-legacy-compatibility-semantics">
+      <h1><span class="secnum">B.3.3</span>Block-Level Function Declarations Web Legacy Compatibility Semantics<span class="utils"><span class="anchor"><a href="#sec-block-level-function-declarations-web-legacy-compatibility-semantics">#</a></span></span></h1>
+      <emu-annex id="sec-web-compat-globaldeclarationinstantiation">
+        <h1><span class="secnum">B.3.3.2</span>Changes to GlobalDeclarationInstantiation<span class="utils"><span class="anchor"><a href="#sec-web-compat-globaldeclarationinstantiation">#</a></span></span></h1>
+        <p>During <emu-xref aoid="GlobalDeclarationInstantiation"><a href="#sec-globaldeclarationinstantiation">GlobalDeclarationInstantiation</a></emu-xref> the following steps are performed in place of step 14:</p>
+        <emu-alg><ol><li>Let <var>strict</var> be IsStrict of <var>script</var></li><li>If <var>strict</var> is <emu-val>false</emu-val>, then<ol><li>Let <var>declaredFunctionOrVarNames</var> be a new empty <emu-xref href="#sec-list-and-record-specification-type"><a href="#sec-list-and-record-specification-type">List</a></emu-xref>.</li><li>Append to <var>declaredFunctionOrVarNames</var> the elements of <var>declaredFunctionNames</var>.</li><li>Append to <var>declaredFunctionOrVarNames</var> the elements of <var>declaredVarNames</var>.</li><li>For each <emu-nt><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt> <var>f</var> that is directly contained in the <emu-nt><a href="#prod-StatementList">StatementList</a></emu-nt> of a <emu-nt><a href="#prod-Block">Block</a></emu-nt>, <emu-nt><a href="#prod-CaseClause">CaseClause</a></emu-nt>, or <emu-nt><a href="#prod-DefaultClause">DefaultClause</a></emu-nt> Contained within <var>script</var>,<ol><li>Let <var>F</var> be StringValue of the <emu-nt><a href="#prod-BindingIdentifier">BindingIdentifier</a></emu-nt> of <emu-nt><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt> <var>f</var>.</li><li>If replacing the <emu-nt><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt> <var>f</var> with a <emu-nt><a href="#prod-VariableStatement">VariableStatement</a></emu-nt> that has <var>F</var> as a <emu-nt><a href="#prod-BindingIdentifier">BindingIdentifier</a></emu-nt> would not produce any Early Errors for <var>script</var>, then<ol><li>If <var>envRec</var>.HasLexicalDeclaration(<var>F</var>) is <emu-val>false</emu-val>, then<ol><li>Let <var>fnDefinable</var> be ? <var>envRec</var>.CanDeclareGlobalFunction(<var>F</var>).</li><li>If <var>fnDefinable</var> is <emu-val>true</emu-val>, then<ol><li>NOTE A var binding for <var>F</var> is only instantiated here if it is neither a VarDeclaredName nor the name of another <emu-nt><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt>.</li><li>If <var>declaredFunctionOrVarNames</var> does not contain <var>F</var>, then<ol><li>Perform ? <var>envRec</var>.CreateGlobalFunctionBinding(<var>F</var>, <emu-val>undefined</emu-val>, <emu-val>false</emu-val>).</li><li>Append <var>F</var> to <var>declaredFunctionOrVarNames</var>.</li></ol></li><li>When the <emu-nt><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt> <var>f</var> is evaluated, perform the following steps in place of the <emu-nt><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt> Evaluation algorithm provided in <emu-xref href="#sec-function-definitions-runtime-semantics-evaluation"><a href="#sec-function-definitions-runtime-semantics-evaluation">14.1.21</a></emu-xref>:<ol><li>Let <var>genv</var> be the <emu-xref href="#running-execution-context"><a href="#running-execution-context">running execution context</a></emu-xref>'s VariableEnvironment.</li><li>Let <var>genvRec</var> be <var>genv</var>'s <emu-xref href="#sec-lexical-environments"><a href="#sec-lexical-environments">EnvironmentRecord</a></emu-xref>.</li><li>Let <var>benv</var> be the <emu-xref href="#running-execution-context"><a href="#running-execution-context">running execution context</a></emu-xref>'s LexicalEnvironment.</li><li>Let <var>benvRec</var> be <var>benv</var>'s <emu-xref href="#sec-lexical-environments"><a href="#sec-lexical-environments">EnvironmentRecord</a></emu-xref>.</li><li>Let <var>fobj</var> be ! <var>benvRec</var>.GetBindingValue(<var>F</var>, <emu-val>false</emu-val>).</li><li>Perform ? <var>genvRec</var>.SetMutableBinding(<var>F</var>, <var>fobj</var>, <emu-val>false</emu-val>).</li><li>Return <emu-xref aoid="NormalCompletion"><a href="#sec-normalcompletion">NormalCompletion</a></emu-xref>(<emu-const>empty</emu-const>).
+        </li></ol></li></ol></li></ol></li></ol></li></ol></li></ol></li></ol></emu-alg>
+      </emu-annex>
+      <emu-annex id="sec-web-compat-evaldeclarationinstantiation">
+        <h1><span class="secnum">B.3.3.3</span>Changes to EvalDeclarationInstantiation<span class="utils"><span class="anchor"><a href="#sec-web-compat-evaldeclarationinstantiation">#</a></span></span></h1>
+        <p>During <emu-xref aoid="EvalDeclarationInstantiation"><a href="#sec-evaldeclarationinstantiation">EvalDeclarationInstantiation</a></emu-xref> the following steps are performed in place of step 9:</p>
+        <emu-alg><ol><li>If <var>strict</var> is <emu-val>false</emu-val>, then<ol><li>Let <var>declaredFunctionOrVarNames</var> be a new empty <emu-xref href="#sec-list-and-record-specification-type"><a href="#sec-list-and-record-specification-type">List</a></emu-xref>.</li><li>Append to <var>declaredFunctionOrVarNames</var> the elements of <var>declaredFunctionNames</var>.</li><li>Append to <var>declaredFunctionOrVarNames</var> the elements of <var>declaredVarNames</var>.</li><li>For each <emu-nt><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt> <var>f</var> that is directly contained in the <emu-nt><a href="#prod-StatementList">StatementList</a></emu-nt> of a <emu-nt><a href="#prod-Block">Block</a></emu-nt>, <emu-nt><a href="#prod-CaseClause">CaseClause</a></emu-nt>, or <emu-nt><a href="#prod-DefaultClause">DefaultClause</a></emu-nt> Contained within <var>body</var>,<ol><li>Let <var>F</var> be StringValue of the <emu-nt><a href="#prod-BindingIdentifier">BindingIdentifier</a></emu-nt> of <emu-nt><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt> <var>f</var>.</li><li>If replacing the <emu-nt><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt> <var>f</var> with a <emu-nt><a href="#prod-VariableStatement">VariableStatement</a></emu-nt> that has <var>F</var> as a <emu-nt><a href="#prod-BindingIdentifier">BindingIdentifier</a></emu-nt> would not produce any Early Errors for <var>body</var>, then<ol><li>Let <var>bindingExists</var> be <emu-val>false</emu-val>.</li><li>Let <var>thisLex</var> be <var>lexEnv</var>.</li><li>Assert: the following loop will terminate.</li><li>Repeat while <var>thisLex</var> is not the same as <var>varEnv</var>,<ol><li>Let <var>thisEnvRec</var> be <var>thisLex</var>'s <emu-xref href="#sec-lexical-environments"><a href="#sec-lexical-environments">EnvironmentRecord</a></emu-xref>.</li><li>If <var>thisEnvRec</var> is not an object <emu-xref href="#sec-environment-records"><a href="#sec-environment-records">Environment Record</a></emu-xref>, then<ol><li>If <var>thisEnvRec</var>.HasBinding(<var>F</var>) is <emu-val>true</emu-val>, then<ol><li>Let <var>bindingExists</var> be <emu-val>true</emu-val>.</li></ol></li></ol></li><li>Let <var>thisLex</var> be <var>thisLex</var>'s outer environment reference.</li></ol></li><li>If <var>bindingExists</var> is <emu-val>false</emu-val> and <var>varEnvRec</var> is a global <emu-xref href="#sec-environment-records"><a href="#sec-environment-records">Environment Record</a></emu-xref>, then<ol><li>If <var>varEnvRec</var>.HasLexicalDeclaration(<var>F</var>) is <emu-val>false</emu-val>, then<ol><li>Let <var>fnDefinable</var> be ? <var>varEnvRec</var>.CanDeclareGlobalFunction(<var>F</var>).</li></ol></li><li>Else,<ol><li>Let <var>fnDefinable</var> be <emu-val>false</emu-val>.</li></ol></li></ol></li><li>Else,<ol><li>Let <var>fnDefinable</var> be <emu-val>true</emu-val>.</li></ol></li><li>If <var>bindingExists</var> is <emu-val>false</emu-val> and <var>fnDefinable</var> is <emu-val>true</emu-val>, then<ol><li>If <var>declaredFunctionOrVarNames</var> does not contain <var>F</var>, then<ol><li>If <var>varEnvRec</var> is a global <emu-xref href="#sec-environment-records"><a href="#sec-environment-records">Environment Record</a></emu-xref>, then<ol><li>Perform ? <var>varEnvRec</var>.CreateGlobalFunctionBinding(<var>F</var>, <emu-val>undefined</emu-val>, <emu-val>true</emu-val>).</li></ol></li><li>Else,<ol><li>Let <var>bindingExists</var> be <var>varEnvRec</var>.HasBinding(<var>F</var>).</li><li>If <var>bindingExists</var> is <emu-val>false</emu-val>, then<ol><li>Perform ! <var>varEnvRec</var>.CreateMutableBinding(<var>F</var>, <emu-val>true</emu-val>).</li><li>Perform ! <var>varEnvRec</var>.InitializeBinding(<var>F</var>, <emu-val>undefined</emu-val>).</li></ol></li></ol></li><li>Append <var>F</var> to <var>declaredFunctionOrVarNames</var>.</li></ol></li><li>When the <emu-nt><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt> <var>f</var> is evaluated, perform the following steps in place of the <emu-nt><a href="#prod-FunctionDeclaration">FunctionDeclaration</a></emu-nt> Evaluation algorithm provided in <emu-xref href="#sec-function-definitions-runtime-semantics-evaluation"><a href="#sec-function-definitions-runtime-semantics-evaluation">14.1.21</a></emu-xref>:<ol><li>Let <var>genv</var> be the <emu-xref href="#running-execution-context"><a href="#running-execution-context">running execution context</a></emu-xref>'s VariableEnvironment.</li><li>Let <var>genvRec</var> be <var>genv</var>'s <emu-xref href="#sec-lexical-environments"><a href="#sec-lexical-environments">EnvironmentRecord</a></emu-xref>.</li><li>Let <var>benv</var> be the <emu-xref href="#running-execution-context"><a href="#running-execution-context">running execution context</a></emu-xref>'s LexicalEnvironment.</li><li>Let <var>benvRec</var> be <var>benv</var>'s <emu-xref href="#sec-lexical-environments"><a href="#sec-lexical-environments">EnvironmentRecord</a></emu-xref>.</li><li>Let <var>fobj</var> be ! <var>benvRec</var>.GetBindingValue(<var>F</var>, <emu-val>false</emu-val>).</li><li>Perform ? <var>genvRec</var>.SetMutableBinding(<var>F</var>, <var>fobj</var>, <emu-val>false</emu-val>).</li><li>Return <emu-xref aoid="NormalCompletion"><a href="#sec-normalcompletion">NormalCompletion</a></emu-xref>(<emu-const>empty</emu-const>).
+        </li></ol></li></ol></li></ol></li></ol></li></ol></li></ol></emu-alg>
+      </emu-annex>
+    </emu-annex>
+  </emu-annex>
+</emu-annex>
+</emu-annex><emu-annex id="sec-copyright-and-software-license">
+      <h1><span class="secnum">G</span>Copyright &amp; Software License<span class="utils"><span class="anchor"><a href="#sec-copyright-and-software-license">#</a></span></span></h1>
+      <p class="ECMAaddress">Ecma International</p>
+<p class="ECMAaddress">Web:  <a href="http://www.ecma-international.org">http://www.ecma-international.org</a></p>
+
+      <h2>Copyright Notice</h2>
+      <p>© 2016 Ecma International</p>
+
+<p><i>This document may be copied, published and distributed to others, and certain derivative works of it may be prepared,
+  copied, published, and distributed, in whole or in part, provided that the above copyright notice and this Copyright License and
+  Disclaimer are included on all such copies and derivative works. The only derivative works that are permissible under this
+  Copyright License and Disclaimer are:</i></p>
+    </emu-annex>
+</body>

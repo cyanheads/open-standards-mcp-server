@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en-GB-oxendict"><head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta charset="utf-8">
+<title>ECMA-402, 13th edition, June 2026 "ECMAScript® 2026 internationalization API specification"</title><script src="img/ecmarkup_CeiW.js" defer="defer"></script><style>
+    </style></head><body><div id="shortcuts-help">
+<ul>
+  <li><span>Toggle shortcuts help</span><code>?</code></li>
+</ul></div><div id="menu-toggle"><svg xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%; stroke:currentColor" viewBox="0 0 120 120" width="54" height="54">
+      <title>Menu</title>
+      <path stroke-width="10" stroke-linecap="round" d="M30,60 h60  M30,30 m0,5 h60  M30,90 m0,-5 h60"></path>
+    </svg></div><div id="menu-spacer" class="menu-spacer"></div><div id="menu"><div id="menu-search"><input type="text" id="menu-search-box" placeholder="Search..."><div id="menu-search-results" class="inactive"></div></div><div id="menu-pins"><div class="menu-pane-header">Pins<button class="unpin-all">clear</button></div><ul id="menu-pins-list"></ul></div><div class="menu-pane-header">Table of Contents</div><div id="menu-toc"><ol class="toc"><li><span class="item-toggle-none"></span><a href="#introduction" title="Introduction">Introduction</a></li><li><span class="item-toggle-none"></span><a href="#scope" title="Scope"><span class="secnum">1</span> Scope</a></li><li><span class="item-toggle-none"></span><a href="#sec-colophon" title="Colophon"><span class="secnum">Annex C <span class="annex-kind">(informative)</span></span> Colophon</a></li></ol></div></div><div id="spec-container">
+<h1 class="title">ECMA-402, 13th edition, June 2026 "ECMAScript® 2026 internationalization API specification"</h1>
+<p><img src="img/ecma-logo_vjtH.svg" id="ecma-logo"></p>
+<div id="metadata-block">
+  
+
+
+<h1>Contributing to this Specification</h1>
+  <p>This specification is developed on GitHub with the help of the 
+ECMAScript community. There are a number of ways to contribute to the 
+development of this specification:</p>
+  <ul>
+    <li>GitHub Repository: <a href="https://github.com/tc39/ecma402">https://github.com/tc39/ecma402</a></li>
+    <li>Issues: <a href="https://github.com/tc39/ecma402/issues">All Issues</a>, <a href="https://github.com/tc39/ecma402/issues/new">File a New Issue</a></li>
+    <li>Pull Requests: <a href="https://github.com/tc39/ecma402/pulls">All Pull Requests</a>, <a href="https://github.com/tc39/ecma402/pulls/new">Create a New Pull Request</a></li>
+    <li>Test Suite: <a href="https://github.com/tc39/test262">Test262</a></li>
+    <li>
+      Community:
+      <ul>
+        <li>Matrix: <a href="https://matrix.to/#/#tc39:matrix.org">#tc39:matrix.org</a></li>
+        <li>Matrix: <a href="https://matrix.to/#/#tc39-ecma402:matrix.org">#tc39-ecma402:matrix.org</a></li>
+      </ul>
+    </li>
+  </ul>
+  <p>Refer to the <emu-xref href="#sec-colophon" id="_ref_0"><a href="#sec-colophon">colophon</a></emu-xref> for more information on how this document is created.</p>
+</div>
+<emu-intro id="introduction">
+  <h1>Introduction</h1>
+  <p>This specification's source can be found at <a href="https://github.com/tc39/ecma402">https://github.com/tc39/ecma402</a>.</p>
+  <p>The ECMAScript 2026 Internationalization API Specification (ECMA-402 13<sup>th</sup> Edition), provides key language sensitive functionality as a complement to <emu-xref href="#ecma262" id="_ref_239"><a href="#ecma262">ECMA-262</a></emu-xref>. Its functionality has been selected from that of well-established internationalization APIs such as those of the <dfn id="icu" tabindex="-1">Internationalization Components for Unicode (ICU) library</dfn> (<a href="https://unicode-org.github.io/icu-docs/">https://unicode-org.github.io/icu-docs/</a>), of the .NET framework, or of the Java platform.</p>
+  <p>The 1<sup>st</sup> Edition API was developed by an ad-hoc group 
+established by Ecma TC39 in September 2010 based on a proposal by 
+Nebojša Ćirić and Jungshik Shin.</p>
+  <p>The 2<sup>nd</sup> Edition API was adopted by the General Assembly of June 2015, as a complement to the ECMAScript 6<sup>th</sup> Edition.</p>
+</emu-intro>
+<emu-clause id="scope">
+  <h1><span class="secnum">1</span> Scope</h1>
+  <p>This Standard defines the application programming interface for 
+ECMAScript objects that support programs that need to adapt to the 
+linguistic and cultural conventions used by different human languages 
+and countries.</p>
+</emu-clause>
+<emu-clause id="locales-currencies-tz">
+  <h1><span class="secnum">6</span> Identification of Locales, Currencies, Time Zones, Measurement Units, Numbering Systems, Collations, and Calendars</h1>
+  <emu-clause id="sec-use-of-iana-time-zone-database" oldids="sec-time-zone-names"><span id="sec-time-zone-names"></span>
+    <h1><span class="secnum">6.5</span> Use of the IANA Time Zone Database</h1>
+    <emu-clause id="sup-availablenamedtimezoneidentifiers" oldids="sec-availabletimezones" type="implementation-defined abstract operation" aoid="AvailableNamedTimeZoneIdentifiers"><span id="sec-availabletimezones"></span>
+      <h1><span class="secnum">6.5.1</span> AvailableNamedTimeZoneIdentifiers ( )</h1>
+      <p>The <emu-xref href="#implementation-defined"><a href="https://tc39.es/ecma262/#implementation-defined">implementation-defined</a></emu-xref> abstract operation AvailableNamedTimeZoneIdentifiers takes no arguments and returns a <emu-xref href="#sec-list-and-record-specification-type"><a href="https://tc39.es/ecma262/#sec-list-and-record-specification-type">List</a></emu-xref> of <emu-xref href="#sec-time-zone-identifier-record"><a href="https://tc39.es/ecma262/#sec-time-zone-identifier-record">Time Zone Identifier Records</a></emu-xref>. 
+          Its result describes all <emu-xref href="#sec-time-zone-identifiers"><a href="https://tc39.es/ecma262/#sec-time-zone-identifiers">available named time zone identifiers</a></emu-xref> in this implementation, as well as the <emu-xref href="#sec-time-zone-identifiers"><a href="https://tc39.es/ecma262/#sec-time-zone-identifiers">primary time zone identifier</a></emu-xref> corresponding to each <emu-xref href="#sec-time-zone-identifiers"><a href="https://tc39.es/ecma262/#sec-time-zone-identifiers">available named time zone identifier</a></emu-xref>.
+          The <emu-xref href="#sec-list-and-record-specification-type"><a href="https://tc39.es/ecma262/#sec-list-and-record-specification-type">List</a></emu-xref> is ordered according to the <var class="field">[[Identifier]]</var> field of each <emu-xref href="#sec-time-zone-identifier-record"><a href="https://tc39.es/ecma262/#sec-time-zone-identifier-record">Time Zone Identifier Record</a></emu-xref>.
+        </p>
+      <p>This definition supersedes the definition provided in <emu-xref href="#sec-availablenamedtimezoneidentifiers"><a href="https://tc39.es/ecma262/#sec-availablenamedtimezoneidentifiers">21.4.1.23</a></emu-xref>.</p>
+      <emu-alg><ol><li><span aria-hidden="true" class="list-marker">1. </span>Let <var>identifiers</var> be a <emu-xref href="#sec-list-and-record-specification-type"><a href="https://tc39.es/ecma262/#sec-list-and-record-specification-type">List</a></emu-xref> containing the String value of each Zone or Link name in the IANA Time Zone Database.</li><li><span aria-hidden="true" class="list-marker">2. </span><emu-xref href="#assert"><a href="https://tc39.es/ecma262/#assert">Assert</a></emu-xref>: No element of <var>identifiers</var> is an <emu-xref href="#sec-case-sensitivity-and-case-mapping" id="_ref_308"><a href="#sec-case-sensitivity-and-case-mapping">ASCII-case-insensitive match</a></emu-xref> for any other element.</li><li><span aria-hidden="true" class="list-marker">3. </span>Sort <var>identifiers</var> according to <emu-xref href="#lexicographic-code-unit-order"><a href="https://tc39.es/ecma262/#lexicographic-code-unit-order">lexicographic code unit order</a></emu-xref>.</li><li><span aria-hidden="true" class="list-marker">4. </span>Let <var>result</var> be a new empty <emu-xref href="#sec-list-and-record-specification-type"><a href="https://tc39.es/ecma262/#sec-list-and-record-specification-type">List</a></emu-xref>.</li><li><span aria-hidden="true" class="list-marker">5. </span>For each element <var>identifier</var> of <var>identifiers</var>, do<ol><li><span aria-hidden="true" class="list-marker">   a. </span>Let <var>primary</var> be <var>identifier</var>.</li><li><span aria-hidden="true" class="list-marker">   b. </span>If <var>identifier</var> is a Link name in the IANA Time Zone Database and <var>identifier</var> is not present in the “TZ” column of <code>zone.tab</code> of the IANA Time Zone Database, then<ol><li><span aria-hidden="true" class="list-marker">      i. </span>Let <var>zone</var> be the Zone name that <var>identifier</var> resolves to, according to the rules for resolving Link names in the IANA Time Zone Database.</li><li><span aria-hidden="true" class="list-marker">      ii. </span>If <var>zone</var> starts with <emu-val>"Etc/"</emu-val>, then<ol><li><span aria-hidden="true" class="list-marker">          1. </span>Set <var>primary</var> to <var>zone</var>.</li></ol></li><li><span aria-hidden="true" class="list-marker">      iii. </span>Else,<ol><li><span aria-hidden="true" class="list-marker">           1. </span>Let <var>identifierCountryCode</var> be the <a href="https://www.iso.org/glossary-for-iso-3166.html">ISO 3166-1 Alpha-2</a> country code whose territory contains the geographical area corresponding to <var>identifier</var>.</li><li><span aria-hidden="true" class="list-marker">           2. </span>Let <var>zoneCountryCode</var> be the ISO 3166-1 Alpha-2 country code whose territory contains the geographical area corresponding to <var>zone</var>.</li><li><span aria-hidden="true" class="list-marker">           3. </span>If <var>identifierCountryCode</var> is <var>zoneCountryCode</var>, then<ol><li><span aria-hidden="true" class="list-marker">              a. </span>Set <var>primary</var> to <var>zone</var>.</li></ol></li><li><span aria-hidden="true" class="list-marker">           4. </span>Else,<ol><li><span aria-hidden="true" class="list-marker">              a. </span>Let <var>countryCodeLineCount</var> be the number of lines in file <code>zone.tab</code> of the IANA Time Zone Database where the “country-code” column is <var>identifierCountryCode</var>.</li><li><span aria-hidden="true" class="list-marker">              b. </span>If <var>countryCodeLineCount</var> is 1, then<ol><li><span aria-hidden="true" class="list-marker">                 i. </span>Let <var>countryCodeLine</var> be the line in file <code>zone.tab</code> of the IANA Time Zone Database where the “country-code” column is <var>identifierCountryCode</var>.</li><li><span aria-hidden="true" class="list-marker">                 ii. </span>Set <var>primary</var> to the contents of the “TZ” column of <var>countryCodeLine</var>.</li></ol></li><li><span aria-hidden="true" class="list-marker">              c. </span>Else,<ol><li><span aria-hidden="true" class="list-marker">                 i. </span>Let <var>backzone</var> be <emu-val>undefined</emu-val>.</li><li><span aria-hidden="true" class="list-marker">                 ii. </span>Let <var>backzoneLinkLines</var> be the <emu-xref href="#sec-list-and-record-specification-type"><a href="https://tc39.es/ecma262/#sec-list-and-record-specification-type">List</a></emu-xref> of lines in the file <code>backzone</code> of the IANA Time Zone Database that start with either <emu-val>"Link "</emu-val> or <emu-val>"#PACKRATLIST zone.tab Link "</emu-val>.</li><li><span aria-hidden="true" class="list-marker">                 iii. </span>For each element <var>line</var> of <var>backzoneLinkLines</var>, do<ol><li><span aria-hidden="true" class="list-marker">                      i. </span>Let <var>i</var> be <emu-xref aoid="StringIndexOf"><a href="https://tc39.es/ecma262/#sec-stringindexof">StringIndexOf</a></emu-xref>(<var>line</var>, <emu-val>"Link "</emu-val>, 0).</li><li><span aria-hidden="true" class="list-marker">                      ii. </span>Set <var>line</var> to the <emu-xref href="#substring"><a href="https://tc39.es/ecma262/#substring">substring</a></emu-xref> of <var>line</var> from <var>i</var> + 5.</li><li><span aria-hidden="true" class="list-marker">                      iii. </span>Let <var>backzoneAndLink</var> be <emu-xref aoid="StringSplitToList" id="_ref_309"><a href="#sec-string-split-to-list">StringSplitToList</a></emu-xref>(<var>line</var>, <emu-val>" "</emu-val>).</li><li><span aria-hidden="true" class="list-marker">                      iv. </span><emu-xref href="#assert"><a href="https://tc39.es/ecma262/#assert">Assert</a></emu-xref>: <var>backzoneAndLink</var> has at least two elements, and both <var>backzoneAndLink</var>[0] and <var>backzoneAndLink</var>[1] are <emu-xref href="#sec-time-zone-identifiers"><a href="https://tc39.es/ecma262/#sec-time-zone-identifiers">available named time zone identifiers</a></emu-xref>.</li><li><span aria-hidden="true" class="list-marker">                      v. </span>If <var>backzoneAndLink</var>[1] is <var>identifier</var>, then<ol><li><span aria-hidden="true" class="list-marker">                         i. </span><emu-xref href="#assert"><a href="https://tc39.es/ecma262/#assert">Assert</a></emu-xref>: <var>backzone</var> is <emu-val>undefined</emu-val>.</li><li><span aria-hidden="true" class="list-marker">                         ii. </span>Set <var>backzone</var> to <var>backzoneAndLink</var>[0].</li></ol></li></ol></li><li><span aria-hidden="true" class="list-marker">                 iv. </span><emu-xref href="#assert"><a href="https://tc39.es/ecma262/#assert">Assert</a></emu-xref>: <var>backzone</var> is not <emu-val>undefined</emu-val>.</li><li><span aria-hidden="true" class="list-marker">                 v. </span>Set <var>primary</var> to <var>backzone</var>.</li></ol></li></ol></li></ol></li></ol></li><li><span aria-hidden="true" class="list-marker">   c. </span>If <var>primary</var> is one of <emu-val>"Etc/UTC"</emu-val>, <emu-val>"Etc/GMT"</emu-val>, or <emu-val>"GMT"</emu-val>, set <var>primary</var> to <emu-val>"UTC"</emu-val>.</li><li><span aria-hidden="true" class="list-marker">   d. </span>If <var>primary</var> is a <emu-xref href="#sec-use-of-iana-time-zone-database" id="_ref_310"><a href="#sec-use-of-iana-time-zone-database">replacement time zone identifier</a></emu-xref> and its <emu-xref href="#rename-waiting-period" id="_ref_311"><a href="#rename-waiting-period">rename waiting period</a></emu-xref> has not concluded, then<ol><li><span aria-hidden="true" class="list-marker">      i. </span>Let <var>renamedIdentifier</var> be the <emu-xref href="#sec-use-of-iana-time-zone-database" id="_ref_312"><a href="#sec-use-of-iana-time-zone-database">renamed time zone identifier</a></emu-xref> that <var>primary</var> replaced.</li><li><span aria-hidden="true" class="list-marker">      ii. </span>Set <var>primary</var> to <var>renamedIdentifier</var>.</li></ol></li><li><span aria-hidden="true" class="list-marker">   e. </span>Let <var>record</var> be the <emu-xref href="#sec-time-zone-identifier-record"><a href="https://tc39.es/ecma262/#sec-time-zone-identifier-record">Time Zone Identifier Record</a></emu-xref> { <var class="field">[[Identifier]]</var>: <var>identifier</var>, <var class="field">[[PrimaryIdentifier]]</var>: <var>primary</var>&nbsp;}.</li><li><span aria-hidden="true" class="list-marker">   f. </span>Append <var>record</var> to <var>result</var>.</li></ol></li><li><span aria-hidden="true" class="list-marker">6. </span><emu-xref href="#assert"><a href="https://tc39.es/ecma262/#assert">Assert</a></emu-xref>: <var>result</var> contains a <emu-xref href="#sec-time-zone-identifier-record"><a href="https://tc39.es/ecma262/#sec-time-zone-identifier-record">Time Zone Identifier Record</a></emu-xref> <var>r</var> such that <var>r</var>.<var class="field">[[Identifier]]</var> is <emu-val>"UTC"</emu-val> and <var>r</var>.<var class="field">[[PrimaryIdentifier]]</var> is <emu-val>"UTC"</emu-val>.</li><li><span aria-hidden="true" class="list-marker">7. </span>Return <var>result</var>.</li></ol></emu-alg>
+    </emu-clause>
+  </emu-clause>
+</emu-clause>
+<emu-clause id="collator-objects">
+  <h1><span class="secnum">10</span> Collator Objects</h1>
+  <emu-clause id="sec-intl-collator-constructor" oldids="sec-the-intl-collator-constructor"><span id="sec-the-intl-collator-constructor"></span>
+    <h1><span class="secnum">10.1</span> The Intl.Collator Constructor</h1>
+    <p>The Intl.Collator <emu-xref href="#constructor"><a href="https://tc39.es/ecma262/#constructor">constructor</a></emu-xref>:</p>
+    <ul>
+      <li>is <dfn tabindex="-1">%Intl.Collator%</dfn>.</li>
+      <li>is the initial value of the <emu-val>"Collator"</emu-val> property of the <emu-xref href="#intl-object" id="_ref_435"><a href="#intl-object">Intl object</a></emu-xref>.</li>
+    </ul>
+
+    <p>Behaviour common to all <emu-xref href="#service-constructor" id="_ref_436"><a href="#service-constructor">service constructor</a></emu-xref> properties of the <emu-xref href="#intl-object" id="_ref_437"><a href="#intl-object">Intl object</a></emu-xref> is specified in <emu-xref href="#sec-internal-slots" id="_ref_41"><a href="#sec-internal-slots">9.1</a></emu-xref>.</p>
+
+    <emu-clause id="sec-intl.collator" oldids="sec-initializecollator"><span id="sec-initializecollator"></span>
+      <h1><span class="secnum">10.1.1</span> Intl.Collator ( [ <var>locales</var> [ , <var>options</var> ] ] )</h1>
+
+      <p>When the <code>Intl.Collator</code> function is called with optional arguments <var>locales</var> and <var>options</var>, the following steps are taken:</p>
+    </emu-clause>
+    <emu-note><span class="note">Note</span><div class="note-contents">
+      The collation associated with the <emu-val>"search"</emu-val> value for the <emu-val>"usage"</emu-val>
+ option should only be used to find matching strings, since this 
+collation is not guaranteed to be in any particular order. This 
+behaviour is described in <a href="https://unicode.org/reports/tr35/#UnicodeCollationIdentifier">Unicode Technical Standard #35 Part 1 Core, Unicode Collation Identifier</a> and <a href="https://unicode.org/reports/tr10/#Searching">Unicode Technical Standard #10 Unicode Collation Algorithm, Searching and Matching</a>.
+    </div></emu-note>
+  </emu-clause>
+</emu-clause>
+<emu-clause id="datetimeformat-objects">
+  <h1><span class="secnum">11</span> DateTimeFormat Objects</h1>
+  <emu-clause id="sec-intl-datetimeformat-constructor">
+    <h1><span class="secnum">11.1</span> The Intl.DateTimeFormat Constructor</h1>
+    <emu-clause id="sec-intl.datetimeformat">
+      <h1><span class="secnum">11.1.1</span> Intl.DateTimeFormat ( [ <var>locales</var> [ , <var>options</var> ] ] )</h1>
+      <p>When the <code>Intl.DateTimeFormat</code> function is called with optional arguments <var>locales</var> and <var>options</var>, the following steps are taken:</p>
+
+      <emu-alg><ol><li><span aria-hidden="true" class="list-marker">1. </span>If NewTarget is <emu-val>undefined</emu-val>, let <var>newTarget</var> be the <emu-xref href="#active-function-object"><a href="https://tc39.es/ecma262/#active-function-object">active function object</a></emu-xref>, else let <var>newTarget</var> be NewTarget.</li><li><span aria-hidden="true" class="list-marker">2. </span>Let <var>dateTimeFormat</var> be ?&nbsp;<emu-xref aoid="CreateDateTimeFormat" id="_ref_463"><a href="#sec-createdatetimeformat">CreateDateTimeFormat</a></emu-xref>(<var>newTarget</var>, <var>locales</var>, <var>options</var>, <emu-const>any</emu-const>, <emu-const>date</emu-const>).</li><li><span aria-hidden="true" class="list-marker">3. </span>If the implementation supports the normative optional <emu-xref href="#constructor"><a href="https://tc39.es/ecma262/#constructor">constructor</a></emu-xref> mode of <emu-xref href="#legacy-constructor" id="_ref_50"><a href="#legacy-constructor">4.3 Note 1</a></emu-xref>, then<ol><li><span aria-hidden="true" class="list-marker">   a. </span>Let <var>this</var> be the <emu-val>this</emu-val> value.</li><li><span aria-hidden="true" class="list-marker">   b. </span>Return ?&nbsp;<emu-xref aoid="ChainDateTimeFormat" id="_ref_464"><a href="#sec-chaindatetimeformat">ChainDateTimeFormat</a></emu-xref>(<var>dateTimeFormat</var>, NewTarget, <var>this</var>).</li></ol></li><li><span aria-hidden="true" class="list-marker">4. </span>Return <var>dateTimeFormat</var>.</li></ol></emu-alg>
+
+      <emu-clause id="sec-chaindatetimeformat" type="abstract operation" normative-optional="" aoid="ChainDateTimeFormat"><div class="attributes-tag"><emu-xref href="#sec-conformance"><a href="https://tc39.es/ecma262/#sec-conformance">Normative Optional</a></emu-xref></div>
+        <h1><span class="secnum">11.1.1.1</span> ChainDateTimeFormat ( <var>dateTimeFormat</var>, <var>newTarget</var>, <var>this</var> )</h1>
+        <p>The abstract operation ChainDateTimeFormat takes arguments <var>dateTimeFormat</var> (an Intl.DateTimeFormat), <var>newTarget</var> (an <emu-xref href="#sec-ecmascript-language-types"><a href="https://tc39.es/ecma262/#sec-ecmascript-language-types">ECMAScript language value</a></emu-xref>), and <var>this</var> (an <emu-xref href="#sec-ecmascript-language-types"><a href="https://tc39.es/ecma262/#sec-ecmascript-language-types">ECMAScript language value</a></emu-xref>) and returns either a <emu-xref href="#sec-completion-record-specification-type"><a href="https://tc39.es/ecma262/#sec-completion-record-specification-type">normal completion containing</a></emu-xref> an Object or a <emu-xref href="#sec-completion-record-specification-type"><a href="https://tc39.es/ecma262/#sec-completion-record-specification-type">throw completion</a></emu-xref>. It performs the following steps when called:</p>
+        <emu-alg><ol><li><span aria-hidden="true" class="list-marker">1. </span>If <var>newTarget</var> is <emu-val>undefined</emu-val> and ?&nbsp;<emu-xref aoid="OrdinaryHasInstance"><a href="https://tc39.es/ecma262/#sec-ordinaryhasinstance">OrdinaryHasInstance</a></emu-xref>(<emu-xref href="#sec-intl-datetimeformat-constructor" id="_ref_465"><a href="#sec-intl-datetimeformat-constructor">%Intl.DateTimeFormat%</a></emu-xref>, <var>this</var>) is <emu-val>true</emu-val>, then<ol><li><span aria-hidden="true" class="list-marker">   a. </span>Perform ?&nbsp;<emu-xref aoid="DefinePropertyOrThrow"><a href="https://tc39.es/ecma262/#sec-definepropertyorthrow">DefinePropertyOrThrow</a></emu-xref>(<var>this</var>, <emu-xref href="#intl-object" id="_ref_466"><a href="#intl-object">%Intl%</a></emu-xref>.<var class="field">[[FallbackSymbol]]</var>, PropertyDescriptor{ <var class="field">[[Value]]</var>: <var>dateTimeFormat</var>, <var class="field">[[Writable]]</var>: <emu-val>false</emu-val>, <var class="field">[[Enumerable]]</var>: <emu-val>false</emu-val>, <var class="field">[[Configurable]]</var>: <emu-val>false</emu-val>&nbsp;}).</li><li><span aria-hidden="true" class="list-marker">   b. </span>Return <var>this</var>.</li></ol></li><li><span aria-hidden="true" class="list-marker">2. </span>Return <var>dateTimeFormat</var>.</li></ol></emu-alg>
+      </emu-clause>
+    </emu-clause>
+  </emu-clause>
+</emu-clause>
+<emu-annex id="sec-colophon">
+  <h1><span class="secnum">Annex C <span class="annex-kind">(informative)</span></span> Colophon</h1>
+  <p>This specification is authored on <a href="https://github.com/tc39/ecma402">GitHub</a> in a plaintext source format called <a href="https://github.com/tc39/ecmarkup">Ecmarkup</a>.
+ Ecmarkup is an HTML and Markdown dialect that provides a framework and 
+toolset for authoring ECMAScript specifications in plaintext and 
+processing the specification into a full-featured HTML rendering that 
+follows the editorial conventions for this document. Ecmarkup builds on 
+and integrates a number of other formats and technologies including <a href="https://github.com/rbuckton/grammarkdown">Grammarkdown</a> for defining syntax and <a href="https://github.com/tc39/ecmarkdown">Ecmarkdown</a>
+ for authoring algorithm steps. PDF renderings of this specification are
+ produced using a print stylesheet which takes advantage of the CSS 
+Paged Media specification and is converted using <a href="https://www.princexml.com/">PrinceXML</a>.</p>
+</emu-annex><emu-annex id="sec-copyright-and-software-license" back-matter="">
+        <h1>Copyright &amp; Software License</h1>
+        <p class="ECMAaddress">Ecma International</p>
+<p class="ECMAaddress">Web: <a href="https://ecma-international.org/">https://ecma-international.org/</a></p>
+
+        <div class="copyright-notice" id="copyright-notice"><h2>Copyright Notice</h2>
+<p>COPYRIGHT NOTICE</p>
+
+<p>© 2026 Ecma International</p>
+
+<p>By obtaining and/or copying this work, you (the licensee) agree that 
+you have read, understood, and will comply with the following terms and 
+conditions.</p>
+
+<p>This document may be copied, published and distributed to others, and
+ certain derivative works of it may be prepared, copied, published, and 
+distributed, in whole or in part, provided that the above copyright 
+notice and this Copyright License and Disclaimer are included on all 
+such copies and derivative works. The only derivative works that are 
+permissible under this Copyright License and Disclaimer are:</p>
+      </emu-annex>
+<div id="references-pane-container"><div id="references-pane-spacer" class="menu-spacer"></div><div id="references-pane"><div class="menu-pane-header"><span></span><a></a><span id="references-pane-close"></span></div><div id="references-pane-table-container"><table id="references-pane-table"><tbody></tbody></table></div></div></div></div><div class="toolbox-container"><div class="toolbox"><a href="#">Syntax-Directed Operations</a></div></div><div class="toolbox-container"><div class="toolbox"><a>Permalink</a> <a href="#">Pin</a> <a href="#"></a></div></div></body></html>

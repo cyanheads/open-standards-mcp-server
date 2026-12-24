@@ -1,0 +1,44 @@
+<!doctype html><html lang=en-GB-oxendict>
+<title>ECMAScript® 2027 Language Specification</title><script src="../assets/js/multipage.js?cache=nG2sbhOC" async></script><script src="../assets/js/ecmarkup.js?cache=qRi5Qgf-" defer></script><style>@media print{@page :left{@bottom-right{content:'© Ecma International 2026'}}@page :right{@bottom-left{content:'© Ecma International 2026'}}@page :first{@bottom-left{content:''}@bottom-right{content:''}}@page :blank{@bottom-left{content:''}@bottom-right{content:''}}}</style><style>@import url(https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.0.1/styles/base16/solarized-light.min.css);@import url(https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.0.1/styles/a11y-dark.min.css) (prefers-color-scheme: dark);</style><link href=../#sec-additional-ecmascript-features-for-web-browsers rel=canonical></head>
+<body><div id=menu><div id=menu-search><input id=menu-search-box placeholder=Search...><div class=inactive id=menu-search-results></div></div><div id=menu-pins><div class=menu-pane-header>Pins<button class=unpin-all>clear</button></div><ul id=menu-pins-list></ul></div><div class=menu-pane-header>Table of Contents</div><div id=menu-toc><ol class=toc><li><span class=item-toggle-none></span><a href=./#sec-intro title=Introduction>Introduction</a></li></ol></div></div>
+</fieldset></div><div id=spec-container><emu-annex id=sec-additional-ecmascript-features-for-web-browsers namespace=annexB normative="">
+  <h1><span class=secnum>Annex B <span class=annex-kind>(normative)</span></span> Additional ECMAScript Features for Web Browsers</h1>
+  <p>The ECMAScript language syntax and semantics defined in this annex are required when the ECMAScript <emu-xref id=_ref_20567 href=#host><a href=overview.html#host>host</a></emu-xref> is a web browser. The content of this annex is normative but optional if the ECMAScript <emu-xref id=_ref_20568 href=#host><a href=overview.html#host>host</a></emu-xref> is not a web browser.</p>
+  <p>Some features defined in this annex are specified in this annex, and some are specified in the main body of this document.</p>
+  <emu-note><span class=note>Note</span><div class=note-contents>
+    <p>This annex describes various legacy features and other characteristics of web browser ECMAScript <emu-xref id=_ref_20571 href=#host><a href=overview.html#host>hosts</a></emu-xref>. All of the language features and behaviours specified in this annex have one or more undesirable characteristics and in the absence of legacy usage would be removed from this specification. However, the usage of these features by large numbers of existing web pages means that web browsers must continue to support them. The specifications in this annex define the requirements for interoperable implementations of these legacy features.</p>
+    <p>These features are not considered part of the core ECMAScript language. Programmers should not use or assume the existence of these features and behaviours when writing new ECMAScript code. ECMAScript implementations are discouraged from implementing these features unless the implementation is part of a web browser or is required to run the same legacy ECMAScript code that web browsers encounter.</p>
+  </div></emu-note>
+  <emu-annex id=sec-additional-syntax>
+    <h1><span class=secnum>B.1</span> Additional Syntax</h1>
+    <emu-annex id=sec-html-like-comments>
+      <h1><span class=secnum>B.1.1</span> HTML-like Comments</h1>
+      <p>The syntax and semantics of <emu-xref id=_ref_881 href=#sec-comments><a href=ecmascript-language-lexical-grammar.html#sec-comments>12.4</a></emu-xref> is extended as follows except that this extension is not allowed when parsing source text using the <emu-xref id=_ref_20572 href=#sec-context-free-grammars><a href=notational-conventions.html#sec-context-free-grammars>goal symbol</a></emu-xref> <emu-nt id=_ref_28222><a href=ecmascript-language-scripts-and-modules.html#prod-Module>Module</a></emu-nt>:</p>
+      <h2>Syntax</h2>
+      <emu-grammar type=definition><emu-production name=InputElementHashbangOrRegExp type=lexical id=prod-annexB-InputElementHashbangOrRegExp>
+    <emu-nt><a href=additional-ecmascript-features-for-web-browsers.html#prod-annexB-InputElementHashbangOrRegExp>InputElementHashbangOrRegExp</a></emu-nt> <emu-geq>::</emu-geq> <emu-rhs a=fctcswat>
+        <emu-nt id=_ref_28223><a href=ecmascript-language-lexical-grammar.html#prod-WhiteSpace>WhiteSpace</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a=ozmczrck>
+        <emu-nt id=_ref_28224><a href=ecmascript-language-lexical-grammar.html#prod-LineTerminator>LineTerminator</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a=ft16wloj>
+        <emu-nt id=_ref_28225><a href=additional-ecmascript-features-for-web-browsers.html#prod-annexB-Comment>Comment</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a=gxwilro0>
+        <emu-nt id=_ref_28226><a href=ecmascript-language-lexical-grammar.html#prod-CommonToken>CommonToken</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a=pcfv_yin>
+        <emu-nt id=_ref_28227><a href=ecmascript-language-lexical-grammar.html#prod-HashbangComment>HashbangComment</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a=mbzy6lvr>
+        <emu-nt id=_ref_28228><a href=ecmascript-language-lexical-grammar.html#prod-RegularExpressionLiteral>RegularExpressionLiteral</a></emu-nt>
+    </emu-rhs>
+    <emu-rhs a=s4ncj2pm>
+        <emu-nt id=_ref_28229><a href=additional-ecmascript-features-for-web-browsers.html#prod-annexB-HTMLCloseComment>HTMLCloseComment</a></emu-nt>
+    </emu-rhs>
+</emu-production>
+</emu-grammar>
+    </emu-annex>
+  </emu-annex>
+</emu-annex></div></body></html>
