@@ -136,6 +136,7 @@ export function nothingSearched(
   const failed: string[] = [];
   const unstored: string[] = [];
   const errors: unknown[] = [];
+  let isAnyIdle = false;
   const publishers = (bodies: readonly BodyId[]) =>
     listed.format(bodies.map((body) => BODIES[body].name));
   for (const { bodies, error } of unread) {
@@ -144,8 +145,10 @@ export function nothingSearched(
   }
   for (const missed of notSearched) {
     if (missed.reason === 'not_stored') unstored.push(missed.entry.id);
-    else if (missed.reason === 'out_of_time') late.push(missed.reference);
-    else if (missed.reason === 'unavailable') {
+    else if (missed.reason === 'out_of_time') {
+      late.push(missed.reference);
+      if (!missed.isReading) isAnyIdle = true;
+    } else if (missed.reason === 'unavailable') {
       failed.push(missed.reference);
       errors.push(missed.error);
     } else if (missed.reason !== 'over_the_cap') return;
@@ -159,7 +162,7 @@ export function nothingSearched(
     names.length > 0 ? `${listed.format(new Set(names))} ${what}` : [],
   );
   if (said.length === 0) return;
-  const isReading = late.length > 0 && failed.length === 0;
+  const isReading = late.length > 0 && failed.length === 0 && !isAnyIdle;
   return serviceUnavailable(
     `Nothing could be searched: ${said.join('; ')}.`,
     {
@@ -191,15 +194,14 @@ export class SearchReads {
     scope: CallScope,
     { latestOnly = false } = {},
   ): Promise<NamedReads> {
-    const { clock, fill, library } = this.#options;
+    const { clock, fill } = this.#options;
     const { wanted, missed } = await this.#lookUp(references, scope);
     const usable = wanted.filter(({ at, entry, reference, version }) => {
       if (!latestOnly || !version) return true;
       missed.push({ at, not: { reason: 'older_version', reference, entry, version } });
       return false;
     });
-    const wasStored = usable.map((want) => library.stored(want) !== undefined);
-    const outcomes = await library.openMany(usable, within(scope, clock, NAMED_MS));
+    const { outcomes, wasStored } = await this.#openNamed(usable, within(scope, clock, NAMED_MS));
 
     const found = new Map<number, NamedDocument>();
     const late: CatalogEntry[] = [];
@@ -282,6 +284,39 @@ export class SearchReads {
         unreadable,
       };
     });
+  }
+
+  /**
+   * Opens what a call names. A new latest text is stored in place of the one before it, which another citation of the same call can name by its version. That one is then opened again, and stored beside the new one.
+   */
+  async #openNamed(
+    wanted: readonly Wanted[],
+    scope: CallScope,
+  ): Promise<{ outcomes: OpenOutcome[]; wasStored: boolean[] }> {
+    const { library } = this.#options;
+    const wasStored = wanted.map((want) => library.stored(want) !== undefined);
+    const outcomes = await library.openMany(wanted, scope);
+    const latest = new Map<number, string>();
+    const versioned: { at: number; want: Wanted; rowid: number; text: string }[] = [];
+    for (const [at, want] of wanted.entries()) {
+      const outcome = outcomes[at];
+      if (outcome?.state !== 'open' || !outcome.stored) continue;
+      const { document, stored } = outcome;
+      if (want.version) versioned.push({ at, want, rowid: stored.rowid, text: document.version });
+      else latest.set(stored.rowid, document.version);
+    }
+    const replaced = versioned.filter(({ rowid, text }) => (latest.get(rowid) ?? text) !== text);
+    if (replaced.length === 0) return { outcomes, wasStored };
+    const again = await library.openMany(
+      replaced.map(({ want }) => want),
+      scope,
+    );
+    for (const [i, { at }] of replaced.entries()) {
+      const outcome = again[i];
+      if (outcome) outcomes[at] = outcome;
+      wasStored[at] = false;
+    }
+    return { outcomes, wasStored };
   }
 
   /** What the citations mean, up to 25 documents. Past those, a citation of one that is already there still counts as that. */

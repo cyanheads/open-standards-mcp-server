@@ -890,7 +890,7 @@ On a miss, `nearest` holds up to five sections: siblings of the longest number p
 - **The unit of loading is a list, not a body.** `RFC 9110` needs the RFC index and nothing else. A name needs every list that holds entries, except the Internet-Drafts, which are named by `draft-…`.
 - **A list is replaced in one transaction**: entries, aliases, groups, URLs, errata, and definitions together. Rows keep their `rowid` when their `id` survives. `is_current` is computed in the same pass. An entry belongs to the list it came from, and two lists never hold the same `id`.
 - **First use** waits for the list, up to 15 seconds. The load goes on after that, owned by the server and stopped by `teardown()`, and the call says that the list is still being read. **Later uses** answer from the store. A list older than its interval is refreshed in the `fill` lane by the process that noticed, with `If-None-Match` or `If-Modified-Since` where the source honours one.
-- **A first load that fails** isn't tried again for 30 seconds. Calls in that time get the reason at once.
+- **A first load that fails** isn't tried again for 30 seconds. Calls in that time get the reason at once. After a run over a list's parts in which one failed, the missing parts wait as long.
 - **A refresh that fails keeps the stored list,** and is tried again after an hour. `checked_at` shows its age.
 - **Two checks stand between a page and the store.** The adapter checks a page against what the page itself says (a printed total, a least number of rows) and fails the read when it falls short. The catalog then rejects a list with fewer than 90% of its previous entries, logs it, and tries again at the next interval. Losing entries would turn documents that exist into `not_found`. The third rejection in a row is accepted, so a publisher that really shortens its list is not ignored for good.
 - **A list can come in parts.** The marked definitions are one small file per spec. The list names its parts, most useful first. The first call that needs them takes what arrives in 15 seconds, and the rest follow in the `fill` lane, each in its own transaction with its own validator.
@@ -924,7 +924,7 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);            -- ind
 CREATE TABLE lease (id INTEGER PRIMARY KEY CHECK (id = 1), holder TEXT, expires_at INTEGER);
 CREATE TABLE lists (                         -- a part has a row of its own: 'webref/ed/fetch'
   list TEXT PRIMARY KEY, etag TEXT, last_modified TEXT, read_at TEXT, rejected INTEGER NOT NULL DEFAULT 0,
-  error TEXT, error_at TEXT);
+  error TEXT, error_at TEXT, is_refusal INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE never_issued (id TEXT PRIMARY KEY COLLATE NOCASE) WITHOUT ROWID;
 
 CREATE TABLE entries (
@@ -1044,7 +1044,7 @@ When a stored text only has to be checked, or parsed again by a later release, a
 **A document read live for a search is written to the index before the search runs.** There is then one BM25 over one table, and nothing to blend. Steps:
 
 1. Parse the query and resolve `documents`.
-2. **Read what is missing.** With `documents`, every one that isn't stored, up to 25, within 20 seconds. Without, for bodies in scope that aren't complete, up to 4 unindexed documents within 10 seconds, chosen by `entries_fts`: BM25 over title, names, keywords, and abstract (weights 8, 8, 4, 1), entries with every word before entries with some. When the call names publishers and at most 12 of their documents are still unread, what is left of the four goes to those, newest first: "fenced code block" is not in the title of CommonMark's one document. A document that runs out of time goes to the fill at priority 0 and is listed in `not_searched`.
+2. **Read what is missing.** With `documents`, every one that isn't stored, up to 25, within 20 seconds. Without, for bodies in scope that aren't complete, up to 4 unindexed documents within 10 seconds, chosen by `entries_fts`: BM25 over title, names, keywords, and abstract (weights 8, 8, 4, 1), entries with every word before entries with some. When the call names publishers and at most 12 of their documents are still unread, what is left of the four goes to those, in the order in which the fill would read them and then newest first: "fenced code block" is not in the title of CommonMark's one document. A document that runs out of time goes to the fill at priority 0 and is listed in `not_searched`.
 3. Take the watermark: the highest `sections` rowid.
 4. Run the two queries below over rows at or under the watermark.
 
@@ -1054,7 +1054,7 @@ A document outside the index's scope is stored as `named`. It is searched only w
 
 - **Words.** Split on whitespace. Text in double quotes is a phrase. A word with punctuation inside (`Retry-After`, `id_token`, `application/problem+json`) becomes a phrase of its parts. Every term is quoted before it reaches FTS5, so no input is an FTS5 operator. `AND`, `OR`, `NOT`, and `*` have no special meaning.
 - **Function words** (a fixed list of 35 such as `the`, `of`, `how`, `does`) are dropped outside quotes while other words remain. `must`, `should`, `may`, and `not` are never dropped.
-- **At most 16 words,** counting every word of every phrase, after function words are dropped. A sentence of 30 words fits. What is left out is named in a notice.
+- **At most 16 words,** counting every word of every phrase, after function words are dropped. Spellings that the index reads alike are one word: `café` and `cafe`, `client` and `clients`. A sentence of 30 words fits. What is left out is named in a notice.
 - **Word forms** come from the Porter tokenizer. There is no prefix operator: the index holds stems, so `authenticat*` would match nothing.
 
 ### Order

@@ -211,8 +211,10 @@ export const FUNCTION_WORDS: ReadonlySet<string> = new Set([
   'with',
 ]);
 
-/** Each word of a query is a list for the index to go through, so this bounds what one search costs. */
+/** Each word of a query is a list for the index to go through, so this bounds what one search costs. `SearchStore.query()` applies it, since only the index knows which spellings are one word: `café` and `cafe`, `client` and `clients`. */
 export const MAX_QUERY_WORDS = 16;
+/** The most different spellings that the index is asked about for one query. */
+const MOST_SPELLINGS = 128;
 
 /** One word or phrase of a query. */
 export interface QueryTerm {
@@ -223,7 +225,7 @@ export interface QueryTerm {
 }
 
 export interface ParsedQuery {
-  /** What was past the last distinct word that `MAX_QUERY_WORDS` allows, as written. */
+  /** What was past the 128th different spelling, as written. */
   leftOut: string[];
   /** Empty when the query has no letter or digit. */
   terms: QueryTerm[];
@@ -232,7 +234,7 @@ export interface ParsedQuery {
 /**
  * Splits a query into words and phrases. Text in double quotes is a phrase, and so is a word with punctuation inside, such as `Retry-After`. A quote with no partner is ignored.
  *
- * Function words outside quotes are dropped while other words remain. A repeated term counts once, whatever its case. A phrase that runs past the limit keeps the words before it.
+ * Function words outside quotes are dropped while other words remain. A repeated term counts once, whatever its case. It reads 128 different spellings, and a phrase that runs past the last of them keeps the words before it.
  */
 export function queryTerms(query: string): ParsedQuery {
   const pieces = normaliseText(query).split('"');
@@ -259,7 +261,7 @@ export function queryTerms(query: string): ParsedQuery {
     seenTerms.add(key);
     const cut = words.findIndex((word) => {
       const isNew = !seenWords.has(word.toLowerCase());
-      if (isNew && seenWords.size === MAX_QUERY_WORDS) return true;
+      if (isNew && seenWords.size === MOST_SPELLINGS) return true;
       seenWords.add(word.toLowerCase());
       return false;
     });

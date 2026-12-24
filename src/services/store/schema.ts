@@ -31,7 +31,7 @@ CREATE TABLE lease (id INTEGER PRIMARY KEY CHECK (id = 1), holder TEXT, expires_
 -- A part of a list has a row of its own: 'webref/ed/fetch'.
 CREATE TABLE lists (
   list TEXT PRIMARY KEY, etag TEXT, last_modified TEXT, read_at TEXT, rejected INTEGER NOT NULL DEFAULT 0,
-  error TEXT, error_at TEXT);
+  error TEXT, error_at TEXT, is_refusal INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE never_issued (id TEXT PRIMARY KEY COLLATE NOCASE) WITHOUT ROWID;
 
 -- listed: 0 when the entry was found on its own page and is absent from the list.

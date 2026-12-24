@@ -225,30 +225,29 @@ describe('queryTerms', () => {
   });
 
   describe('at the limit', () => {
-    const letters = 'abcdefghijklmnopqrstuvwxyz'.split('').map((letter) => `${letter}${letter}`);
-    const sixteen = letters.slice(0, 16);
+    const spellings = Array.from({ length: 128 }, (_, i) => `w${i}`);
 
-    it('takes 16 words and names the 17th', () => {
+    it('reads 128 spellings, eight for each word a search uses, and names the next', () => {
       expect(MAX_QUERY_WORDS).toBe(16);
-      expect(queryTerms(sixteen.join(' '))).toMatchObject({ leftOut: [] });
-      const { terms, leftOut } = queryTerms([...sixteen, 'Seven-Teenth', 'last'].join(' '));
-      expect(terms.map(({ text }) => text)).toEqual(sixteen);
-      expect(leftOut).toEqual(['Seven-Teenth', 'last']);
+      expect(queryTerms(spellings.join(' '))).toMatchObject({ leftOut: [] });
+      const { terms, leftOut } = queryTerms([...spellings, 'One-More', 'last'].join(' '));
+      expect(terms.map(({ text }) => text)).toEqual(spellings);
+      expect(leftOut).toEqual(['One-More', 'last']);
     });
 
     it('counts neither function words nor repeated ones', () => {
-      const query = `how does the ${sixteen.join(' of the ')} with ${sixteen[0]} "${sixteen[1]} ${sixteen[2]}"`;
+      const query = `how does the ${spellings.join(' of the ')} with W0 "w1 w2"`;
       const { terms, leftOut } = queryTerms(query);
-      expect(terms.map(({ text }) => text)).toEqual([...sixteen, `${sixteen[1]} ${sixteen[2]}`]);
+      expect(terms.map(({ text }) => text)).toEqual([...spellings, 'w1 w2']);
       expect(leftOut).toEqual([]);
     });
 
     it('cuts a phrase that runs past it, and names the rest', () => {
-      const fourteen = letters.slice(0, 14);
-      expect(queryTerms(`${fourteen.join(' ')} "one two three four"`)).toMatchObject({
-        terms: { length: 15, 14: { text: 'one two', words: ['one', 'two'] } },
-        leftOut: ['three four'],
-      });
+      const some = spellings.slice(0, 126);
+      const { terms, leftOut } = queryTerms(`${some.join(' ')} "one two three four"`);
+      expect(terms).toHaveLength(127);
+      expect(terms.at(-1)).toEqual({ text: 'one two', words: ['one', 'two'] });
+      expect(leftOut).toEqual(['three four']);
     });
   });
 });

@@ -265,7 +265,8 @@ export class CatalogService {
     const copied = written === '' ? undefined : this.#store.byId(written);
     const isCopied = copied?.entry.id === written && /[^\p{L}]/u.test(written);
     const rounds = isCopied ? [[copied.list]] : this.#plan.rounds(citation);
-    const needed = [...new Set(rounds.flat())];
+    // A list of a round that isn't reached was never asked for, so it is no gap in the answer.
+    const asked = new Set<ListId>();
     const failures = new Map<ListId, unknown>();
 
     let result: ResolvedReference | undefined;
@@ -273,10 +274,11 @@ export class CatalogService {
       for (const { error, list } of await this.#loader.ready(round, scope)) {
         failures.set(list, error);
       }
-      result = this.#look(citation, needed);
+      for (const list of round) asked.add(list);
+      result = this.#look(citation, asked);
       if (result.outcome !== 'not_found' && result.outcome !== 'unavailable') break;
     }
-    result ??= this.#look(citation, needed);
+    result ??= this.#look(citation, asked);
 
     if (result.outcome === 'not_found' && result.needs?.kind === 'entry') {
       const { body, ids } = result.needs;
@@ -289,9 +291,9 @@ export class CatalogService {
           unread: [{ what: 'page', body, ...missed }],
         };
       }
-      result = this.#look(citation, needed);
+      result = this.#look(citation, asked);
     }
-    return await this.#settle(result, this.#unreadLists(needed, failures), scope);
+    return await this.#settle(result, this.#unreadLists(asked, failures), scope);
   }
 
   /**
@@ -431,20 +433,20 @@ export class CatalogService {
     };
   }
 
-  #look(citation: ParsedCitation, needed: readonly ListId[]): ResolvedReference {
+  #look(citation: ParsedCitation, asked: ReadonlySet<ListId>): ResolvedReference {
     return this.#database.read(() => {
-      const unread = this.#unreadLists(needed).map(({ body }) => body);
+      const unread = this.#unreadLists(asked).map(({ body }) => body);
       return resolveReference(citation, new CatalogReader(this.#store, () => unread));
     });
   }
 
   /** Those of the lists that have never been read, with why. */
   #unreadLists(
-    lists: readonly ListId[],
+    lists: ReadonlySet<ListId>,
     failures: ReadonlyMap<ListId, unknown> = new Map(),
   ): Unread[] {
     const states = this.#store.lists();
-    return lists
+    return [...lists]
       .filter((list) => !states.get(list)?.stamp)
       .flatMap((list) => {
         const [body] = this.#plan.list(list).bodies;

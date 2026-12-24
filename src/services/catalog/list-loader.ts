@@ -140,14 +140,17 @@ export class ListLoader {
   }
 
   /**
-   * Reads the parts of a list that are missing or due, most useful first. A call takes what arrives in the first 15 seconds of the run, and the rest follow in the background.
+   * Reads the parts of a list that are missing or due, most useful first. A call takes what arrives in the first 15 seconds of the run, and the rest follow in the background. After a run in which a part failed, the next one waits 30 seconds, as for a list.
    */
   async readParts(list: ListId, scope: CallScope): Promise<void> {
     const { clock, plan, store } = this.#options;
     const planned = plan.list(list);
-    const due = store.parts(list).filter((part) => !part.stamp || this.#isDue(part, planned));
+    const parts = store.parts(list);
+    const due = parts.filter((part) => !part.stamp || this.#isDue(part, planned));
     if (due.length === 0 || isTimeUp(scope, clock)) return;
     const key = `${list}/*`;
+    const isResting = parts.some((part) => this.#hasJustFailed(part));
+    if (isResting && this.#loads.startedAt(key) === undefined) return;
     const policy = {
       goesOnAlone: true,
       limitMs: PARTS_LIMIT_MS,
@@ -189,22 +192,28 @@ export class ListLoader {
     return Math.abs(this.#options.clock.now() - Date.parse(at));
   }
 
-  #isDue({ errorAt, rejected, stamp }: ListState, { refreshMs }: PlannedList): boolean {
+  #isDue({ errorAt, isRefusal, stamp }: ListState, { refreshMs }: PlannedList): boolean {
     if (stamp && this.#since(stamp.readAt) < refreshMs) return false;
     if (errorAt === undefined) return true;
-    return this.#since(errorAt) >= (rejected > 0 ? refreshMs : RETRY_AFTER_MS);
+    return this.#since(errorAt) >= (isRefusal ? refreshMs : RETRY_AFTER_MS);
+  }
+
+  #hasJustFailed({ errorAt }: ListState): boolean {
+    return errorAt !== undefined && this.#since(errorAt) < FIRST_RETRY_AFTER_MS;
   }
 
   /** Why a list that has never been read failed just now, unless another try is under way. */
   #recentFailure(list: ListId, bodies: readonly BodyId[], state: ListState | undefined) {
-    const { error, errorAt } = state ?? {};
-    const isRecent = errorAt !== undefined && this.#since(errorAt) < FIRST_RETRY_AFTER_MS;
-    if (!isRecent || this.#loads.startedAt(list) !== undefined) return;
+    if (!state || !this.#hasJustFailed(state)) return;
+    if (this.#loads.startedAt(list) !== undefined) return;
     const [body] = bodies;
-    return serviceUnavailable(error ?? `The list of ${publishers(bodies)} could not be read.`, {
-      reason: 'source_unavailable',
-      body,
-    });
+    return serviceUnavailable(
+      state.error ?? `The list of ${publishers(bodies)} could not be read.`,
+      {
+        reason: 'source_unavailable',
+        body,
+      },
+    );
   }
 
   /** Four at a time. A part that fails is noted in its row and doesn't hold up the others. */

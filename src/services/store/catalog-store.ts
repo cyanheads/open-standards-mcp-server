@@ -44,8 +44,10 @@ export interface ListState {
   /** What went wrong at the last try, when that was after the last success. */
   error?: string;
   errorAt?: string;
+  /** Whether `error` is a refusal, by `rejectList()`, and not a failure. */
+  isRefusal: boolean;
   list: ListId;
-  /** Refusals in a row, by `rejectList()`. */
+  /** Refusals since a copy was last taken. */
   rejected: number;
   /** Absent when it has never been read. */
   stamp?: SourceStamp;
@@ -156,6 +158,7 @@ const ListRow = z.object({
   rejected: z.number(),
   error: optionalText,
   error_at: optionalText,
+  is_refusal: z.number(),
 });
 
 const StoredErratum = z.strictObject({
@@ -519,7 +522,7 @@ export class CatalogStore {
   checkList(list: ListId, stamp: SourceStamp): void {
     this.#database
       .prepare(
-        'INSERT INTO lists (list, etag, last_modified, read_at) VALUES (?, ?, ?, ?) ON CONFLICT (list) DO UPDATE SET etag = excluded.etag, last_modified = excluded.last_modified, read_at = excluded.read_at, rejected = 0, error = NULL, error_at = NULL',
+        'INSERT INTO lists (list, etag, last_modified, read_at) VALUES (?, ?, ?, ?) ON CONFLICT (list) DO UPDATE SET etag = excluded.etag, last_modified = excluded.last_modified, read_at = excluded.read_at, rejected = 0, error = NULL, error_at = NULL, is_refusal = 0',
       )
       .run(list, stamp.etag ?? null, stamp.lastModified ?? null, stamp.readAt);
   }
@@ -528,16 +531,18 @@ export class CatalogStore {
   failList(list: ListId, error: string, at: string): void {
     this.#database
       .prepare(
-        'INSERT INTO lists (list, error, error_at) VALUES (?, ?, ?) ON CONFLICT (list) DO UPDATE SET error = excluded.error, error_at = excluded.error_at',
+        'INSERT INTO lists (list, error, error_at) VALUES (?, ?, ?) ON CONFLICT (list) DO UPDATE SET error = excluded.error, error_at = excluded.error_at, is_refusal = 0',
       )
       .run(list, error, at);
   }
 
-  /** Notes that a new copy was refused, and returns how many times in a row that has now happened. Call it inside `write()`. */
+  /** Notes that a new copy was refused, and returns how many have been since one was last taken. Call it inside `write()`. */
   rejectList(list: ListId, error: string, at: string): number {
     this.failList(list, error, at);
     const row = this.#database
-      .prepare('UPDATE lists SET rejected = rejected + 1 WHERE list = ? RETURNING rejected')
+      .prepare(
+        'UPDATE lists SET rejected = rejected + 1, is_refusal = 1 WHERE list = ? RETURNING rejected',
+      )
       .get(list);
     return Number(row?.rejected);
   }
@@ -783,6 +788,7 @@ function decodeList(stored: unknown): ListState {
   const row = readRow(ListRow, stored);
   return {
     list: row.list,
+    isRefusal: row.is_refusal === 1,
     rejected: row.rejected,
     ...(row.error !== undefined && { error: row.error }),
     ...(row.error_at !== undefined && { errorAt: row.error_at }),
