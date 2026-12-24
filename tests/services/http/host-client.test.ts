@@ -322,7 +322,7 @@ describe('an answer', () => {
 });
 
 describe('a try that fails', () => {
-  it.each([408, 429, 500, 502, 503, 504])('is made again after %i', async (code) => {
+  it.each([408, 500, 502, 503, 504])('is made again after %i', async (code) => {
     const { client, sent } = world({ [PAGE]: inTurn(status(code), status(code), ok()) });
     const { value } = await finish(client.text({ url: PAGE }, scope()));
     expect(value?.body).toBe('text');
@@ -420,9 +420,8 @@ describe('a host that asks for fewer requests', () => {
     ['429, for the longest pause', 429, { 'retry-after': '30' }, 30_000],
     ['429, until a time that has passed', 429, { 'retry-after': later(-5000) }, 0],
     // What isn't a number of seconds or an HTTP date says nothing, and nor does a status that isn't a refusal.
-    ['429, in another form', 429, { 'retry-after': '2026-12-24T12:00:07Z' }, 1000],
-    ['429, with part of a second', 429, { 'retry-after': '7.5' }, 1000],
-    ['429, without a time', 429, {}, 1000],
+    ['503, in another form', 503, { 'retry-after': '2026-12-24T12:00:07Z' }, 1000],
+    ['503, with part of a second', 503, { 'retry-after': '7.5' }, 1000],
     ['500, in seconds', 500, { 'retry-after': '7' }, 1000],
   ])('is asked again when it says so: %s', async (_, code, headers, wait) => {
     const { client, sent } = world({ [PAGE]: inTurn(status(code, headers), ok()) });
@@ -469,6 +468,25 @@ describe('a host that asks for fewer requests', () => {
       );
     },
   );
+
+  it.each<[string, Record<string, string>]>([
+    ['no time', {}],
+    ['a time in another form', { 'retry-after': '2026-12-24T12:00:07Z' }],
+    ['part of a second', { 'retry-after': '7.5' }],
+  ])('with a 429 that gives %s is closed for a minute, without another try', async (_, headers) => {
+    const { client, sent } = world({
+      [PAGE]: inTurn(status(429, headers), ok()),
+      [`${PUBLISHER}/b`]: ok('b'),
+    });
+    const closed = failure({ retryAt: '2026-12-24T12:01:00.000Z' });
+    const first = await finish(client.text({ url: PAGE }, scope({ priority: 'fill' })));
+    expect(first).toEqual({ ms: 0, error: closed });
+    await pass(59_999);
+    expect((await finish(client.text({ url: `${PUBLISHER}/b` }, scope()))).error).toEqual(closed);
+    expect(sent).toEqual(['/page@0']);
+    await pass(1);
+    expect((await finish(client.text({ url: PAGE }, scope()))).value?.body).toBe('text');
+  });
 
   it('is asked again after a day, whatever it said', async () => {
     const { client } = world({ [PAGE]: status(503, { 'retry-after': '99999999999' }) });
@@ -789,6 +807,7 @@ describe('the publishers’ table', () => {
     ['https://262.ecma-international.org', 10_000],
     ['https://402.ecma-international.org', 10_000],
     ['https://www.oasis-open.org', 5000],
+    ['https://www.w3.org', 3000],
     ['https://docs.oasis-open.org', 500],
     ['https://www.rfc-editor.org', 500],
   ])('has the crawl delay of %s: %i ms', async (origin, delay) => {
@@ -906,12 +925,6 @@ describe('the time a request has', () => {
       status(429, { 'retry-after': '10' }),
       { at: 0, data: { status: 429, retryAfter: 10 }, requests: 1 },
     ],
-    [
-      'said nothing of a wait, and then nothing at all',
-      inTurn(status(429), silent),
-      { at: 5000, data: { status: 429 }, requests: 2 },
-    ],
-    ['answers so each time', status(429), { at: 3000, data: { status: 429 }, requests: 3 }],
     [
       'names a wait, and then is silent',
       inTurn(status(429, { 'retry-after': '2' }), silent),

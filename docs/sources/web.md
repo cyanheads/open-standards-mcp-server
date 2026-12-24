@@ -191,7 +191,7 @@ A **background read** is one no caller is waiting for: filling the index, refres
 | `www.rfc-editor.org` | disallows `/rfc/authors/`, `/rfc/rerendered/`, `/rfc/v3test/` | uses none of them |
 | `datatracker.ietf.org` | disallows `/doc/pdf/` | not used |
 | `www.ietf.org` | disallows `/admin/`, `/search/` | not used |
-| `www.w3.org` | disallows `/TR/?` queries and `/WAI/drafts/` | not used; `/TR/{shortname}/` and the dated URLs are allowed |
+| `www.w3.org` | disallows `/TR/?` queries and `/WAI/drafts/` | not used; `/TR/{shortname}/` and the dated URLs are allowed. It gives no delay, but answers two requests a second with 429 after a minute: background reads are at least 3 seconds apart |
 | `openid.net`, `spec.openapis.org`, `json-schema.org` | nothing the server uses | |
 | `api.w3.org`, `tc39.es`, `spec.graphql.org`, `raw.githubusercontent.com`, `api.github.com` | no `robots.txt` | |
 

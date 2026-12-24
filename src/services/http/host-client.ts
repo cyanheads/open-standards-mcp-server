@@ -23,7 +23,7 @@ import { HostQueue } from './host-queue.js';
 
 /** A host this server reads from, and what it asks of background requests. */
 export interface HostRule {
-  /** The host's `Crawl-delay` in milliseconds. Absent: it publishes none, and half a second is kept. */
+  /** Milliseconds between background requests: the host's `Crawl-delay`, or a pace known to stay below its limit. Absent: it publishes none, and half a second is kept. */
   crawlDelayMs?: number;
   /** `Disallow` lines of its `robots.txt`. `*` stands for any text. Only `fill` requests are held to them. */
   disallow?: readonly string[];
@@ -42,8 +42,10 @@ const PUBLISHER_HOSTS: readonly HostRule[] = [
   { origin: 'https://www.ietf.org', disallow: ['/admin/', '/search/'] },
   { origin: 'https://datatracker.ietf.org', disallow: ['/doc/pdf/'] },
   // Its other lines are for blogs, wikis, and services.
+  // It answers two requests a second with 429 after a minute, and publishes no limit.
   {
     origin: 'https://www.w3.org',
+    crawlDelayMs: 3000,
     disallow: ['/TR/?', '/WAI/drafts/', '/Member/', '/Team/', '/*,*'],
   },
   { origin: 'https://api.w3.org' },
@@ -110,6 +112,8 @@ const MOST_REDIRECTS = 5;
 const DEFAULT_LIMIT_BYTES = 32_000_000;
 /** A `Retry-After` up to this long is waited out. Past it, the host is closed to every request until then. */
 const LONGEST_PAUSE_MS = 30_000;
+/** How long a 429 closes a host when it doesn't say until when. */
+const UNSTATED_CLOSURE_MS = 60_000;
 /** After a day the host is asked again, whatever it said. */
 const LONGEST_CLOSURE_MS = 86_400_000;
 /** What a timer can count to. */
@@ -559,7 +563,7 @@ function matches(line: string, path: string): boolean {
 }
 
 /**
- * Holds a host back when its answer says that it wants fewer requests, and throws when this request was refused for that. It does so for a status in `expect` too, since such an answer says nothing about the document.
+ * Holds a host back when its answer says that it wants fewer requests, and throws when this request was refused for that. It does so for a status in `expect` too, since such an answer says nothing about the document. A refusal is never answered with another try at once: hosts ban a client for that.
  *
  * GitHub's API says in every answer how many requests are left, and refuses the next one with 403. It answers a burst with 403 and `Retry-After`.
  */
@@ -575,7 +579,7 @@ function heedLimit({ queue, rule }: Host, { host }: URL, { headers, status }: Re
     }
   }
   if (!isRefusal && status !== 503) return;
-  const waitMs = retryAfterMs(headers, now);
+  const waitMs = retryAfterMs(headers, now) ?? (status === 429 ? UNSTATED_CLOSURE_MS : undefined);
   if (waitMs === undefined) return;
   const isLong = waitMs > LONGEST_PAUSE_MS;
   queue.hold(now + waitMs, isLong);

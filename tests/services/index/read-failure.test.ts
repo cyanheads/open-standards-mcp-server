@@ -63,7 +63,6 @@ describe('a request that failed', () => {
     ['HTTP 404', respondWith(404), { on: 'document' }],
     ['HTTP 410', respondWith(410), { on: 'document' }],
     ['HTTP 403', respondWith(403), { on: 'host', how: 'refusing' }],
-    ['HTTP 429', respondWith(429), { on: 'host', how: 'busy', waitMs: 0 }],
     [
       'HTTP 429 with a short Retry-After',
       respondWith(429, { 'retry-after': '20' }),
@@ -104,17 +103,20 @@ describe('a request that failed', () => {
     expect(blameFor(error, Date.now())).toEqual(blame);
   });
 
-  it('because its host asked for a long pause, and every one after it', async () => {
+  it.each<[string, Record<string, string>, number]>([
+    ['for a long pause', { 'retry-after': '3600' }, 3_600_000],
+    ['for fewer requests, and gave no time', {}, 60_000],
+  ])('because its host asked %s, and every one after it', async (_, headers, waitMs) => {
     http.restore();
-    answerWith(respondWith(429, { 'retry-after': '3600' }));
+    answerWith(respondWith(429, headers));
     const client = clientOf();
     const startedAt = Date.now();
     const errors = [await read(PAGE, client), await read(PAGE, client)];
     expect(http.calls).toHaveLength(1);
     for (const error of errors) {
       const left = (now: number) => blameFor(error, now);
-      expect(left(startedAt)).toEqual({ on: 'host', how: 'busy', waitMs: 3_600_000 });
-      expect(left(startedAt + 3_600_001)).toEqual({ on: 'host', how: 'busy', waitMs: 0 });
+      expect(left(startedAt)).toEqual({ on: 'host', how: 'busy', waitMs });
+      expect(left(startedAt + waitMs + 1)).toEqual({ on: 'host', how: 'busy', waitMs: 0 });
     }
   });
 
@@ -135,10 +137,11 @@ describe('a request that failed', () => {
     expect(blameFor(silence(HOST), 0)).toEqual(
       await seen(() => Promise.reject(new TypeError('fetch failed'))),
     );
-    for (const status of [403, 404, 429, 500, 503]) {
+    for (const status of [403, 404, 500, 503]) {
       const more = status === 403 || status === 404 ? { retryable: false } : {};
       expect(blameFor(refusal(HOST, status, more), 0)).toEqual(await seen(respondWith(status)));
     }
+    expect(await seen(respondWith(429))).toMatchObject({ how: 'busy' });
     expect(blameFor(closure(HOST, 1000), Date.now())).toMatchObject({ how: 'busy' });
     expect(blameFor(wrongPage('RFC1'), 0)).toEqual(blameFor(broken(PAGE, 'another page'), 0));
   });
