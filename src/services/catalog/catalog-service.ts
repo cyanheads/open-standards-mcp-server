@@ -104,6 +104,8 @@ export interface DetailedEntry {
   error?: unknown;
   /** False when the publisher has a page for the document and it failed, took too long, or wasn't there. `entry` is then what was stored before, and its `detailReadAt` says when the page was last read, if ever. */
   isChecked: boolean;
+  /** Its publisher has no page at that address. */
+  isGone?: true;
 }
 
 /** The versions of one entry. */
@@ -325,9 +327,10 @@ export class CatalogService {
       ),
     );
     const now = this.entry(entry.id) ?? entry;
-    return read.state === 'unread'
-      ? { entry: now, isChecked: false, ...read.why }
-      : { entry: now, isChecked: read.value !== undefined };
+    if (read.state === 'unread') return { entry: now, isChecked: false, ...read.why };
+    return read.value
+      ? { entry: now, isChecked: true }
+      : { entry: now, isChecked: false, isGone: true };
   }
 
   /** The versions of an entry. One whose publisher keeps a single text has that one. */

@@ -10,7 +10,8 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it, vi } from 'vitest';
 import type { Erratum } from '../../../../src/domain/model.js';
 import { standardsGetDocuments } from '../../../../src/mcp-server/tools/definitions/standards-get-documents.tool.js';
-import { lookUp, outcomes } from '../look-up.js';
+import { type Input, lookUp, outcomes } from '../look-up.js';
+import { edition, onPage } from '../paged.js';
 import { refusal } from '../read-back.js';
 import { shelf } from '../shelf.js';
 import {
@@ -90,7 +91,7 @@ describe('reads', () => {
     expect(world.asked.filter((what) => what === 'read RFC1')).toHaveLength(1);
   });
 
-  it('that fail say who did not answer, and that there is nothing to read says where to look', async () => {
+  it('that fail say whose text it was, and that there is nothing to read says where to look', async () => {
     const fails = () => {
       throw silence('RFC1');
     };
@@ -99,7 +100,7 @@ describe('reads', () => {
     );
     const { notice, s } = await lookUp({ references: cited(2) });
     expect(s.references.map(({ guidance, outcome }) => [outcome, guidance])).toEqual([
-      ['section_not_checked', 'IETF did not answer. Call again in a minute.'],
+      ['section_not_checked', 'It could not be read from IETF. Call again in a minute.'],
       [
         'section_not_checked',
         'RFC2 has no text this server can read. Open https://ietf.test/RFC2.',
@@ -108,6 +109,34 @@ describe('reads', () => {
     expect(notice).toEqual([
       'RFC2 has no text this server can read: the file is larger than this server takes. Open the link.',
     ]);
+  });
+
+  it('of some pages do not show that a section is missing, wherever its card is', async () => {
+    const pages = [
+      onPage('basic', 'Overview', ['One.']),
+      onPage('server', 'Server', ['Two.']),
+      onPage('client', 'Client', ['Three.']),
+    ];
+    let isDown = true;
+    const { entry, text } = edition('2025-11-25', pages, () =>
+      textOf('', isDown ? pages.slice(1) : pages, { partial: isDown }),
+    );
+    await startTools({
+      mcp: { bodies: ['mcp'], entries: [entry], texts: { [entry.id]: text } },
+    });
+    const rowsFor = async (include?: Input['include']) =>
+      (await lookUp({ references: ['MCP 2025-11-25 Teapots'], include })).s.references.map(
+        ({ guidance, outcome }) => [outcome, guidance],
+      );
+    const UNREAD = [
+      'section_not_checked',
+      'It could not be read from MCP. Call again in a minute.',
+    ];
+    expect(await rowsFor()).toEqual([UNREAD]);
+    // The whole text was asked for, and came without a page.
+    expect(await rowsFor(['outline'])).toEqual([UNREAD]);
+    isDown = false;
+    expect((await rowsFor(['outline'])).map(([outcome]) => outcome)).toEqual(['section_not_found']);
   });
 
   it('of a list that fails make a reference unavailable and not unfound', async () => {
@@ -128,7 +157,7 @@ describe('reads', () => {
 
 describe('where a cited text is now', () => {
   const LATE =
-    'RFC9110 could not be read in time, so where this text went was not checked. Call again in a minute.';
+    'RFC9110 could not be read, so where this text went was not checked. Call again in a minute.';
 
   it('is looked for within the ten reads, and the next call has room for it', async () => {
     const lists = shelf();

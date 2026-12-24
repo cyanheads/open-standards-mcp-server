@@ -88,7 +88,7 @@ const sectionMissShape = {
   reason: z
     .enum(['not_in_document', 'not_read'])
     .describe(
-      'not_in_document: the document has no such section. not_read: the pages that could hold it did not arrive in time, so nobody knows. Call again.',
+      'not_in_document: the document has no such section. not_read: the pages that could hold it could not be read, so nobody knows. Call again.',
     ),
   nearest: z
     .array(sectionNameSchema)

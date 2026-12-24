@@ -389,7 +389,7 @@ A currency block is 157 bytes for a plain document and 1,677 for RFC 5280, which
 | `invalid_cursor` | `InvalidParams` | The cursor is damaged, belongs to other arguments or another index, or its document has changed | `Repeat the call with the same arguments and no cursor to start again from the first page.` |
 | `document_not_found` | `NotFound` | The reference or the version matches nothing | `Look the document up with standards_search_documents, then pass the id it returns.` |
 | `ambiguous_document` | `Conflict` | The reference names several documents and the tool reads one | `Pass one of the ids listed in the message. standards_get_documents describes each of them.` |
-| `source_unavailable` | `ServiceUnavailable`, retryable | The publisher's site failed and nothing usable is stored | `Wait a minute and call again. The message names the publisher that did not answer.` |
+| `source_unavailable` | `ServiceUnavailable`, retryable | The publisher's site failed and nothing usable is stored, or the page that alone could settle the answer was not read | `Wait a minute and call again. The message names the publisher that did not answer.` |
 | `not_comparable` | `InvalidRequest` | The two documents are not versions of one another and neither replaced the other, or one side has no readable text | `Read each with standards_get_sections, or compare a document with one listed in its superseded_by or newer_in_series.` |
 
 The hint is replaced with a more exact one where the general one would not help:
@@ -398,9 +398,10 @@ The hint is replaced with a more exact one where the general one would not help:
 |:-------|:-----|:-----|
 | `document_not_found` | The version doesn't exist | `Pass one of these as version: {versions}.` For a version in the reference itself: `Pass one of these: {id}@{version}, …` |
 | `document_not_found` | Near matches were found | `Pass one of these ids: {ids}.` When the call has a `version` that none of them has: `Pass one of these ids as document and leave version out: {ids}.` |
+| `document_not_found` | The reference is over 500 characters | `Pass one citation at a time, in 500 characters at most.` |
 | `document_not_found` | The body isn't covered | `This server does not carry {body} documents. standards_list_reference with topic bodies lists what it covers.` |
 | `source_unavailable` | The list or document is still being read | `It is still being read. Call again in a minute.` |
-| `source_unavailable` | GitHub's hourly limit is used up, on a WHATWG date | `Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after {time}.` For anything else a used-up limit holds back: `The site takes no more requests until {time}. Call again then.` |
+| `source_unavailable` | GitHub's hourly limit is used up, on a WHATWG date | `Name a commit or a Review Draft in place of the date, such as URL Standard @2026-07, or call again after {time}.` For anything else a used-up limit holds back, a list, a page, or a text: `The site takes no more requests until {time}. Call again then.` |
 | `not_comparable` | One side has no readable text | `{id} has no text this server can read. Open {url}.` |
 
 A document that resolves but has no readable text is a success with its link and a notice in `standards_get_sections` and `standards_list_requirements`. A list or document that runs out of time goes on loading after the call has failed, so the next call finds it stored.
@@ -431,7 +432,7 @@ Output: `searched_for` (the words and phrases used), `results`, `documents`, `to
 | `not_found` | `Search by title with standards_search_documents.` |
 | `ambiguous` | `Pass one of the candidate ids.` |
 | `link_only` | `This document has no text this server can read. Open its url.` |
-| `unavailable` | `The publisher did not answer. Call again in a minute.` |
+| `unavailable` | `It could not be read from its publisher. Call again in a minute.` |
 | `out_of_time` | `It is still being read. Call again in a minute.` When no read is under way: `The time ran out before it was read. Pass it alone in another call.` |
 | `not_stored` | `It was read, but the index was locked. Call again in a minute.` |
 | `older_version` | Definitions only: `Definitions are kept for the latest text. Read this version with standards_get_sections.` |
@@ -508,10 +509,10 @@ Output: `references`, `documents`, `deferred`.
 | `found` | The document exists, and the section when one was given | — |
 | `ambiguous` | Several documents carry this name, or several members of a group have the section | `Pass one of the candidate ids.` |
 | `section_not_found` | The document exists and the section doesn't | `Call again with include: ["outline"] and a larger outline_depth to see every section.` |
-| `section_not_checked` | The document isn't stored, and the time or the ten reads were spent, its publisher failed, or it has no text | `Call again with this reference alone.`, `It is still being read. Call again in a minute.`, `{publisher} did not answer. Call again in a minute.`, or `{id} has no text this server can read. Open {url}.` |
+| `section_not_checked` | The document isn't stored, and the time or the ten reads were spent, its publisher failed, or it has no text | `Call again with this reference alone.`, `It is still being read. Call again in a minute.`, `It could not be read from {publisher}. Call again in a minute.`, or `{id} has no text this server can read. Open {url}.` |
 | `never_issued` | The number was assigned to nothing, as with RFC 26 | `The RFC Editor lists this number as never issued. Search by title with standards_search_documents.` |
 | `not_covered` | The reference names a body this server doesn't carry | `This server does not carry {body} documents. standards_list_reference with topic bodies lists what it covers.` |
-| `not_found` | Nothing matches | `Search by title with standards_search_documents.` For an RFC number the index lacks: `The RFC index has no RFC {n}. The highest it lists is {max}, and numbers are assigned before they are published.` |
+| `not_found` | Nothing matches | `Search by title with standards_search_documents.` For a reference over 500 characters: `Pass one citation at a time, in 500 characters at most.` For an RFC number the index lacks: `The RFC index has no RFC {n}. The highest it lists is {max}, and numbers are assigned before they are published.` |
 | `unavailable` | A list, a publisher's page, or a record of versions that was needed to decide could not be read | `The {body} list could not be read. Call again in a minute.`, or `The versions of {id} could not be read. …` |
 
 A bad entry never fails the batch. A cited section is checked in the store. Up to 10 live reads are made within 20 seconds, in the order the references were given: a document whose section was cited and isn't stored, or a publisher's page that holds a document's standing (see [Catalog](#catalog)).
@@ -524,7 +525,7 @@ Errors: `invalid_input` (every reference blank).
 | `include` is set and more than 5 documents were found | `What include asked for was added to the first 5 documents. Name the others in another call.` |
 | `versions` was asked of a WHATWG spec | `{id} has a version for every change, so only the current one is listed. Give a date, as in {id} as of 2026-06-01.` |
 | `versions`, `errata`, `abstract`, or `outline` could not be read | `The versions of {id} could not be read. Call again in a minute.`, and the like for the others |
-| Where a cited section is now could not be looked up | `{ids} could not be read in time, so where this text went was not checked. Call again in a minute.` |
+| Where a cited section is now could not be looked up | `{ids} could not be read, so where this text went was not checked. Call again in a minute.` |
 | A name matched, and another list could not be read | `The {body} list could not be read. It may hold another document with this name.` |
 
 ### standards_get_sections
@@ -546,10 +547,10 @@ Output: `document` (id), `version`, `documents`, `sections`, `not_found`, `left_
 - **`sections[]`:** `section`, `heading`, `path`, `informative`, `role`, `level?`, `profiles?`, `withdrawn`, `url`, `first_block`, `block_count`, `blocks` (`kind`, `text`, `anchor?`, `page?`, `marker?`, `label?`, `depth?`, `terms?`, `defines?` as `term` and `id`, `requirements?` as `id` and `text`, `informative`, `algorithm?`, `header_rows?`, `language?`), `subsections` (`section`, `heading`), `errata` (fields as above), `errata_not_shown` (counts by status), `current_sections?`.
 - **`first_block`** (from 1, and 0 for a heading without text) and **`block_count`** (of the whole section) say which part of the section this page holds. Errata and `current_sections` come with its first block.
 - **`errata`** and `errata_not_shown` are absent when `errata` is `none`, when the publisher keeps no list, and when the list could not be read. An empty array means that none names the section.
-- **`subsections`** are those directly under the section.
+- **`subsections`** are those directly under the section. In a document of several pages, some can be on pages that the address didn't need. With `subsections` set, the rest of the document is read when a named section goes on to the end of its page. Otherwise a notice says that only those of the page are named.
 - **The cursor** holds a hash of the sections being walked, since a document that is read page by page grows meanwhile.
 - **An address inside a section** (a paragraph anchor, a requirement id, a control's item, an example number, a definition id) returns that block, with the section around it named. When the block introduces a list, it returns the list too (`blockRun()` in `domain/address.ts`): a link to a term such as `#ipv4-number-parser` lands on the sentence above its steps, and the steps are what the reader came for.
-- **`not_found[]`:** `section` as given, `reason` (`not_in_document`, or `not_read` when the pages that could hold it did not arrive in time), and `nearest` (`section`, `heading`). A heading used more than once returns every section that has it.
+- **`not_found[]`:** `section` as given, `reason` (`not_in_document`, or `not_read` when the pages that could hold it could not be read), and `nearest` (`section`, `heading`). A heading used more than once returns every section that has it.
 - **`left_out[]`:** when the whole document is read, the sections skipped for their role (contents, boilerplate, references, acknowledgements, index), by name. Asking for one by address reads it.
 - **`legal_notice`** is the document's own copyright section, present when one response returns more than a fifth of an RFC's characters.
 
@@ -563,13 +564,15 @@ Notices: those about a document, and these.
 |:----------|:-------|
 | Not current, and sections paired | `current_sections shows where this text is now.` |
 | Not current, and none paired | `No section of {ids} pairs with this one. Look for the subject there with standards_search_sections and documents set to {ids}.` |
-| Not current, and a later document could not be read | `{ids} could not be read in time, so where this text went was not checked. Call again in a minute.` Nothing else is said of where the text went, since a heading that one later document lacks can be in the other |
+| Not current, and a later document could not be read | `{ids} could not be read, so where this text went was not checked. Call again in a minute.` Nothing else is said of where the text went, since a heading that one later document lacks can be in the other |
 | `version` and the reference disagree | `Read version {a}. The reference said {b}.` |
 | Nothing in `sections` was found | `{id} has none of these sections. nearest lists close ones, and standards_get_documents with include: ["outline"] and a larger outline_depth lists them all.` |
 | Accepted errata belong to the whole document | `{n} accepted errata name no section of {id}. standards_get_documents with include: ["errata"] lists them.` |
 | Rejected or reported errata not shown | `{n} more errata were reported and not accepted. Set errata to all to see them.` |
 | Some of `sections` weren't found | `{n} of the sections asked for are not in {id}. not_found names them, with close ones.` |
 | A page that can hold them, or a part of the whole document, could not be read | `Not every page of {id} could be read, so {n} of the sections asked for were not checked. Call again in a minute.` |
+| A section goes on to the end of its page, and the pages after it were not asked for | `{id} has several pages, and only those with the sections asked for were read. Subsections of {sections} on other pages are not named here. Set subsections to true to read them.` |
+| The same with `subsections` set, and the rest could not be read | `Not every page of {id} could be read, so subsections of {sections} can be missing here. Call again in a minute.` |
 | A heading without text of its own | `{sections} are headings without text of their own. Set subsections to true to read what is under them.` |
 | The errata could not be read | `The errata of {body} documents could not be read, so none are shown. Call again in a minute.` |
 | The publisher could not be asked whether a text has changed | `{id} could not be checked with {publisher} just now. This is its text as read on {date}.` |
@@ -630,7 +633,8 @@ Notices: those about a document, and these. The words "the spec does not require
 | Condition | Notice |
 |:----------|:-------|
 | No readable text | `An empty list says nothing here of what {id} requires.` |
-| Nothing matched | `No requirement statement in {id} contains "{words}". It has {total_unfiltered} in all. not_listed names what this list cannot show. For any mention at all, use standards_search_sections with documents set to {id}.` The sentence about `not_listed` is left out when it is empty and every page was read |
+| Nothing matched | `No requirement statement in {id} contains "{words}". It has {total_unfiltered} in all. not_listed names what this list cannot show. For any mention at all, use standards_search_sections with documents set to {id}.` The sentence about `not_listed` is left out when it is empty and every page was read. When some were not, it begins `In the pages of {id} that were read, no requirement statement`, and goes on `They have {total_unfiltered} in all.` |
+| The document has no requirement statement at all | `No sentence of {id} is one that this method lists as a requirement. …`, or `In the pages of {id} that were read, no sentence is one that this method lists as a requirement. …` |
 | Nothing matched, and one of the words alone does | `{n} contain {word}.` |
 | Nothing matched because of one filter | `Without {filter} there are {n}.` |
 | Nothing matched, and no single filter is why | `Leaving out one filter does not help. By itself, {filter} finds {n}, …` |
@@ -704,11 +708,12 @@ Output: `old` (`document`, `version`, `published?`), `new` (an array of the same
 | Any `withdrawn` row | `{n} sections were withdrawn and keep their numbers. They are among the changed rows.` |
 | An entry of `sections` wasn't found on either side | `{n} of the sections were not found; not_found names them.` |
 | The publisher's own list of changes could not be read | `The publisher's list of changes could not be read, so stated_changes is empty.` |
+| A publisher could not be asked whether a text has changed | `{id} could not be checked with {publisher} just now. This is its text as read on {date}.` |
 | An address is another section on each side | `{address} is one section in {old} and another in {new}. The rows of both are here.` |
 | A side wasn't read whole | `Not every page of {id} could be read, so a section on one of those pages can look added or removed.` |
 | `detail` is `statements`, and changed sections have none that differ | `{n} changed sections on this page have no requirement sentence that only one side has. Steps of algorithms, code, and other text without a keyword can still differ there: pass sections to read both texts.` |
 
-Errors: `invalid_input` (`old` is already the current text, is the same text as `new`, or is later than it: the message lists the versions that exist), `invalid_cursor`, `document_not_found`, `ambiguous_document`, `not_comparable`, `source_unavailable`.
+Errors: `invalid_input` (`old` is already the current text, is the same text as `new`, or is later than it: the message lists the versions that exist, or says that their list could not be read), `invalid_cursor`, `document_not_found`, `ambiguous_document`, `not_comparable`, `source_unavailable`. That nothing came after a document of NIST, or that two of its documents have nothing to do with each other, is said only when their pages were read, since a page can be the only place that names a replacement.
 
 ### standards_list_reference
 

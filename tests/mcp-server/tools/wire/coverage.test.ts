@@ -116,7 +116,7 @@ describe('a document that was not searched', () => {
   const near = [entry('RFC2'), entry('RFC3')];
   const LATER = 'It is still being read. Call again in a minute.';
   const ALONE = 'The time ran out before it was read. Pass it alone in another call.';
-  const NO_ANSWER = 'The publisher did not answer. Call again in a minute.';
+  const NO_ANSWER = 'It could not be read from its publisher. Call again in a minute.';
 
   it.each<[name: string, why: NotSearchedReason, rest: object]>([
     [

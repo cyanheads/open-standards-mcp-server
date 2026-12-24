@@ -9,6 +9,7 @@ import {
   indexAddresses,
   nearestSections,
 } from '../../domain/address.js';
+import { BODIES } from '../../domain/bodies.js';
 import {
   diffStatements,
   type PairingRule,
@@ -29,9 +30,19 @@ import type {
   ReferenceTarget,
   Statement,
 } from '../../domain/model.js';
-import { type ParsedCitation, parseLocator, parseReference } from '../../domain/reference/parse.js';
+import {
+  type ParsedCitation,
+  parseReference,
+  requireLocator,
+} from '../../domain/reference/parse.js';
 import { extractStatements } from '../../domain/statements.js';
-import type { CatalogAnswer, CatalogService, Unread } from '../catalog/catalog-service.js';
+import type {
+  CatalogAnswer,
+  CatalogService,
+  DetailedEntry,
+  Unread,
+  VersionList,
+} from '../catalog/catalog-service.js';
 import type { LibraryService, Miss, OpenOutcome, OpenRequest } from '../library/library-service.js';
 import { currencyOfOpened, olderVersion, withoutVersion } from '../library/one-document.js';
 import { sectionsAt } from '../requirements/requirement-list.js';
@@ -40,8 +51,6 @@ import type { StoredDocument } from '../store/document-store.js';
 
 /** Kept back from the time for reading, for the comparison itself and the publisher's list of changes. */
 const AFTER_READING_MS = 5000;
-/** A cursor names every text of a comparison, and has room for this many beside the older one. */
-const MOST_NEWER = 12;
 const MOST_NEAREST = 5;
 
 type Found = Extract<CatalogAnswer, { outcome: 'found' }>;
@@ -60,6 +69,8 @@ export interface ComparedText {
   currency: Currency;
   document: ParsedDocument;
   entry: CatalogEntry;
+  /** Set when its publisher was to be asked whether it has changed, and that failed. */
+  miss?: Miss;
   stored?: StoredDocument;
   /** Absent: the text is the latest. */
   version?: DocumentVersion;
@@ -107,12 +118,12 @@ export interface Comparison {
 
 export type ComparisonOutcome =
   | Comparison
-  /** A reference names no document, or several. */
+  /** A reference names no document, or several, or the page that says what replaced it could not be read. */
   | { state: 'unresolved'; answer: Exclude<CatalogAnswer, Found>; reference: string }
-  /** Nothing came after `old`. `versions` are those its publisher lists, newest first. */
-  | { state: 'is_latest'; entry: CatalogEntry; versions: DocumentVersion[] }
+  /** Nothing came after `old`. `versions` are those to offer in its place. */
+  | { state: 'is_latest'; entry: CatalogEntry; versions: VersionList }
   /** Both references lead to one text. */
-  | { state: 'is_same'; entry: CatalogEntry; versions: DocumentVersion[] }
+  | { state: 'is_same'; entry: CatalogEntry; versions: VersionList }
   /** The call has the later one as `old`. Both are citations. */
   | { state: 'is_reversed'; earlier: string; later: string }
   | { state: 'unrelated'; entries: [old: CatalogEntry, newer: CatalogEntry] }
@@ -171,17 +182,18 @@ export async function compareTexts(
   scope: CallScope,
 ): Promise<ComparisonOutcome> {
   const { catalog } = services;
-  const named = await sideOf(oldReference, catalog, scope);
-  if (isRefusal(named)) return named;
-  // The page of a document can be the only place that names its replacement.
-  const old =
-    newReference === undefined
-      ? { ...named, entry: (await catalog.detail(named.entry, scope)).entry }
-      : named;
-  const chosen =
-    newReference === undefined
-      ? await whatCameAfter(old, catalog, scope)
-      : await sideOf(newReference, catalog, scope);
+  const old = await sideOf(oldReference, catalog, scope);
+  if (isRefusal(old)) return old;
+  let chosen: Side | Side[] | Refusal;
+  if (newReference === undefined) {
+    // The page of a document can be the only place that names its replacement.
+    const page = await catalog.detail(old.entry, scope);
+    old.entry = page.entry;
+    chosen = await whatCameAfter(old, catalog, scope);
+    if ('state' in chosen && chosen.state === 'is_latest') {
+      chosen = unreadPage(oldReference, page) ?? chosen;
+    }
+  } else chosen = await sideOf(newReference, catalog, scope);
   if (isRefusal(chosen)) return chosen;
   const newer = Array.isArray(chosen) ? chosen : [chosen];
 
@@ -284,6 +296,27 @@ async function sideOf(
   return { state: 'unresolved', reference, answer };
 }
 
+/** What to say in place of "nothing replaced it" when the page that could name a replacement was not read. Undefined when it was, and for a publisher whose list names them all. */
+function unreadPage(
+  reference: string,
+  { entry, error, isChecked, isGone }: DetailedEntry,
+): Refusal | undefined {
+  const { body } = entry;
+  const { name, standingOnPageOnly } = BODIES[body];
+  if (isChecked || !standingOnPageOnly) return;
+  const why = isGone ? new Error(`${name} has no page for ${entry.id}.`) : error;
+  return {
+    state: 'unresolved',
+    reference,
+    answer: {
+      outcome: 'unavailable',
+      body: name,
+      near: [entry],
+      unread: [{ what: 'page', body, ...(why !== undefined && { error: why }) }],
+    },
+  };
+}
+
 /** What `new` means when a call leaves it out: what replaced the document, else the version in force, else the default of its series, else the latest version of itself. */
 async function whatCameAfter(
   old: Side,
@@ -302,7 +335,7 @@ async function whatCameAfter(
     const missing = supersededBy.find((ref) => toSides([ref]).length === 0);
     return missing
       ? { state: 'not_carried', entry, missing, successors: supersededBy }
-      : toSides(supersededBy).slice(0, MOST_NEWER);
+      : toSides(supersededBy);
   }
   const inForce = toSides(newerInSeries.filter((ref) => ref.inForce));
   if (inForce.length > 0) return inForce.slice(0, 1);
@@ -315,7 +348,7 @@ async function whatCameAfter(
   }
   return isOlder(old)
     ? [{ entry, unread: [] }]
-    : { state: 'is_latest', entry, versions: await versionsOf(entry, catalog, scope) };
+    : { state: 'is_latest', entry, versions: await catalog.versions(entry, scope) };
 }
 
 /** What makes two documents comparable, or why they aren't. */
@@ -344,11 +377,13 @@ async function relate(
   }
   const found = relationOf(a, b);
   if (found) return found === 'is_reversed' ? reversed : found;
-  // The page of a document can be the only place that names its replacement.
-  const [older, later] = await Promise.all([a, b].map((entry) => catalog.detail(entry, scope)));
-  const now = older && later && relationOf(older.entry, later.entry);
+  // The page of a document can be the only place that names its replacement, which is always one of the same publisher's.
+  const [older, later] = await Promise.all([catalog.detail(a, scope), catalog.detail(b, scope)]);
+  const now = relationOf(older.entry, later.entry);
   if (now) return now === 'is_reversed' ? reversed : now;
-  return { state: 'unrelated', entries: [a, b] };
+  const unread =
+    a.body === b.body ? (unreadPage(a.id, older) ?? unreadPage(b.id, later)) : undefined;
+  return unread ?? { state: 'unrelated', entries: [a, b] };
 }
 
 /** How two different documents belong together, by what their publisher says. */
@@ -368,18 +403,8 @@ const sameText = async (
 ): Promise<Refusal> => ({
   state: 'is_same',
   entry,
-  versions: await versionsOf(entry, catalog, scope),
+  versions: await catalog.versions(entry, scope),
 });
-
-/** The versions a publisher lists, to offer. None when its record can't be read. */
-async function versionsOf(
-  entry: CatalogEntry,
-  catalog: Services['catalog'],
-  scope: CallScope,
-): Promise<DocumentVersion[]> {
-  const list = await catalog.versions(entry, scope);
-  return list.state === 'read' ? list.versions : [];
-}
 
 /** A text that was read, or why there is none. */
 function textOf(
@@ -393,12 +418,13 @@ function textOf(
     return { state: 'unresolved', reference, answer };
   }
   if (outcome.state !== 'open') return outcome;
-  const { document, entry, stored } = outcome;
+  const { document, entry, miss, stored } = outcome;
   const older = olderVersion(outcome, version);
   return {
     document,
     entry,
     currency: currencyOfOpened(outcome, older),
+    ...(miss && { miss }),
     ...(stored && { stored }),
     ...(older && { version: older }),
   };
@@ -430,8 +456,7 @@ function askedSections(
     if (cited?.locator && named.length > 0) {
       return [{ given: address, locator: cited.locator, in: named }];
     }
-    const locator = parseLocator(address);
-    return locator ? [{ given: address, locator, in: sides.map((_, i) => i) }] : [];
+    return [{ given: address, locator: requireLocator(address), in: sides.map((_, i) => i) }];
   });
   const partner = new Map(
     pairs.flatMap((row) => (row.change === 'paired' ? [[row.old.section, row.new.section]] : [])),

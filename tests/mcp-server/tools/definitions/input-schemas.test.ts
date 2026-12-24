@@ -106,41 +106,28 @@ const plenty = (): FakeLists => ({
 });
 
 describe('a page', () => {
-  it('has the default number of rows, the cap, and no more than the cap', async () => {
+  const lowered = (asked: number, cap: number) => [
+    `limit ${asked} was lowered to ${cap}, the most one call returns.`,
+  ];
+  it.each<[number | undefined, number[], string[][]]>([
+    [undefined, [10, 20, 10], [[], [], []]],
+    [500, [500, 500, 500], [[], [], []]],
+    [1000, [500, 1000, 501], [lowered(1000, 500), [], []]],
+    [1001, [500, 1000, 501], [lowered(1001, 500), lowered(1001, 1000), lowered(1001, 1000)]],
+  ])('with limit %s has as many rows as the tool allows', async (limit, rows, said) => {
     await startTools(plenty());
     await stock('DOC-1');
-    const sections = { query: 'teapot', bodies: ['oasis' as const] };
-    const documents = { query: 'teapot' };
-    const definitions = { term: 'teapot' };
-    const sizes = async (limit?: number) => {
-      const size = limit === undefined ? {} : { limit };
-      const some = await call(standardsSearchSections, { ...sections, ...size });
-      const others = await call(standardsSearchDocuments, { ...documents, ...size });
-      const terms = await call(standardsFindDefinitions, { ...definitions, ...size });
-      const lowered = [some, others, terms].map(({ notice }) =>
-        notice.filter((line) => line.startsWith('limit ')),
-      );
-      return [some.s.results.length, others.s.results.length, terms.s.definitions.length, lowered];
-    };
-
-    expect(await sizes()).toEqual([10, 20, 10, [[], [], []]]);
-    expect(await sizes(500)).toEqual([500, 500, 500, [[], [], []]]);
-    expect(await sizes(1000)).toEqual([
-      500,
-      1000,
-      501,
-      [['limit 1000 was lowered to 500, the most one call returns.'], [], []],
-    ]);
-    expect(await sizes(1001)).toEqual([
-      500,
-      1000,
-      501,
-      [
-        ['limit 1001 was lowered to 500, the most one call returns.'],
-        ['limit 1001 was lowered to 1000, the most one call returns.'],
-        ['limit 1001 was lowered to 1000, the most one call returns.'],
-      ],
-    ]);
+    const size = limit === undefined ? {} : { limit };
+    const bodies = ['oasis' as const];
+    const some = await call(standardsSearchSections, { query: 'teapot', bodies, ...size });
+    const others = await call(standardsSearchDocuments, { query: 'teapot', ...size });
+    const terms = await call(standardsFindDefinitions, { term: 'teapot', ...size });
+    expect([some.s.results, others.s.results, terms.s.definitions].map((it) => it.length)).toEqual(
+      rows,
+    );
+    expect(
+      [some, others, terms].map(({ notice }) => notice.filter((line) => line.startsWith('limit '))),
+    ).toEqual(said);
   });
 
   it.each([0, -3, 1.5, Number.NaN])('cannot have %d rows', async (limit) => {

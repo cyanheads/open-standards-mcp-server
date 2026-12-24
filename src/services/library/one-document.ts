@@ -15,9 +15,15 @@ import type {
   Currency,
   DocumentVersion,
   Locator,
+  ParsedDocument,
+  ParsedSection,
   ReferenceTarget,
 } from '../../domain/model.js';
-import { type ParsedCitation, parseLocator, parseReference } from '../../domain/reference/parse.js';
+import {
+  type ParsedCitation,
+  parseReference,
+  requireLocator,
+} from '../../domain/reference/parse.js';
 import { versionName } from '../../domain/reference/versions.js';
 import { nameKey } from '../../domain/text.js';
 import type { CatalogAnswer, CatalogService, Unread } from '../catalog/catalog-service.js';
@@ -26,6 +32,9 @@ import type { LibraryService, Miss, Opened, OpenRequest } from './library-servic
 import { currencyOfText } from './text-standing.js';
 
 type Found = Extract<CatalogAnswer, { outcome: 'found' }>;
+
+/** How long a call that has the sections it names waits for the rest of the document. */
+const REST_MS = 15_000;
 
 export interface DocumentRequest {
   /** One citation, with or without a place in the document. */
@@ -118,18 +127,16 @@ export const withoutVersion = (
   }),
 });
 
-/** Looks up addresses in a text that was opened with them. */
+/** Looks up addresses in a text. Some pages of a document don't show that a place is missing from it. */
 export function lookUp(
-  { document, entry, unread }: Opened,
+  { document, entry }: Pick<Opened, 'document' | 'entry'>,
   addresses: readonly { given: string; locator: Locator }[],
 ): { index: AddressIndex; lookups: Lookup[] } {
   const index = indexAddresses(document.sections, entry.pages);
-  const lookups = addresses.map(({ given, locator }) => ({
-    given,
-    locator,
-    places: findAddress(index, locator),
-    isUnread: unread.includes(locator),
-  }));
+  const lookups = addresses.map(({ given, locator }) => {
+    const places = findAddress(index, locator);
+    return { given, locator, places, isUnread: document.partial && places.length === 0 };
+  });
   return { index, lookups };
 }
 
@@ -161,7 +168,7 @@ export async function openOneDocument(
   );
   const addresses = [
     ...(named.locator ? [{ given: named.locator.value, locator: named.locator }] : []),
-    ...places.flatMap(({ given, locator }) => (locator ? [{ given, locator }] : [])),
+    ...places,
   ];
   const member = await onlyMember(named.entries, addresses, library, scope);
   if (!member) {
@@ -212,6 +219,51 @@ export async function openOneDocument(
   };
 }
 
+/** A document, and whether its other pages are on their way when some of them are missing. */
+export type WholeDocument = OneDocument & { isReading: boolean };
+
+/**
+ * Reads the pages of a document that the addresses of a call didn't need. When they don't come, the text is `partial` and has those that were read.
+ *
+ * Rejects as `openOneDocument()` does.
+ */
+export async function readRest(
+  opened: OneDocument,
+  library: Services['library'],
+  scope: CallScope,
+): Promise<WholeDocument> {
+  const { document, entry, lookups, version } = opened;
+  // Without addresses the whole was asked for already.
+  if (!document.partial || lookups.length === 0) return { ...opened, isReading: false };
+
+  const hasAll = lookups.every(({ places }) => places.length > 0);
+  const deadlineAt = hasAll ? Math.min(scope.deadlineAt, Date.now() + REST_MS) : scope.deadlineAt;
+  const [whole] = await library.openMany([{ entry, version }], { ...scope, deadlineAt });
+  if (whole?.state !== 'open') {
+    return { ...opened, isReading: whole?.state === 'late' && whole.isReading };
+  }
+  return {
+    ...opened,
+    ...whole,
+    ...lookUp(whole, lookups),
+    currency: currencyOfOpened(whole, version),
+    isReading: false,
+  };
+}
+
+/** Whether something nested in a section can be on a page that wasn't read: the section goes on to the end of its own page. */
+export function endsWithPage(
+  { id, level, url }: ParsedSection,
+  { partial, sections }: Pick<ParsedDocument, 'partial' | 'sections'>,
+): boolean {
+  // `server/tools#tool-names`: each file is whole by itself.
+  if (!partial || sections.some(({ id: each }) => each.includes('#'))) return false;
+  const page = (address: string) => address.replace(/#.*$/s, '');
+  const after = sections.slice(sections.findIndex((section) => section.id === id) + 1);
+  const next = after.find((section) => section.level <= level || page(section.url) !== page(url));
+  return next === undefined || page(next.url) !== page(url);
+}
+
 /** The place that one entry of `sections` names. It can be a whole citation of the same document again, in any form: its address, `RFC 9110 §15.6.4`, or its title with a place. */
 async function placeIn(
   text: string,
@@ -219,9 +271,9 @@ async function placeIn(
   entries: readonly CatalogEntry[],
   catalog: Services['catalog'],
   scope: CallScope,
-): Promise<Locator | undefined> {
+): Promise<Locator> {
   const again = parseReference(text);
-  if (!again?.locator) return parseLocator(text);
+  if (!again?.locator) return requireLocator(text);
   const { target: named } = again;
   const isSame =
     JSON.stringify(named) === JSON.stringify(target) ||
@@ -229,7 +281,7 @@ async function placeIn(
       ? // To look up any other name would take every publisher's list.
         entries.some(({ title }) => nameKey(title) === named.key)
       : await isOneOf(again, entries, catalog, scope));
-  return isSame ? again.locator : parseLocator(text);
+  return isSame ? again.locator : requireLocator(text);
 }
 
 /** Whether a citation names one of these documents, at any version. */

@@ -426,7 +426,7 @@ describe('a cited section', () => {
     expect(row).toMatchObject({
       outcome: 'section_not_checked',
       documents: ['SAML-CORE-2.0', 'SAML-BINDINGS-2.0'],
-      guidance: 'OASIS did not answer. Call again in a minute.',
+      guidance: 'It could not be read from OASIS. Call again in a minute.',
     });
   });
 
@@ -557,7 +557,7 @@ describe('a version', () => {
       () => {
         throw silence('NIST');
       },
-      'The publisher did not answer. Call again in a minute.',
+      'It could not be read from its publisher. Call again in a minute.',
     ],
     [
       'has no text',

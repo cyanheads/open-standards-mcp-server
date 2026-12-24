@@ -30,8 +30,13 @@ import {
   placeErrata,
   readErrata,
 } from '../../../services/library/document-errata.js';
-import type { Lookup, OneDocument } from '../../../services/library/one-document.js';
-import { openOneDocument } from '../../../services/library/one-document.js';
+import {
+  endsWithPage,
+  type Lookup,
+  type OneDocument,
+  openOneDocument,
+  readRest,
+} from '../../../services/library/one-document.js';
 import { getServices, type Services } from '../../../services/services.js';
 import type { CallScope } from '../../../services/sources/source-adapter.js';
 import { documentHash } from '../../../services/store/document-store.js';
@@ -62,6 +67,7 @@ import {
   Notices,
   noticeEnrichment,
   noticeTrailer,
+  uncheckedText,
   unreadListNotices,
 } from '../wire/notices.js';
 import {
@@ -76,7 +82,7 @@ import {
   sectionStateShape,
   wireBlock,
 } from '../wire/section-ref.js';
-import { unresolvedFailure } from '../wire/unresolved.js';
+import { readFailure, unresolvedFailure } from '../wire/unresolved.js';
 
 const PAGE = { standard: 40, cap: 2000 };
 /** How long the errata, and the documents that came after this one, may take on top of the text. */
@@ -291,6 +297,24 @@ function headingNotice(rows: readonly Row[], subsections: boolean): string | und
   return `${names}${others} ${bare.length === 1 ? 'is a heading' : 'are headings'} without text of ${bare.length === 1 ? 'its' : 'their'} own. Set subsections to true to read what is under ${bare.length === 1 ? 'it' : 'them'}.`;
 }
 
+/** Named sections that can go on after the page they are on, where the pages that follow were not read. */
+const goingOn = ({ document, lookups }: OneDocument): PageRow['section'][] => {
+  const named = lookups.flatMap(({ places }) =>
+    places.flatMap(({ blocks: part, section }) => (part ? [] : section)),
+  );
+  return [...new Set(named)].filter((section) => endsWithPage(section, document));
+};
+
+/** What is under a named section on pages that were not read. */
+function nestedNotice(opened: OneDocument, subsections: boolean): string | undefined {
+  const names = goingOn(opened).map(({ heading, number }) => number ?? heading);
+  if (names.length === 0) return;
+  const where = listed.format(names);
+  return subsections
+    ? `Not every page of ${opened.entry.id} could be read, so subsections of ${where} can be missing here. Call again in a minute.`
+    : `${opened.entry.id} has several pages, and only those with the sections asked for were read. Subsections of ${where} on other pages are not named here. Set subsections to true to read them.`;
+}
+
 /** The errata of the document, unless the call wants none, and the present place of each section that begins on the page. Neither holds up the text for long. */
 async function besideText(
   opened: OneDocument,
@@ -423,12 +447,14 @@ export const standardsGetSections = tool('standards_get_sections', {
     const services = getServices();
     const { catalog } = services;
     const scope = callScope(ctx);
-    const opened = await openOneDocument({ reference, sections, version }, services, scope);
+    const named = await openOneDocument({ reference, sections, version }, services, scope);
+    const isCutOff = named.state === 'open' && goingOn(named).length > 0;
+    const opened = isCutOff && subsections ? await readRest(named, services.library, scope) : named;
     if (opened.state === 'unresolved') {
       const failure = unresolvedFailure(reference, opened.answer, version);
       throw ctx.fail(failure.reason, failure.message, failure.data, failure.options);
     }
-    if (opened.state === 'failed') throw opened.error;
+    if (opened.state === 'failed') throw readFailure(opened.error);
     const { entry } = opened;
     if (opened.state === 'late') {
       const { name } = BODIES[entry.body];
@@ -530,11 +556,11 @@ export const standardsGetSections = tool('standards_get_sections', {
         ? `Not every page of ${entry.id} could be read, so some of its text is missing here. Call again in a minute.`
         : undefined,
       headingNotice(page, subsections || lookups.length === 0),
+      nestedNotice(opened, subsections),
       ...documentNotices([shown], lists),
       ...currentNotices(page, current),
       ...errataNotices(page, { errata, unplaced }, opened, walk === undefined),
-      miss &&
-        `${entry.id} could not be checked with ${BODIES[entry.body].name} just now. This is its text as read on ${document.stamp.readAt.slice(0, 10)}.`,
+      miss && uncheckedText(opened),
       notice,
     );
     notices.send(ctx);

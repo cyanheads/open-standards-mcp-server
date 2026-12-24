@@ -354,7 +354,7 @@ describe('the notice', () => {
     expect(
       note({ name: 'A', why: 'late' }, { name: 'B', why: 'no_text' }, { name: 'C', why: 'late' }),
     ).toBe(
-      'A and C could not be read in time, so where this text went was not checked. Call again in a minute.',
+      'A and C could not be read, so where this text went was not checked. Call again in a minute.',
     );
     expect(note({ name: 'B', why: 'no_text' })).toBe(
       'B has no text this server can read, so where this text went was not checked.',

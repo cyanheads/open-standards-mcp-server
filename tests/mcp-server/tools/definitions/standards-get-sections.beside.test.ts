@@ -306,7 +306,7 @@ describe('where a text is now', () => {
     return lists;
   };
   const LATE =
-    'RFC9112 could not be read in time, so where this text went was not checked. Call again in a minute.';
+    'RFC9112 could not be read, so where this text went was not checked. Call again in a minute.';
 
   it('is not said at all when one of the later documents cannot be read', async () => {
     const lists = replacedByTwo(() => {

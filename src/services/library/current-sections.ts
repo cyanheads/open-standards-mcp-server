@@ -178,6 +178,6 @@ export function uncheckedNote({ missed }: Pick<CurrentSections, 'missed'>): stri
   const late = missed.filter(({ why }) => why === 'late');
   const names = (these: CurrentSections['missed']) => listed.format(these.map(({ name }) => name));
   return late.length > 0
-    ? `${names(late)} could not be read in time, so where this text went was not checked. Call again in a minute.`
+    ? `${names(late)} could not be read, so where this text went was not checked. Call again in a minute.`
     : `${names(missed)} ${missed.length === 1 ? 'has' : 'have'} no text this server can read, so where this text went was not checked.`;
 }

@@ -6,7 +6,13 @@
 import { type Context, z } from '@cyanheads/mcp-ts-core';
 import { escapeMarkdownInline } from '@cyanheads/mcp-ts-core/utils';
 import { BODIES } from '../../../domain/bodies.js';
-import type { Block, BodyId, CatalogEntry, DocumentRef } from '../../../domain/model.js';
+import type {
+  Block,
+  BodyId,
+  CatalogEntry,
+  DocumentRef,
+  ParsedDocument,
+} from '../../../domain/model.js';
 import type { ListStatus } from '../../../services/catalog/catalog-service.js';
 import { quotaEndsAt } from '../../../services/http/host-client.js';
 import {
@@ -66,6 +72,16 @@ export const unreadListNotices = (unread: readonly { body: BodyId }[]): string[]
     ({ body }) =>
       `The ${BODIES[body].name} list could not be read. It may hold another document with this name.`,
   );
+
+/** For a stored text whose publisher was to be asked whether it has changed, and didn't answer. */
+export const uncheckedText = ({
+  document: { stamp },
+  entry: { body, id },
+}: {
+  document: Pick<ParsedDocument, 'stamp'>;
+  entry: Pick<CatalogEntry, 'body' | 'id'>;
+}): string =>
+  `${id} could not be checked with ${BODIES[body].name} just now. This is its text as read on ${stamp.readAt.slice(0, 10)}.`;
 
 const listed = new Intl.ListFormat('en');
 

@@ -53,8 +53,8 @@ export const MAX_WALK_ROWS = 10_000;
 
 /** Longer than any cursor made here: 10,000 row numbers below two thousand million take at most 42,000 characters. */
 const MAX_CURSOR_LENGTH = 48_000;
-/** A comparison reads one older document and at most twelve newer ones. */
-const MAX_TEXTS = 13;
+/** Those of a comparison: the older text, and one or several that replaced it. No document has been replaced by more than a few. */
+const MAX_TEXTS = 50;
 /** Raise it when a cursor's layout changes. */
 const VERSION = 1;
 const DIGEST_BYTES = 8;

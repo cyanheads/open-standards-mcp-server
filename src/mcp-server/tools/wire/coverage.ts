@@ -94,7 +94,7 @@ function guidance(missed: NotSearched): string {
       return 'This document has no text this server can read. Open its url.';
     case 'unavailable':
       return quotaEndsAt(missed.error) === undefined
-        ? 'The publisher did not answer. Call again in a minute.'
+        ? 'It could not be read from its publisher. Call again in a minute.'
         : whenToCallAgain(missed.error);
     case 'out_of_time':
       return missed.isReading

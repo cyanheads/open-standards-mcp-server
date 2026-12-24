@@ -465,6 +465,17 @@ describe('sections', () => {
     ]);
   });
 
+  it.each(['“”', '""', '()', '§'])(
+    'that name nothing are not taken for the whole: %s',
+    async (address) => {
+      await startTools(rfcs(OLD(), NEW()));
+      const got = await compare({ old: 'RFC 1', sections: [address, 'Methods'] });
+      expect(got.s.not_found).toMatchObject([{ section: address, reason: 'not_in_document' }]);
+      expect(changes(got)).toEqual(['changed 2 3 heading']);
+      expect((await compare({ old: 'RFC 1', sections: [address] })).s.rows).toEqual([]);
+    },
+  );
+
   it('that are the same on both sides are counted and have no row', async () => {
     await startTools(rfcs(OLD(), NEW()));
     const got = await compare({ old: 'RFC 1', sections: ['Introduction'], changes: ['changed'] });

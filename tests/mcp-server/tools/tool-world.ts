@@ -49,7 +49,7 @@ export interface FakeList {
   entries?: ListedEntry[];
   /** A second list of the same publisher, `ietf-rfc-errata` beside `ietf-rfc`. `ids`: the documents it is kept for. */
   errata?: { fails?: 'error' | 'hang'; ids?: RegExp; list: Erratum[] };
-  /** How a load of it fails. `hang`: it answers only when it is told to stop. `quota`: its host takes no more requests for the next half hour and 20 seconds. */
+  /** How a load of it fails. `hang`: it answers only when it is told to stop. `quota`: as `usedUp()`. */
   fails?: 'error' | 'hang' | 'quota';
   gives?: readonly ListContent[];
   groups?: { id: string; members: string[] }[];
@@ -66,7 +66,8 @@ export interface FakeList {
   /** Texts by the id of their entry, and by `id@version`. A document without one has a text of one line. */
   texts?: Record<string, Served>;
   versionAt?: SourceAdapter['versionAt'];
-  versions?: Record<string, DocumentVersion[]>;
+  /** By the id of an entry. A function can fail. */
+  versions?: Record<string, DocumentVersion[] | (() => DocumentVersion[])>;
 }
 
 export type FakeLists = Record<string, FakeList>;
@@ -91,6 +92,15 @@ export class World {
 /** As the adapters throw it. */
 export const silence = (what: string) =>
   serviceUnavailable(`${what} did not answer.`, { reason: 'source_unavailable' });
+
+/** As the HTTP client throws it for a host that takes no more requests for the next half hour and 20 seconds. The notice of it says 12:31, for a test that hasn't moved the clock. */
+export const usedUp = (host: string) => {
+  const retryAt = new Date(Date.now() + 1_820_000).toISOString();
+  return serviceUnavailable(`${host} takes no more requests until ${retryAt}.`, {
+    reason: 'source_unavailable',
+    retryAt,
+  });
+};
 
 /** Resolves never. It rejects when `signal` fires. */
 export const forever = ({ signal }: Pick<SourceIo, 'signal'>): Promise<never> =>
@@ -183,11 +193,7 @@ function adapterOf(id: string, list: FakeList, world: World): SourceAdapter {
       world.note(`list ${wanted}`);
       const { fails } = wanted === errataId ? (list.errata ?? {}) : list;
       if (fails === 'hang') await forever(io);
-      if (fails === 'quota') {
-        const retryAt = new Date(Date.now() + 1_820_000).toISOString();
-        const message = `github.test takes no more requests until ${retryAt}.`;
-        throw serviceUnavailable(message, { reason: 'source_unavailable', retryAt });
-      }
+      if (fails === 'quota') throw usedUp('github.test');
       if (fails) throw silence(wanted);
       const stamp = { readAt: list.readAt ?? new Date().toISOString() };
       if (wanted === errataId) {
@@ -244,7 +250,8 @@ function adapterOf(id: string, list: FakeList, world: World): SourceAdapter {
     ...(versions && {
       versions: async ({ id: of }) => {
         world.note(`versions ${of}`);
-        return versions[of] ?? [];
+        const known = versions[of] ?? [];
+        return typeof known === 'function' ? known() : known;
       },
     }),
   };

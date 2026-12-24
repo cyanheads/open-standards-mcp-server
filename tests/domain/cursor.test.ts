@@ -276,8 +276,8 @@ describe('a text cursor', () => {
   it.each<[string, Parameters<typeof forge>[1]]>([
     ['no text', { header: (parts) => [...parts.slice(0, -1), []] }],
     [
-      'fourteen texts',
-      { header: (parts) => [...parts.slice(0, -1), texts(14).texts.map(Object.values)] },
+      'more texts than a comparison has',
+      { header: (parts) => [...parts.slice(0, -1), texts(51).texts.map(Object.values)] },
     ],
     ['a text without its hash', { header: (parts) => [...parts.slice(0, -1), [['RFC1', '1']]] }],
     ['an offset below zero', { header: (parts) => parts.with(3, -1) }],

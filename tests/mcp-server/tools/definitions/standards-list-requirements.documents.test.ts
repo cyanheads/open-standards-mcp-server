@@ -26,7 +26,9 @@ import {
   silence,
   startTools,
   stock,
+  stopTools,
   textOf,
+  usedUp,
 } from '../tool-world.js';
 
 /** Two versions of WCAG 2.2, and the edition before it. */
@@ -352,6 +354,30 @@ describe('errors', () => {
     });
   });
 
+  it('says when a site takes requests again, where a used-up limit stopped it', async () => {
+    const lists = shelf();
+    Object.assign(lists['ietf-rfc']?.texts ?? {}, {
+      RFC9110: () => {
+        throw usedUp('www.rfc-editor.org');
+      },
+    });
+    await startTools(lists);
+    expect(await refusal(standardsListRequirements, { document: 'RFC 9110' })).toMatchObject({
+      reason: 'source_unavailable',
+      hint: 'The site takes no more requests until 2026-12-24 12:31 UTC. Call again then.',
+      retryable: true,
+    });
+  });
+
+  it('says of a reference that is too long how long one can be', async () => {
+    await startTools(shelf());
+    const document = `RFC 9110 ${'x'.repeat(500)}`;
+    expect(await refusal(standardsListRequirements, { document })).toMatchObject({
+      reason: 'document_not_found',
+      hint: 'Pass one citation at a time, in 500 characters at most.',
+    });
+  });
+
   it('names the publisher that failed, and works once that is back', async () => {
     const lists = shelf();
     const rfcs = lists['ietf-rfc'];
@@ -583,7 +609,7 @@ describe('a document kept as several pages', () => {
     const none = await list({ ...input, contains: 'charlie' });
     expect(none.notice.slice(0, 2)).toEqual([
       NOT_WHOLE,
-      'No requirement statement in MCP-2025-11-25 that fits the rest of this call contains "charlie". It has 1 in all. not_listed names what this list cannot show. For any mention at all, use standards_search_sections with documents set to MCP-2025-11-25.',
+      'In the pages of MCP-2025-11-25 that were read, no requirement statement that fits the rest of this call contains "charlie". They have 1 in all. not_listed names what this list cannot show. For any mention at all, use standards_search_sections with documents set to MCP-2025-11-25.',
     ]);
 
     isDown = false;
@@ -603,11 +629,34 @@ describe('a document kept as several pages', () => {
     expect(got.notice).toContain(NOT_WHOLE);
   });
 
+  it('does not say that a whole read showed a section to be missing, where that left out pages', async () => {
+    await start(() => textOf('', PAGES.slice(1), { partial: true }));
+    // It is on the page that did not come.
+    const { s } = await list({ document, sections: ['Overview', 'client'] });
+    expect(s.not_found).toEqual([{ section: 'Overview', reason: 'not_read', nearest: [] }]);
+  });
+
   it('does not say how many are missing when its publisher names no pages', async () => {
     const text = textOf('RFC1', [section('1', 'Rules', ['You MUST alpha.'])], { partial: true });
     await startTools(alone(text));
     const { s } = await list({ document: 'RFC 1' });
     expect(s.not_listed).toEqual([{ reason: 'unread_pages', note: FAILED }]);
+  });
+
+  it('is empty as far as it was read', async () => {
+    const part = (words: string) =>
+      alone(textOf('RFC1', [section('1', 'Rules', [words])], { partial: true }));
+    const REST =
+      'not_listed names what this list cannot show. For any mention at all, use standards_search_sections with documents set to RFC1.';
+    await startTools(part('Here are none.'));
+    expect((await list({ document: 'RFC 1' })).notice.at(-1)).toBe(
+      `In the pages of RFC1 that were read, no sentence is one that this method lists as a requirement. ${REST}`,
+    );
+    await stopTools();
+    await startTools(part('You MUST alpha.'));
+    expect((await list({ document: 'RFC 1', keywords: ['MAY'] })).notice.at(-1)).toBe(
+      `In the pages of RFC1 that were read, no requirement statement fits this call. They have 1 in all. ${REST}`,
+    );
   });
 
   it('is waited for 15 seconds when every section of the call was found', async () => {

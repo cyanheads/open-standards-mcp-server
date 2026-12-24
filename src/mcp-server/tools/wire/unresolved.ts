@@ -3,7 +3,8 @@
  * @module src/mcp-server/tools/wire/unresolved
  */
 
-import type { ErrorFactoryOptions } from '@cyanheads/mcp-ts-core/errors';
+import { type ErrorFactoryOptions, McpError } from '@cyanheads/mcp-ts-core/errors';
+import { MAX_REFERENCE_LENGTH, parseReference } from '../../../domain/reference/parse.js';
 import type { CatalogAnswer } from '../../../services/catalog/catalog-service.js';
 import { quotaEndsAt } from '../../../services/http/host-client.js';
 import { whenToCallAgain } from './notices.js';
@@ -14,6 +15,7 @@ export type Unresolved = Exclude<CatalogAnswer, { outcome: 'found' }>;
 type Missing = Exclude<Unresolved, { outcome: 'ambiguous' }>;
 
 const BY_TITLE = 'Search by title with standards_search_documents.';
+const TOO_LONG = `Pass one citation at a time, in ${MAX_REFERENCE_LENGTH} characters at most.`;
 
 const notCovered = (body: string) =>
   `This server does not carry ${body} documents. standards_list_reference with topic bodies lists what it covers.`;
@@ -68,6 +70,7 @@ export function guidanceFor(reference: string, answer: Unresolved): string {
     case 'unavailable':
       return `${unreadPart(answer)} could not be read. ${afterUnread(answer)}`;
     case 'not_found': {
+      if (!parseReference(reference)) return TOO_LONG;
       const names = versionNames(answer);
       const missing = missingFrom(reference, answer);
       if (names !== '') return `${missing} The versions are ${names}.`;
@@ -78,6 +81,13 @@ export function guidanceFor(reference: string, answer: Unresolved): string {
     default:
       return answer satisfies never;
   }
+}
+
+/** The failure of a read as a tool throws it. The tool's own recovery text says to wait a minute, which doesn't help while a site takes no more requests. */
+export function readFailure(error: unknown): unknown {
+  if (!(error instanceof McpError) || quotaEndsAt(error) === undefined) return error;
+  const data = { ...error.data, recovery: { hint: whenToCallAgain(error) } };
+  return new McpError(error.code, error.message, data, { cause: error });
 }
 
 /** The arguments of `ctx.fail()` for a tool that reads one document. Without `recovery` in `data`, the tool's own recovery text is the right one. */
@@ -148,7 +158,9 @@ export function unresolvedFailure(
                 ? `Pass one of these: ${citations(answer).join(', ')}.`
                 : `Pass one of these as version: ${names}.`,
             )
-          : ids.length > 0 && hinted(`${pass}: ${ids.join(', ')}.`)),
+          : ids.length > 0
+            ? hinted(`${pass}: ${ids.join(', ')}.`)
+            : !parseReference(reference) && hinted(TOO_LONG)),
         options: {
           literals: names === '' ? ids : (answer.versions ?? []).map(({ version }) => version),
         },

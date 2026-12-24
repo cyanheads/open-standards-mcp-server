@@ -44,11 +44,12 @@ describe('the addresses of a call', () => {
     expect(
       await placesOf({
         reference: 'RFC 9110 §15.6.4',
-        sections: ['Retry-After', ' ', 'Section 15.6.', '15.6.4', '99'],
+        sections: ['Retry-After', '“”', 'Section 15.6.', '15.6.4', '99'],
       }),
     ).toEqual([
       ['15.6.4', '15.6.4'],
       ['Retry-After', '10.2.3'],
+      ['“”'],
       ['Section 15.6.', '15.6'],
       ['15.6.4', '15.6.4'],
       ['99'],

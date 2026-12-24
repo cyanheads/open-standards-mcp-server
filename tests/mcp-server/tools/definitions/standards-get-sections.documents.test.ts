@@ -26,6 +26,7 @@ import {
   startTools,
   stock,
   textOf,
+  usedUp,
 } from '../tool-world.js';
 
 describe('a name for several documents', () => {
@@ -267,6 +268,102 @@ describe('a document kept as several pages', () => {
   });
 });
 
+describe('a section that goes on over several pages', () => {
+  const at = (page: string, id: string, heading: string) =>
+    section(id, heading, [`About ${heading}.`], {
+      url: `https://html.test/${page}#section-${id}`,
+    });
+  const PAGES = [
+    [
+      at('syntax', '4', 'Elements'),
+      at('syntax', '4.1', 'The root'),
+      at('syntax', '4.1.1', 'The html element'),
+      at('syntax', '4.2', 'Metadata'),
+    ],
+    [at('text', '4.3', 'Sections'), at('text', '4.3.1', 'The article element')],
+    [at('loading', '5', 'Loading')],
+  ];
+  /** As its publisher lays it out: a read gives the pages that have the numbers it is asked for, and otherwise `rest`. */
+  const html = (
+    rest: () => Promise<ParsedDocument> | ParsedDocument = () => textOf('', PAGES.flat()),
+  ) => {
+    const asked: string[] = [];
+    const text = ({ addresses = [] }: ReadRequest) => {
+      const pages = PAGES.filter((page) =>
+        page.some(({ id }) => addresses.some(({ value }) => value === id)),
+      );
+      asked.push(pages.length > 0 ? pages.map(([first]) => first?.id).join(' ') : 'everything');
+      return pages.length > 0 ? textOf('', pages.flat(), { partial: true }) : rest();
+    };
+    const lists: FakeLists = {
+      whatwg: {
+        bodies: ['whatwg'],
+        entries: [listed('whatwg', 'whatwg-html', 'HTML Standard')],
+        texts: { 'whatwg-html': text },
+      },
+    };
+    return { asked, lists };
+  };
+  const named = (got: Awaited<ReturnType<typeof read>>) =>
+    got.s.sections[0]?.subsections.map((row) => row.section);
+
+  it('is read with those that are on other pages, when its subsections are wanted', async () => {
+    const { asked, lists } = html();
+    await startTools(lists);
+    const got = await read({ document: 'whatwg-html', sections: ['4'], subsections: true });
+    expect(ids(got)).toEqual(['4', '4.1', '4.1.1', '4.2', '4.3', '4.3.1']);
+    expect(named(got)).toEqual(['4.1', '4.2', '4.3']);
+    expect(got.notice).toEqual([]);
+    expect(asked).toEqual(['4', 'everything']);
+  });
+
+  it('is read alone without them, and says that it names only those of its own page', async () => {
+    const { asked, lists } = html();
+    await startTools(lists);
+    const got = await read({ document: 'whatwg-html', sections: ['4'] });
+    expect([ids(got), named(got)]).toEqual([['4'], ['4.1', '4.2']]);
+    expect(got.notice).toEqual([
+      'whatwg-html has several pages, and only those with the sections asked for were read. Subsections of 4 on other pages are not named here. Set subsections to true to read them.',
+    ]);
+    expect(asked).toEqual(['4']);
+    // As it says.
+    await read({ document: 'whatwg-html', sections: ['4'], subsections: true });
+    const again = await read({ document: 'whatwg-html', sections: ['4'] });
+    expect([named(again), again.notice]).toEqual([['4.1', '4.2', '4.3'], []]);
+  });
+
+  it('says that some can be missing when the other pages could not be read', async () => {
+    let isDown = true;
+    const { lists } = html(() => {
+      if (isDown) throw silence('html.spec.whatwg.org');
+      return textOf('', PAGES.flat());
+    });
+    await startTools(lists);
+    const input: Input = {
+      document: 'whatwg-html',
+      sections: ['4.3.1', '4', '4'],
+      subsections: true,
+    };
+    const got = await read(input);
+    expect(ids(got)).toEqual(['4.3.1', '4', '4.1', '4.1.1', '4.2', '4.3']);
+    // The page after the last one read can go on with either.
+    expect(got.notice).toEqual([
+      'Not every page of whatwg-html could be read, so subsections of 4.3.1 and 4 can be missing here. Call again in a minute.',
+    ]);
+    isDown = false;
+    expect((await read(input)).notice).toEqual([]);
+  });
+
+  it('is not asked for more when it ends on the page it is on', async () => {
+    const { asked, lists } = html();
+    await startTools(lists);
+    const got = await read({ document: 'whatwg-html', sections: ['4.1'], subsections: true });
+    expect([ids(got), got.notice]).toEqual([['4.1', '4.1.1'], []]);
+    // Nor for a paragraph of one that doesn't.
+    expect(asked).toEqual(['4']);
+  });
+});
+
 describe('what to know of a document', () => {
   it('is said once for each thing, all together', async () => {
     const note = 'NIST plans to withdraw this.\n* soon *';
@@ -421,7 +518,7 @@ describe('errors', () => {
     [
       `RFC 9110 ${'x'.repeat(500)}`,
       `Nothing matches "RFC 9110 ${'x'.repeat(500)}".`,
-      GENERAL_HINTS.document_not_found,
+      'Pass one citation at a time, in 500 characters at most.',
     ],
   ])('says of %.24s what is wrong and what to do', async (document, message, hint) => {
     await startTools(shelf());
@@ -471,6 +568,23 @@ describe('errors', () => {
     expect((await read({ document: found?.id ?? '' })).s.document).toBe(
       'draft-smith-quantum-teapot',
     );
+  });
+
+  it('says when a site takes requests again, where a used-up limit stopped it', async () => {
+    const lists = shelf();
+    Object.assign(lists['ietf-rfc']?.texts ?? {}, {
+      RFC9110: () => {
+        throw usedUp('www.rfc-editor.org');
+      },
+    });
+    await startTools(lists);
+    expect(await refusal(standardsGetSections, { document: 'RFC 9110 §15.6.4' })).toEqual({
+      code: JsonRpcErrorCode.ServiceUnavailable,
+      reason: 'source_unavailable',
+      message: 'www.rfc-editor.org takes no more requests until 2026-12-24T12:30:20.000Z.',
+      hint: 'The site takes no more requests until 2026-12-24 12:31 UTC. Call again then.',
+      retryable: true,
+    });
   });
 
   it('names the publisher that failed, and works once that is back', async () => {

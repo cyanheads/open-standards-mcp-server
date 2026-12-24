@@ -616,13 +616,14 @@ describe('named documents that could not be searched', () => {
       'silent',
       'SAML 2.0',
       'no such thing at all',
+      `RFC 9110 ${'x'.repeat(500)}`,
     ];
 
     const { notice, s } = await search({ query: 'overloaded', documents });
 
     expect(at({ s } as Found)).toEqual(['RFC9110 15.6.4']);
     expect(notice).toEqual([
-      '8 of the named documents could not be searched; not_searched says why.',
+      '9 of the named documents could not be searched; not_searched says why.',
     ]);
     expect(s.not_searched).toEqual([
       {
@@ -678,7 +679,7 @@ describe('named documents that could not be searched', () => {
       {
         reference: 'silent',
         reason: 'unavailable',
-        guidance: 'The publisher did not answer. Call again in a minute.',
+        guidance: 'It could not be read from its publisher. Call again in a minute.',
         url: 'https://w3c.test/silent',
       },
       {
@@ -691,6 +692,11 @@ describe('named documents that could not be searched', () => {
         reference: 'no such thing at all',
         reason: 'not_found',
         guidance: 'Search by title with standards_search_documents.',
+      },
+      {
+        reference: `RFC 9110 ${'x'.repeat(500)}`,
+        reason: 'not_found',
+        guidance: 'Pass one citation at a time, in 500 characters at most.',
       },
     ]);
 

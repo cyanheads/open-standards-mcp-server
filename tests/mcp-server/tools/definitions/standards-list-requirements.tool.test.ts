@@ -616,6 +616,16 @@ describe('sections', () => {
     ]);
   });
 
+  it('that name nothing are not taken for the whole document', async () => {
+    await start();
+    const { s } = await list({ document: 'RFC 1', sections: ['“”'] });
+    expect(s).toMatchObject({
+      total: 0,
+      total_unfiltered: 8,
+      not_found: [{ section: '“”', reason: 'not_in_document' }],
+    });
+  });
+
   it('are 200 at most, repeats not counted', async () => {
     await start();
     const many = Array.from({ length: 200 }, (_, i) => `${i + 1}`);
@@ -960,22 +970,22 @@ describe('a walk', () => {
 });
 
 describe('limit', () => {
-  it('is 50 unless given, and 2000 at most', async () => {
+  const lowered = (asked: string) => [
+    `limit ${asked} was lowered to 2000, the most one call returns.`,
+  ];
+  it.each<[unknown, number, string[]]>([
+    [undefined, 50, []],
+    ['', 50, []],
+    ['7', 7, []],
+    [2000, 2000, []],
+    [2001, 2000, lowered('2001')],
+    [1e20, 2000, lowered('100000000000000000000')],
+  ])('of %j gives as many, 50 unless given, and 2000 at most', async (limit, rows, said) => {
     await start(MANY(2001));
-    const size = async (limit?: unknown) => {
-      const { notice, s } = await list({ document: 'RFC 1', limit: limit as number });
-      expect(s.total).toBe(2001);
-      return [s.statements.length, s.next_cursor !== undefined, notice];
-    };
-    const lowered = (asked: string) => [
-      `limit ${asked} was lowered to 2000, the most one call returns.`,
-    ];
-    expect(await size()).toEqual([50, true, []]);
-    expect(await size('')).toEqual([50, true, []]);
-    expect(await size('7')).toEqual([7, true, []]);
-    expect(await size(2000)).toEqual([2000, true, []]);
-    expect(await size(2001)).toEqual([2000, true, lowered('2001')]);
-    expect(await size(1e20)).toEqual([2000, true, lowered('100000000000000000000')]);
+    const { notice, s } = await list({ document: 'RFC 1', limit: limit as number });
+    expect(s.total).toBe(2001);
+    expect([s.statements.length, notice]).toEqual([rows, said]);
+    expect(s.next_cursor).toBeDefined();
   });
 
   it.each([0, -3, 1.5, Number.NaN, 'many'])('cannot be %j', async (limit) => {

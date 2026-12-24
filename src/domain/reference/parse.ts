@@ -221,6 +221,10 @@ export function parseLocator(text: string): Locator | undefined {
   );
 }
 
+/** `parseLocator()` for an address that a call gave. One with nothing in it, such as `""`, names no section, and an answer has to say so. */
+export const requireLocator = (text: string): Locator =>
+  parseLocator(text) ?? { kind: 'text', value: text };
+
 interface Cut {
   document: string;
   locator: Locator;

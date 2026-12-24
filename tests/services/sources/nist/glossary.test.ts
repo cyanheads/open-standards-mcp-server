@@ -445,8 +445,9 @@ describe('the archive', () => {
     });
   });
 
+  // Made here, since packing it takes longer than the case.
+  const body = zipSync({ [NAME]: new Uint8Array(64_000_000) }, { level: 9 });
   it('is unpacked no further once it is too large', async () => {
-    const body = zipSync({ [NAME]: new Uint8Array(64_000_000) }, { level: 9 });
     const pieces: number[] = [];
     const count = Object.assign(body, {
       subarray(start: number, end: number) {

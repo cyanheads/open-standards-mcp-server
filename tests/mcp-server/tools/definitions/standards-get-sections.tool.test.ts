@@ -467,6 +467,19 @@ describe('a place that is not there', () => {
     expect(ids(await read({ document: 'RFC 9110', sections: near }))).toEqual(near);
   });
 
+  it.each(['“”', '""', '()', '§'])(
+    'can be one whose name says nothing, and that is no call for the whole: %s',
+    async (address) => {
+      await startTools(alone(PLACES()));
+      const got = await read({ document: 'RFC 1', sections: [address] });
+      expect([ids(got), got.s.not_found]).toEqual([
+        [],
+        [{ section: address, reason: 'not_in_document', nearest: [] }],
+      ]);
+      expect(ids(await read({ document: 'RFC 1', sections: [address, '2.1'] }))).toEqual(['2.1']);
+    },
+  );
+
   it('is counted when there are several, and leads to the outline when there is nothing else', async () => {
     await startTools(shelf());
     const two = await read({ document: 'RFC 9110', sections: ['99', '10.2.3', 'Teapots'] });

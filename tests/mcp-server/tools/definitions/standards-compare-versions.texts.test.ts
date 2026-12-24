@@ -17,6 +17,7 @@ import { call, refusal } from '../read-back.js';
 import { GENERAL_HINTS } from '../read-sections.js';
 import { shelf } from '../shelf.js';
 import {
+  DAY_MS,
   type FakeList,
   type FakeLists,
   forever,
@@ -26,6 +27,7 @@ import {
   silence,
   startTools,
   textOf,
+  usedUp,
 } from '../tool-world.js';
 
 const REFUSED = {
@@ -47,6 +49,14 @@ const refused = (reason: keyof typeof REFUSED, message: string, hint: string = H
   hint,
 });
 const refuse = (input: Input) => refusal(standardsCompareVersions, input);
+/** What it gives back when the page of a document was not read. */
+const unread = (reference: string, hint: string = HINTS.source_unavailable) => ({
+  code: JsonRpcErrorCode.ServiceUnavailable,
+  reason: 'source_unavailable',
+  message: `The page NIST has for it could not be read, so "${reference}" could not be looked up.`,
+  hint,
+  retryable: true,
+});
 
 /** What was compared: each text by its id and version, and why. */
 const texts = ({ s }: Got) => [
@@ -81,16 +91,18 @@ const drafts = () => {
   return lists;
 };
 
-/** Two publications of NIST. Only the page of the older one names the newer one, and no list does. */
-const advice = (): FakeLists => {
+/** Two publications of NIST. Only the page of the older one names the newer one, and no list does. `onPage` runs before a page is given. */
+const advice = (onPage: () => Promise<void> | void = () => {}): FakeLists => {
   const advised = (n: number, title: string) =>
     listed('nist', `SP800-${n}`, title, { series: `SP800-${n}`, seriesDefault: true });
   const [old, newer] = [advised(1, 'Old Advice'), advised(2, 'New Advice')];
   return only('nist', [newer, old], {
-    detail: async (target) =>
-      'entry' in target && target.entry.id === old.id
+    detail: async (target) => {
+      await onPage();
+      return 'entry' in target && target.entry.id === old.id
         ? { ...old, supersededBy: [newer.id] }
-        : newer,
+        : newer;
+    },
   });
 };
 
@@ -184,6 +196,59 @@ describe('new, when it is left out,', () => {
     const world = await startTools(advice());
     expect(texts(await compare({ old: 'SP 800-1' }))[0]).toBe('replaced_by');
     expect(world.asked).toContain('page SP800-1');
+  });
+
+  it('is not said to be nothing while the page that could name it cannot be read', async () => {
+    let isDown = true;
+    await startTools(
+      advice(() => {
+        if (isDown) throw silence('csrc.nist.gov');
+      }),
+    );
+    expect(await refuse({ old: 'SP 800-1' })).toEqual(unread('SP 800-1'));
+    // Nor that two of its documents have nothing to do with each other.
+    expect(await refuse({ old: 'SP 800-1', new: 'SP 800-2' })).toEqual(unread('SP800-1'));
+
+    isDown = false;
+    expect(texts(await compare({ old: 'SP 800-1' }))[0]).toBe('replaced_by');
+    expect((await refuse({ old: 'SP 800-2' })).message).toContain('is already the current text');
+  });
+
+  it('is not said to be nothing when that page is late or gone', async () => {
+    const page = Promise.withResolvers<void>();
+    const world = await startTools(
+      advice(() => page.promise),
+      { isTimeHeld: true },
+    );
+    const isAsked = world.until('page SP800-1');
+    const pending = refuse({ old: 'SP 800-1' });
+    await isAsked;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(await pending).toEqual(
+      unread('SP 800-1', 'It is still being read. Call again in a minute.'),
+    );
+    page.resolve();
+    expect(texts(await compare({ old: 'SP 800-1' }))[0]).toBe('replaced_by');
+  });
+
+  it('is not said to be nothing when its publisher has no such page', async () => {
+    const lists = advice();
+    Object.assign(lists.nist ?? {}, { detail: async () => undefined });
+    await startTools(lists);
+    expect(await refuse({ old: 'SP 800-1' })).toEqual(unread('SP 800-1'));
+  });
+
+  it('is nothing where the list of a publisher names every replacement, whatever its pages do', async () => {
+    await startTools(
+      only('oasis', [listed('oasis', 'KIT-1.0', 'The Kit')], {
+        detail: () => {
+          throw silence('docs.oasis-open.org');
+        },
+      }),
+    );
+    expect((await refuse({ old: 'KIT-1.0' })).message).toBe(
+      'KIT-1.0 is already the current text, so nothing came after it.',
+    );
   });
 
   it('is nothing when nothing came after the document', async () => {
@@ -301,7 +366,13 @@ describe('two documents', () => {
   });
 
   it('are refused when neither has to do with the other', async () => {
-    await startTools(shelf());
+    const lists = shelf();
+    Object.assign(lists.nist ?? {}, {
+      detail: () => {
+        throw silence('csrc.nist.gov');
+      },
+    });
+    await startTools(lists);
     expect(await refuse({ old: 'RFC 9110', new: 'WCAG 2.2' })).toEqual(
       refused(
         'not_comparable',
@@ -310,10 +381,26 @@ describe('two documents', () => {
     );
     // Both are of the IETF, and neither is in a series.
     expect((await refuse({ old: 'RFC 2119', new: 'RFC 9110' })).reason).toBe('not_comparable');
+    // A page of NIST names what replaced it only when that is another of its own.
+    expect((await refuse({ old: 'RFC 2119', new: 'SP 800-207' })).reason).toBe('not_comparable');
     // What the hint sends to: a document with what came after it.
     const { s } = await call(standardsGetDocuments, { references: ['WCAG 2.1'] });
     const later = s.documents[0]?.currency.newer_in_series[0]?.document ?? '';
     expect(texts(await compare({ old: 'WCAG 2.1', new: later }))[0]).toBe('same_series');
+  });
+
+  it('are not said to have nothing to do with each other while the page of either is unread', async () => {
+    const lists = advice();
+    const [newer, old] = lists.nist?.entries ?? [];
+    Object.assign(lists.nist ?? {}, {
+      detail: async (target: { entry?: { id: string } }) => {
+        if (target.entry?.id === 'SP800-2') throw silence('csrc.nist.gov');
+        return old;
+      },
+    });
+    await startTools(lists);
+    expect(newer?.id).toBe('SP800-2');
+    expect(await refuse({ old: 'SP 800-1', new: 'SP 800-2' })).toEqual(unread('SP800-2'));
   });
 
   it("belong together when only the publisher's page of one of them says so", async () => {
@@ -400,6 +487,41 @@ describe('versions of one document', () => {
         'Pass WCAG22@2023-07-20 as old and WCAG22@2023-10-05 as new.',
       ),
     );
+  });
+
+  it('that cannot be listed are not said to be none', async () => {
+    const lists = wcag();
+    const { WCAG22: known } = lists.w3c?.versions ?? {};
+    let error: Error | undefined = silence('api.w3.org');
+    Object.assign(lists.w3c?.versions ?? {}, {
+      WCAG22: () => {
+        if (error) throw error;
+        return known;
+      },
+    });
+    await startTools(lists);
+    const OPEN = 'The list of its versions could not be read.';
+    const LATEST = 'WCAG22 is already the current text, so nothing came after it.';
+    const older = (when: string) => `Pass an older version as old. To see which there are: ${when}`;
+    expect(await refuse({ old: 'WCAG 2.2' })).toEqual(
+      refused('invalid_input', `${LATEST} ${OPEN}`, older('Call again in a minute.')),
+    );
+    expect(await refuse({ old: 'WCAG 2.2', new: 'WCAG22' })).toEqual(
+      refused(
+        'invalid_input',
+        `old and new are the same text of WCAG22. ${OPEN}`,
+        older('Call again in a minute.'),
+      ),
+    );
+    error = usedUp('api.w3.org');
+    expect((await refuse({ old: 'WCAG 2.2' })).hint).toBe(
+      older('The site takes no more requests until 2026-12-24 12:31 UTC. Call again then.'),
+    );
+    error = undefined;
+    expect(await refuse({ old: 'WCAG 2.2' })).toMatchObject({
+      message: `${LATEST} Its versions are 2024-12-12, 2023-10-05, 2023-07-20.`,
+      hint: 'Pass an older version as old, such as WCAG22@2023-10-05.',
+    });
   });
 
   it('start with the first one for a day before it, and the notice says so', async () => {
@@ -651,6 +773,26 @@ describe('a WHATWG standard', () => {
       message: 'old and new are the same text of whatwg-url.',
     });
     expect(world.asked).toContain(`read whatwg-url@${NOW_ON}`);
+  });
+
+  it('is compared as it was read when its publisher cannot be asked again', async () => {
+    const lists = url();
+    await startTools(lists);
+    const input: Input = { old: 'URL Standard as of 2026-06-01' };
+    const checked = await compare(input);
+    Object.assign(lists.whatwg?.texts ?? {}, {
+      'whatwg-url': () => {
+        throw silence('url.spec.whatwg.org');
+      },
+    });
+    vi.setSystemTime(NOW + 2 * DAY_MS);
+    const got = await compare(input);
+    expect(got.s.rows).toEqual(checked.s.rows);
+    const UNCHECKED =
+      'whatwg-url could not be checked with WHATWG just now. This is its text as read on 2026-12-24.';
+    expect(checked.notice).not.toContain(UNCHECKED);
+    // Said of that side alone: the older text can't change.
+    expect(got.notice.filter((each) => each.includes('could not be checked'))).toEqual([UNCHECKED]);
   });
 
   it('cannot be had for a day while the site that knows its commits takes no more requests', async () => {
@@ -914,6 +1056,19 @@ describe('a call that cannot be finished', () => {
     });
     isDown = false;
     expect(texts(await compare({ old: 'RFC 2616' }))[0]).toBe('replaced_by');
+  });
+
+  it('says when a site takes requests again, where a used-up limit stopped it', async () => {
+    await startTools(
+      lists(() => {
+        throw usedUp('www.rfc-editor.org');
+      }),
+    );
+    expect(await refuse({ old: 'RFC 2616' })).toMatchObject({
+      reason: 'source_unavailable',
+      hint: 'The site takes no more requests until 2026-12-24 12:31 UTC. Call again then.',
+      retryable: true,
+    });
   });
 
   it('ends after 40 seconds of reading, which goes on for the next call', async () => {

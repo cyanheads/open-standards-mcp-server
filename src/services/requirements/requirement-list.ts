@@ -14,21 +14,7 @@ import type {
 } from '../../domain/model.js';
 import { spansOf } from '../../domain/reading.js';
 import { extractStatements, type NotListed } from '../../domain/statements.js';
-import type { CatalogService } from '../catalog/catalog-service.js';
-import type { LibraryService } from '../library/library-service.js';
-import {
-  currencyOfOpened,
-  type DocumentOutcome,
-  type DocumentRequest,
-  lookUp,
-  type OneDocument,
-  openOneDocument,
-} from '../library/one-document.js';
-import type { CallScope } from '../sources/source-adapter.js';
 import type { SearchQuery, SearchStore } from '../store/search-store.js';
-
-/** How long a call that has the sections it names waits for the rest of the document. */
-const REST_MS = 15_000;
 
 /** A profile of WCAG or of SP 800-53, as sections name it. */
 export type Profile = NonNullable<ParsedSection['profiles']>[number];
@@ -73,47 +59,6 @@ export interface RequirementList {
   statements: ListedStatement[];
   /** Of the whole document, without any filter. */
   totalUnfiltered: number;
-}
-
-/** A document, and whether its other pages are on their way when some of them are missing. */
-export type WholeDocument = OneDocument & { isReading: boolean };
-
-interface Services {
-  catalog: Pick<CatalogService, 'resolve'>;
-  library: Pick<LibraryService, 'openMany'>;
-}
-
-/**
- * Opens the document that a call names, and reads the pages that its addresses didn't need: what is nested in a named section can be on another page, and a count of all requirements needs all of them.
- *
- * When those pages don't come, the text is `partial` and has the ones that were read.
- *
- * Rejects as `openOneDocument()` does.
- */
-export async function openWholeDocument(
-  request: DocumentRequest,
-  services: Services,
-  scope: CallScope,
-): Promise<Exclude<DocumentOutcome, OneDocument> | WholeDocument> {
-  const opened = await openOneDocument(request, services, scope);
-  if (opened.state !== 'open') return opened;
-  const { document, entry, lookups, version } = opened;
-  // Without addresses the whole was asked for already.
-  if (!document.partial || lookups.length === 0) return { ...opened, isReading: false };
-
-  const hasAll = lookups.every(({ places }) => places.length > 0);
-  const deadlineAt = hasAll ? Math.min(scope.deadlineAt, Date.now() + REST_MS) : scope.deadlineAt;
-  const [whole] = await services.library.openMany([{ entry, version }], { ...scope, deadlineAt });
-  if (whole?.state !== 'open') {
-    return { ...opened, isReading: whole?.state === 'late' && whole.isReading };
-  }
-  return {
-    ...opened,
-    ...whole,
-    ...lookUp(whole, lookups),
-    currency: currencyOfOpened(whole, version),
-    isReading: false,
-  };
 }
 
 /** The profiles that sections of a document name, in the order they first do. */

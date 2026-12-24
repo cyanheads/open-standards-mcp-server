@@ -15,14 +15,17 @@ import type { ParsedDocument, RequirementStrength, Statement } from '../../../do
 import type { NotListedReason } from '../../../domain/statements.js';
 import { MAX_QUERY_WORDS } from '../../../domain/text.js';
 import {
+  openOneDocument,
+  readRest,
+  type WholeDocument,
+} from '../../../services/library/one-document.js';
+import {
   type FilterName,
   type ListedStatement,
   listRequirements,
-  openWholeDocument,
   profilesOf,
   type RequirementList,
   unreadPages,
-  type WholeDocument,
 } from '../../../services/requirements/requirement-list.js';
 import { getServices } from '../../../services/services.js';
 import { documentHash } from '../../../services/store/document-store.js';
@@ -60,6 +63,7 @@ import {
   Notices,
   noticeEnrichment,
   noticeTrailer,
+  uncheckedText,
   unreadListNotices,
 } from '../wire/notices.js';
 import {
@@ -70,7 +74,7 @@ import {
   sectionStateShape,
 } from '../wire/section-ref.js';
 import { STRENGTHS, statementShape, wireStatement } from '../wire/statement.js';
-import { unresolvedFailure } from '../wire/unresolved.js';
+import { readFailure, unresolvedFailure } from '../wire/unresolved.js';
 
 const PAGE = { standard: 50, cap: 2000 };
 
@@ -300,17 +304,23 @@ function emptyNotices(
 ): (string | undefined)[] {
   if (!remedy) return [];
   const { id } = opened.entry;
-  const hasGaps = notListed.length > 0 || opened.document.partial;
+  const { partial } = opened.document;
+  const hasGaps = notListed.length > 0 || partial;
   const elsewhere = `${hasGaps ? 'not_listed names what this list cannot show. ' : ''}For any mention at all, use standards_search_sections with documents set to ${citedAs(opened)}.`;
+  const inPages = `In the pages of ${id} that were read,`;
   if (totalUnfiltered === 0) {
-    return [`No sentence of ${id} is one that this method lists as a requirement. ${elsewhere}`];
+    const none = partial ? `${inPages} no sentence` : `No sentence of ${id}`;
+    return [`${none} is one that this method lists as a requirement. ${elsewhere}`];
   }
-  const subject =
+  const none = partial
+    ? `${inPages} no requirement statement`
+    : `No requirement statement in ${id}`;
+  const what =
     contains === undefined
-      ? `No requirement statement in ${id} fits this call.`
-      : `No requirement statement in ${id} ${isAlone ? '' : 'that fits the rest of this call '}contains "${contains}".`;
+      ? 'fits this call'
+      : `${isAlone ? '' : 'that fits the rest of this call '}contains "${contains}"`;
   return [
-    `${subject} It has ${totalUnfiltered} in all. ${elsewhere}`,
+    `${none} ${what}. ${partial ? 'They have' : 'It has'} ${totalUnfiltered} in all. ${elsewhere}`,
     ...remedy.words.map(({ count, word }) =>
       count === 1 ? `1 contains "${word}".` : `${count} contain "${word}".`,
     ),
@@ -486,13 +496,15 @@ export const standardsListRequirements = tool('standards_list_requirements', {
         recovery: { hint: 'Give contains a word with letters or digits, or leave it out.' },
       });
     }
-    const request = { reference, sections, version };
-    const opened = await openWholeDocument(request, services, callScope(ctx));
+    const scope = callScope(ctx);
+    const named = await openOneDocument({ reference, sections, version }, services, scope);
+    // What is nested in a named section can be on another page, and a count of all requirements needs all of them.
+    const opened = named.state === 'open' ? await readRest(named, services.library, scope) : named;
     if (opened.state === 'unresolved') {
       const failure = unresolvedFailure(reference, opened.answer, version);
       throw ctx.fail(failure.reason, failure.message, failure.data, failure.options);
     }
-    if (opened.state === 'failed') throw opened.error;
+    if (opened.state === 'failed') throw readFailure(opened.error);
     const { entry } = opened;
     if (opened.state === 'late') {
       const { name } = BODIES[entry.body];
@@ -604,8 +616,7 @@ export const standardsListRequirements = tool('standards_list_requirements', {
       ...(query && contains !== undefined ? leftOutNotices(contains, query) : []),
       undeclaredNotice(found.statements, opened),
       ...documentNotices([shown], lists),
-      miss &&
-        `${entry.id} could not be checked with ${BODIES[entry.body].name} just now. This is its text as read on ${document.stamp.readAt.slice(0, 10)}.`,
+      miss && uncheckedText(opened),
       notice,
     );
     notices.send(ctx);

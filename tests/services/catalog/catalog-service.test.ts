@@ -521,7 +521,11 @@ describe('detail()', () => {
 
   it('says that a page that isn’t there wasn’t checked, without an error', async () => {
     const world = await stocked(nist(async () => undefined));
-    expect(await detail(world)).toStrictEqual({ entry: world.entry('SP800-1'), isChecked: false });
+    expect(await detail(world)).toStrictEqual({
+      entry: world.entry('SP800-1'),
+      isChecked: false,
+      isGone: true,
+    });
   });
 
   it('is one request for two callers, which ends when both have cancelled', async () => {

@@ -8,7 +8,6 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { BODIES } from '../../../domain/bodies.js';
 import type { Locator } from '../../../domain/model.js';
 import { outlineOf } from '../../../domain/reading.js';
-import { MAX_REFERENCE_LENGTH, parseReference } from '../../../domain/reference/parse.js';
 import type { VersionList } from '../../../services/catalog/catalog-service.js';
 import {
   type CheckedDocument,
@@ -297,9 +296,7 @@ function guidanceOf(result: CitationResult): string | undefined {
         const [entry] = answer.near;
         return `Only the text of ${entry?.id ?? 'the document'} shows whether it has version ${answer.missingVersion}. ${guidanceForText(why, documents)}`;
       }
-      return parseReference(reference)
-        ? guidanceFor(reference, answer)
-        : `Pass one citation at a time, in ${MAX_REFERENCE_LENGTH} characters at most.`;
+      return guidanceFor(reference, answer);
     }
     default:
       return result satisfies never;
@@ -317,7 +314,7 @@ function guidanceForText(why: Unchecked, documents: readonly CheckedDocument[]):
     case 'being_read':
       return 'It is still being read. Call again in a minute.';
     case 'failed':
-      return `${document ? BODIES[document.entry.body].name : 'The publisher'} did not answer. Call again in a minute.`;
+      return `It could not be read from ${document ? BODIES[document.entry.body].name : 'its publisher'}. Call again in a minute.`;
     case 'not_reached':
       return 'Call again with this reference alone.';
     case 'no_text':

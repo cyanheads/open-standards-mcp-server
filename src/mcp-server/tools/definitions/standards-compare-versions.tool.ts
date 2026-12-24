@@ -14,13 +14,8 @@ import {
   encodeTextCursor,
   type TextMark,
 } from '../../../domain/cursor.js';
-import type {
-  CatalogEntry,
-  DocumentRef,
-  DocumentVersion,
-  ParsedSection,
-  Statement,
-} from '../../../domain/model.js';
+import type { CatalogEntry, DocumentRef, ParsedSection, Statement } from '../../../domain/model.js';
+import type { VersionList } from '../../../services/catalog/catalog-service.js';
 import {
   type ComparedRow,
   type ComparedText,
@@ -65,7 +60,9 @@ import {
   Notices,
   noticeEnrichment,
   noticeTrailer,
+  uncheckedText,
   unreadListNotices,
+  whenToCallAgain,
 } from '../wire/notices.js';
 import {
   matchedBySchema,
@@ -77,7 +74,7 @@ import {
   sectionStateShape,
 } from '../wire/section-ref.js';
 import { statementShape, wireStatement } from '../wire/statement.js';
-import { unresolvedFailure } from '../wire/unresolved.js';
+import { readFailure, unresolvedFailure } from '../wire/unresolved.js';
 
 const PAGE = { standard: 25, cap: 300 };
 /** How long the publisher's own list of changes may take on top of the texts. */
@@ -345,14 +342,18 @@ function statementNotice(
   return `${silent} changed ${silent === 1 ? 'section on this page has' : 'sections on this page have'} no requirement sentence that only one side has. Steps of algorithms, code, and other text without a keyword can still differ there: ${hasText ? 'compare the two texts' : 'pass sections to read both texts'}.`;
 }
 
-const versionsNote = (versions: readonly DocumentVersion[]) =>
-  versions.length > 1
-    ? ` Its versions are ${versions.map(({ version }) => version).join(', ')}.`
-    : '';
+function versionsNote(list: VersionList): string {
+  if (list.state === 'unread') return ' The list of its versions could not be read.';
+  const names = list.versions.map(({ version }) => version);
+  return names.length > 1 ? ` Its versions are ${names.join(', ')}.` : '';
+}
 
 /** How to ask for an older text of a document that a call names as it is now. */
-function olderHint(entry: CatalogEntry, versions: readonly DocumentVersion[]): string {
-  const older = versions.find(({ isLatest }) => !isLatest);
+function olderHint(entry: CatalogEntry, list: VersionList): string {
+  if (list.state === 'unread') {
+    return `Pass an older version as old. To see which there are: ${whenToCallAgain(list.error)}`;
+  }
+  const older = list.versions.find(({ isLatest }) => !isLatest);
   if (older) return `Pass an older version as old, such as ${entry.id}@${older.version}.`;
   return `Pass an older document as old, such as the one ${entry.id} replaced, and ${entry.id} as new. standards_search_documents finds it by title.`;
 }
@@ -377,7 +378,7 @@ function refusal(outcome: Refusal): {
             ? `${entry.id} is already the current text, so nothing came after it.${versionsNote(versions)}`
             : `old and new are the same text of ${entry.id}.${versionsNote(versions)}`,
         hint: olderHint(entry, versions),
-        literals: versions.map(({ version }) => version),
+        literals: versions.state === 'read' ? versions.versions.map(({ version }) => version) : [],
       };
     }
     case 'is_reversed': {
@@ -582,7 +583,7 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
       );
       throw ctx.fail(reason, message, data, options);
     }
-    if (compared.state === 'failed') throw compared.error;
+    if (compared.state === 'failed') throw readFailure(compared.error);
     if (compared.state === 'late') {
       const { entry, isReading } = compared;
       throw ctx.fail(
@@ -659,6 +660,7 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
           : "The publisher's list of changes could not be read, so stated_changes is empty."
         : undefined,
       ...documentNotices(shown, { lists: catalog.lists(), showsStanding: false }),
+      ...texts.flatMap((text) => (text.miss ? uncheckedText(text) : [])),
       notice,
     );
     notices.send(ctx);
