@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<!-- Built with spec-md https://spec-md.com -->
+<html>
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>GraphQL</title>
+</head>
+<body><article data-source-base="https://github.com/graphql/graphql-spec/blame/September2026/">
+<header>
+<h1>GraphQL</h1>
+<section id="intro">
+<p data-source="spec/GraphQL.md#L3"><em>September 2026 Edition</em></p>
+</section>
+</header>
+<section id="sec-Language" secid="2">
+<h1 data-source="spec/Section%202%20--%20Language.md#L1"><span class="spec-secid" title="link to this section"><a href="#sec-Language">2</a></span>Language</h1>
+<section id="sec-Language.Source-Text" secid="2.1">
+<h2 data-source="spec/Section%202%20--%20Language.md#L46"><span class="spec-secid" title="link to this section"><a href="#sec-Language.Source-Text">2.1</a></span>Source Text</h2>
+<section id="sec-Punctuators" secid="2.1.7">
+<h3 data-source="spec/Section%202%20--%20Language.md#L177"><span class="spec-secid" title="link to this section"><a href="#sec-Punctuators">2.1.7</a></span>Punctuators</h3>
+<div class="spec-production d2" id="Punctuator" data-source="spec/Section%202%20--%20Language.md#L179">
+<span class="spec-nt"><a href="#Punctuator" data-name="Punctuator">Punctuator</a></span><div class="spec-oneof"><div class="spec-oneof-grid"><table>
+<tr>
+<td class="spec-rhs"><span class="spec-t">!</span></td><td class="spec-rhs"><span class="spec-t">$</span></td><td class="spec-rhs"><span class="spec-t">&amp;</span></td><td class="spec-rhs"><span class="spec-t">(</span></td><td class="spec-rhs"><span class="spec-t">)</span></td><td class="spec-rhs"><span class="spec-t">...</span></td><td class="spec-rhs"><span class="spec-t">:</span></td><td class="spec-rhs"><span class="spec-t">=</span></td><td class="spec-rhs"><span class="spec-t">@</span></td><td class="spec-rhs"><span class="spec-t">[</span></td><td class="spec-rhs"><span class="spec-t">]</span></td><td class="spec-rhs"><span class="spec-t">{</span></td><td class="spec-rhs"><span class="spec-t">|</span></td><td class="spec-rhs"><span class="spec-t">}</span></td></tr>
+</table></div></div>
+</div>
+<p data-source="spec/Section%202%20--%20Language.md#L181-L183">GraphQL documents include punctuation in order to describe structure. GraphQL is a data description language and not a programming language; therefore, GraphQL lacks the punctuation often used to describe mathematical expressions.</p>
+</section>
+<section id="sec-Names" secid="2.1.8">
+<h3 data-source="spec/Section%202%20--%20Language.md#L185"><span class="spec-secid" title="link to this section"><a href="#sec-Names">2.1.8</a></span>Names</h3>
+<div class="spec-production d2" id="Name" data-source="spec/Section%202%20--%20Language.md#L187-L189">
+<span class="spec-nt"><a href="#Name" data-name="Name">Name</a></span><div class="spec-rhs"><span class="spec-nt"><a href="#NameStart" data-name="NameStart">NameStart</a></span><span class="spec-quantified"><span class="spec-nt"><a href="#NameContinue" data-name="NameContinue">NameContinue</a></span><span class="spec-quantifiers"><span class="spec-quantifier list">list</span><span class="spec-quantifier optional">opt</span></span></span><span class="spec-lookahead ntset not"><span class="spec-nt"><a href="#NameContinue" data-name="NameContinue">NameContinue</a></span></span></div>
+</div>
+<div class="spec-production d2" id="NameStart" data-source="spec/Section%202%20--%20Language.md#L191-L194">
+<span class="spec-nt"><a href="#NameStart" data-name="NameStart">NameStart</a></span><div class="spec-rhs"><span class="spec-nt"><a href="#Letter" data-name="Letter">Letter</a></span></div>
+<div class="spec-rhs"><span class="spec-t">_</span></div>
+</div>
+<div class="spec-production d2" id="NameContinue" data-source="spec/Section%202%20--%20Language.md#L196-L200">
+<span class="spec-nt"><a href="#NameContinue" data-name="NameContinue">NameContinue</a></span><div class="spec-rhs"><span class="spec-nt"><a href="#Letter" data-name="Letter">Letter</a></span></div>
+<div class="spec-rhs"><span class="spec-nt"><a href="#Digit" data-name="Digit">Digit</a></span></div>
+<div class="spec-rhs"><span class="spec-t">_</span></div>
+</div>
+</section>
+</section>
+<section id="sec-Input-Values" secid="2.10">
+<h2 data-source="spec/Section%202%20--%20Language.md#L783"><span class="spec-secid" title="link to this section"><a href="#sec-Input-Values">2.10</a></span>Input Values</h2>
+<div class="spec-production" id="Value" data-source="spec/Section%202%20--%20Language.md#L785-L795">
+<span class="spec-nt"><a href="#Value" data-name="Value">Value</a><span class="spec-params"><span class="spec-param">Const</span></span></span><div class="spec-rhs"><span class="spec-condition not">Const</span><span class="spec-nt"><a href="#Variable" data-name="Variable">Variable</a></span></div>
+<div class="spec-rhs"><span class="spec-nt"><a href="#IntValue" data-name="IntValue">IntValue</a></span></div>
+<div class="spec-rhs"><span class="spec-nt"><a href="#FloatValue" data-name="FloatValue">FloatValue</a></span></div>
+<div class="spec-rhs"><span class="spec-nt"><a href="#StringValue" data-name="StringValue">StringValue</a></span></div>
+<div class="spec-rhs"><span class="spec-nt"><a href="#BooleanValue" data-name="BooleanValue">BooleanValue</a></span></div>
+<div class="spec-rhs"><span class="spec-nt"><a href="#NullValue" data-name="NullValue">NullValue</a></span></div>
+<div class="spec-rhs"><span class="spec-nt"><a href="#EnumValue" data-name="EnumValue">EnumValue</a></span></div>
+<div class="spec-rhs"><span class="spec-nt"><a href="#ListValue" data-name="ListValue">ListValue</a><span class="spec-params"><span class="spec-param conditional">Const</span></span></span></div>
+<div class="spec-rhs"><span class="spec-nt"><a href="#ObjectValue" data-name="ObjectValue">ObjectValue</a><span class="spec-params"><span class="spec-param conditional">Const</span></span></span></div>
+</div>
+<section id="sec-Int-Value" secid="2.10.1">
+<h3 data-source="spec/Section%202%20--%20Language.md#L804"><span class="spec-secid" title="link to this section"><a href="#sec-Int-Value">2.10.1</a></span>Int Value</h3>
+<div class="spec-production d2" id="IntValue" data-source="spec/Section%202%20--%20Language.md#L806">
+<span class="spec-nt"><a href="#IntValue" data-name="IntValue">IntValue</a></span><div class="spec-rhs"><span class="spec-nt"><a href="#IntegerPart" data-name="IntegerPart">IntegerPart</a></span><span class="spec-lookahead set not"><span class="spec-nt"><a href="#Digit" data-name="Digit">Digit</a></span><span class="spec-t">.</span><span class="spec-nt"><a href="#NameStart" data-name="NameStart">NameStart</a></span></span></div>
+</div>
+<div class="spec-production d2" id="IntegerPart" data-source="spec/Section%202%20--%20Language.md#L808-L811">
+<span class="spec-nt"><a href="#IntegerPart" data-name="IntegerPart">IntegerPart</a></span><div class="spec-rhs"><span class="spec-quantified"><span class="spec-nt"><a href="#NegativeSign" data-name="NegativeSign">NegativeSign</a></span><span class="spec-quantifiers"><span class="spec-quantifier optional">opt</span></span></span><span class="spec-t">0</span></div>
+<div class="spec-rhs"><span class="spec-quantified"><span class="spec-nt"><a href="#NegativeSign" data-name="NegativeSign">NegativeSign</a></span><span class="spec-quantifiers"><span class="spec-quantifier optional">opt</span></span></span><span class="spec-nt"><a href="#NonZeroDigit" data-name="NonZeroDigit">NonZeroDigit</a></span><span class="spec-quantified"><span class="spec-nt"><a href="#Digit" data-name="Digit">Digit</a></span><span class="spec-quantifiers"><span class="spec-quantifier list">list</span><span class="spec-quantifier optional">opt</span></span></span></div>
+</div>
+</section>
+<section id="sec-String-Value" secid="2.10.4">
+<h3 data-source="spec/Section%202%20--%20Language.md#L872"><span class="spec-secid" title="link to this section"><a href="#sec-String-Value">2.10.4</a></span>String Value</h3>
+<div class="spec-production d2" id="StringValue" data-source="spec/Section%202%20--%20Language.md#L874-L878">
+<span class="spec-nt"><a href="#StringValue" data-name="StringValue">StringValue</a></span><div class="spec-rhs"><span class="spec-t">""</span><span class="spec-lookahead not"><span class="spec-t">"</span></span></div>
+<div class="spec-rhs"><span class="spec-t">"</span><span class="spec-quantified"><span class="spec-nt"><a href="#StringCharacter" data-name="StringCharacter">StringCharacter</a></span><span class="spec-quantifiers"><span class="spec-quantifier list">list</span></span></span><span class="spec-t">"</span></div>
+<div class="spec-rhs"><span class="spec-nt"><a href="#BlockString" data-name="BlockString">BlockString</a></span></div>
+</div>
+<div class="spec-production d2" id="StringCharacter" data-source="spec/Section%202%20--%20Language.md#L880-L884">
+<span class="spec-nt"><a href="#StringCharacter" data-name="StringCharacter">StringCharacter</a></span><div class="spec-rhs"><span class="spec-constrained"><span class="spec-nt"><a href="#SourceCharacter" data-name="SourceCharacter">SourceCharacter</a></span><span class="spec-butnot"><span class="spec-t">"</span><span class="spec-t">\</span><span class="spec-nt"><a href="#LineTerminator" data-name="LineTerminator">LineTerminator</a></span></span></span></div>
+<div class="spec-rhs"><span class="spec-t">\u</span><span class="spec-nt"><a href="#EscapedUnicode" data-name="EscapedUnicode">EscapedUnicode</a></span></div>
+<div class="spec-rhs"><span class="spec-t">\</span><span class="spec-nt"><a href="#EscapedCharacter" data-name="EscapedCharacter">EscapedCharacter</a></span></div>
+</div>
+<div class="spec-production d2" id="EscapedUnicode" data-source="spec/Section%202%20--%20Language.md#L886-L889">
+<span class="spec-nt"><a href="#EscapedUnicode" data-name="EscapedUnicode">EscapedUnicode</a></span><div class="spec-rhs"><span class="spec-t">{</span><span class="spec-quantified"><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><span class="spec-quantifiers"><span class="spec-quantifier list">list</span></span></span><span class="spec-t">}</span></div>
+<div class="spec-rhs"><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span></div>
+</div>
+<div class="spec-production d2" id="HexDigit" data-source="spec/Section%202%20--%20Language.md#L891-L895">
+<span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><div class="spec-oneof"><div class="spec-oneof-grid"><table>
+<tr>
+<td class="spec-rhs"><span class="spec-t">0</span></td><td class="spec-rhs"><span class="spec-t">1</span></td><td class="spec-rhs"><span class="spec-t">2</span></td><td class="spec-rhs"><span class="spec-t">3</span></td><td class="spec-rhs"><span class="spec-t">4</span></td><td class="spec-rhs"><span class="spec-t">5</span></td><td class="spec-rhs"><span class="spec-t">6</span></td><td class="spec-rhs"><span class="spec-t">7</span></td><td class="spec-rhs"><span class="spec-t">8</span></td><td class="spec-rhs"><span class="spec-t">9</span></td></tr>
+<tr>
+<td class="spec-rhs"><span class="spec-t">A</span></td><td class="spec-rhs"><span class="spec-t">B</span></td><td class="spec-rhs"><span class="spec-t">C</span></td><td class="spec-rhs"><span class="spec-t">D</span></td><td class="spec-rhs"><span class="spec-t">E</span></td><td class="spec-rhs"><span class="spec-t">F</span></td></tr>
+<tr>
+<td class="spec-rhs"><span class="spec-t">a</span></td><td class="spec-rhs"><span class="spec-t">b</span></td><td class="spec-rhs"><span class="spec-t">c</span></td><td class="spec-rhs"><span class="spec-t">d</span></td><td class="spec-rhs"><span class="spec-t">e</span></td><td class="spec-rhs"><span class="spec-t">f</span></td></tr>
+</table></div></div>
+</div>
+<div class="spec-production d2" id="EscapedCharacter" data-source="spec/Section%202%20--%20Language.md#L897">
+<span class="spec-nt"><a href="#EscapedCharacter" data-name="EscapedCharacter">EscapedCharacter</a></span><div class="spec-oneof"><div class="spec-oneof-grid"><table>
+<tr>
+<td class="spec-rhs"><span class="spec-t">"</span></td><td class="spec-rhs"><span class="spec-t">\</span></td><td class="spec-rhs"><span class="spec-t">/</span></td><td class="spec-rhs"><span class="spec-t">b</span></td><td class="spec-rhs"><span class="spec-t">f</span></td><td class="spec-rhs"><span class="spec-t">n</span></td><td class="spec-rhs"><span class="spec-t">r</span></td><td class="spec-rhs"><span class="spec-t">t</span></td></tr>
+</table></div></div>
+</div>
+<section id="sec-String-Value.Block-Strings" class="subsec">
+<h6 data-source="spec/Section%202%20--%20Language.md#L958"><a href="#sec-String-Value.Block-Strings" title="link to this subsection">Block Strings</a></h6>
+<p data-source="spec/Section%202%20--%20Language.md#L960-L963">Block strings are sequences of characters wrapped in triple-quotes (<code>"""</code>). Whitespace, line terminators, quote, and backslash characters may all be used unescaped to enable verbatim text. Characters must all be valid <span class="spec-nt"><a href="#SourceCharacter" data-name="SourceCharacter">SourceCharacter</a></span>.</p>
+<pre id="example-8e831" class="spec-example" data-language="graphql" data-source="spec/Section%202%20--%20Language.md#L996-L1001"><a href="#example-8e831">Example № 27</a><code><span class="token string">"""
+This starts with and ends with an empty line,
+which makes it easier to read.
+"""</span>
+</code></pre>
+<pre id="example-b874e" class="spec-counter-example" data-language="graphql" data-source="spec/Section%202%20--%20Language.md#L1003-L1006"><a href="#example-b874e">Counter Example № 28</a><code><span class="token string">"""This does not start with or end with any empty lines,
+which makes it a little harder to read."""</span>
+</code></pre>
+<div id="note-65771" class="spec-note" data-source="spec/Section%202%20--%20Language.md#L1008-L1010">
+<a href="#note-65771">Note</a>
+If non-printable ASCII characters are needed in a string value, a standard quoted string with appropriate escape sequences must be used instead of a block string.</div>
+</section>
+<section id="sec-String-Value.Static-Semantics" class="subsec">
+<h6 data-source="spec/Section%202%20--%20Language.md#L1012"><a href="#sec-String-Value.Static-Semantics" title="link to this subsection">Static Semantics</a></h6>
+<p data-source="spec/Section%202%20--%20Language.md#L1014-L1015">A <span class="spec-nt"><a href="#StringValue" data-name="StringValue">StringValue</a></span> describes a <dfn id="unicode-text"><a href="#unicode-text" data-name="unicode-text">Unicode text</a></dfn> value, which is a sequence of <span class="spec-ref"><a href="https://www.unicode.org/glossary#unicode_scalar_value" data-name="unicode-scalar-value" target="_blank">Unicode scalar value</a></span>.</p>
+<div class="spec-semantic d2" data-source="spec/Section%202%20--%20Language.md#L1022-L1024">
+<span class="spec-nt"><a href="#StringValue" data-name="StringValue">StringValue</a></span><div class="spec-rhs"><span class="spec-t">""</span></div>
+<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1024">Return an empty sequence.</li>
+</ol>
+</div>
+<div class="spec-semantic d2" data-source="spec/Section%202%20--%20Language.md#L1026-L1029">
+<span class="spec-nt"><a href="#StringValue" data-name="StringValue">StringValue</a></span><div class="spec-rhs"><span class="spec-t">"</span><span class="spec-quantified"><span class="spec-nt"><a href="#StringCharacter" data-name="StringCharacter">StringCharacter</a></span><span class="spec-quantifiers"><span class="spec-quantifier list">list</span></span></span><span class="spec-t">"</span></div>
+<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1028-L1029">Return the <span class="spec-ref"><a href="#unicode-text" data-name="unicode-text">Unicode text</a></span> by concatenating the evaluation of all <span class="spec-nt"><a href="#StringCharacter" data-name="StringCharacter">StringCharacter</a></span>.</li>
+</ol>
+</div>
+<div class="spec-semantic d2" data-source="spec/Section%202%20--%20Language.md#L1043-L1058">
+<span class="spec-nt"><a href="#StringCharacter" data-name="StringCharacter">StringCharacter</a></span><div class="spec-rhs"><span class="spec-t">\u</span><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><span class="spec-t">\u</span><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span><span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span></div>
+<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1046-L1047">Let <var data-name="leadingValue">leadingValue</var> be the hexadecimal value represented by the first sequence of <span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span>.</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1048-L1049">Let <var data-name="trailingValue">trailingValue</var> be the hexadecimal value represented by the second sequence of <span class="spec-nt"><a href="#HexDigit" data-name="HexDigit">HexDigit</a></span>.</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1050-L1053">If <var data-name="leadingValue">leadingValue</var> is &ge; 0xD800 and &le; 0xDBFF (a <span class="spec-ref"><a href="https://www.unicode.org/glossary#leading_surrogate" data-name="leading-surrogate" target="_blank">Leading Surrogate</a></span>):<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1051">Assert: <var data-name="trailingValue">trailingValue</var> is &ge; 0xDC00 and &le; 0xDFFF (a <span class="spec-ref"><a href="https://www.unicode.org/glossary#trailing_surrogate" data-name="trailing-surrogate" target="_blank">Trailing Surrogate</a></span>).</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1052-L1053">Return (<var data-name="leadingValue">leadingValue</var> - 0xD800) × 0x400 + (<var data-name="trailingValue">trailingValue</var> - 0xDC00) + 0x10000.</li>
+</ol>
+</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1054-L1058">Otherwise:<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1055">Assert: <var data-name="leadingValue">leadingValue</var> is within the <span class="spec-ref"><a href="https://www.unicode.org/glossary#unicode_scalar_value" data-name="unicode-scalar-value" target="_blank">Unicode scalar value</a></span> range.</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1056">Assert: <var data-name="trailingValue">trailingValue</var> is within the <span class="spec-ref"><a href="https://www.unicode.org/glossary#unicode_scalar_value" data-name="unicode-scalar-value" target="_blank">Unicode scalar value</a></span> range.</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1057-L1058">Return the sequence of the <span class="spec-ref"><a href="https://www.unicode.org/glossary#unicode_scalar_value" data-name="unicode-scalar-value" target="_blank">Unicode scalar value</a></span> <var data-name="leadingValue">leadingValue</var> followed by the <span class="spec-ref"><a href="https://www.unicode.org/glossary#unicode_scalar_value" data-name="unicode-scalar-value" target="_blank">Unicode scalar value</a></span> <var data-name="trailingValue">trailingValue</var>.</li>
+</ol>
+</li>
+</ol>
+</div>
+<div id="note-97840" class="spec-note" data-source="spec/Section%202%20--%20Language.md#L1060-L1063">
+<a href="#note-97840">Note</a>
+If both escape sequences encode a <span class="spec-ref"><a href="https://www.unicode.org/glossary#unicode_scalar_value" data-name="unicode-scalar-value" target="_blank">Unicode scalar value</a></span>, then this semantic is identical to applying the prior semantic on each fixed-width escape sequence. A variable-width escape sequence must only encode a <span class="spec-ref"><a href="https://www.unicode.org/glossary#unicode_scalar_value" data-name="unicode-scalar-value" target="_blank">Unicode scalar value</a></span>.</div>
+<div class="spec-semantic d2" data-source="spec/Section%202%20--%20Language.md#L1065-L1068">
+<span class="spec-nt"><a href="#StringCharacter" data-name="StringCharacter">StringCharacter</a></span><div class="spec-rhs"><span class="spec-t">\</span><span class="spec-nt"><a href="#EscapedCharacter" data-name="EscapedCharacter">EscapedCharacter</a></span></div>
+<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1067-L1068">Return the <span class="spec-ref"><a href="https://www.unicode.org/glossary#unicode_scalar_value" data-name="unicode-scalar-value" target="_blank">Unicode scalar value</a></span> represented by <span class="spec-nt"><a href="#EscapedCharacter" data-name="EscapedCharacter">EscapedCharacter</a></span> according to the table below.</li>
+</ol>
+</div>
+<table>
+<thead>
+<tr data-source="spec/Section%202%20--%20Language.md#L1070">
+<th>Escaped Character</th>
+<th>Scalar Value</th>
+<th>Character Name</th>
+</tr>
+</thead>
+<tbody>
+<tr data-source="spec/Section%202%20--%20Language.md#L1072">
+<td><span class="spec-t">"</span></td>
+<td>U+0022</td>
+<td>double quote</td>
+</tr>
+</tbody>
+</table>
+<div class="spec-algo" id="BlockStringValue()" data-source="spec/Section%202%20--%20Language.md#L1099-L1126">
+<span class="spec-call"><a href="#BlockStringValue()" data-name="BlockStringValue">BlockStringValue</a>(<var data-name="rawValue">rawValue</var>)</span><ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1101">Let <var data-name="lines">lines</var> be the result of splitting <var data-name="rawValue">rawValue</var> by <span class="spec-nt"><a href="#LineTerminator" data-name="LineTerminator">LineTerminator</a></span>.</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1102">Let <var data-name="commonIndent">commonIndent</var> be <span class="spec-keyword">null</span>.</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1103-L1110">For each <var data-name="line">line</var> in <var data-name="lines">lines</var>:<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1104">If <var data-name="line">line</var> is the first item in <var data-name="lines">lines</var>, continue to the next <var data-name="line">line</var>.</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1105">Let <var data-name="length">length</var> be the number of characters in <var data-name="line">line</var>.</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1106-L1107">Let <var data-name="indent">indent</var> be the number of leading consecutive <span class="spec-nt"><a href="#Whitespace" data-name="Whitespace">Whitespace</a></span> characters in <var data-name="line">line</var>.</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1108-L1110">If <var data-name="indent">indent</var> is less than <var data-name="length">length</var>:<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1109-L1110">If <var data-name="commonIndent">commonIndent</var> is <span class="spec-keyword">null</span> or <var data-name="indent">indent</var> is less than <var data-name="commonIndent">commonIndent</var>:<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1110">Let <var data-name="commonIndent">commonIndent</var> be <var data-name="indent">indent</var>.</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1111-L1114">If <var data-name="commonIndent">commonIndent</var> is not <span class="spec-keyword">null</span>:<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1112-L1114">For each <var data-name="line">line</var> in <var data-name="lines">lines</var>:<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1113">If <var data-name="line">line</var> is the first item in <var data-name="lines">lines</var>, continue to the next line.</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1114">Remove <var data-name="commonIndent">commonIndent</var> characters from the beginning of <var data-name="line">line</var>.</li>
+</ol>
+</li>
+</ol>
+</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1115-L1116">While the first item <var data-name="line">line</var> in <var data-name="lines">lines</var> contains only <span class="spec-nt"><a href="#Whitespace" data-name="Whitespace">Whitespace</a></span>:<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1116">Remove the first item from <var data-name="lines">lines</var>.</li>
+</ol>
+</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1117-L1118">While the last item <var data-name="line">line</var> in <var data-name="lines">lines</var> contains only <span class="spec-nt"><a href="#Whitespace" data-name="Whitespace">Whitespace</a></span>:<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1118">Remove the last item from <var data-name="lines">lines</var>.</li>
+</ol>
+</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1119">Let <var data-name="formatted">formatted</var> be the empty character sequence.</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1120-L1125">For each <var data-name="line">line</var> in <var data-name="lines">lines</var>:<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1121-L1122">If <var data-name="line">line</var> is the first item in <var data-name="lines">lines</var>:<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1122">Append <var data-name="formatted">formatted</var> with <var data-name="line">line</var>.</li>
+</ol>
+</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1123-L1125">Otherwise:<ol>
+<li data-source="spec/Section%202%20--%20Language.md#L1124">Append <var data-name="formatted">formatted</var> with a line feed character (U+000A).</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1125">Append <var data-name="formatted">formatted</var> with <var data-name="line">line</var>.</li>
+</ol>
+</li>
+</ol>
+</li>
+<li data-source="spec/Section%202%20--%20Language.md#L1126">Return <var data-name="formatted">formatted</var>.</li>
+</ol>
+</div>
+</section>
+</section>
+<section id="sec-Enum-Value" secid="2.10.6">
+<h3 data-source="spec/Section%202%20--%20Language.md#L1158"><span class="spec-secid" title="link to this section"><a href="#sec-Enum-Value">2.10.6</a></span>Enum Value</h3>
+<div class="spec-production" id="EnumValue" data-source="spec/Section%202%20--%20Language.md#L1160">
+<span class="spec-nt"><a href="#EnumValue" data-name="EnumValue">EnumValue</a></span><div class="spec-rhs"><span class="spec-constrained"><span class="spec-nt"><a href="#Name" data-name="Name">Name</a></span><span class="spec-butnot"><span class="spec-t">true</span><span class="spec-t">false</span><span class="spec-t">null</span></span></span></div>
+</div>
+</section>
+</section>
+</section>
+<section id="sec-Appendix-Notation-Conventions" secid="B">
+<h1 data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L1"><span class="spec-secid" title="link to this section"><a href="#sec-Appendix-Notation-Conventions">B</a></span>Appendix: Notation Conventions</h1>
+<section id="sec-Grammar-Notation" secid="B.3">
+<h2 data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L73"><span class="spec-secid" title="link to this section"><a href="#sec-Grammar-Notation">B.3</a></span>Grammar Notation</h2>
+<section id="sec-Grammar-Notation.Constraints" class="subsec">
+<h6 data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L80"><a href="#sec-Grammar-Notation.Constraints" title="link to this subsection">Constraints</a></h6>
+<div class="spec-production" id="SafeWord" data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L89">
+<span class="spec-nt"><a href="#SafeWord" data-name="SafeWord">SafeWord</a></span><div class="spec-rhs"><span class="spec-constrained"><span class="spec-nt"><a href="#Word" data-name="Word">Word</a></span><span class="spec-butnot"><span class="spec-nt"><span data-name="SevenCarlinWords">SevenCarlinWords</span></span></span></span></div>
+</div>
+<p data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L91-L92">A grammar may also list a number of restrictions after &ldquo;but not&rdquo; separated by &ldquo;or&rdquo;.</p>
+<p data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L94">For example:</p>
+<div class="spec-production" id="NonBooleanName" data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L96">
+<span class="spec-nt"><a href="#NonBooleanName" data-name="NonBooleanName">NonBooleanName</a></span><div class="spec-rhs"><span class="spec-constrained"><span class="spec-nt"><a href="#Name" data-name="Name">Name</a></span><span class="spec-butnot"><span class="spec-t">true</span><span class="spec-t">false</span></span></span></div>
+</div>
+</section>
+<section id="sec-Grammar-Notation.Lookahead-Restrictions" class="subsec">
+<h6 data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L98"><a href="#sec-Grammar-Notation.Lookahead-Restrictions" title="link to this subsection">Lookahead Restrictions</a></h6>
+<p data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L100-L102">A grammar production may specify that certain characters or tokens are not permitted to follow it by using the pattern <span class="spec-lookahead ntset not"><span class="spec-nt"><span data-name="NotAllowed">NotAllowed</span></span></span>. Lookahead restrictions are often used to remove ambiguity from the grammar.</p>
+<p data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L104-L105">The following example makes it clear that <span class="spec-quantified"><span class="spec-nt"><a href="#Letter" data-name="Letter">Letter</a></span><span class="spec-quantifiers"><span class="spec-quantifier list">list</span></span></span> must be greedy, since <span class="spec-nt"><a href="#Word" data-name="Word">Word</a></span> cannot be followed by yet another <span class="spec-nt"><a href="#Letter" data-name="Letter">Letter</a></span>.</p>
+<div class="spec-production d2" id="Word" data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L107">
+<span class="spec-nt"><a href="#Word" data-name="Word">Word</a></span><div class="spec-rhs"><span class="spec-quantified"><span class="spec-nt"><a href="#Letter" data-name="Letter">Letter</a></span><span class="spec-quantifiers"><span class="spec-quantifier list">list</span></span></span><span class="spec-lookahead ntset not"><span class="spec-nt"><a href="#Letter" data-name="Letter">Letter</a></span></span></div>
+</div>
+</section>
+<section id="sec-Grammar-Notation.Parameterized-Grammar-Productions" class="subsec">
+<h6 data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L141"><a href="#sec-Grammar-Notation.Parameterized-Grammar-Productions" title="link to this subsection">Parameterized Grammar Productions</a></h6>
+<p data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L143-L149">A symbol definition subscript suffix parameter in braces &ldquo;<span class="spec-nt"><span data-name="Symbol">Symbol</span><span class="spec-params"><span class="spec-param">Param</span></span></span>&rdquo; is shorthand for two symbol definitions, one appended with that parameter name, the other without. The same subscript suffix on a symbol is shorthand for that variant of the definition. If the parameter starts with &ldquo;?&rdquo;, that form of the symbol is used if in a symbol definition with the same parameter. Some possible sequences can be included or excluded conditionally when respectively prefixed with &ldquo;[+Param]&rdquo; and &ldquo;[~Param]&rdquo;.</p>
+<p data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L151">As an example:</p>
+<div class="spec-production" id="Example" data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L153-L159">
+<span class="spec-nt"><a href="#Example" data-name="Example">Example</a><span class="spec-params"><span class="spec-param">Param</span></span></span><div class="spec-rhs"><span class="spec-nt"><span data-name="A">A</span></span></div>
+<div class="spec-rhs"><span class="spec-nt"><span data-name="B">B</span><span class="spec-params"><span class="spec-param">Param</span></span></span></div>
+<div class="spec-rhs"><span class="spec-nt"><span data-name="C">C</span><span class="spec-params"><span class="spec-param conditional">Param</span></span></span></div>
+<div class="spec-rhs"><span class="spec-condition">Param</span><span class="spec-nt"><span data-name="D">D</span></span></div>
+<div class="spec-rhs"><span class="spec-condition not">Param</span><span class="spec-nt"><span data-name="E">E</span></span></div>
+</div>
+</section>
+</section>
+<section id="sec-Algorithms" secid="B.5">
+<h2 data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L193"><span class="spec-secid" title="link to this section"><a href="#sec-Algorithms">B.5</a></span>Algorithms</h2>
+<p data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L202-L204">For example, the following example describes an algorithm named <span class="spec-nt"><span data-name="Fibonacci">Fibonacci</span></span> which accepts a single argument <var data-name="number">number</var>. The algorithm&rsquo;s steps produce the next number in the Fibonacci sequence:</p>
+<div class="spec-algo" id="Fibonacci()" data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L206-L214">
+<span class="spec-call"><a href="#Fibonacci()" data-name="Fibonacci">Fibonacci</a>(<var data-name="number">number</var>)</span><ol>
+<li data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L208-L209">If <var data-name="number">number</var> is <span class="spec-t">0</span>:<ol>
+<li data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L209">Return <span class="spec-t">1</span>.</li>
+</ol>
+</li>
+<li data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L210-L211">If <var data-name="number">number</var> is <span class="spec-t">1</span>:<ol>
+<li data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L211">Return <span class="spec-t">2</span>.</li>
+</ol>
+</li>
+<li data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L212">Let <var data-name="previousNumber">previousNumber</var> be <var data-name="number">number</var> - <span class="spec-t">1</span>.</li>
+<li data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L213">Let <var data-name="previousPreviousNumber">previousPreviousNumber</var> be <var data-name="number">number</var> - <span class="spec-t">2</span>.</li>
+<li data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L214">Return <span class="spec-call"><a href="#Fibonacci()" data-name="Fibonacci">Fibonacci</a>(<var data-name="previousNumber">previousNumber</var>)</span> + <span class="spec-call"><a href="#Fibonacci()" data-name="Fibonacci">Fibonacci</a>(<var data-name="previousPreviousNumber">previousPreviousNumber</var>)</span>.</li>
+</ol>
+</div>
+<div id="note-28343" class="spec-note" data-source="spec/Appendix%20B%20--%20Notation%20Conventions.md#L216-L218">
+<a href="#note-28343">Note</a>
+Algorithms described in this document are written to be easy to understand. Implementers are encouraged to include observably equivalent but optimized implementations.</div>
+</section>
+</section>
+<section id="sec-Appendix-Grammar-Summary" secid="C">
+<h1 data-source="spec/Appendix%20C%20--%20Grammar%20Summary.md#L1"><span class="spec-secid" title="link to this section"><a href="#sec-Appendix-Grammar-Summary">C</a></span>Appendix: Grammar Summary</h1>
+<section id="sec-Appendix-Grammar-Summary.Ignored-Tokens" secid="C.2">
+<h2 data-source="spec/Appendix%20C%20--%20Grammar%20Summary.md#L7"><span class="spec-secid" title="link to this section"><a href="#sec-Appendix-Grammar-Summary.Ignored-Tokens">C.2</a></span>Ignored Tokens</h2>
+<div class="spec-production d2" id="LineTerminator" data-source="spec/Appendix%20C%20--%20Grammar%20Summary.md#L24-L28">
+<span class="spec-nt"><a href="#LineTerminator" data-name="LineTerminator">LineTerminator</a></span><div class="spec-rhs"><span class="spec-prose">New Line (U+000A)</span></div>
+<div class="spec-rhs"><span class="spec-prose">Carriage Return (U+000D)</span><span class="spec-lookahead not"><span class="spec-prose">New Line (U+000A)</span></span></div>
+<div class="spec-rhs"><span class="spec-prose">Carriage Return (U+000D)</span><span class="spec-prose">New Line (U+000A)</span></div>
+</div>
+</section>
+</section>
+</article>
+</body>
+</html>

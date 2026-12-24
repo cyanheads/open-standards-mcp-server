@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<!-- Built with spec-md https://spec-md.com -->
+<html>
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>GraphQL</title>
+</head>
+<body><article data-source-base="https://github.com/graphql/graphql-spec/blame/September2026/">
+<header>
+<h1>GraphQL</h1>
+<section id="intro">
+<p data-source="spec/GraphQL.md#L3"><em>September 2026 Edition</em></p>
+<section id="sec-Introduction" class="subsec">
+<h6 data-source="spec/GraphQL.md#L5"><a href="#sec-Introduction" title="link to this subsection">Introduction</a></h6>
+<p data-source="spec/GraphQL.md#L7-L9">This is the specification for GraphQL, a query language and execution engine for describing and performing the capabilities and requirements of data models for client-server applications.</p>
+<p data-source="spec/GraphQL.md#L11-L14">A conforming implementation of GraphQL must fulfill all normative requirements described in this specification (see <a href="#sec-Appendix-Conformance">Conformance</a>). The GraphQL specification is provided under the OWFa 1.0 license (see <a href="#sec-Appendix-Copyright-and-Licensing">Copyright and Licensing</a>).</p>
+<p data-source="spec/GraphQL.md#L34-L39">GraphQL has evolved and may continue to evolve in future editions of this specification. Previous editions of the GraphQL specification can be found at permalinks that match their <a href="https://github.com/graphql/graphql-spec/releases">release tag</a>. The latest working draft release can be found at <a href="https://spec.graphql.org/draft">https://spec.graphql.org/draft</a>.</p>
+</section>
+</section>
+<nav class="spec-toc">
+<div class="title">Contents</div>
+<ol>
+<li><a href="#sec-Overview"><span class="spec-secid">1</span>Overview</a></li>
+<li><a href="#sec-Language"><span class="spec-secid">2</span>Language</a><ol>
+<li><a href="#sec-Language.Source-Text"><span class="spec-secid">2.1</span>Source Text</a><ol>
+<li><a href="#sec-White-Space"><span class="spec-secid">2.1.1</span>White Space</a></li>
+<li><a href="#sec-Line-Terminators"><span class="spec-secid">2.1.2</span>Line Terminators</a></li>
+<li><a href="#sec-Punctuators"><span class="spec-secid">2.1.7</span>Punctuators</a></li>
+<li><a href="#sec-Names"><span class="spec-secid">2.1.8</span>Names</a></li>
+</ol>
+</li>
+</ol>
+</li>
+<li><a href="#sec-Appendix-Copyright-and-Licensing"><span class="spec-secid">E</span>Appendix: Copyright and Licensing</a></li>
+<li><a href="#index"><span class="spec-secid">§</span>Index</a></li>
+</ol>
+</nav>
+</header>
+<section id="sec-Overview" secid="1">
+<h1 data-source="spec/Section%201%20--%20Overview.md#L1"><span class="spec-secid" title="link to this section"><a href="#sec-Overview">1</a></span>Overview</h1>
+<p data-source="spec/Section%201%20--%20Overview.md#L3-L5">GraphQL is a query language designed to build client applications by providing an intuitive and flexible syntax and system for describing their data requirements and interactions.</p>
+<p data-source="spec/Section%201%20--%20Overview.md#L7-L8">For example, this GraphQL <span class="spec-ref"><a href="#request" data-name="request">request</a></span> will receive the name of the user with id 4 from the Facebook implementation of GraphQL.</p>
+<pre id="example-85684" class="spec-example" data-language="graphql" data-source="spec/Section%201%20--%20Overview.md#L10-L16"><a href="#example-85684">Example № 1</a><code><span class="token punctuation">{</span>
+  <span class="token property-query">user</span><span class="token punctuation">(</span><span class="token attr-name">id</span><span class="token punctuation">:</span> <span class="token number">4</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+    <span class="token property">name</span>
+  <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre>
+<p data-source="spec/Section%201%20--%20Overview.md#L18">Which produces the resulting data (in JSON):</p>
+<pre id="example-90fe6" class="spec-example" data-language="json" data-source="spec/Section%201%20--%20Overview.md#L20-L26"><a href="#example-90fe6">Example № 2</a><code><span class="token punctuation">{</span>
+  <span class="token property">"user"</span><span class="token operator">:</span> <span class="token punctuation">{</span>
+    <span class="token property">"name"</span><span class="token operator">:</span> <span class="token string">"Mark Zuckerberg"</span>
+  <span class="token punctuation">}</span>
+<span class="token punctuation">}</span>
+</code></pre>
+<p data-source="spec/Section%201%20--%20Overview.md#L37">GraphQL has a number of design principles:</p>
+<ul>
+<li data-source="spec/Section%201%20--%20Overview.md#L50-L55"><strong>Strong-typing</strong>: Every GraphQL service defines an application-specific type system. Requests are executed within the context of that type system. Given a GraphQL operation, tools can ensure that it is both syntactically correct and valid within that type system before execution, i.e. at development time, and the service can make certain guarantees about the shape and nature of the response.</li>
+</ul>
+</section>
+<section id="sec-Language" secid="2">
+<h1 data-source="spec/Section%202%20--%20Language.md#L1"><span class="spec-secid" title="link to this section"><a href="#sec-Language">2</a></span>Language</h1>
+<p data-source="spec/Section%202%20--%20Language.md#L3-L6">Clients use the GraphQL query language to make requests to a GraphQL service. We refer to these <span class="spec-ref"><a href="#request" data-name="request">request</a></span> sources as documents. A document may contain operations (queries, mutations, and subscriptions) as well as fragments, a common unit of composition allowing for data requirement reuse.</p>
+<p data-source="spec/Section%202%20--%20Language.md#L8-L12">A GraphQL document is defined as a syntactic grammar where terminal symbols are tokens (indivisible lexical units). These tokens are defined in a lexical grammar which matches patterns of source characters. In this document, syntactic grammar productions are distinguished with a colon <code>:</code> while lexical grammar productions are distinguished with a double-colon <code>::</code>.</p>
+<div id="note-e800c" class="spec-note" data-source="spec/Section%202%20--%20Language.md#L19-L21">
+<a href="#note-e800c">Note</a>
+See <a href="#sec-Appendix-Notation-Conventions">Appendix A</a> for more information about the lexical and syntactic grammar and other notational conventions used throughout this document.</div>
+<section id="sec-Language.Lexical-Analysis-Syntactic-Parse" class="subsec">
+<h6 data-source="spec/Section%202%20--%20Language.md#L23"><a href="#sec-Language.Lexical-Analysis-Syntactic-Parse" title="link to this subsection">Lexical Analysis &amp; Syntactic Parse</a></h6>
+<p data-source="spec/Section%202%20--%20Language.md#L32-L34">Lexical grammar productions in this document use <em>lookahead restrictions</em> to remove ambiguity and ensure a single valid lexical analysis. A lexical token is only valid if not followed by a character in its lookahead restriction.</p>
+<p data-source="spec/Section%202%20--%20Language.md#L36-L40">For example, an <span class="spec-nt"><a href="#IntValue" data-name="IntValue">IntValue</a></span> has the restriction <span class="spec-lookahead ntset not"><span class="spec-nt"><a href="#Digit" data-name="Digit">Digit</a></span></span>, so cannot be followed by a <span class="spec-nt"><a href="#Digit" data-name="Digit">Digit</a></span>. Because of this, the sequence <span class="spec-t">123</span> cannot represent the tokens (<span class="spec-t">12</span>, <span class="spec-t">3</span>) since <span class="spec-t">12</span> is followed by the <span class="spec-nt"><a href="#Digit" data-name="Digit">Digit</a></span> <span class="spec-t">3</span> and so must only represent a single token. Use <span class="spec-nt"><a href="#Whitespace" data-name="Whitespace">Whitespace</a></span> or other <span class="spec-nt"><a href="#Ignored" data-name="Ignored">Ignored</a></span> between characters to represent multiple tokens.</p>
+<div id="note-ba22f" class="spec-note" data-source="spec/Section%202%20--%20Language.md#L42-L44">
+<a href="#note-ba22f">Note</a>
+This typically has the same behavior as a &ldquo;<a href="https://en.wikipedia.org/wiki/Maximal_munch">maximal munch</a>&rdquo; longest possible match, however some lookahead restrictions include additional constraints.</div>
+</section>
+</section>
+<section id="sec-Type-System" secid="3">
+<h1 data-source="spec/Section%203%20--%20Type%20System.md#L1"><span class="spec-secid" title="link to this section"><a href="#sec-Type-System">3</a></span>Type System</h1>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L3-L6">The GraphQL Type system describes the capabilities of a GraphQL service and is used to determine if a requested operation is valid, to guarantee the type of response results, and describes the input types of variables to determine if values provided at request time are valid.</p>
+<section id="sec-Scalars" secid="3.5">
+<h2 data-source="spec/Section%203%20--%20Type%20System.md#L402"><span class="spec-secid" title="link to this section"><a href="#sec-Scalars">3.5</a></span>Scalars</h2>
+<section id="sec-Int" secid="3.5.1">
+<h3 data-source="spec/Section%203%20--%20Type%20System.md#L523"><span class="spec-secid" title="link to this section"><a href="#sec-Int">3.5.1</a></span>Int</h3>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L525-L527">The Int scalar type represents a signed 32-bit numeric non-fractional value. Response formats that support a 32-bit integer or a number type should use that type to represent this scalar.</p>
+<section id="sec-Int.Result-Coercion" class="subsec">
+<h6 data-source="spec/Section%203%20--%20Type%20System.md#L529"><a href="#sec-Int.Result-Coercion" title="link to this subsection">Result Coercion</a></h6>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L531-L532">Fields returning the type <span class="spec-nt"><span data-name="Int">Int</span></span> expect to encounter 32-bit integer internal values.</p>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L534-L540">GraphQL services may coerce non-integer internal values to integers when reasonable without losing information, otherwise they must raise an <span class="spec-ref"><a href="#execution-error" data-name="execution-error">execution error</a></span>. Examples of this may include returning <code>1</code> for the floating-point number <code>1.0</code>, or returning <code>123</code> for the string <code>"123"</code>. In scenarios where coercion may lose data, raising an execution error is more appropriate. For example, a floating-point number <code>1.2</code> should raise an execution error instead of being truncated to <code>1</code>.</p>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L542-L543">If the integer internal value represents a value less than -2<sup>31</sup> or greater than or equal to 2<sup>31</sup>, an <span class="spec-ref"><a href="#execution-error" data-name="execution-error">execution error</a></span> should be raised.</p>
+</section>
+<section id="sec-Int.Input-Coercion" class="subsec">
+<h6 data-source="spec/Section%203%20--%20Type%20System.md#L545"><a href="#sec-Int.Input-Coercion" title="link to this subsection">Input Coercion</a></h6>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L547-L551">When expected as an input type, only integer input values are accepted. All other input values, including strings with numeric content, must raise a request error indicating an incorrect type. If the integer input value represents a value less than -2<sup>31</sup> or greater than or equal to 2<sup>31</sup>, a <span class="spec-ref"><a href="#request-error" data-name="request-error">request error</a></span> should be raised.</p>
+<div id="note-0770a" class="spec-note" data-source="spec/Section%203%20--%20Type%20System.md#L553-L555">
+<a href="#note-0770a">Note</a>
+Numeric integer values larger than 32-bit should either use String or a custom-defined Scalar type, as not all platforms and transports support encoding integer numbers larger than 32-bit.</div>
+</section>
+</section>
+</section>
+<section id="sec-Objects" secid="3.6">
+<h2 data-source="spec/Section%203%20--%20Type%20System.md#L673"><span class="spec-secid" title="link to this section"><a href="#sec-Objects">3.6</a></span>Objects</h2>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L779-L780">Valid operations must supply a <span class="spec-ref"><a href="#selection-set" data-name="selection-set">selection set</a></span> for every field whose return type is an object type, so this operation is not valid:</p>
+<pre id="example-729a1" class="spec-counter-example" data-language="graphql" data-source="spec/Section%203%20--%20Type%20System.md#L782-L787"><a href="#example-729a1">Counter Example № 51</a><code><span class="token punctuation">{</span>
+  <span class="token property">name</span>
+  <span class="token property">relationship</span>
+<span class="token punctuation">}</span>
+</code></pre>
+<section id="sec-Objects.Result-Coercion" class="subsec">
+<h6 data-source="spec/Section%203%20--%20Type%20System.md#L911"><a href="#sec-Objects.Result-Coercion" title="link to this subsection">Result Coercion</a></h6>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L913-L914">Determining the result of coercing an object is the heart of the GraphQL executor, see <a href="#sec-Value-Completion">Value Completion</a>.</p>
+</section>
+<section id="sec-Objects.Type-Validation" class="subsec">
+<h6 data-source="spec/Section%203%20--%20Type%20System.md#L920"><a href="#sec-Objects.Type-Validation" title="link to this subsection">Type Validation</a></h6>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L922-L923">Object types have the potential to be invalid if incorrectly defined. This set of rules must be adhered to by every Object type in a GraphQL schema.</p>
+<ol>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L925">An Object type must define one or more fields.</li>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L926-L943">For each field of an Object type:<ol>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L927-L928">The field must have a unique name within that Object type; no two fields may share the same name.</li>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L929-L930">The field must not have a name which begins with the characters <span class="spec-string">"__"</span> (two underscores).</li>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L931-L932">The field must return a type where <span class="spec-call"><a href="#IsOutputType()" data-name="IsOutputType">IsOutputType</a>(<var data-name="fieldType">fieldType</var>)</span> returns <span class="spec-keyword">true</span>.</li>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L933-L943">For each argument of the field:<ol>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L940-L941">If argument type is Non-Null and a default value is not defined:<ol>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L941">The <code>@deprecated</code> directive must not be applied to this argument.</li>
+</ol>
+</li>
+</ol>
+</li>
+</ol>
+</li>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L944">An object type may declare that it implements one or more unique interfaces.</li>
+</ol>
+</section>
+</section>
+<section id="sec-Type-System.Directives" secid="3.13">
+<h2 data-source="spec/Section%203%20--%20Type%20System.md#L2080"><span class="spec-secid" title="link to this section"><a href="#sec-Type-System.Directives">3.13</a></span>Directives</h2>
+<section id="sec--skip" secid="3.13.1">
+<h3 data-source="spec/Section%203%20--%20Type%20System.md#L2243"><span class="spec-secid" title="link to this section"><a href="#sec--skip">3.13.1</a></span>@skip</h3>
+<pre data-language="graphql" data-source="spec/Section%203%20--%20Type%20System.md#L2245-L2247"><code><span class="token keyword">directive</span> <span class="token directive function">@skip</span><span class="token punctuation">(</span><span class="token attr-name">if</span><span class="token punctuation">:</span> <span class="token scalar">Boolean</span><span class="token operator">!</span><span class="token punctuation">)</span> <span class="token keyword">on</span> <span class="token constant">FIELD</span> <span class="token operator">|</span> <span class="token constant">FRAGMENT_SPREAD</span> <span class="token operator">|</span> <span class="token constant">INLINE_FRAGMENT</span>
+</code></pre>
+</section>
+</section>
+</section>
+<section id="sec-Response" secid="7">
+<h1 data-source="spec/Section%207%20--%20Response.md#L1"><span class="spec-secid" title="link to this section"><a href="#sec-Response">7</a></span>Response</h1>
+<section id="sec-Response-Format" secid="7.1">
+<h2 data-source="spec/Section%207%20--%20Response.md#L10"><span class="spec-secid" title="link to this section"><a href="#sec-Response-Format">7.1</a></span>Response Format</h2>
+<section id="sec-Response-Position" secid="7.1.4">
+<h3 data-source="spec/Section%207%20--%20Response.md#L73"><span class="spec-secid" title="link to this section"><a href="#sec-Response-Position">7.1.4</a></span>Response Position</h3>
+<p data-source="spec/Section%207%20--%20Response.md#L75-L77"><a name="sec-Path">  </a></p>
+<p data-source="spec/Section%207%20--%20Response.md#L79-L83">A <dfn id="response-position"><a href="#response-position" data-name="response-position">response position</a></dfn> is a uniquely identifiable position in the response structure evaluated during execution. It may correspond to a <var data-name="responseName">responseName</var> evaluated by <span class="spec-call"><a href="#ExecuteCollectedFields()" data-name="ExecuteCollectedFields">ExecuteCollectedFields</a>()</span>, or to an element within a (potentially nested) List value evaluated by <span class="spec-call"><a href="#CompleteValue()" data-name="CompleteValue">CompleteValue</a>()</span>. Each response position is uniquely identifiable via a <span class="spec-ref"><a href="#response-path" data-name="response-path">response path</a></span>.</p>
+<div id="note-3a925" class="spec-note" data-source="spec/Section%207%20--%20Response.md#L85-L86">
+<a href="#note-3a925">Note</a>
+A <span class="spec-ref"><a href="#response-position" data-name="response-position">response position</a></span> may be omitted from the <span class="spec-ref"><a href="#execution-result" data-name="execution-result">execution result</a></span> due to error propagation.</div>
+</section>
+</section>
+</section>
+<section id="sec-Appendix-Conformance" secid="A">
+<h1 data-source="spec/Appendix%20A%20--%20Conformance.md#L1"><span class="spec-secid" title="link to this section"><a href="#sec-Appendix-Conformance">A</a></span>Appendix: Conformance</h1>
+<p data-source="spec/Appendix%20A%20--%20Conformance.md#L3-L5">A conforming implementation of GraphQL must fulfill all normative requirements. Conformance requirements are described in this document via both descriptive assertions and key words with clearly defined meanings.</p>
+<p data-source="spec/Appendix%20A%20--%20Conformance.md#L7-L12">The key words &ldquo;MUST&rdquo;, &ldquo;MUST NOT&rdquo;, &ldquo;REQUIRED&rdquo;, &ldquo;SHALL&rdquo;, &ldquo;SHALL NOT&rdquo;, &ldquo;SHOULD&rdquo;, &ldquo;SHOULD NOT&rdquo;, &ldquo;RECOMMENDED&rdquo;, &ldquo;MAY&rdquo;, and &ldquo;OPTIONAL&rdquo; in the normative portions of this document are to be interpreted as described in <a href="https://tools.ietf.org/html/rfc2119">IETF RFC 2119</a>. These key words may appear in lowercase and still retain their meaning unless explicitly declared as non-normative.</p>
+<p data-source="spec/Appendix%20A%20--%20Conformance.md#L14-L16">A conforming implementation of GraphQL may provide additional functionality, but must not do so where explicitly disallowed or where it would otherwise result in non-conformance.</p>
+<section id="sec-Appendix-Conformance.Conforming-Algorithms" class="subsec">
+<h6 data-source="spec/Appendix%20A%20--%20Conformance.md#L18"><a href="#sec-Appendix-Conformance.Conforming-Algorithms" title="link to this subsection">Conforming Algorithms</a></h6>
+<p data-source="spec/Appendix%20A%20--%20Conformance.md#L20-L25">Algorithm steps phrased in imperative grammar (e.g. &ldquo;Return the result of calling resolver&rdquo;) are to be interpreted with the same level of requirement as the algorithm it is contained within. Any algorithm referenced within an algorithm step (e.g. &ldquo;Let completedResult be the result of calling CompleteValue()&rdquo;) is to be interpreted as having at least the same level of requirement as the algorithm containing that step.</p>
+<p data-source="spec/Appendix%20A%20--%20Conformance.md#L27-L31">Conformance requirements expressed as algorithms and data collections can be fulfilled by an implementation of this specification in any way as long as the perceived result is equivalent. Algorithms described in this document are written to be easy to understand. Implementers are encouraged to include equivalent but optimized implementations.</p>
+<p data-source="spec/Appendix%20A%20--%20Conformance.md#L33-L35">See <a href="#sec-Appendix-Notation-Conventions">Appendix A</a> for more details about the definition of algorithms, data collections, and other notational conventions used in this document.</p>
+</section>
+<section id="sec-Appendix-Conformance.Non-Normative-Portions" class="subsec">
+<h6 data-source="spec/Appendix%20A%20--%20Conformance.md#L37"><a href="#sec-Appendix-Conformance.Non-Normative-Portions" title="link to this subsection">Non-Normative Portions</a></h6>
+<p data-source="spec/Appendix%20A%20--%20Conformance.md#L39-L40">All contents of this document are normative except portions explicitly declared as non-normative.</p>
+<p data-source="spec/Appendix%20A%20--%20Conformance.md#L42-L45">Examples in this document are non-normative, and are presented to aid understanding of introduced concepts and the behavior of normative portions of the specification. Examples are either introduced explicitly in prose (e.g. &ldquo;for example&rdquo;) or are set apart in example or counterexample blocks, like this:</p>
+<pre id="example-fed99" class="spec-example" data-source="spec/Appendix%20A%20--%20Conformance.md#L47-L49"><a href="#example-fed99">Example № 217</a><code>This is an example of a non-normative example.
+</code></pre>
+<pre id="example-189c5" class="spec-counter-example" data-source="spec/Appendix%20A%20--%20Conformance.md#L51-L53"><a href="#example-189c5">Counter Example № 218</a><code>This is an example of a non-normative counterexample.
+</code></pre>
+<p data-source="spec/Appendix%20A%20--%20Conformance.md#L55-L58">Notes in this document are non-normative, and are presented to clarify intent, draw attention to potential edge cases and pitfalls, and answer common questions that arise during implementation. Notes are either introduced explicitly in prose (e.g. &ldquo;Note: &ldquo;) or are set apart in a note block, like this:</p>
+<div id="note-c0129" class="spec-note" data-source="spec/Appendix%20A%20--%20Conformance.md#L60-L61">
+<a href="#note-c0129">Note</a>
+This is an example of a non-normative note. </div>
+</section>
+</section>
+<section id="sec-Appendix-Copyright-and-Licensing" secid="E">
+<h1 data-source="LICENSE.md#L1"><span class="spec-secid" title="link to this section"><a href="#sec-Appendix-Copyright-and-Licensing">E</a></span>Appendix: Copyright and Licensing</h1>
+<p data-source="LICENSE.md#L3-L9">The GraphQL Specification Project is made available by the <a href="https://www.jointdevelopment.org/">Joint Development Foundation</a> Projects, LLC, GraphQL Series. The current <a href="https://github.com/graphql/graphql-wg">Working Group</a> charter, which includes the IP policy governing all working group deliverables (including specifications, source code, and datasets) may be found at <a href="https://technical-charter.graphql.org">https://technical-charter.graphql.org</a>.</p>
+<section id="sec-Appendix-Copyright-and-Licensing.Copyright-Notice" class="subsec">
+<h6 data-source="LICENSE.md#L11"><a href="#sec-Appendix-Copyright-and-Licensing.Copyright-Notice" title="link to this subsection">Copyright Notice</a></h6>
+<p data-source="LICENSE.md#L13">Copyright © 2015-2018, Facebook, Inc.</p>
+<p data-source="LICENSE.md#L15">Copyright © 2019-present, GraphQL contributors</p>
+</section>
+<section id="sec-Appendix-Copyright-and-Licensing.Licensing" class="subsec">
+<h6 data-source="LICENSE.md#L29"><a href="#sec-Appendix-Copyright-and-Licensing.Licensing" title="link to this subsection">Licensing</a></h6>
+<p data-source="LICENSE.md#L31">The licenses for the GraphQL Specification Project are:</p>
+<table>
+<thead>
+<tr data-source="LICENSE.md#L33">
+<th>Deliverable</th>
+<th>License</th>
+</tr>
+</thead>
+<tbody>
+<tr data-source="LICENSE.md#L35">
+<td>Specifications</td>
+<td><a href="https://www.openwebfoundation.org/the-agreements/the-owf-1-0-agreements-granted-claims/owfa-1-0">Open Web Foundation Agreement 1.0 (Patent and Copyright Grants)</a></td>
+</tr>
+<tr data-source="LICENSE.md#L36">
+<td>Source code</td>
+<td><a href="https://opensource.org/licenses/MIT">MIT License</a></td>
+</tr>
+<tr data-source="LICENSE.md#L37">
+<td>Data sets</td>
+<td><a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+<section id="index" secid="index" class="spec-index">
+<h1>
+<span class="spec-secid" title="link to the index"><a href="#index">§</a></span>Index</h1>
+<ol>
+<li><a href="#Alias">Alias</a></li>
+<li><a href="#AreTypesCompatible()">AreTypesCompatible</a></li>
+<li><a href="#Argument">Argument</a></li>
+<li><a href="#ArgumentCoordinate">ArgumentCoordinate</a></li>
+<li><a href="#Arguments">Arguments</a></li>
+<li><a href="#Value">Value</a></li>
+<li><a href="#Variable">Variable</a></li>
+<li><a href="#VariableDefinition">VariableDefinition</a></li>
+<li><a href="#VariablesDefinition">VariablesDefinition</a></li>
+<li><a href="#Whitespace">Whitespace</a></li>
+</ol>
+</section>
+</article>
+<footer>
+Written in <a href="https://spec-md.com" target="_blank">Spec Markdown</a>.</footer>
+<input hidden class="spec-sidebar-toggle" type="checkbox" id="spec-sidebar-toggle" aria-hidden /><label for="spec-sidebar-toggle" aria-hidden><div class="spec-sidebar-button">&#x2630;</div></label>
+<div class="spec-sidebar" aria-hidden>
+<div class="spec-toc">
+<div class="title"><a href="#">GraphQL</a></div>
+<ol><li id="_sidebar_1"><a href="#sec-Overview"><span class="spec-secid">1</span>Overview</a></li>
+<li id="_sidebar_2"><a href="#sec-Language"><span class="spec-secid">2</span>Language</a>
+<input hidden class="toggle" type="checkbox" id="_toggle_2" /><label for="_toggle_2"></label>
+</li>
+<li id="_sidebar_D"><a href="#sec-Appendix-Type-System-Definitions"><span class="spec-secid">D</span>Appendix: Type System Definitions</a></li>
+<li id="_sidebar_E"><a href="#sec-Appendix-Copyright-and-Licensing"><span class="spec-secid">E</span>Appendix: Copyright and Licensing</a></li>
+<li id="_sidebar_index"><a href="#index"><span class="spec-secid">§</span>Index</a></li>
+</ol>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html>
+<!-- Built with spec-md -->
+
+<head>
+  <meta charset="utf-8">
+  <title>GraphQL</title>
+  <link href="spec.css" rel="stylesheet">
+  <link href="highlight.css" rel="stylesheet">
+</head>
+
+<body>
+  <header>
+    <h1>GraphQL</h1>
+    <section id="intro">
+      <p><em>Working Draft &ndash; July 2015</em></p>
+      <p><strong>Introduction</strong></p>
+      <p>This is a Draft RFC Specification for GraphQL, a query language created by Facebook in 2012 for describing the capabilities and requirements of data models for client&#8208;server applications. The development of this standard started in 2015. GraphQL
+        is a new and evolving language and is not complete. Significant enhancement will continue in future editions of this specification.</p>
+      <p><strong>Copyright notice</strong></p>
+      <p>Copyright (c) 2015, Facebook, Inc. All rights reserved.</p>
+      <p>Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:</p>
+      <ul>
+        <li>Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.</li>
+        <li>Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.</li>
+        <li>Neither the name Facebook nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.</li>
+      </ul>
+      <p>THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &ldquo;AS IS&rdquo; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+        IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA,
+        OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+        POSSIBILITY OF SUCH DAMAGE.</p>
+    </section>
+    <div class="spec-toc">
+      <ol>
+        <li><a href="#sec-Overview"><span class="spec-secnum">1</span>Overview</a></li>
+        <li><a href="#sec-Language"><span class="spec-secnum">2</span>Language</a>
+          <ol>
+            <li><a href="#sec-Language.Document"><span class="spec-secnum">2.1</span>Document</a></li>
+          </ol>
+        </li>
+      </ol>
+    </div>
+  </header>
+  <section id="sec-Overview">
+    <h2><span class="spec-secnum" title="link to this section"><a href="#sec-Overview">1</a></span>Overview</h2>
+    <p>GraphQL is a query language designed to build client applications by providing an intuitive and flexible syntax and system for describing their data requirements and interactions.</p>
+    <p>For example, this GraphQL request will receive the name of the user with id 4 from the Facebook implementation of GraphQL.</p>
+    <pre><code>{
+  user(id: 4) {
+    name
+  }
+}
+</code></pre>
+    <p>Which produces the resulting data (in JSON):</p>
+    <pre><code>{
+  <span class="hljs-string">"user"</span>: {
+    <span class="hljs-string">"name"</span>: <span class="hljs-string">"Mark Zuckerberg"</span>
+  }
+}
+</code></pre>
+    <p>GraphQL has a number of design principles:</p>
+    <ul>
+      <li><strong>Product&#8208;centric</strong>: GraphQL is unapologetically driven by the requirements of views and the front&#8208;end engineers that write them. GraphQL starts with their way of thinking and requirements and build the language and runtime
+        necessary to enable that.</li>
+    </ul>
+  </section>
+  <section id="sec-Language">
+    <h2><span class="spec-secnum" title="link to this section"><a href="#sec-Language">2</a></span>Language</h2>
+    <section id="sec-Language.Operations">
+      <h3><span class="spec-secnum" title="link to this section"><a href="#sec-Language.Operations">2.2</a></span>Operations</h3>
+      <p>There are two types of operations that GraphQL models:</p>
+      <ul>
+        <li>query &ndash; a read&#8208;only fetch.</li>
+        <li>mutation &ndash; a write followed by a fetch.</li>
+      </ul>
+      <p>Each operation is represented by a custom name and a selection of fields.</p>
+      <p><strong>Query shorthand</strong></p>
+      <p>If a query has no variables or directives or name, the <code>query</code> keyword can be omitted. This means it must be the only query in the document.</p>
+      <div class="spec-note">many examples below will use the query shorthand syntax.</div>
+    </section>
+  </section>
+  <section id="sec-Type-System">
+    <h2><span class="spec-secnum" title="link to this section"><a href="#sec-Type-System">3</a></span>Type System</h2>
+    <section id="sec-Type-System.Types">
+      <h3><span class="spec-secnum" title="link to this section"><a href="#sec-Type-System.Types">3.1</a></span>Types</h3>
+      <section id="sec-Scalars">
+        <h4><span class="spec-secnum" title="link to this section"><a href="#sec-Scalars">3.1.1</a></span>Scalars</h4>
+        <section id="sec-Built-in-Scalars">
+          <h5><span class="spec-secnum" title="link to this section"><a href="#sec-Built-in-Scalars">3.1.1.1</a></span>Built-in Scalars</h5>
+          <section id="sec-Int">
+            <h6><span class="spec-secnum" title="link to this section"><a href="#sec-Int">3.1.1.1.1</a></span>Int</h6>
+            <p>The Int scalar type represents a signed 32&#8208;bit numeric non&#8208;fractional values. Response formats that support a 32&#8208;bit integer or a number type should use that type to represent this scalar.</p>
+            <p><strong>Result Coercion</strong></p>
+            <p>GraphQL servers should coerce non&#8208;int raw values to Int when possible otherwise they must raise a field error. Examples of this may include returning <code>1</code> for the floating&#8208;point number <code>1.0</code>, or <code>2</code>              for the string <code>&quot;2&quot;</code>.</p>
+            <p><strong>Input Coercion</strong></p>
+            <p>When expected as an input type, only integer input values are accepted. All other input values, including strings with numeric content, must raise a query error indicating an incorrect type. If the integer input value represents a value less
+              than -2<sup>31</sup> or greater than or equal to 2<sup>31</sup>, a query error should be raised.</p>
+            <div class="spec-note">Numeric integer values larger than 32&#8208;bit should either use String or a custom&#8208;defined Scalar type, as not all platforms and transports support encoding integer numbers larger than 32&#8208;bit.</div>
+          </section>
+        </section>
+      </section>
+      <section id="sec-Objects">
+        <h4><span class="spec-secnum" title="link to this section"><a href="#sec-Objects">3.1.2</a></span>Objects</h4>
+        <p>Valid queries must supply a nested field set for a field that returns an object, so this query is not valid:</p>
+        <pre class="spec-counter-example"><code>{
+  name,
+  relationship
+}
+</code></pre>
+        <p><strong>Result Coercion</strong></p>
+        <p>Determining the result of coercing an object is the heart of the GraphQL executor, so this is covered in that section of the spec.</p>
+        <p><strong>Input Coercion</strong></p>
+        <p>Objects are never valid inputs.</p>
+      </section>
+    </section>
+  </section>
+  <section id="sec-Execution">
+    <h2><span class="spec-secnum" title="link to this section"><a href="#sec-Execution">6</a></span>Execution</h2>
+    <section id="sec-Evaluating-selection-sets">
+      <h3><span class="spec-secnum" title="link to this section"><a href="#sec-Evaluating-selection-sets">6.3</a></span>Evaluating selection sets</h3>
+      <div class="spec-algo" id="CollectFields()"><span class="spec-call"><a href="#CollectFields()">CollectFields</a>(<var>objectType</var>, <var>selectionSet</var>, <var>visitedFragments</var>)</span>
+        <ol>
+          <li>Initialize <var>groupedFields</var> to an empty list of lists.</li>
+          <li>For each <var>selection</var> in <var>selectionSet</var>;
+            <ol>
+              <li>If <var>selection</var> is a Field:
+                <ol>
+                  <li>Let <var>responseKey</var> be the response key of <var>selection</var>.</li>
+                  <li>Let <var>groupForResponseKey</var> be the list in <var>groupedFields</var> for <var>responseKey</var>; if no such list exists, create it as an empty list.</li>
+                  <li>Append <var>selection</var> to the <var>groupForResponseKey</var>.</li>
+                </ol>
+              </li>
+            </ol>
+          </li>
+          <li>Return <var>groupedFields</var>.</li>
+        </ol>
+      </div>
+    </section>
+  </section>
+  <section id="sec-Response">
+    <h2><span class="spec-secnum" title="link to this section"><a href="#sec-Response">7</a></span>Response</h2>
+    <section id="sec-Serialization-Format">
+      <h3><span class="spec-secnum" title="link to this section"><a href="#sec-Serialization-Format">7.1</a></span>Serialization Format</h3>
+      <section id="sec-JSON-Serialization">
+        <h4><span class="spec-secnum" title="link to this section"><a href="#sec-JSON-Serialization">7.1.1</a></span>JSON Serialization</h4>
+        <table>
+          <thead>
+            <tr>
+              <th>GraphQL Value </th>
+              <th>JSON Value </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Map </td>
+              <td>Object </td>
+            </tr>
+            <tr>
+              <td>List </td>
+              <td>Array </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </section>
+  </section>
+  <section id="sec-Grammar">
+    <h2><span class="spec-secnum" title="link to this section"><a href="#sec-Grammar">8</a></span>Grammar</h2>
+    <div class="spec-production" id="Example"><span class="spec-nt"><a href="#Example">Example</a><span class="spec-mods"><span class="spec-params"><span class="spec-param">Param</span></span>
+      </span>
+      </span>
+      <div class="spec-rhs"><span class="spec-nt">A</span></div>
+      <div class="spec-rhs"><span class="spec-nt">B<span class="spec-mods"><span class="spec-params"><span class="spec-param">Param</span></span>
+        </span>
+        </span>
+      </div>
+      <div class="spec-rhs"><span class="spec-nt">C<span class="spec-mods"><span class="spec-params"><span class="spec-param conditional">Param</span></span>
+        </span>
+        </span>
+      </div>
+      <div class="spec-rhs"><span class="spec-condition">Param</span><span class="spec-nt">D</span></div>
+      <div class="spec-rhs"><span class="spec-condition not">Param</span><span class="spec-nt">E</span></div>
+    </div>
+    <section id="sec-Tokens">
+      <h3><span class="spec-secnum" title="link to this section"><a href="#sec-Tokens">8.1</a></span>Tokens</h3>
+      <div class="spec-production oneof" id="Punctuator"><span class="spec-nt"><a href="#Punctuator">Punctuator</a></span>
+        <table>
+          <tr>
+            <td class="spec-rhs"><span class="spec-t">!</span></td>
+            <td class="spec-rhs"><span class="spec-t">$</span></td>
+            <td class="spec-rhs"><span class="spec-t">(</span></td>
+            <td class="spec-rhs"><span class="spec-t">)</span></td>
+            <td class="spec-rhs"><span class="spec-t">...</span></td>
+            <td class="spec-rhs"><span class="spec-t">:</span></td>
+            <td class="spec-rhs"><span class="spec-t">=</span></td>
+            <td class="spec-rhs"><span class="spec-t">@</span></td>
+            <td class="spec-rhs"><span class="spec-t">[</span></td>
+            <td class="spec-rhs"><span class="spec-t">]</span></td>
+            <td class="spec-rhs"><span class="spec-t">{</span></td>
+            <td class="spec-rhs"><span class="spec-t">|</span></td>
+            <td class="spec-rhs"><span class="spec-t">}</span></td>
+          </tr>
+        </table>
+      </div>
+      <div class="spec-production" id="Name"><span class="spec-nt"><a href="#Name">Name</a></span>
+        <div class="spec-rhs"><span class="spec-rx">/[_A-Za-z][_0-9A-Za-z]*/</span></div>
+      </div>
+      <div class="spec-production" id="IntValue"><span class="spec-nt"><a href="#IntValue">IntValue</a></span>
+        <div class="spec-rhs"><span class="spec-nt optional"><a href="#Sign">Sign</a><span class="spec-mods"><span class="spec-mod optional">opt</span></span>
+          </span><span class="spec-nt"><a href="#IntegerPart">IntegerPart</a></span></div>
+      </div>
+      <div class="spec-production" id="Sign"><span class="spec-nt"><a href="#Sign">Sign</a></span>
+        <div class="spec-rhs"><span class="spec-t">-</span></div>
+      </div>
+      <div class="spec-production" id="StringValue"><span class="spec-nt"><a href="#StringValue">StringValue</a></span>
+        <div class="spec-rhs"><span class="spec-t">&quot;&quot;</span></div>
+        <div class="spec-rhs"><span class="spec-t">&quot;</span><span class="spec-nt list"><a href="#StringCharacter">StringCharacter</a><span class="spec-mods"><span class="spec-mod list">list</span></span>
+          </span><span class="spec-t">&quot;</span></div>
+      </div>
+      <div class="spec-production" id="StringCharacter"><span class="spec-nt"><a href="#StringCharacter">StringCharacter</a></span>
+        <div class="spec-rhs"><span class="spec-constrained"><span class="spec-prose">Any character</span><span class="spec-butnot"><span class="spec-t">&quot;</span><span class="spec-t">\</span><span class="spec-nt"><a href="#LineTerminator">LineTerminator</a></span></span>
+          </span>
+        </div>
+        <div class="spec-rhs"><span class="spec-t">\</span><span class="spec-nt"><a href="#EscapedUnicode">EscapedUnicode</a></span></div>
+        <div class="spec-rhs"><span class="spec-t">\</span><span class="spec-nt"><a href="#EscapedCharacter">EscapedCharacter</a></span></div>
+      </div>
+    </section>
+    <section id="sec-Syntax">
+      <h3><span class="spec-secnum" title="link to this section"><a href="#sec-Syntax">8.2</a></span>Syntax</h3>
+      <section id="sec-Syntax.Fragments">
+        <h4><span class="spec-secnum" title="link to this section"><a href="#sec-Syntax.Fragments">8.2.3</a></span>Fragments</h4>
+        <div class="spec-production" id="FragmentName"><span class="spec-nt"><a href="#FragmentName">FragmentName</a></span>
+          <div class="spec-rhs"><span class="spec-lookahead not"><span class="spec-t">on</span></span><span class="spec-nt"><a href="#Name">Name</a></span></div>
+        </div>
+      </section>
+        <section id="sec-Array-Value">
+          <h5><span class="spec-secnum" title="link to this section"><a href="#sec-Array-Value">8.2.4.1</a></span>Array Value</h5>
+          <div class="spec-production" id="ArrayValue"><span class="spec-nt"><a href="#ArrayValue">ArrayValue</a><span class="spec-mods"><span class="spec-params"><span class="spec-param">Const</span></span>
+            </span>
+            </span>
+            <div class="spec-rhs"><span class="spec-t">[</span><span class="spec-t">]</span></div>
+            <div class="spec-rhs"><span class="spec-t">[</span><span class="spec-nt list"><a href="#Value">Value</a><span class="spec-mods"><span class="spec-params"><span class="spec-param conditional">Const</span></span><span class="spec-mod list">list</span></span>
+              </span><span class="spec-t">]</span></div>
+          </div>
+          <p><strong>Semantics</strong></p>
+          <div class="spec-semantic"><span class="spec-nt"><a href="#ArrayValue">ArrayValue</a></span>
+            <div class="spec-rhs"><span class="spec-t">[</span><span class="spec-t">]</span></div>
+            <ol>
+              <li>Return a new empty list value.</li>
+            </ol>
+          </div>
+          <div class="spec-semantic"><span class="spec-nt"><a href="#ArrayValue">ArrayValue</a></span>
+            <div class="spec-rhs"><span class="spec-t">[</span><span class="spec-nt list"><a href="#Value">Value</a><span class="spec-mods"><span class="spec-mod list">list</span></span>
+              </span><span class="spec-t">]</span></div>
+            <ol>
+              <li>Let <var>inputList</var> be a new empty list value.</li>
+              <li>For each <span class="spec-nt list"><a href="#Value">Value</a><span class="spec-mods"><span class="spec-mod list">list</span></span>
+                </span>
+                <ol>
+                  <li>Let <var>value</var> be the result of evaluating <span class="spec-nt"><a href="#Value">Value</a></span>.</li>
+                  <li>Append <var>value</var> to <var>inputList</var>.</li>
+                </ol>
+              </li>
+              <li>Return <var>inputList</var></li>
+            </ol>
+          </div>
+        </section>
+    </section>
+  </section>
+  <footer>Written in <a href="http://leebyron.com/spec-md/" target="_blank">Spec Markdown</a>.</footer>
+</body>
+
+</html>

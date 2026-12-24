@@ -1,0 +1,249 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" 
+  "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+<head profile="http://www.w3.org/2006/03/hcard http://dublincore.org/documents/2008/08/04/dc-html/">
+  <meta http-equiv="Content-Type" content="text/html; charset=us-ascii" />
+
+  <title>JSON Schema: A Media Type for Describing JSON Documents</title>
+
+  <meta name="generator" content="xml2rfc version 2.5.1 - http://tools.ietf.org/tools/xml2rfc" />
+</head>
+
+<body>
+
+  <table class="header">
+    <tbody>
+    
+    	<tr>
+  <td class="left">Internet Engineering Task Force</td>
+  <td class="right">A. Wright, Ed.</td>
+</tr>
+<tr>
+  <td class="left">Internet-Draft</td>
+  <td class="right"></td>
+</tr>
+<tr>
+  <td class="left">Intended status: Informational</td>
+  <td class="right">H. Andrews, Ed.</td>
+</tr>
+<tr>
+  <td class="left">Expires: September 20, 2018</td>
+  <td class="right">Cloudflare, Inc.</td>
+</tr>
+<tr>
+  <td class="left"></td>
+  <td class="right">March 19, 2018</td>
+</tr>
+
+    	
+    </tbody>
+  </table>
+
+  <p class="title">JSON Schema: A Media Type for Describing JSON Documents<br />
+  <span class="filename">draft-handrews-json-schema-01</span></p>
+  
+  <h1 id="rfc.abstract">
+  <a href="#rfc.abstract">Abstract</a>
+</h1>
+<p>JSON Schema defines the media type "application/schema+json", a JSON-based format for describing the structure of JSON data.  JSON Schema asserts what a JSON document must look like, ways to extract information from it, and how to interact with it.  The "application/schema-instance+json" media type provides additional feature-rich integration with "application/schema+json" beyond what can be offered for "application/json" documents.  </p>
+<h1>
+  <a>Note to Readers</a>
+</h1>
+<p>The issues list for this draft can be found at <span>&lt;</span><a href="https://github.com/json-schema-org/json-schema-spec/issues">https://github.com/json-schema-org/json-schema-spec/issues</a><span>&gt;</span>.  </p>
+<h1 id="rfc.status">
+  <a href="#rfc.status">Status of This Memo</a>
+</h1>
+<p>This Internet-Draft is submitted in full conformance with the provisions of BCP 78 and BCP 79.</p>
+<p>This Internet-Draft will expire on September 20, 2018.</p>
+<h1 id="rfc.copyrightnotice">
+  <a href="#rfc.copyrightnotice">Copyright Notice</a>
+</h1>
+<p>Copyright (c) 2018 IETF Trust and the persons identified as the document authors.  All rights reserved.</p>
+<p>This document is subject to BCP 78 and the IETF Trust's Legal Provisions Relating to IETF Documents (http://trustee.ietf.org/license-info) in effect on the date of publication of this document.  Please review these documents carefully, as they describe your rights and restrictions with respect to this document.  Code Components extracted from this document must include Simplified BSD License text as described in Section 4.e of the Trust Legal Provisions and are provided without warranty as described in the Simplified BSD License.</p>
+
+  
+  <hr class="noprint" />
+  <h1 class="np" id="rfc.toc"><a href="#rfc.toc">Table of Contents</a></h1>
+  <ul class="toc">
+
+  	<li>1.   <a href="#rfc.section.1">Introduction</a></li>
+<li>2.   <a href="#rfc.section.2">Conventions and Terminology</a></li>
+<li>3.   <a href="#rfc.section.3">Overview</a></li>
+<ul><li>3.1.   <a href="#rfc.section.3.1">Validation</a></li>
+</ul><li>4.   <a href="#rfc.section.4">Definitions</a></li>
+<ul><li>4.1.   <a href="#rfc.section.4.1">JSON Document</a></li>
+<li>4.2.   <a href="#rfc.section.4.2">Instance</a></li>
+<ul><li>4.2.1.   <a href="#rfc.section.4.2.1">Instance Data Model</a></li>
+</ul><li>4.3.   <a href="#rfc.section.4.3">JSON Schema Documents</a></li>
+<ul><li>4.3.1.   <a href="#rfc.section.4.3.1">JSON Schema Values and Keywords</a></li>
+</ul></ul><li>5.   <a href="#rfc.section.5">Fragment Identifiers</a></li>
+<li>Appendix B.   <a href="#rfc.appendix.B">ChangeLog</a></li>
+<li><a href="#rfc.authors">Authors' Addresses</a></li>
+
+
+  </ul>
+
+  <h1 id="rfc.section.1"><a href="#rfc.section.1">1.</a> Introduction</h1>
+<p id="rfc.section.1.p.1">JSON Schema is a JSON media type for defining the structure of JSON data. JSON Schema is intended to define validation, documentation, hyperlink navigation, and interaction control of JSON data.  </p>
+<h1 id="rfc.section.2"><a href="#rfc.section.2">2.</a> Conventions and Terminology</h1>
+<p id="rfc.section.2.p.1">The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in <a href="#RFC2119">RFC 2119</a> <cite title="NONE">[RFC2119]</cite>.  </p>
+<h1 id="rfc.section.4"><a href="#rfc.section.4">4.</a> Definitions</h1>
+<h1 id="rfc.section.4.1"><a href="#rfc.section.4.1">4.1.</a> JSON Document</h1>
+<p id="rfc.section.4.1.p.1">A JSON document is an information resource (series of octets) described by the application/json media type.  </p>
+<p id="rfc.section.4.1.p.2">In JSON Schema, the terms "JSON document", "JSON text", and "JSON value" are interchangeable because of the data model it defines.  </p>
+<p id="rfc.section.4.1.p.3">JSON Schema is only defined over JSON documents. However, any document or memory structure that can be parsed into or processed according to the JSON Schema data model can be interpreted against a JSON Schema, including media types like <a href="#RFC7049">CBOR</a> <cite title="NONE">[RFC7049]</cite>.  </p>
+<h1 id="rfc.section.4.2"><a href="#rfc.section.4.2">4.2.</a> Instance</h1>
+<p id="rfc.section.4.2.p.1">A JSON document to which a schema is applied is known as an "instance".  </p>
+<h1 id="rfc.section.4.2.1"><a href="#rfc.section.4.2.1">4.2.1.</a> Instance Data Model</h1>
+<p id="rfc.section.4.2.1.p.1">JSON Schema interprets documents according to a data model. A JSON value interpreted according to this data model is called an "instance".  </p>
+<p id="rfc.section.4.2.1.p.2">An instance has one of six primitive types, and a range of possible values depending on the type: </p>
+
+<dl>
+  <dt>null:</dt>
+  <dd style="margin-left: 8">A JSON "null" production</dd>
+  <dt>boolean:</dt>
+  <dd style="margin-left: 8">A "true" or "false" value, from the JSON "true" or "false" productions</dd>
+  <dt>object:</dt>
+  <dd style="margin-left: 8">An unordered set of properties mapping a string to an instance, from the JSON "object" production</dd>
+  <dt>array:</dt>
+  <dd style="margin-left: 8">An ordered list of instances, from the JSON "array" production</dd>
+  <dt>number:</dt>
+  <dd style="margin-left: 8">An arbitrary-precision, base-10 decimal number value, from the JSON "number" production</dd>
+  <dt>string:</dt>
+  <dd style="margin-left: 8">A string of Unicode code points, from the JSON "string" production</dd>
+</dl>
+
+<p> </p>
+<p id="rfc.section.4.2.1.p.5">Note that JSON Schema vocabularies are free to define their own extended type system.  This should not be confused with the core data model types defined here.  As an example, "integer" is a reasonable type for a vocabulary to define as a value for a keyword, but the data model makes no distinction between integers and other numbers.  </p>
+<h1 id="rfc.section.4.3"><a href="#rfc.section.4.3">4.3.</a> JSON Schema Documents</h1>
+<p id="rfc.section.4.3.p.1">A JSON Schema document, or simply a schema, is a JSON document used to describe an instance.  A schema is itself interpreted as an instance, but SHOULD always be given the media type "application/schema+json" rather than "application/schema-instance+json".  The "application/schema+json" media type is defined to offer a superset of the media type parameter and fragment identifier syntax and semantics provided by "application/schema-instance+json".  </p>
+<h1 id="rfc.section.4.3.2"><a href="#rfc.section.4.3.2">4.3.2.</a> <a href="#vocabulary" id="vocabulary">JSON Schema Vocabularies</a></h1>
+<p id="rfc.section.4.3.2.p.1">A JSON Schema vocabulary is a set of keywords defined for a particular purpose.  The vocabulary specifies the meaning of its keywords as assertions, annotations, and/or any vocabulary-defined keyword category.  The two companion standards to this document each define a vocabulary: One for instance validation, and one for hypermedia annotations.  Vocabularies are the primary mechanism for extensibility within the JSON Schema media type.  </p>
+<p id="rfc.section.4.3.2.p.4">A schema that itself describes a schema is called a meta-schema.  Meta-schemas are used to validate JSON Schemas and specify which vocabulary it is using.  <a id="CREF1" class="info">[CREF1]<span class="info">Currently, only a single meta-schema may be specified per schema, meaning that in order to use multiple vocabularies, a meta-schema must be written that encompasses all of them.  The hyper-schema meta-schema is an example of this, as it encompasses the validation vocabulary as well as the hypermedia vocabulary.  </span></a> </p>
+<h1 id="rfc.section.4.3.3"><a href="#rfc.section.4.3.3">4.3.3.</a> Root Schema and Subschemas</h1>
+<p id="rfc.section.4.3.3.p.1">The root schema is the schema that comprises the entire JSON document in question.  </p>
+<p id="rfc.section.4.3.3.p.2">Some keywords take schemas themselves, allowing JSON Schemas to be nested: </p>
+<pre>
+
+{
+    "title": "root",
+    "items": {
+        "title": "array item"
+    }
+}
+
+                        </pre>
+<p id="rfc.section.4.3.3.p.3">In this example document, the schema titled "array item" is a subschema, and the schema titled "root" is the root schema.  </p>
+<h1 id="rfc.section.7"><a href="#rfc.section.7">7.</a> The "$schema" Keyword</h1>
+<p id="rfc.section.7.p.1">The "$schema" keyword is both used as a JSON Schema version identifier and the location of a resource which is itself a JSON Schema, which describes any schema written for this particular version.  </p>
+<p id="rfc.section.7.p.2">The value of this keyword MUST be a <a href="#RFC3986">URI</a> <cite title="NONE">[RFC3986]</cite> (containing a scheme) and this URI MUST be normalized.  The current schema MUST be valid against the meta-schema identified by this URI.  </p>
+<p id="rfc.section.7.p.4">The "$schema" keyword SHOULD be used in a root schema.  It MUST NOT appear in subschemas.  </p>
+<p><a id="CREF2" class="info">[CREF2]<span class="info">Using multiple "$schema" keywords in the same document would imply that the vocabulary and therefore behavior can change within a document.  This would necessitate resolving a number of implementation concerns that have not yet been clearly defined.  So, while the pattern of using "$schema" only in root schemas is likely to remain the best practice for schema authoring, implementation behavior is subject to be revised or liberalized in future drafts.  </span></a> </p>
+<h1 id="rfc.section.8"><a href="#rfc.section.8">8.</a> Base URI and Dereferencing</h1>
+<h1 id="rfc.section.8.2"><a href="#rfc.section.8.2">8.2.</a> <a href="#id-keyword" id="id-keyword">The "$id" Keyword</a></h1>
+<h1 id="rfc.section.8.2.4"><a href="#rfc.section.8.2.4">8.2.4.</a> <a href="#idExamples" id="idExamples">Schema identification examples</a></h1>
+<p id="rfc.section.8.2.4.p.1">The schemas at the following URI-encoded <a href="#RFC6901">JSON Pointers</a> <cite title="NONE">[RFC6901]</cite> (relative to the root schema) have the following base URIs, and are identifiable by any listed URI in accordance with Section <a href="#fragments">5</a> above: </p>
+<p/>
+
+<dl>
+  <dt># (document root)</dt>
+  <dd style="margin-left: 8">
+    <dl>
+      <dt></dt>
+      <dd style="margin-left: 8">http://example.com/root.json</dd>
+      <dt></dt>
+      <dd style="margin-left: 8">http://example.com/root.json#</dd>
+    </dl>
+    <p> </p>
+  </dd>
+  <dt>#/definitions/A</dt>
+  <dd style="margin-left: 8">
+    <dl>
+      <dt></dt>
+      <dd style="margin-left: 8">http://example.com/root.json#foo</dd>
+      <dt></dt>
+      <dd style="margin-left: 8">http://example.com/root.json#/definitions/A</dd>
+    </dl>
+    <p> </p>
+  </dd>
+</dl>
+
+<p> </p>
+<h1 id="rfc.section.12"><a href="#rfc.section.12">12.</a> IANA Considerations</h1>
+<h1 id="rfc.section.12.2"><a href="#rfc.section.12.2">12.2.</a> application/schema-instance+json</h1>
+<p id="rfc.section.12.2.p.1">The proposed MIME media type for JSON Schema Instances that require a JSON Schema-specific media type is defined as follows: </p>
+
+<ul class="empty">
+  <li>Type name: application</li>
+  <li>Subtype name: schema-instance+json</li>
+  <li>Required parameters: <dl><dt>schema:</dt><dd style="margin-left: 8">A non-empty list of space-separated URIs, each identifying a JSON Schema resource.  The instance SHOULD successfully validate against at least one of these schemas.  Non-validating schemas MAY be included for purposes such as allowing clients to make use of older versions of a schema as long as the runtime instance validates against that older version.  </dd></dl><p> </p></li>
+  <li>Security considerations: See Section <a href="#security">11</a> above.  </li>
+  <li>Interoperability considerations: See Sections <a href="#language">6.2</a> and <a href="#integers">6.3</a> above.  </li>
+  <li>Fragment identifier considerations: See Section <a href="#fragments">5</a> </li>
+</ul>
+
+<p> </p>
+<h1 id="rfc.references"><a href="#rfc.references">13.</a> References</h1>
+<h1 id="rfc.references.1"><a href="#rfc.references.1">13.1.</a> Normative References</h1>
+<table>
+  <tbody>
+    <tr>
+      <td class="reference">
+        <b id="RFC2119">[RFC2119]</b>
+      </td>
+      <td class="top"><a>Bradner, S.</a>, "<a href="http://tools.ietf.org/html/rfc2119">Key words for use in RFCs to Indicate Requirement Levels</a>", BCP 14, RFC 2119, DOI 10.17487/RFC2119, March 1997.</td>
+    </tr>
+  </tbody>
+</table>
+<h1 id="rfc.references.2"><a href="#rfc.references.2">13.2.</a> Informative References</h1>
+<table>
+  <tbody>
+    <tr>
+      <td class="reference">
+        <b id="json-schema-validation">[json-schema-validation]</b>
+      </td>
+      <td class="top"><a>Wright, A.</a>, <a title="Cloudflare, Inc.">Andrews, H.</a> and <a>G. Luff</a>, "<a href="http://tools.ietf.org/html/draft-handrews-json-schema-validation-01">JSON Schema Validation: A Vocabulary for Structural Validation of JSON</a>", Internet-Draft draft-handrews-json-schema-validation-01, November 2017.</td>
+    </tr>
+  </tbody>
+</table>
+<h1 id="rfc.appendix.A"><a href="#rfc.appendix.A">Appendix A.</a> Acknowledgments</h1>
+<p id="rfc.section.A.p.1">Thanks to Gary Court, Francis Galiegue, Kris Zyp, and Geraint Luff for their work on the initial drafts of JSON Schema.  </p>
+<h1 id="rfc.appendix.B"><a href="#rfc.appendix.B">Appendix B.</a> ChangeLog</h1>
+<p><a id="CREF6" class="info">[CREF6]<span class="info">This section to be removed before leaving Internet-Draft status.</span></a> </p>
+<p/>
+
+<dl>
+  <dt>draft-handrews-json-schema-01</dt>
+  <dd style="margin-left: 8">
+    <ul>
+      <li>This draft is purely a clarification with no functional changes</li>
+      <li>Emphasized annotations as a primary usage of JSON Schema</li>
+    </ul>
+    <p> </p>
+  </dd>
+  <dt>draft-handrews-json-schema-00</dt>
+  <dd style="margin-left: 8">
+    <ul>
+      <li>Make the concept of a schema keyword vocabulary more clear</li>
+    </ul>
+    <p> </p>
+  </dd>
+</dl>
+
+<p> </p>
+<h1 id="rfc.authors">
+  <a href="#rfc.authors">Authors' Addresses</a>
+</h1>
+<div class="avoidbreak">
+  <address class="vcard">
+	<span class="vcardline">
+	  <span class="fn">Henry Andrews</span> (editor)
+	  <span class="n hidden">
+		<span class="family-name">Andrews</span>
+	  </span>
+	</span>
+	<span class="org vcardline">Cloudflare, Inc.</span>
+  </address>
+</div>
+</html>

@@ -598,7 +598,7 @@ Aliases for common names: `OIDC Core`, `OIDC Discovery`, `FAPI 2.0`, `CIBA`, `OI
 
 **A version is named by its page first**: `errata1`, `final`, `id3`, `02`. The list calls Back-Channel Logout its second errata set, and the page says it is the first. A draft without a number is named by its date.
 
-**`versions()`** is the pages on the list, and the earlier ones it leaves out: the addresses of lower errata sets, of `-final`, and of lower Implementer's Drafts follow one pattern. Each page is read for its date, up to 10 requests.
+**`versions()`** is the pages on the list, and the earlier ones it leaves out: the addresses of lower errata sets, of `-final`, and of lower Implementer's Drafts follow one pattern. Each page is read for its date, up to 10 requests. Two pages of one day are one text. In 15 specifications the page without a suffix and the one of the last Implementer's Draft are such a pair: both versions are the latest, so that a citation of either is current.
 
 **A page that only says its specification was renamed** (`fapi-grant-management`) has no text. `detail()` gives the new one as `supersededBy`.
 
@@ -638,7 +638,7 @@ Convention: as for RFCs, or, for specifications in ISO style, a block with "shal
 
 ### Catalog
 
-`GET https://spec.openapis.org/oas/`, `/arazzo/`, and `/overlay/`, a list each. Daily. The date of a release is on its own page, for `detail()`. Links to `v{x.y.z}.html`, and `v2.0`: 11 releases of OpenAPI, 3 of Arazzo, 3 of Overlay. Ignore links under `/schema`, `/meta`, and `/dialect`. Arazzo and Overlay share the host, the licence, and the parser.
+`GET https://spec.openapis.org/oas/`, `/arazzo/`, and `/overlay/`, a list each. Daily. The date of a release is on its own page, for `detail()`. Links to `v{x.y.z}.html`, and `v2.0`: 11 releases of OpenAPI, 3 of Arazzo, 3 of Overlay. Ignore links under `/schema`, `/meta`, and `/dialect`, and a release candidate (`v3.3.0-rc1.html`). Arazzo and Overlay share the host, the licence, and the parser.
 
 `id` is `OPENAPI-3.1.1`, `ARAZZO-1.1.0`, `OVERLAY-1.2.0`; `series` the part before the version; `seriesDefault` the highest; aliases `OAS 3.1.1`, `OpenAPI 3.1` for the newest patch. All are `indexable`.
 
@@ -671,7 +671,7 @@ Convention under § Version (BCP 14, `upper`). Tagged keywords: `em.rfc2119`, 39
 
 - The release of the first heading (2020-12) is current and is the `seriesDefault`. Every other one is not, with `editionInForce` and `newerInSeries` pointing at the same part of the current release and `supersededBy` empty. Hyper-Schema has none in 2020-12: its last, 2019-09, stays current and is its series' default.
 - **Group:** `JSONSCHEMA-2020-12` is the Core and Validation documents of that release, and so for each release that has both.
-- Documents under an "Obsolete Draft … Documents" heading are versions of the entry with the same release and part, not entries. The one in force has the release as its version, `2020-12`, and the others their file name, `draft-bhutton-json-schema-00`. An address of one leads to that version.
+- Documents under an "Obsolete Draft … Documents" heading are versions of the entry with the same release and part, not entries. The one in force has the release as its version, `2020-12`, and the others their file name, `draft-bhutton-json-schema-00`, with the status `Obsolete`. An address of one leads to that version.
 - `status` is the release's own name, `Draft 7`. These are drafts by name only: `isDraft` is false for a published release.
 
 ### Fetch and parse
@@ -688,11 +688,11 @@ Convention § 2 (RFC 2119, `upper`). No keyword is tagged. Definitions: `definit
 
 `GET https://spec.graphql.org/`. Daily. Links `./{Month}{Year}` with a date beside each (8 releases, July 2015 to September 2026), and `./draft`.
 
-`id` is `GRAPHQL-2026-09` and `GRAPHQL-draft`; aliases `GraphQL September 2026`, `September2026`; `series` `GRAPHQL`; `seriesDefault` the newest release; `published` the date given. All are `indexable`.
+`id` is `GRAPHQL-2026-09` and `GRAPHQL-draft`; aliases `GraphQL September 2026`, `September2026`; `series` `GRAPHQL`; `seriesDefault` the latest release; `published` the date given. All are `indexable`.
 
 ### Currency
 
-The newest release is current. Earlier ones are not: `editionInForce` is the newest, which is also in `newerInSeries`, and `supersededBy` is empty. The draft is current and a draft, and is in the newest release's `newerInSeries`. `status` is `Release` or `Working Draft`.
+The release that the list marks "Latest Release" is current. The others are not: `editionInForce` is the marked one, which is also in `newerInSeries`, and `supersededBy` is empty. The draft is current and a draft, and is in the newest release's `newerInSeries`. `status` is `Release` or `Working Draft`.
 
 ### Fetch and parse
 

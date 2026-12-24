@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta content="Common,Latin" name="scripts">
+<meta content="initial-scale=1.0" name="viewport">
+<title>OpenID Shared Signals Framework Specification 1.0</title>
+<meta content="xml2rfc 3.28.1" name="generator">
+</head>
+<body class="xml2rfc">
+<script src="metadata.min.js"></script>
+<table class="ears">
+<thead><tr>
+<td class="left"></td>
+<td class="center">SharedSignals</td>
+<td class="right">August 2025</td>
+</tr></thead>
+<tfoot><tr>
+<td class="left">Tulshibagwale, et al.</td>
+<td class="center">Standards Track</td>
+<td class="right">[Page]</td>
+</tr></tfoot>
+</table>
+<div id="external-metadata" class="document-information"></div>
+<div id="internal-metadata" class="document-information">
+<dl id="identifiers">
+<dt class="label-workgroup">Workgroup:</dt>
+<dd class="workgroup">Shared Signals</dd>
+<dt class="label-published">Published:</dt>
+<dd class="published">
+<time datetime="2025-08-29" class="published">29 August 2025</time>
+    </dd>
+<dt class="label-authors">Authors:</dt>
+<dd class="authors">
+<div class="author">
+      <div class="author-name">A. Tulshibagwale</div>
+<div class="org">SGNL</div>
+</div>
+<div class="author">
+      <div class="author-name">T. Cappalli</div>
+<div class="org">Okta</div>
+</div>
+<div class="author">
+      <div class="author-name">M. Scurtescu</div>
+<div class="org">Coinbase</div>
+</div>
+<div class="author">
+      <div class="author-name">A. Backman</div>
+<div class="org">Amazon</div>
+</div>
+<div class="author">
+      <div class="author-name">J. Bradley</div>
+<div class="org">Yubico</div>
+</div>
+<div class="author">
+      <div class="author-name">S. Miel</div>
+<div class="org">Cisco</div>
+</div>
+</dd>
+</dl>
+</div>
+<h1 id="title">OpenID Shared Signals Framework Specification 1.0</h1>
+<section id="section-abstract">
+      <h2 id="abstract"><a href="#abstract" class="selfRef">Abstract</a></h2>
+<p id="section-abstract-1">This Shared Signals Framework (SSF) enables sharing of signals and events
+between cooperating peers. It enables multiple applications such as Risk
+Incident Sharing and Coordination (RISC) and the Continuous Access Evaluation
+Profile (<span>[<a href="#CAEP" class="cite xref">CAEP</a>]</span>)<a href="#section-abstract-1" class="pilcrow">¶</a></p>
+<p id="section-abstract-2">This specification defines:<a href="#section-abstract-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-abstract-3.1">
+          <p id="section-abstract-3.1.1">A profile for Security Event Tokens <span>[<a href="#RFC8417" class="cite xref">RFC8417</a>]</span><a href="#section-abstract-3.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-abstract-3.2">
+          <p id="section-abstract-3.2.1">Subject principals<a href="#section-abstract-3.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-abstract-3.3">
+          <p id="section-abstract-3.3.1">Subject claims in SSF events<a href="#section-abstract-3.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-abstract-3.4">
+          <p id="section-abstract-3.4.1">Event types<a href="#section-abstract-3.4.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-abstract-3.5">
+          <p id="section-abstract-3.5.1">Events<a href="#section-abstract-3.5.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-abstract-3.6">
+          <p id="section-abstract-3.6.1">Transmitter Configuration Metadata and its discovery method for Receivers<a href="#section-abstract-3.6.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-abstract-3.7">
+          <p id="section-abstract-3.7.1">A management API for Event Streams<a href="#section-abstract-3.7.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+<p id="section-abstract-4">This specification also directly profiles several IETF Security Events
+specifications:<a href="#section-abstract-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-abstract-5.1">
+          <p id="section-abstract-5.1.1">Security Event Token (SET) <span>[<a href="#RFC8417" class="cite xref">RFC8417</a>]</span><a href="#section-abstract-5.1.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-abstract-5.2">
+          <p id="section-abstract-5.2.1">Subject Identifiers for Security Event Tokens <span>[<a href="#RFC9493" class="cite xref">RFC9493</a>]</span><a href="#section-abstract-5.2.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-abstract-5.3">
+          <p id="section-abstract-5.3.1">Push-Based Security Event Token (SET) Delivery Using HTTP <span>[<a href="#RFC8935" class="cite xref">RFC8935</a>]</span><a href="#section-abstract-5.3.1" class="pilcrow">¶</a></p>
+</li>
+        <li class="normal" id="section-abstract-5.4">
+          <p id="section-abstract-5.4.1">Poll-Based Security Event Token (SET) Delivery Using HTTP <span>[<a href="#RFC8936" class="cite xref">RFC8936</a>]</span><a href="#section-abstract-5.4.1" class="pilcrow">¶</a></p>
+</li>
+      </ul>
+</section>
+<section id="appendix-B">
+      <h2 id="name-notices">
+<a href="#appendix-B" class="section-number selfRef">Appendix B. </a><a href="#name-notices" class="section-name selfRef">Notices</a>
+      </h2>
+<p id="appendix-B-1">Copyright (c) 2025 The OpenID Foundation.<a href="#appendix-B-1" class="pilcrow">¶</a></p>
+</section>
+</body>
+</html>

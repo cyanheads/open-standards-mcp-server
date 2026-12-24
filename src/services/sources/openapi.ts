@@ -65,7 +65,8 @@ function releasesIn(html: string, { folder, leastReleases, name }: Family, url: 
       const href = tag === 'a' ? attributes.get('href') : undefined;
       const address = href === undefined ? undefined : URL.parse(href, url);
       const version = releasePage.exec(address?.pathname ?? '')?.[1];
-      if (version === undefined) return;
+      // `3.3.0-rc1` is a candidate, not a release.
+      if (version === undefined || /^[\d.]+-\w/.test(version)) return;
       if (!/^\d+(?:\.\d+)+$/.test(version)) {
         throw broken(url, `The list of ${name} releases has one named "${version}".`);
       }

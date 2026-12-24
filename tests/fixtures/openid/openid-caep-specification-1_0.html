@@ -1,0 +1,182 @@
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" 
+  "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+<head profile="http://www.w3.org/2006/03/hcard http://dublincore.org/documents/2008/08/04/dc-html/">
+  <meta http-equiv="Content-Type" content="text/html; charset=us-ascii" />
+
+  <title>OpenID Continuous Access Evaluation Profile 1.0 - draft 02</title>
+  <meta name="generator" content="xml2rfc version 3.9.0 - https://tools.ietf.org/tools/xml2rfc" />
+</head>
+
+<body>
+
+  <table class="header">
+    <tbody>
+    
+    	<tr>
+<td class="left"></td>
+<td class="right">T. Cappalli</td>
+</tr>
+<tr>
+<td class="left"></td>
+<td class="right">Microsoft</td>
+</tr>
+<tr>
+<td class="left"></td>
+<td class="right">A. Tulshibagwale</td>
+</tr>
+<tr>
+<td class="left"></td>
+<td class="right">Google</td>
+</tr>
+<tr>
+<td class="left"></td>
+<td class="right">August 09, 2021</td>
+</tr>
+
+    	
+    </tbody>
+  </table>
+
+  <p class="title">OpenID Continuous Access Evaluation Profile 1.0 - draft 02<br />
+  <span class="filename">openid-caep-specification-1_0</span></p>
+  
+  <h1 id="rfc.abstract"><a href="#rfc.abstract">Abstract</a></h1>
+<p>This document defines the Continuous Access Evaluation Profile (CAEP) of the Shared Signals and Events Framework <a href="#SSE-FRAMEWORK" class="xref">[SSE-FRAMEWORK]</a>. It specifies a set of event types conforming to the SSE Framework. These event types are intended to be used between cooperating Transmitters and Receivers such that Transmitters may send continuous updates using which Receivers can attenuate access to shared human or robotic users, devices, sessions and applications.</p>
+
+  
+  <hr class="noprint" />
+  <h1 class="np" id="rfc.toc"><a href="#rfc.toc">Table of Contents</a></h1>
+  <ul class="toc">
+
+  	<li>1.   <a href="#rfc.section.1">Introduction</a>
+</li>
+<ul><li>1.1.   <a href="#rfc.section.1.1">Notational Considerations</a>
+</li>
+</ul><li>2.   <a href="#rfc.section.2">Optional Event Claims</a>
+</li>
+<li>3.   <a href="#rfc.section.3">Event Types</a>
+</li>
+  </ul>
+
+  <h1 id="rfc.section.1">
+<a href="#rfc.section.1">1.</a> <a href="#introduction" id="introduction">Introduction</a>
+</h1>
+<p id="rfc.section.1.p.1">CAEP is the application of the Shared Signals and Events Profile of IETF Security Events 1.0 <a href="#SSE-FRAMEWORK" class="xref">[SSE-FRAMEWORK]</a> (SSE Profile) to ensure access security in a network of cooperating providers. CAEP specifies a set of event-types that conform to the SSE Profile. This document specifies the event-types required to achieve this goal.</p>
+<h1 id="rfc.section.1.1">
+<a href="#rfc.section.1.1">1.1.</a> <a href="#notational-considerations" id="notational-considerations">Notational Considerations</a>
+</h1>
+<p id="rfc.section.1.1.p.1">The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14 <a href="#RFC2119" class="xref">[RFC2119]</a> <a href="#RFC8174" class="xref">[RFC8174]</a> when, and only when, they appear in all capitals, as shown here.</p>
+<h1 id="rfc.section.2">
+<a href="#rfc.section.2">2.</a> <a href="#optional-event-claims" id="optional-event-claims">Optional Event Claims</a>
+</h1>
+<p id="rfc.section.2.p.1">The following claims are optional unless otherwise specified in the event definition.</p>
+<p></p>
+
+<dl>
+<dt>event_timestamp</dt>
+<dd style="margin-left: 8">OPTIONAL, JSON number: the time at which the event described by this SET occurred. Its value is a JSON number representing the number of seconds from 1970-01-01T0:0:0Z as measured in UTC until the date/time.</dd>
+<dt>initiating_entity</dt>
+<dd style="margin-left: 8">OPTIONAL, JSON string: describes the entity that invoked the event.</dd>
+<dt></dt>
+<dd style="margin-left: 8">This MUST be one of the following strings: <ul>
+<li>
+<samp>admin</samp>:    an administrative action triggered the event</li>
+<li>
+<samp>user</samp>:     an end-user action triggered the event</li>
+<li>
+<samp>policy</samp>:   a policy evaluation triggered the event</li>
+<li>
+<samp>system</samp>:   a system or platform assertion triggered the event</li>
+</ul>
+<p> </p>
+</dd>
+<dt>reason_admin</dt>
+<dd style="margin-left: 8">OPTIONAL, JSON object: a localizable administrative message intended for logging and auditing. The object MUST contain one or more key/value pairs, with a BCP47 <a href="#RFC5646" class="xref">[RFC5646]</a> language tag as the key and the locale-specific administrative message as the value.</dd>
+</dl>
+<div id="rfc.figure.1"></div>
+<div id="optional-claims-reason-admin-example"></div>
+<pre>
+{
+    "reason_admin": {
+        "en": "Landspeed Policy Violation: C076E82F",
+        "de": "Landspeed-Richtlinienverstoss: C076E82F",
+        "es-410": "Violacion de la politica de landspeed: C076E82F"
+    }
+}
+</pre>
+<p class="figure">Figure 1: Example: Administrative reason information with multiple languages</p>
+<p></p>
+
+<dl>
+<dt>reason_user</dt>
+<dd style="margin-left: 8">OPTIONAL, JSON object: a localizable user-friendly message for display to an end-user. The object MUST contain one or more key/value pairs, with a BCP47 <a href="#RFC5646" class="xref">[RFC5646]</a> language tag as the key and the locale-specific end-user message as the value.</dd>
+</dl>
+<div id="rfc.figure.2"></div>
+<div id="optional-claims-reason-user-example"></div>
+<p class="figure">Figure 2: Example: End user reason information with multiple languages</p>
+<h1 id="rfc.section.3">
+<a href="#rfc.section.3">3.</a> <a href="#event-types" id="event-types">Event Types</a>
+</h1>
+<p id="rfc.section.3.p.1">The base URI for CAEP event types is:</p>
+<p><samp>https://schemas.openid.net/secevent/caep/event-type/</samp></p>
+<h1 id="rfc.section.3.1">
+<a href="#rfc.section.3.1">3.1.</a> <a href="#session-revoked" id="session-revoked">Session Revoked</a>
+</h1>
+<p id="rfc.section.3.1.p.1">Event Type URI:</p>
+<p><samp>https://schemas.openid.net/secevent/caep/event-type/session-revoked</samp></p>
+<p id="rfc.section.3.1.p.3">Session Revoked signals that the session identified by the subject has been revoked. The explicit session identifier may be directly referenced in the subject or other properties of the session may be included to allow the receiver to identify applicable sessions.</p>
+<p id="rfc.section.3.1.p.4">When a Complex Claim is used as the subject, the revocation event applies to any session derived from matching those combined claims.</p>
+<p id="rfc.section.3.1.p.5">The actual reason why the session was revoked might be specified with the nested <samp>reason_admin</samp> and/or <samp>reason_user</samp> claims described in <a href="#optional-event-claims" class="xref">Section 2</a>.</p>
+<h1 id="rfc.references">
+<a href="#rfc.references">4.</a> Normative References</h1>
+<table><tbody>
+<tr>
+<td class="reference"><b id="RFC2119">[RFC2119]</b></td>
+<td class="top">
+<a>Bradner, S.</a>, "<a href="https://tools.ietf.org/html/rfc2119">Key words for use in RFCs to Indicate Requirement Levels</a>", BCP 14, RFC 2119, DOI 10.17487/RFC2119, March 1997.</td>
+</tr>
+<tr>
+<td class="reference"><b id="WebAuthn">[WebAuthn]</b></td>
+<td class="top">
+<a title="Google">Balfanz, D.</a>, "<a href="https://www.w3.org/TR/webauthn/">Web Authentication: An API for accessing Public Key Credentials Level 2</a>", April 2021.</td>
+</tr>
+</tbody></table>
+<h1 id="rfc.appendix.A">
+<a href="#rfc.appendix.A">Appendix A.</a> <a href="#acknowledgements" id="acknowledgements">Acknowledgements</a>
+</h1>
+<p id="rfc.section.A.p.1">The authors wish to thank all members of the OpenID Foundation Shared Signals and Events Working Group who contributed to the development of this specification.</p>
+<h1 id="rfc.appendix.B">
+<a href="#rfc.appendix.B">Appendix B.</a> <a href="#notices" id="notices">Notices</a>
+</h1>
+<p id="rfc.section.B.p.1">Copyright (c) 2021 The OpenID Foundation.</p>
+<p id="rfc.section.B.p.2">The OpenID Foundation (OIDF) grants to any Contributor, developer, implementer, or other interested party a non-exclusive, royalty free, worldwide copyright license to reproduce, prepare derivative works from, distribute, perform and display, this Implementers Draft or Final Specification solely for the purposes of (i) developing specifications, and (ii) implementing Implementers Drafts and Final Specifications based on such documents, provided that attribution be made to the OIDF as the source of the material, but that such attribution does not indicate an endorsement by the OIDF.</p>
+<p id="rfc.section.B.p.3">The technology described in this specification was made available from contributions from various sources, including members of the OpenID Foundation and others. Although the OpenID Foundation has taken steps to help ensure that the technology is available for distribution, it takes no position regarding the validity or scope of any intellectual property or other rights that might be claimed to pertain to the implementation or use of the technology described in this specification or the extent to which any license under such rights might or might not be available; neither does it represent that it has made any independent effort to identify any such rights. The OpenID Foundation and the contributors to this specification make no (and hereby expressly disclaim any) warranties (express, implied, or otherwise), including implied warranties of merchantability, non-infringement, fitness for a particular purpose, or title, related to this specification, and the entire risk as to implementing this specification is assumed by the implementer. The OpenID Intellectual Property Rights policy requires contributors to offer a patent promise not to assert certain patent claims against other contributors and against implementers. The OpenID Foundation invites any interested party to bring to its attention any copyrights, patents, patent applications, or other proprietary rights that may cover technology that may be required to practice this specification.</p>
+<h1 id="rfc.authors"><a href="#rfc.authors">Authors' Addresses</a></h1>
+<div class="avoidbreak">
+  <address class="vcard">
+	<span class="vcardline">
+	  <span class="fn">Tim Cappalli</span> 
+	  <span class="n hidden">
+		<span class="family-name">Cappalli</span>
+	  </span>
+	</span>
+	<span class="org vcardline">Microsoft</span>
+	<span class="adr">
+	  
+	  <span class="vcardline">
+		<span class="locality"></span> 
+		<span class="region"></span>
+		<span class="code"></span>
+	  </span>
+	  <span class="country-name vcardline"></span>
+	</span>
+
+  </address>
+</div>
+
+</body>
+</html>
+

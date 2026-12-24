@@ -118,25 +118,32 @@ function earlierPages(id: string, found: readonly DocumentVersion[]): VersionPag
 const stageOf = (version: DocumentVersion) =>
   version.version === 'final' ? 0 : numberOf('errata', version) || -1;
 
-/** Every version that OpenID still has a page of, each under the name the page gives itself. */
+/** Whether two pages were printed on one day, which makes them one text of their specification. A month alone doesn't tell. */
+const isSameDay = (a: DocumentVersion, b: DocumentVersion | undefined) =>
+  a.published?.length === 10 && a.published === b?.published;
+
+/** Every version that OpenID still has a page of, each under the name the page gives itself. The latest draft can stand there as an implementer's draft too: then both are the latest. */
 async function versions(entry: CatalogEntry, io: SourceIo): Promise<DocumentVersion[]> {
   const found: DocumentVersion[] = [];
   const add = async (page: VersionPage) => {
     const version = await readVersion(entry, page, io);
     if (version === undefined) return;
-    const { published } = version;
-    // The page without a suffix can hold the text of one that has it.
-    const isCopy = page.suffix === undefined && !version.isLatest && published !== undefined;
+    // After the latest, the page without a suffix can hold the text of one that has it.
+    const isCopy = page.suffix === undefined;
     const isKnown = found.some(
-      (other) => other.version === version.version || (isCopy && other.published === published),
+      (other) => other.version === version.version || (isCopy && isSameDay(other, version)),
     );
     if (!isKnown) found.push(version);
   };
   for (const page of await readPagesOf(entry.id, io)) await add(page);
   for (const page of earlierPages(entry.id, found)) await add(page);
-  return found.toSorted(
-    (a, b) => stageOf(b) - stageOf(a) || (b.published ?? '').localeCompare(a.published ?? '', 'en'),
-  );
+  const latest = found.find(({ isLatest }) => isLatest);
+  return found
+    .map((version) => (isSameDay(version, latest) ? { ...version, isLatest: true } : version))
+    .toSorted(
+      (a, b) =>
+        stageOf(b) - stageOf(a) || (b.published ?? '').localeCompare(a.published ?? '', 'en'),
+    );
 }
 
 async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promise<ReadResult> {

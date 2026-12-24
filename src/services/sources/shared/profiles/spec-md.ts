@@ -154,8 +154,6 @@ function meaningOf(element: HtmlElement, open: BlockKind | undefined): Meaning |
       // The first release says so on the production.
       return grammar?.has('oneof') ? ONE_OF : grammar && INLINE;
     }
-    case 'tbody':
-      return element.closest(isGrammar) ? INLINE : undefined;
     case 'tr':
       return element.closest(isGrammar) ? ALTERNATIVE : undefined;
     case 'td':
@@ -177,5 +175,5 @@ export const specMd: Profile = {
   },
 };
 
-/** Whether Spec Markdown made a page. It names itself in a comment, and only since 2018. */
+/** Whether Spec Markdown made a page. */
 export const isSpecMd = (html: string): boolean => /class="spec-sec(?:id|num)"/.test(html);

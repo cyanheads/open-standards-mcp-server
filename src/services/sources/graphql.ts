@@ -160,9 +160,10 @@ function sectionsIn(
   if (!isSpecMd(html)) throw broken(url, `The page at ${url} is not a specification.`);
   const document = readHtml([{ html, url }], specMd);
   if (!document.complete) throw broken(url, `The page of ${id} was cut off.`);
-  // "September 2026 Edition", "Working Draft – October 2016", "Current Working Draft".
+  // "September 2026 Edition", "Working Draft – October 2016", and for the draft "Current Working Draft".
   const printed = document.sections.find(({ role }) => role === 'front')?.blocks[0]?.text ?? '';
-  if (!printed.includes(title.replace(/^GraphQL /, ''))) {
+  const name = id === DRAFT ? 'Current Working Draft' : title.replace(/^GraphQL /, '');
+  if (!printed.includes(name)) {
     throw broken(url, `The page for ${id} is "${document.title}", "${printed}".`);
   }
   return document.sections;

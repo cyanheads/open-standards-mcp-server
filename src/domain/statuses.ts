@@ -274,6 +274,12 @@ const TERMS: Readonly<Record<BodyId, readonly Term[]>> = {
       meaning:
         'The name of a published release, a draft in name only, and in force only while it is the newest.',
     },
+    {
+      status: 'Obsolete',
+      isCurrent: false,
+      isDraft: false,
+      meaning: 'An earlier printing of a release, which a later one has replaced.',
+    },
   ],
   graphql: [
     {

@@ -1,0 +1,88 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" 
+  "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+<head profile="http://www.w3.org/2006/03/hcard http://dublincore.org/documents/2008/08/04/dc-html/">
+  <meta http-equiv="Content-Type" content="text/html; charset=us-ascii" />
+
+  <title>JSON Schema: interactive and non interactive validation</title>
+
+  <meta name="generator" content="xml2rfc version 2.5.1 - http://tools.ietf.org/tools/xml2rfc" />
+</head>
+
+<body>
+
+  <table class="header">
+    <tbody>
+    
+    	<tr>
+  <td class="left">Internet Engineering Task Force</td>
+  <td class="right">fge. Galiegue, Ed.</td>
+</tr>
+<tr>
+  <td class="left">Internet-Draft</td>
+  <td class="right"></td>
+</tr>
+<tr>
+  <td class="left">Intended status: Informational</td>
+  <td class="right">K. Zyp</td>
+</tr>
+<tr>
+  <td class="left">Expires: August 26, 2017</td>
+  <td class="right">SitePen (USA)</td>
+</tr>
+<tr>
+  <td class="left"></td>
+  <td class="right">G. Court</td>
+</tr>
+<tr>
+  <td class="left"></td>
+  <td class="right">2013</td>
+</tr>
+
+    	
+    </tbody>
+  </table>
+
+  <p class="title">JSON Schema: interactive and non interactive validation<br />
+  <span class="filename">draft-fge-json-schema-validation-00</span></p>
+  
+  <h1 id="rfc.abstract">
+  <a href="#rfc.abstract">Abstract</a>
+</h1>
+<p>JSON Schema (application/schema+json) has several purposes, one of which is instance validation. The validation process may be interactive or non interactive. For instance, applications may use JSON Schema to build a user interface enabling interactive content generation in addition to user input checking, or validate data retrieved from various sources. This specification describes schema keywords dedicated to validation purposes.  </p>
+<h1 id="rfc.copyrightnotice">
+  <a href="#rfc.copyrightnotice">Copyright Notice</a>
+</h1>
+<p>Copyright (c) 2013 IETF Trust and the persons identified as the document authors.  All rights reserved.</p>
+<h1 id="rfc.section.2"><a href="#rfc.section.2">2.</a> Conventions and Terminology</h1>
+<p id="rfc.section.2.p.1">The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in <a href="#RFC2119">RFC 2119</a> <cite title="NONE">[RFC2119]</cite>.  </p>
+<h1 id="rfc.section.5"><a href="#rfc.section.5">5.</a> Validation keywords sorted by instance types</h1>
+<h1 id="rfc.section.5.5"><a href="#rfc.section.5.5">5.5.</a> Validation keywords for any instance type</h1>
+<h1 id="rfc.section.5.5.6"><a href="#rfc.section.5.5.6">5.5.6.</a> not</h1>
+<h1 id="rfc.section.5.5.6.1"><a href="#rfc.section.5.5.6.1">5.5.6.1.</a> Valid values</h1>
+<p id="rfc.section.5.5.6.1.p.1">This keyword's value MUST be an object. This object MUST be a valid JSON Schema.  </p>
+<h1 id="rfc.section.5.5.6.2"><a href="#rfc.section.5.5.6.2">5.5.6.2.</a> Conditions for successful validation</h1>
+<p id="rfc.section.5.5.6.2.p.1">An instance is valid against this keyword if it fails to validate successfully against the schema defined by this keyword.  </p>
+<h1 id="rfc.section.5.5.7"><a href="#rfc.section.5.5.7">5.5.7.</a> definitions</h1>
+<h1 id="rfc.section.5.5.7.1"><a href="#rfc.section.5.5.7.1">5.5.7.1.</a> Valid values</h1>
+<p id="rfc.section.5.5.7.1.p.1">This keyword's value MUST be an object. Each member value of this object MUST be a valid JSON Schema.  </p>
+<h1 id="rfc.section.5.5.7.2"><a href="#rfc.section.5.5.7.2">5.5.7.2.</a> Conditions for successful validation</h1>
+<p id="rfc.section.5.5.7.2.p.1">This keyword plays no role in validation per se. Its role is to provide a standardized location for schema authors to inline JSON Schemas into a more general schema.  </p>
+<pre>
+
+{
+    "type": "array",
+    "items": { "$ref": "#/definitions/positiveInteger" },
+    "definitions": {
+        "positiveInteger": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+        }
+    }
+}
+
+                                </pre>
+<p id="rfc.section.5.5.7.2.p.2">As an example, here is a schema describing an array of positive integers, where the positive integer constraint is a subschema in "definitions": </p>
+</html>

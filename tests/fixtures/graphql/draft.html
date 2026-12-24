@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<!-- Built with spec-md https://spec-md.com -->
+<html>
+<head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>GraphQL</title>
+</head>
+<body><article data-source-base="https://github.com/graphql/graphql-spec/blame/main/">
+<header>
+<h1>GraphQL</h1>
+<section id="intro">
+<p data-source="spec/GraphQL.md#L3"><em>Current Working Draft</em></p>
+<section id="sec-Introduction" class="subsec">
+<h6 data-source="spec/GraphQL.md#L5"><a href="#sec-Introduction" title="link to this subsection">Introduction</a></h6>
+<p data-source="spec/GraphQL.md#L34-L39">GraphQL has evolved and may continue to evolve in future editions of this specification. Previous editions of the GraphQL specification can be found at permalinks that match their <a href="https://github.com/graphql/graphql-spec/releases">release tag</a>. The latest working draft release can be found at <a href="https://spec.graphql.org/draft">https://spec.graphql.org/draft</a>.</p>
+</section>
+</section>
+</header>
+<section id="sec-Type-System" secid="3">
+<h1 data-source="spec/Section%203%20--%20Type%20System.md#L1"><span class="spec-secid" title="link to this section"><a href="#sec-Type-System">3</a></span>Type System</h1>
+<section id="sec-Types" secid="3.4">
+<h2 data-source="spec/Section%203%20--%20Type%20System.md#L304"><span class="spec-secid" title="link to this section"><a href="#sec-Types">3.4</a></span>Types</h2>
+<section id="sec-Wrapping-Types" secid="3.4.1">
+<h3 data-source="spec/Section%203%20--%20Type%20System.md#L342"><span class="spec-secid" title="link to this section"><a href="#sec-Wrapping-Types">3.4.1</a></span>Wrapping Types</h3>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L354-L356">These two types are referred to as &ldquo;wrapping types&rdquo;; non-wrapping types are referred to as &ldquo;named types&rdquo;. A wrapping type has an underlying named type, found by continually unwrapping the type until a named type is found.</p>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L358-L361">The <dfn id="unwrapped-type"><a href="#unwrapped-type" data-name="unwrapped-type">unwrapped type</a></dfn> of a type is its underlying named type. If the type is a List or Non-Null type, the unwrapped type is the unwrapped type of the type it wraps; otherwise, the unwrapped type is the type itself. For example, the unwrapped type of <code>[String!]!</code> is <code>String</code>.</p>
+</section>
+<section id="sec-Input-and-Output-Types" secid="3.4.2">
+<h3 data-source="spec/Section%203%20--%20Type%20System.md#L363"><span class="spec-secid" title="link to this section"><a href="#sec-Input-and-Output-Types">3.4.2</a></span>Input and Output Types</h3>
+<p data-source="spec/Section%203%20--%20Type%20System.md#L365-L372">Types are used throughout GraphQL to describe both the values accepted as input to arguments and variables as well as the values output by fields. These two uses categorize types as <em>input types</em> and <em>output types</em>. Some kinds of types, like Scalar and Enum types, can be used as both input types and output types; other kinds of types can only be used in one or the other. Input Object types can only be used as input types. Object, Interface, and Union types can only be used as output types. Lists and Non-Null types may be used as input types or output types depending on how the wrapped type may be used.</p>
+<div class="spec-algo" id="IsInputType()" data-source="spec/Section%203%20--%20Type%20System.md#L374-L381">
+<span class="spec-call"><a href="#IsInputType()" data-name="IsInputType">IsInputType</a>(<var data-name="type">type</var>)</span><ol>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L376-L378">If <var data-name="type">type</var> is a List type or Non-Null type:<ol>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L377">Let <var data-name="unwrappedType">unwrappedType</var> be the <span class="spec-ref"><a href="#unwrapped-type" data-name="unwrapped-type">unwrapped type</a></span> of <var data-name="type">type</var>.</li>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L378">Return <span class="spec-call"><a href="#IsInputType()" data-name="IsInputType">IsInputType</a>(<var data-name="unwrappedType">unwrappedType</var>)</span>.</li>
+</ol>
+</li>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L379-L380">If <var data-name="type">type</var> is a Scalar, Enum, or Input Object type:<ol>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L380">Return <span class="spec-keyword">true</span>.</li>
+</ol>
+</li>
+<li data-source="spec/Section%203%20--%20Type%20System.md#L381">Return <span class="spec-keyword">false</span>.</li>
+</ol>
+</div>
+</section>
+</section>
+</section>
+</article>
+</body>
+</html>

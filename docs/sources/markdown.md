@@ -207,6 +207,7 @@ By the whole heading, without its number or a final `.` or `:`, in any case. Sub
 | One component tag | 4,096 characters | the line is text |
 | Nesting | 100 levels, `markdown-it`'s own `maxNesting`; the deepest real page has 11 | a page that reaches level 99 is `source_unavailable` |
 | One `{@link …}` in `schema.ts` | 512 characters | kept as written |
+| The words of a declaration in `schema.ts`, up to its name | 400 characters | the declaration gets no section |
 
 Comments and tags in HTML blocks are removed in one forward scan.
 
@@ -449,7 +450,7 @@ The scan finds every `export`: 86, 90, 98, 153, 165, and 165 for the draft. With
 | "Working Draft" | `Working Draft` | true | true |
 | "Not versioned" | `Not versioned` | true | false |
 
-An earlier release has the latest one in `editionInForce` and `newerInSeries`. The latest has its draft in `newerInSeries`. `supersededBy` is always empty.
+An earlier release has the latest one in `editionInForce` and `newerInSeries`. The latest has its draft in `newerInSeries`. `supersededBy` is always empty. A document that `main` no longer lists keeps the releases it has, with no `editionInForce`.
 
 | Entries | Result |
 |:--|:--|

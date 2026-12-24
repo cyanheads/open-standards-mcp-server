@@ -57,7 +57,7 @@ const PRINTED: Record<BodyId, Record<'stands' | 'draft' | 'gone' | 'goneDraft', 
   'json-schema': {
     stands: ['2020-12', 'Draft 2019-09', 'Draft 7'],
     draft: [],
-    gone: [],
+    gone: ['Obsolete'],
     goneDraft: [],
   },
   graphql: { stands: ['Release'], draft: ['Working Draft'], gone: [], goneDraft: [] },

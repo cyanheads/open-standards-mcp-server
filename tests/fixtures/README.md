@@ -131,6 +131,15 @@ From `https://api.w3.org/specifications` and the addresses below it, and for `pa
 | `pages/progress-events.html` | `2020/SPSD-progress-events-20200602/` | Without § 4 and most of the acknowledgments | A Recommendation that was superseded; a page that ends without `</html>` |
 | `pages/P3P.html` | `2018/OBSL-P3P-20180830/` | The title page, the contents, and parts of §§ 1 to 1.3 | A Recommendation that was made obsolete; a notice that links two licences |
 
+## `w3c/wcag/`: the Web Content Accessibility Guidelines
+
+From the dated addresses below `https://www.w3.org/TR/`. Copyright © W3C. Licence: [W3C Document License](https://www.w3.org/copyright/document-license/). Whole elements are cut out, the style sheets, the editors, and the group's address for comments among them.
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `wcag20.html` | `2008/REC-WCAG20-20081211/` | The title page, a part of the contents, criteria 1.1.1, 1.2.1, 1.2.4, 1.2.6, and 4.1.1, and parts of Conformance and the appendices | Criteria without headings, whose class other lines have too; the three levels; a reference whose link isn't closed |
+| `wcag22.html` | `2024/REC-WCAG22-20241212/` | The title page, a part of the contents, criteria 1.4.3, 3.2.5, 3.2.6, and 4.1.1, and parts of §§ 5, 6, A, and C | A criterion that was removed; "Change on Request"; tagged keywords; a page whose body has the class "informative" |
+
 ## `whatwg/`: WHATWG's standards and the list of them
 
 From the addresses below. The standards: copyright © WHATWG (Apple, Google, Mozilla, Microsoft), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `scanning.html`: copyright © 2026 the Contributors to the Web Bluetooth Specification, [W3C Community Contributor License Agreement](https://www.w3.org/community/about/agreements/cla/). `index.json`: MIT. `tests/helpers/whatwg-site.ts` puts the pages of the HTML Standard at their addresses, and gives the pages that aren't here the headings that the contents place on them. No commit snapshot is here, since WHATWG asks crawlers to leave them alone: the tests change the commit and the date of the living page.

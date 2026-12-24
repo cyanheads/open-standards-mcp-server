@@ -1,0 +1,266 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html lang="en"><head><title>A JSON Media Type for Describing the Structure and Meaning of JSON Documents</title>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="description" content="A JSON Media Type for Describing the Structure and Meaning of JSON Documents">
+<meta name="keywords" content="JSON, Schema, Hyper Schema, Hypermedia">
+<meta name="generator" content="xml2rfc v1.35pre1 (http://xml.resource.org/)">
+
+</head>
+<body>
+<table summary="layout" cellpadding="0" cellspacing="2" class="TOCbug" align="right"><tr><td class="TOCbug"><a href="#toc">&nbsp;TOC&nbsp;</a></td></tr></table>
+<table summary="layout" width="66%" border="0" cellpadding="0" cellspacing="0"><tr><td><table summary="layout" width="100%" border="0" cellpadding="2" cellspacing="1">
+<tr><td class="header">Internet Engineering Task Force</td><td class="header">K. Zyp, Ed.</td></tr>
+<tr><td class="header">Internet-Draft</td><td class="header">SitePen (USA)</td></tr>
+<tr><td class="header">Intended status: Informational</td><td class="header">December 5, 2009</td></tr>
+<tr><td class="header">Expires: June 8, 2010</td><td class="header">&nbsp;</td></tr>
+</table></td></tr></table>
+<h1><br />A JSON Media Type for Describing the Structure and Meaning of JSON Documents<br />draft-zyp-json-schema-01</h1>
+
+<h3>Abstract</h3>
+
+<p>JSON (JavaScript Object Notation) Schema defines the media type application/schema+json, 
+      a JSON based format for defining 
+      the structure of JSON data. JSON Schema provides a contract for what JSON 
+      data is required for a given application and how to interact with it. JSON 
+      Schema is intended to define validation, documentation, hyperlink 
+      navigation, and interaction control of JSON data. 
+</p>
+<h3>Status of This Memo</h3>
+<p>
+This Internet-Draft is submitted to IETF in full
+conformance with the provisions of BCP&nbsp;78 and BCP&nbsp;79.</p>
+<p>
+This Internet-Draft will expire on June 8, 2010.</p>
+
+<h3>Copyright Notice</h3>
+<p>
+Copyright (c) 2009 IETF Trust and the persons identified as the
+document authors.  All rights reserved.</p>
+<a name="toc"></a><br /><hr />
+<h3>Table of Contents</h3>
+<p class="toc">
+<a href="#anchor1">1.</a>&nbsp;
+Introduction<br />
+<a href="#anchor2">2.</a>&nbsp;
+Conventions<br />
+<a href="#anchor3">3.</a>&nbsp;
+Overview<br />
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#anchor4">3.1.</a>&nbsp;
+Terminology<br />
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#anchor5">3.2.</a>&nbsp;
+Design Considerations<br />
+<a href="#anchor6">4.</a>&nbsp;
+Schema/Instance Association<br />
+&nbsp;&nbsp;&nbsp;&nbsp;<a href="#anchor7">4.1.</a>&nbsp;
+Self-Descriptive Schema<br />
+<a href="#anchor54">Appendix&nbsp;A.</a>&nbsp;
+Change Log <br />
+</p>
+<br clear="all" />
+
+<a name="anchor1"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="TOCbug" align="right"><tr><td class="TOCbug"><a href="#toc">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.1"></a><h3>1.&nbsp;
+Introduction</h3>
+
+<p>JSON (JavaScript Object Notation) Schema is a JSON media type for defining 
+      the structure of JSON data. JSON Schema provides a contract for what JSON 
+      data is required for a given application and how to interact with it. JSON 
+      Schema is intended to define validation, documentation, hyperlink 
+      navigation, and interaction control of JSON data. 
+</p>
+<a name="anchor2"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="TOCbug" align="right"><tr><td class="TOCbug"><a href="#toc">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.2"></a><h3>2.&nbsp;
+Conventions</h3>
+
+<p>The key words "MUST", "MUST
+      NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT",
+      "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be
+      interpreted as described in RFC 2119.
+</p>
+<a name="anchor3"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="TOCbug" align="right"><tr><td class="TOCbug"><a href="#toc">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.3"></a><h3>3.&nbsp;
+Overview</h3>
+
+<p>JSON Schema defines the media type application/schema+json for 
+      describing the structure of other
+      JSON documents. JSON Schema is JSON-based and includes facilities 
+      for describing the structure of JSON documents in terms of
+      allowable values, descriptions, and interpreting relations with other resources.
+</p>
+<p>
+	An example JSON Schema that describes products might look like:
+      </p>
+<div style='display: table; width: 0; margin-left: 3em; margin-right: auto'><pre>
+
+{
+  "name":"Product",
+  "properties":{
+    "id":{
+      "type":"number",
+      "description":"Product identifier"
+    },
+    "name":{
+      "description":"Name of the product",
+      "type":"string"
+    },
+    "price":{
+      "type": "number",
+      "minimum":0
+    },
+    "tags":{
+      "optional":true,
+      "type":"array",
+      "items":{
+         "type":"string"
+      }
+    }
+  },
+  "links":[
+    {
+      "rel":"full",
+      "href":"{id}"
+    },
+    {
+      "rel":"comments",
+      "href":"comments/?id={id}"
+    }
+  ]
+}
+</pre></div><p>
+
+This schema defines the properties of the instance JSON documents and 
+their required properties (id, name, and price) as well as an optional
+property (tags). This also defines the link relations of the instance
+JSON documents.
+	
+</p>
+<a name="anchor4"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="TOCbug" align="right"><tr><td class="TOCbug"><a href="#toc">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.3.1"></a><h3>3.1.&nbsp;
+Terminology</h3>
+
+<p>For this specification, a schema will be used to denote a JSON Schema 
+      definition, and an instance refers to the JSON object or array that the schema 
+      will be describing and validating
+</p>
+<a name="anchor6"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="TOCbug" align="right"><tr><td class="TOCbug"><a href="#toc">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.4"></a><h3>4.&nbsp;
+Schema/Instance Association</h3>
+
+<p>
+	JSON Schema instances are correlated to their schema by the "describedby"
+	relation, where the schema is defined to be the target of the relation.
+	Instance representations may be of the application/json media type or
+	any other subtype. Consequently, dictating how an instance
+	representation should specify the relation to the schema is beyond the normative scope
+	of this document (since this document specifically defines the JSON
+	Schema media type, and no other), but it is recommended that instances
+	specify their schema so that user agents can interpret the instance
+	representation and messages may retain the self-descriptive
+	characteristic, avoiding the need for out-of-band information about
+	instance data. Two approaches are recommended for declaring the
+	relation to the schema that describes the meaning of a JSON instance's (or collection 
+	of instances) structure. A MIME type parameter named
+	"describedby" or a Link header with a relation of "describedby" SHOULD be used:
+      </p>
+<div style='display: table; width: 0; margin-left: 3em; margin-right: auto'><pre>
+
+Content-Type: application/json;
+              describedby=http://json.com/my-hyper-schema
+</pre></div><p>
+	
+	or if the content is being transferred by a protocol (such as HTTP) that
+	provides headers, a Link header can be used:
+      </p>
+<div style='display: table; width: 0; margin-left: 3em; margin-right: auto'><pre>
+
+Link: &lt;http://json.com/my-hyper-schema&gt;; rel="describedby"
+</pre></div><p>
+
+	Instances MAY specify multiple schemas, to indicate all the schemas that 
+	are applicable to the data. The instance data may have multiple schemas 
+	that it is defined by (the instance data should be valid for those schemas). 
+	Or if the document is a collection of instances, the collection may contain 
+	instances from different schemas. When collections contain heterogeneous 
+	instances, the pathStart attribute MAY be specified in the 
+	schema to disambiguate which schema should be applied for each item in the 
+collection.
+	
+</p>
+<a name="anchor7"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="TOCbug" align="right"><tr><td class="TOCbug"><a href="#toc">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.4.1"></a><h3>4.1.&nbsp;
+Self-Descriptive Schema</h3>
+
+<p>
+	JSON Schemas are themselves instances for the schema 
+	schemas. A self-describing JSON Schema for the core JSON Schema can
+	be found at http://json-schema.org/schema and the hyper schema 
+	self-description can be found at: http://json-schema.org/hyper-schema. All schemas
+	used within a protocol with media type definitions
+	SHOULD include a MIME parameter that refers to the self-descriptive
+	hyper schema or another schema that extends this hyper schema:
+      </p>
+<div style='display: table; width: 0; margin-left: 3em; margin-right: auto'><pre>
+
+Content-Type: application/json;
+              describedby=http://www.json-schema.org/hyper-schema
+</pre></div><p>
+
+	
+</p>
+<a name="rfc.references"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="TOCbug" align="right"><tr><td class="TOCbug"><a href="#toc">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.9"></a><h3>9.&nbsp;
+References</h3>
+
+<a name="rfc.references2"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="TOCbug" align="right"><tr><td class="TOCbug"><a href="#toc">&nbsp;TOC&nbsp;</a></td></tr></table>
+<h3>9.2.&nbsp;Informative References</h3>
+<table width="99%" border="0">
+<tr><td class="author-text" valign="top"><a name="RFC4627">[RFC4627]</a></td>
+<td class="author-text">Crockford, D., &ldquo;<a href="http://tools.ietf.org/html/rfc4627">The application/json Media Type for JavaScript Object Notation (JSON)</a>,&rdquo; RFC&nbsp;4627, July&nbsp;2006 (<a href="ftp://ftp.isi.edu/in-notes/rfc4627.txt">TXT</a>).</td></tr>
+<tr><td class="author-text" valign="top"><a name="RFC5226">[RFC5226]</a></td>
+<td class="author-text">Narten, T. and H. Alvestrand, &ldquo;<a href="http://tools.ietf.org/html/rfc5226">Guidelines for Writing an IANA Considerations Section in RFCs</a>,&rdquo; BCP&nbsp;26, RFC&nbsp;5226, May&nbsp;2008 (<a href="ftp://ftp.isi.edu/in-notes/rfc5226.txt">TXT</a>).</td></tr>
+</table>
+
+<a name="anchor54"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="TOCbug" align="right"><tr><td class="TOCbug"><a href="#toc">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.A"></a><h3>Appendix A.&nbsp;
+Change Log </h3>
+
+<p>-01
+</p>
+<p>
+            </p>
+<ul class="text">
+<li>Fixed category and updates from template
+</li>
+</ul><p>
+          
+</p>
+<p>-00
+</p>
+<p>
+            </p>
+<ul class="text">
+<li>Initial draft
+</li>
+</ul><p>
+          
+</p>
+<a name="rfc.authors"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="TOCbug" align="right"><tr><td class="TOCbug"><a href="#toc">&nbsp;TOC&nbsp;</a></td></tr></table>
+<h3>Author's Address</h3>
+<table width="99%" border="0" cellpadding="0" cellspacing="0">
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text">Kris Zyp (editor)</td></tr>
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text">SitePen (USA)</td></tr>
+</table>
+</body></html>
+

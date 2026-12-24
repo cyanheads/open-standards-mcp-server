@@ -222,12 +222,12 @@ function dateOf(sections: readonly ParsedSection[]): string | undefined {
   return undefined;
 }
 
-/** Core gives each of its terms a heading, and explains it in the first paragraph there. A heading for several, such as "Root Schema and Subschemas", doesn't say which of them that paragraph is about. */
+/** Core gives each of its terms a heading, and explains it in the first paragraph there. The section is "Definitions" or "Core terminology", and `definitions` is a keyword. A heading for several, such as "Root Schema and Subschemas", doesn't say which of them that paragraph is about. */
 function markDefinitions(sections: readonly ParsedSection[]): void {
   const within = new Set<string>();
   for (const { blocks, heading, id, parent } of sections) {
     const isTerm = parent !== undefined && within.has(parent);
-    if (isTerm || /^(?:definitions|core terminology)$/i.test(heading)) within.add(id);
+    if (isTerm || /^(?:Definitions|Core [Tt]erminology)$/.test(heading)) within.add(id);
     const [first] = blocks;
     if (!isTerm || first?.kind !== 'paragraph' || /, | and /.test(heading)) continue;
     first.kind = 'definition';

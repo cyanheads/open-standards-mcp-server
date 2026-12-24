@@ -179,6 +179,15 @@ describe('the lists', () => {
     expect((await entriesOf('openapi')).map(({ version }) => version)).toEqual(RELEASES);
   });
 
+  it('leave out a release candidate', async () => {
+    const page = withReleases(['3.3.0-rc1', ...RELEASES, '3.0.0-rc2']);
+    const entries = await entriesOf('openapi', htmlPage(page));
+    expect(entries.map(({ version }) => version)).toEqual(RELEASES);
+    // It doesn't count as one of the releases that must be there.
+    const fewer = htmlPage(withReleases(['3.3.0-rc1', ...RELEASES.slice(1)]));
+    await expect(entriesOf('openapi', fewer)).rejects.toMatchObject(UNAVAILABLE);
+  });
+
   it('leave out a release of one of the others', async () => {
     const link = '<li><a href="/overlay/v1.2.0.html">v1.2.0</a></li>';
     const first = '<ul> <li><a href="/oas/v3.2.1';
@@ -240,7 +249,7 @@ describe('the lists', () => {
     ['cut off after them', LISTS.openapi.text.slice(0, LISTS.openapi.text.indexOf('<footer>'))],
     ['empty', ''],
     ['of an error, sent as an answer', '<!DOCTYPE html>\n<title>Site not found</title>\n'],
-    ['with a release candidate', withReleases(['3.3.0-rc1', ...RELEASES])],
+    ['with a release named otherwise', withReleases(['next', ...RELEASES])],
     ['under another heading', replaced(LISTS.openapi.text, 'OpenAPI Specification </h1>', '</h1>')],
   ])('are no lists when the page is one %s', async (_, body) => {
     await expect(entriesOf('openapi', htmlPage(body))).rejects.toMatchObject({

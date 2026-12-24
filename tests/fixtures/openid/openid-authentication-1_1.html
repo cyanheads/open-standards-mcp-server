@@ -1,0 +1,217 @@
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html lang="en"><head><title>OpenID Authentication 1.1</title>
+<meta http-equiv="Expires" content="Tue, 13 Jun 2006 19:04:16 +0000">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="description" content="OpenID Authentication 1.1">
+<meta name="generator" content="xml2rfc v1.30 (http://xml.resource.org/)">
+</head>
+<body>
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<table summary="layout" width="66%" border="0" cellpadding="0" cellspacing="0"><tr><td><table summary="layout" width="100%" border="0" cellpadding="2" cellspacing="1">
+<tr><td class="header">&nbsp;</td><td class="header">D. Recordon</td></tr>
+<tr><td class="header">&nbsp;</td><td class="header">B. Fitzpatrick</td></tr>
+<tr><td class="header">&nbsp;</td><td class="header">May 2006</td></tr>
+</table></td></tr></table>
+<div align="right"><span class="title"><br />OpenID Authentication 1.1</span></div>
+
+<h3>Abstract</h3>
+
+<p>OpenID Authenticaion provides a way to prove that an End User
+      owns an Identity URL. It does this without passing around their
+      password, email address, or anything they don't want it
+      to.
+</p>
+<p>OpenID is completely decentralized meaning that anyone
+      can choose to be a Consumer or Identity Provider without having
+      to register or be approved by any central authority.  End User's
+      can pick which Identity Provider they wish to use and preserve
+      their Identity as they move between Providers.
+</p>
+<p>While nothing in the protocol requires JavaScript or modern
+      browsers, the authentication scheme plays nicely with
+      "AJAX"-style setups, so an End User can prove their Identity to
+      a Consumer without having to leave the page they are on.
+</p>
+<p>The OpenID Authentication specification does not provide any
+      mechanism to exchange profile information, though Consumers of
+      an Identity can learn more about an End User from any public,
+      semantically interesting documents linked thereunder (FOAF, RSS,
+      Atom, vCARD, etc.).  Extensions are being built on top of the
+      foundation created by OpenID Authentication to provide
+      mechanisms to exchange profile information.
+</p><a name="toc"></a><br /><hr />
+<h3>Table of Contents</h3>
+<p class="toc">
+<a href="#anchor1">1.</a>&nbsp;
+Requirements Notation<br />
+<a href="#anchor2">2.</a>&nbsp;
+Terminology<br />
+<a href="#anchor3">3.</a>&nbsp;
+Overview<br />
+<a href="#rfc.references1">6.</a>&nbsp;
+Normative References<br />
+<a href="#rfc.authors">&#167;</a>&nbsp;
+Authors' Addresses<br />
+</p>
+<br clear="all" />
+
+<a name="anchor1"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.1"></a><h3>1.&nbsp;Requirements Notation</h3>
+
+<p>The key words "MUST", "MUST NOT", "REQUIRED", "SHALL",
+      "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY",
+      and "OPTIONAL" in this document are to be interpreted as
+      described in <a class="info" href="#RFC2119">[RFC2119]<span> (</span><span class="info">Bradner, B., &ldquo;Key words for use in RFCs to Indicate Requirement Levels,&rdquo; .</span><span>)</span></a>.
+</p>
+<a name="anchor2"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.2"></a><h3>2.&nbsp;Terminology</h3>
+
+<p>
+	</p>
+<blockquote class="text"><dl>
+<dt>End User:</dt>
+<dd>The actual human user who wants to
+	  prove their Identity to a Consumer.
+</dd>
+<dt>Identifier:</dt>
+<dd>An Identifier is just a URL. The whole
+	  flow of the OpenID Authentication protocol is about proving
+	  that an End User is, owns, a URL.
+</dd>
+<dt>Claimed Identifier:</dt>
+<dd>An Identifier that the End
+	  User says they own, though that has not yet been verified by
+	  the Consumer.
+</dd>
+<dt>Verified Identifier:</dt>
+<dd>An Identifier that the
+	  End User has proven to a Consumer that they own.
+</dd>
+</dl></blockquote><p>
+      
+</p>
+<a name="anchor3"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.3"></a><h3>3.&nbsp;Overview</h3>
+
+<a name="anchor4"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.3.1"></a><h3>3.1.&nbsp;Transforming a HTML Document Into an Identifier</h3>
+
+<p>In order for a Consumer to know the Identity Provider
+	authoritative for an Identifier, the End User must add markup to
+	the HEAD section of the HTML document located at their
+	URL. The host of the HTML document is NOT REQUIRED to also be
+	the End User's Identity Provider; the Identifier URL and
+	Identity Provider can be fully decoupled services.
+</p>
+<p>To use http://example.com/ as the End User's Identifier
+	http://openid.example.com as their Identity Provider, the
+	following tag would be added to the HEAD section of the HTML
+	document returned when fetching their Identifier URL.
+</p>
+<p>&lt;link rel="openid.server"
+	href="http://openid.example.com/"&gt;
+</p>
+<a name="anchor12"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.4"></a><h3>4.&nbsp;Modes</h3>
+
+<a name="mode_associate"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.4.1"></a><h3>4.1.&nbsp;associate</h3>
+
+<p>
+	  </p>
+<ul class="text">
+<li>Description: Establish a shared secret between Consumer
+	    and Identity Provider.
+</li>
+<li>HTTP method: POST
+</li>
+<li>Flow: Consumer -> IdP -> Consumer
+</li>
+</ul><p>
+	
+</p>
+<a name="anchor13"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.4.1.1"></a><h3>4.1.1.&nbsp;Request Parameters</h3>
+
+<p>
+	    </p>
+<ul class="text">
+<li>
+		openid.mode
+		
+<blockquote class="text">
+<p>Value: "associate"
+</p>
+</blockquote>
+	      
+</li>
+<li>
+		openid.assoc_type
+		
+<blockquote class="text">
+<p>Value: Preferred association type
+</p>
+<p>Default: "HMAC-SHA1"
+</p>
+<p>Note: Optional; Currently only one value.
+</p>
+</blockquote>
+	      
+</li>
+</li>
+</ul><p>
+	  
+</p>
+<a name="defaults"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.A"></a><h3>Appendix A.&nbsp;Default Values</h3>
+
+<a name="pvalue"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<a name="rfc.section.A.1"></a><h3>Appendix A.1.&nbsp;Diffie-Hellman P Value</h3>
+
+<p>
+	    1551728981814736974712322577637155\
+	    3991572480196691540447970779531405\
+	    7629378541917580651227423698188993\
+	    7278161526466314385615958256881888\
+	    8995127215884267541995034125870655\
+	    6549803580104870537681476726513255\
+	    7470407658574792912915723345106432\
+	    4509471500722962109419434978392598\
+	    4760375594985848253359305585439638443
+	  
+</p>
+<a name="rfc.references1"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<h3>6.&nbsp;Normative References</h3>
+<table width="99%" border="0">
+<tr><td class="author-text" valign="top"><a name="RFC2119">[RFC2119]</a></td>
+<td class="author-text">Bradner, B., &ldquo;Key words for use in RFCs to Indicate Requirement Levels.&rdquo;</td></tr>
+<tr><td class="author-text" valign="top"><a name="RFC2396">[RFC2396]</a></td>
+<td class="author-text">Berners-Lee, T., &ldquo;Uniform Resource Identifiers (URI): Generic Syntax.&rdquo;</td></tr>
+<tr><td class="author-text" valign="top"><a name="RFC2631">[RFC2631]</a></td>
+<td class="author-text">Rescorla, E., &ldquo;Diffie-Hellman Key Agreement Method.&rdquo;</td></tr>
+</table>
+
+<a name="rfc.authors"></a><br /><hr />
+<table summary="layout" cellpadding="0" cellspacing="2" class="bug" align="right"><tr><td class="bug"><a href="#toc" class="link2">&nbsp;TOC&nbsp;</a></td></tr></table>
+<h3>Authors' Addresses</h3>
+<table width="99%" border="0" cellpadding="0" cellspacing="0">
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text">David
+							Recordon</td></tr>
+<tr cellpadding="3"><td>&nbsp;</td><td>&nbsp;</td></tr>
+<tr><td class="author-text">&nbsp;</td>
+<td class="author-text">Brad
+							   Fitzpatrick</td></tr>
+</table>
+</body></html>
