@@ -3,6 +3,7 @@
  * @module src/services/sources/shared/pdf/tagged-page
  */
 
+import { numberOf, readMark } from './list-marks.js';
 import type { PageBlock, TextBlock } from './page-block.js';
 import { linesOf, type TextLine, type TextRun } from './text-lines.js';
 
@@ -14,9 +15,9 @@ export type PageItem =
 export interface TagNode {
   alt?: string;
   children: readonly (TagNode | TagContent)[];
-  colSpan?: number;
+  colSpan?: number | undefined;
   role: string;
-  rowSpan?: number;
+  rowSpan?: number | undefined;
 }
 
 /** The place of a marked-content run in the tree, by its id. */
@@ -52,14 +53,6 @@ const isItemPart = (child: TagNode | TagContent) =>
 
 const SOFT_HYPHEN = String.fromCodePoint(0xad);
 
-/** Marks that only say "item". Files made with Word use private-use characters and control characters for some of them. */
-const BULLET = new RegExp(
-  `^(?:[•●▪■◦○□➢➤✓❖§*·–—-]|o(?=\\s|$)|[${String.fromCodePoint(0xe000)}-${String.fromCodePoint(0xf8ff)}]|${String.fromCodePoint(0xfffd)})(?:\\s+|$)`,
-  'u',
-);
-/** `1.`, `a)`, `(iii)`, `[12]`. */
-const ORDINAL = /^(?:\(?(?:\d{1,3}|[a-z]|[ivxl]{1,6})[.)]|\[[^\]\s]{1,12}\])(?=\s|$)/i;
-
 /** A cell spans at most this many columns, whatever the file says. */
 const MOST_COLUMNS = 256;
 
@@ -80,6 +73,7 @@ interface Context {
 
 /** Reads the blocks of one page. */
 class TaggedPage {
+  readonly artifacts: TextRun[][] = [];
   readonly blocks: PageBlock[] = [];
   readonly #page: number;
   /** The runs of each marked-content id of the tree. An id is taken out when its text has been used. */
@@ -107,6 +101,8 @@ class TaggedPage {
     const open: { id?: string; tag?: string }[] = [];
     const before: TextRun[] = [];
     let last = before;
+    /** The artifact that the text read now is in. */
+    let artifact: { runs: TextRun[]; owner: object } | undefined;
     for (const item of items) {
       if (item.type === 'begin') open.push(item);
       else if (item.type === 'end') open.pop();
@@ -114,7 +110,14 @@ class TaggedPage {
         const owner = open.findLast(
           ({ id, tag }) => (id !== undefined && known.has(id)) || tag === 'Artifact',
         );
-        if (owner?.tag === 'Artifact' && !known.has(owner.id ?? '')) continue;
+        if (owner?.tag === 'Artifact' && !known.has(owner.id ?? '')) {
+          if (artifact?.owner !== owner) {
+            artifact = { owner, runs: [] };
+            this.artifacts.push(artifact.runs);
+          }
+          artifact.runs.push(item.run);
+          continue;
+        }
         const id = owner?.id;
         if (id !== undefined) {
           last = this.#runs.get(id) ?? [];
@@ -249,32 +252,17 @@ class TaggedPage {
     if (first === undefined) return;
     const start = item.start ?? first.start;
     if (label !== '') {
-      const marker = label.replace(BULLET, '').trim();
+      const marker = numberOf(label);
       this.#pushLines({ kind: 'list_item', ...(marker !== '' && { marker }), start }, lines);
       return;
     }
     // Without a label of its own the mark is the beginning of the text, or the item began on the page before.
-    const printed = first.text.trimStart();
-    const bullet = BULLET.exec(printed)?.[0];
-    const marker = bullet === undefined ? ORDINAL.exec(printed)?.[0] : undefined;
-    const mark = bullet ?? marker;
-    if (mark === undefined) {
+    const marked = readMark(first);
+    if (marked === undefined) {
       this.#pushLines({ kind: 'list_item', isUnmarked: true, start }, lines);
       return;
     }
-    const cut = first.text.length - printed.length + mark.length;
-    const { raised, ...line } = first;
-    const rest: TextLine = {
-      ...line,
-      text: first.text.slice(cut),
-      ...(raised && {
-        raised: raised.map((each) => ({
-          ...each,
-          start: each.start - cut,
-          end: each.end - cut,
-        })),
-      }),
-    };
+    const { number: marker, rest } = marked;
     this.#pushLines(
       { kind: 'list_item', ...(marker !== undefined && { marker }), start },
       /\S/.test(rest.text) ? [rest, ...lines.slice(1)] : lines.slice(1),
@@ -356,11 +344,19 @@ function markAddress(runs: TextRun[]): TextRun[] {
   return runs.map((run) => ({ ...run, isAddress: true }));
 }
 
-/** Reads the text of one page as its tags divide it, in the order of the tag tree. Page headers, footers, and drawings, which the file marks as artifacts, are left out. */
+/** The text of one page. */
+export interface TaggedText {
+  /** The text of each run that the file marks as an artifact outside its tree: headers, footers, and also labels of drawings and whole forms. */
+  artifacts: TextRun[][];
+  blocks: PageBlock[];
+}
+
+/** Reads the text of one page as its tags divide it, in the order of the tag tree. */
 export function readTaggedPage(
   page: number,
   items: readonly PageItem[],
   root: TagNode,
-): PageBlock[] {
-  return new TaggedPage(page, items, root).blocks;
+): TaggedText {
+  const { artifacts, blocks } = new TaggedPage(page, items, root);
+  return { artifacts, blocks };
 }

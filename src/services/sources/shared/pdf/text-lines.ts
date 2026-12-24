@@ -13,6 +13,8 @@ export interface TextRun {
   font: string;
   /** Part of a link whose text is a web address. */
   isAddress?: boolean;
+  /** It runs up or down the page, or at an angle, so its baseline is no height on the page. */
+  isTurned?: boolean;
   size: number;
   /** Position along the direction of writing. */
   start: number;
@@ -66,6 +68,7 @@ export function readRun({ fontName, str, transform, width }: TextItem): TextRun 
   return {
     baseline: y * cos - x * sin,
     font: fontName,
+    ...(Math.abs(sin) > 0.01 && { isTurned: true }),
     size: Math.hypot(c, d),
     start: x * cos + y * sin,
     text: str.replaceAll(NUL, '').replace(CONTROL, UNREADABLE),
@@ -116,7 +119,7 @@ function writeLine(
     const isPower = power.startsWith('^');
     if (isPower) text = base;
     const start = text.length;
-    text += isPower ? power : pending;
+    text += isPower ? power + (/\s$/.test(pending) ? ' ' : '') : pending;
     const number = pending.trim();
     if (FOOTNOTE_MARK.test(number)) raised.push({ start, end: text.length, number });
     pending = '';
@@ -126,7 +129,9 @@ function writeLine(
     const hasGap = end !== undefined && run.start - end > size * SPACE;
     const space = hasGap && !/\s$/.test(before) && !/^\s/.test(run.text) ? ' ' : '';
     const isRaised =
-      run.size < size * SMALL && run.baseline - baseline > size * RAISED && text !== '';
+      run.size < size * SMALL &&
+      run.baseline - baseline > size * RAISED &&
+      (text !== '' || FOOTNOTE_MARK.test(run.text.trim()));
     if (isRaised && /\S/.test(run.text)) pending += (pending === '' ? '' : space) + run.text;
     else {
       settle();
@@ -153,7 +158,14 @@ export function linesOf(runs: readonly TextRun[], size = mainSize(runs)): TextLi
   const close = (next?: TextRun) => {
     const [first] = open;
     if (first !== undefined) {
-      const { raised, text } = writeLine(open, baseline, size);
+      const { text, ...written } = writeLine(open, baseline, size);
+      const number = text.trim();
+      // A file can draw the mark of a footnote after the whole line it stands in.
+      const isMark =
+        lines.length > 0 &&
+        FOOTNOTE_MARK.test(number) &&
+        open.every((run) => run.size < size * SMALL || !/\S/.test(run.text));
+      const raised = isMark ? [{ start: 0, end: text.length, number }] : written.raised;
       const last = open.findLast((run) => /\S/.test(run.text));
       const tight = next?.isAddress === true && last?.isAddress === true;
       lines.push({

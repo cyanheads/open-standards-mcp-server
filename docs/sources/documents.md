@@ -82,7 +82,7 @@ Limits: 25 MB and 1,000 pages per file, one PDF parse at a time. Past either, th
 
 26 of the 28 NIST PDFs checked are tagged on every page: the file itself says which text is a heading, list item, table cell, footnote, or page furniture. Read the tag tree there, not the layout. SP 800-92 has no tags and no outline, and SP 800-16 is a scan with a few. SP 800-32 and SP 800-38A have tags and no outline.
 
-1. Each text item sits in a marked-content run. A run whose id is in the page's tag tree belongs to that tag. A run tagged `Artifact` is a running header, footer, page number, or decoration, and is dropped. An `Artifact` tag inside the tree is a drawing, and its labels are kept (FIPS 198-1, page 11). Text in neither is kept and joined to the block before it: SP 800-207 has a footnote mark and the words ") hosting the enterprise resource." there.
+1. Each text item sits in a marked-content run. A run whose id is in the page's tag tree belongs to that tag. An artifact outside the tree is dropped when it is within an inch of the top or bottom edge, or when another page has the same one at the same place, whatever its numbers: a running header, footer, or page number. One without a letter or digit, such as a bullet, is dropped too. Any other becomes a paragraph before the first block below it. An `Artifact` tag inside the tree is a drawing, and its labels are kept (FIPS 198-1, page 11). Text in neither is kept and joined to the block before it: SP 800-207 has a footnote mark and the words ") hosting the enterprise resource." there.
 2. Blocks come out in tag-tree order.
 
 | Tag | Block |
@@ -96,25 +96,29 @@ Limits: 25 MB and 1,000 pages per file, one PDF parse at a time. Past either, th
 | `P` holding other block tags | a container: each child is its own block (FIPS 203, Algorithm 1) |
 
 3. **Tables across pages.** `getStructTree()` returns the whole table on every page it touches, with empty cells for the other pages. Drop rows that are empty on this page. A table that starts a page continues the one before it when both trees have the same row count.
-4. **Paragraphs across pages.** Join when the first does not end in `. : ; ? ! )` or a closing quote and the second starts with a lowercase letter, a digit, or an opening bracket. FIPS 186-5 has 16.
+4. **Paragraphs across pages.** Join when the first block has no end mark (`. : ; ? !`, a closing bracket or quote), its last line reaches the right edge, no other block goes on with that line, and the second block is in the same column or fills its line and begins with a lowercase letter, a digit, or an opening bracket. A capital counts only after a word no sentence ends with ("in ⏐ Appendix A.4.1"). A block that begins with a list mark is never joined.
 5. **Line ends.** Lines join with a space. After a line-end hyphen: drop it when the tag's `alt` is U+00AD (FIPS 203). Otherwise join without the hyphen if the unbroken word occurs more often in the document than the hyphenated one, and keep the hyphen in every other case.
 6. **Superscripts** are items under 85% of the block's main size whose baseline is raised by more than 15% of it.
 7. **Symbol fonts.** Code points U+F020 to U+F0FF in a font named `Symbol` map through Adobe's Symbol encoding (FIPS 180-4 has 466: U+F0C5 is ⊕, U+F0D9 is ∧). U+F8E6 to U+F8FE are bracket pieces and map to U+239B and following. Look up the font name only on pages that hold such a character.
 8. **A font that gives every formula letter twice** gives many of them wrong: FIPS 186-5's `0 < k < n` reads as two d's. Each pair becomes U+FFFD, so that the caller is told to open the page.
 9. **Characters.** U+0000 is dropped, and other control characters become U+FFFD.
+10. **Footnotes** follow the block that holds their mark, and the mark leaves the text. After a word or an end mark, a raised number is a mark. After a bracket or a document number it is one only when it is the sole candidate on the page, and so is a number of 10 or more after a single letter. After a plain number it is an exponent and stays. A paragraph that begins with a small raised number is a footnote when the page has its mark (FIPS 197, FIPS 203).
+11. **Steps** set as paragraphs are list items when their numbers follow each other at one place on the page. FIPS 186-5 has about 300.
 
 ### Sections from an outline
 
-An outline of five or more entries gives the sections. Find each entry's heading on the page it points to, by the first rule that fits. Compare text with everything but letters and digits removed.
+An outline of five or more entries gives the sections. Find each entry's heading on the page it points to, or on the one before or after it (FIPS 203 § 2.4.3), by the first rule that fits. Compare text with everything but letters and digits removed.
 
 1. One block equals the title.
 2. Consecutive blocks joined equal it. Word often tags the number as a list label and the title as the heading: 35 of the 41 entries in SP 800-38D.
 3. A block equals the title with a number in front (FIPS 140-2 "Physical Security", printed "4.5 Physical Security").
 4. The title is only inside a table cell: not a section (7 entries in FIPS 140-2).
 5. A paragraph starts with the title: the section starts there and the paragraph keeps its text (FIPS 140-3 "1. Name of Standard").
-6. A heading block within 60 points below the target height.
+6. A heading block within 60 points below the target height. When it has other words than the title, the section starts there and the page keeps its text.
 
-The heading is the matched block's text. When that has fewer letters than the outline title, use the title: FIPS 197 prints "Definitions", and its text layer holds "Defnitions".
+The heading is the matched block's text. When that has fewer letters than the outline title, or spaces inside its words, use the title: FIPS 197 prints "Definitions", and its text layer holds "Defnitions".
+
+A numbered heading that the outline lacks is added when the contents list names it, or when its tag and number put it under the current section. FIPS 201-3 has 22, such as § 4.1.4.1.
 
 | Document | Outline entries | Matched on the right page |
 |:---------|--:|--:|
@@ -122,11 +126,11 @@ The heading is the matched block's text. When that has fewer letters than the ou
 | SP 800-207 | 69 | 68; the other is the document title |
 | SP 800-38D | 41 | 41 |
 | SP 800-61r3 | 15 | 15 |
-| SP 800-53r5 | 358 | 356; the others are the document title and PS-1 |
+| SP 800-53r5 | 358 | 356; the others are the document title and a second entry for PS-1 |
 | SP 800-34r1 | 79 | 79 |
 | SP 800-88r2 | 54 | 54 |
 
-**No outline** (FIPS 180-4, 200, 202): a section starts at each heading-tagged block after the last contents entry, and at each block whose text equals a contents entry with its leader dots and page number removed. FIPS 200 tags only four of its seven headings; the contents supply "4 Security Control Selection", tagged as a paragraph, and two appendices.
+**No outline** (FIPS 180-4, 200, 202): a section starts at each heading-tagged block after the last contents entry, and at each block whose text equals a contents entry with its leader dots and page number removed. FIPS 200 tags only four of its seven headings; the contents supply "4 Security Control Selection", tagged as a paragraph, and two appendices. A caption that the contents list names is no section. Where there is a contents list, a tagged heading that isn't in it counts only with a number, since SP 800-22 tags pieces of its formulas. "A Security" and "B Examples" are numbered A and B when the letters run in order.
 
 ### Untagged PDFs (SAML 2.0)
 

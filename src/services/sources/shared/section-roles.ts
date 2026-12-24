@@ -30,8 +30,9 @@ const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
     /^(?:index|indices|index of .*|terms index|terms defined (?:by|in) .*|(?:property|properties|idl|selectors?|at-rules?|values?|term) index)$/i,
   ],
   [
+    // Two versions, not two algorithms: FIPS 186-5 has "Differences between EdDSA and HashEdDSA".
     'changes',
-    /^(?:(?:summary|list|log) of )?(?:(?:significant|recent|major|minor|substantive|substantial|editorial|other|further) )?(?:changes?|differences|modifications|additions(?: and changes)?|updates(?= (?:since|from))|corrections(?: and clarifications)?)(?: (?:since|from|between|in|to|made|introduced|relative|compared|for|that introduce|with|of) .*)?$|^(?:change ?logs?|revision history|document history|release history|history of changes|document revision history|version history|errata|comparison with .*|new features in .*|appendix: change ?log)$/i,
+    /^(?:(?:summary|list|log) of )?(?:(?:significant|recent|major|minor|substantive|substantial|editorial|other|further) )?(?:changes?|differences(?! between (?!.*(?:\d[.-]\d|\brfc ?\d|\b(?:drafts?|earlier|editions?|previous|prior|releases?|revisions?|versions?)\b)))|modifications|additions(?: and changes)?|updates(?= (?:since|from))|corrections(?: and clarifications)?)(?: (?:since|from|between|in|to|made|introduced|relative|compared|for|that introduce|with|of) .*)?$|^(?:change ?logs?|revision history|document history|release history|history of changes|document revision history|version history|errat(?:a|um)|comparison with .*(?:\d[.-]\d|\brfc ?\d|\b(?:drafts?|earlier|editions?|previous|prior|releases?|revisions?|versions?)\b).*|new features in .*|appendix: change ?log)$/i,
   ],
 ];
 

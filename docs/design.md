@@ -1359,7 +1359,10 @@ src/
       source-adapter.ts             the contract
       registry.ts                   every adapter, once
       shared/                       html-walk.ts  html-reader.ts  page-text.ts  pdf-reader.ts  markdown-reader.ts
-                                    pdf/ text-lines.ts  font-text.ts  page-block.ts  tagged-page.ts
+                                    pdf/ page-content.ts  text-lines.ts  font-text.ts  tagged-page.ts
+                                    page-block.ts  furniture.ts  notes.ts  outline.ts  headings.ts
+                                    section-number.ts  join-blocks.ts  hyphens.ts  lists.ts  list-marks.ts
+                                    sections.ts
                                     section-roles.ts  superscript.ts  document-notices.ts  typescript-types.ts
         profiles/                   one file per markup family
       ietf-rfc.ts  ietf-draft.ts  w3c.ts  webref.ts  whatwg.ts  ecma.ts  openid.ts  openapi.ts
