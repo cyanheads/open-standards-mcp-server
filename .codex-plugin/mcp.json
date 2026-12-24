@@ -7,6 +7,12 @@
     ],
     "env": {
       "MCP_TRANSPORT_TYPE": "stdio"
-    }
+    },
+    "env_vars": [
+      "STANDARDS_DATA_DIR",
+      "STANDARDS_INDEX",
+      "STANDARDS_CLAMP_LIMITS",
+      "GITHUB_TOKEN"
+    ]
   }
 }

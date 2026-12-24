@@ -21,6 +21,34 @@
           "format": "string",
           "isRequired": false,
           "default": "info"
+        },
+        {
+          "name": "STANDARDS_DATA_DIR",
+          "description": "Folder for the local database. By default a folder of the server's own in the user's cache directory.",
+          "format": "filepath",
+          "isRequired": false
+        },
+        {
+          "name": "STANDARDS_INDEX",
+          "description": "Reads the standards into a local search index in the background, about 1.2 GB when complete. When off, a search covers what is stored already and the documents it reads for the call.",
+          "format": "string",
+          "isRequired": false,
+          "default": "on",
+          "choices": ["on", "off"]
+        },
+        {
+          "name": "STANDARDS_CLAMP_LIMITS",
+          "description": "Lowers a limit over a tool's maximum to that maximum. When false, such a limit is an error.",
+          "format": "boolean",
+          "isRequired": false,
+          "default": "true"
+        },
+        {
+          "name": "GITHUB_TOKEN",
+          "description": "Raises the GitHub API limit from 60 requests an hour, for WHATWG comparisons by date and release checks. Needs no scopes, and is sent only to api.github.com.",
+          "format": "string",
+          "isRequired": false,
+          "isSecret": true
         }
       ],
       "transport": {
@@ -74,6 +102,34 @@
           "format": "string",
           "isRequired": false,
           "default": "info"
+        },
+        {
+          "name": "STANDARDS_DATA_DIR",
+          "description": "Folder for the local database. By default a folder of the server's own in the user's cache directory.",
+          "format": "filepath",
+          "isRequired": false
+        },
+        {
+          "name": "STANDARDS_INDEX",
+          "description": "Reads the standards into a local search index in the background, about 1.2 GB when complete. When off, a search covers what is stored already and the documents it reads for the call.",
+          "format": "string",
+          "isRequired": false,
+          "default": "on",
+          "choices": ["on", "off"]
+        },
+        {
+          "name": "STANDARDS_CLAMP_LIMITS",
+          "description": "Lowers a limit over a tool's maximum to that maximum. When false, such a limit is an error.",
+          "format": "boolean",
+          "isRequired": false,
+          "default": "true"
+        },
+        {
+          "name": "GITHUB_TOKEN",
+          "description": "Raises the GitHub API limit from 60 requests an hour, for WHATWG comparisons by date and release checks. Needs no scopes, and is sent only to api.github.com.",
+          "format": "string",
+          "isRequired": false,
+          "isSecret": true
         }
       ],
       "transport": {

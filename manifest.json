@@ -21,7 +21,11 @@
       "env": {
         "MCP_TRANSPORT_TYPE": "stdio",
         "MCP_AUTH_MODE": "none",
-        "NODE_ENV": "production"
+        "NODE_ENV": "production",
+        "STANDARDS_DATA_DIR": "${user_config.standards_data_dir}",
+        "STANDARDS_INDEX": "${user_config.standards_index}",
+        "STANDARDS_CLAMP_LIMITS": "${user_config.standards_clamp_limits}",
+        "GITHUB_TOKEN": "${user_config.github_token}"
       }
     }
   },
@@ -31,6 +35,36 @@
     }
   },
   "tools_generated": true,
-  "prompts_generated": true,
-  "user_config": {}
+  "prompts_generated": false,
+  "user_config": {
+    "standards_data_dir": {
+      "type": "string",
+      "title": "Data folder",
+      "description": "Folder for the local database. Leave it blank for a folder of the server's own in your cache directory.",
+      "required": false,
+      "default": ""
+    },
+    "standards_index": {
+      "type": "boolean",
+      "title": "Background index",
+      "description": "Reads the standards into a local search index in the background, about 1.2 GB when complete. When off, a search covers what is stored already and the documents it reads for the call.",
+      "required": false,
+      "default": true
+    },
+    "standards_clamp_limits": {
+      "type": "boolean",
+      "title": "Lower limits that are too high",
+      "description": "Lowers a limit over a tool's maximum to that maximum. When off, such a limit is an error.",
+      "required": false,
+      "default": true
+    },
+    "github_token": {
+      "type": "string",
+      "title": "GitHub token",
+      "description": "Optional. Raises the GitHub API limit from 60 requests an hour, for WHATWG comparisons by date and release checks. Needs no scopes, and is sent only to api.github.com.",
+      "required": false,
+      "sensitive": true,
+      "default": ""
+    }
+  }
 }

@@ -33,6 +33,33 @@
     "streamable-http",
     "cyanheads"
   ],
+  "userConfig": {
+    "standards_data_dir": {
+      "type": "string",
+      "title": "Data folder",
+      "description": "Folder for the local database. Leave it blank for a folder of the server's own in your cache directory.",
+      "default": ""
+    },
+    "standards_index": {
+      "type": "boolean",
+      "title": "Background index",
+      "description": "Reads the standards into a local search index in the background, about 1.2 GB when complete. When off, a search covers what is stored already and the documents it reads for the call.",
+      "default": true
+    },
+    "standards_clamp_limits": {
+      "type": "boolean",
+      "title": "Lower limits that are too high",
+      "description": "Lowers a limit over a tool's maximum to that maximum. When off, such a limit is an error.",
+      "default": true
+    },
+    "github_token": {
+      "type": "string",
+      "title": "GitHub token",
+      "description": "Optional. Raises the GitHub API limit from 60 requests an hour, for WHATWG comparisons by date and release checks. Needs no scopes, and is sent only to api.github.com.",
+      "sensitive": true,
+      "default": ""
+    }
+  },
   "mcpServers": {
     "open-standards-mcp-server": {
       "command": "npx",
@@ -41,7 +68,11 @@
         "@cyanheads/open-standards-mcp-server"
       ],
       "env": {
-        "MCP_TRANSPORT_TYPE": "stdio"
+        "MCP_TRANSPORT_TYPE": "stdio",
+        "STANDARDS_DATA_DIR": "${user_config.standards_data_dir}",
+        "STANDARDS_INDEX": "${user_config.standards_index}",
+        "STANDARDS_CLAMP_LIMITS": "${user_config.standards_clamp_limits}",
+        "GITHUB_TOKEN": "${user_config.github_token}"
       }
     }
   }
