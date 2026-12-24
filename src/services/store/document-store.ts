@@ -93,7 +93,8 @@ export interface Coverage {
 
 /** Searched: `body` holds its blocks. The others keep their words in `json`, because every row of the table has a row in the full-text index, and theirs has to be empty. */
 const SEARCHED_ROLES: ReadonlySet<SectionRole> = new Set(['body', 'changes']);
-const BLOCK_GAP = '\n\n';
+/** Between two blocks in `sections.body`, and so in the places a search gives. */
+export const BLOCK_GAP = '\n\n';
 
 /** A failed document is tried again after an hour, a day, and a week. */
 const RETRY_AFTER_MS = [3_600_000, 86_400_000, 604_800_000];

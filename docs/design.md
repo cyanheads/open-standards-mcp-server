@@ -409,7 +409,7 @@ A document that resolves but has no readable text is a success with its link and
 
 | Input | Type | Notes |
 |:------|:-----|:------|
-| `query` | string | Words, or phrases in double quotes. Word forms match (retry, retries). The first 32 distinct words count |
+| `query` | string | Words, or phrases in double quotes. Word forms match (retry, retries). The first 16 words count, after words such as `the` and `of` |
 | `bodies` | enum[]? | Limits the search to these publishers |
 | `documents` | string[]? | Citations to search inside, such as `RFC 9110`. The first 25 are searched, and read live when they aren't indexed |
 | `include_superseded` | boolean, `false` | Also returns sections of documents that were replaced, withdrawn, or expired |
@@ -442,7 +442,8 @@ Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 | `superseded_matches` > 0 | `{n} more sections match in documents that are no longer current. Set include_superseded to see them.` |
 | `not_searched` isn't empty | `{n} of the named documents could not be searched; not_searched says why.` |
 | The query contains a citation and `documents` is empty | `{id} is a document. To search only inside it, pass it in documents.` |
-| Words past the 32nd | `Only the first 32 words were used. Left out: …` |
+| Words past the 16th | `Only the first 16 words were used. Left out: …` |
+| The walk has returned 10,000 sections and more are left | `This list ends after 10,000 sections, with {n} left. Add words, or name documents or bodies, to reach the rest.` |
 | A draft or unindexed title matches the query and nothing else did | `{title} is not in the index. Open it with standards_get_sections.` |
 
 ### standards_search_documents
@@ -456,8 +457,8 @@ Errors: `invalid_input`, `invalid_cursor`, `source_unavailable`.
 | `statuses` | string[]? | The publisher's own terms, such as `Proposed Standard`, in any case |
 | `group` | string? | Working group or committee, such as `httpbis` |
 | `published_after`, `published_before` | string? | `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`, inclusive. A date less precise than the filter matches when any day in it does |
-| `include_drafts` | boolean, `true` | |
-| `sort` | `relevance` \| `newest` | Default `relevance`; `newest` when there is no `query` |
+| `include_drafts` | boolean, `true` | `false` also leaves out the drafts that became RFCs, which have a row of their own |
+| `sort` | `relevance` \| `newest` | Default `relevance`; `newest` when there is no `query`. Of equal dates, the one its list names later comes first |
 | `limit` | 20, cap 1,000 | |
 | `cursor` | string? | |
 
@@ -923,7 +924,8 @@ CREATE TABLE definitions (
   origin TEXT NOT NULL,                                                -- the list or part it came from, or 'document'
   CHECK (entry IS NOT NULL OR source IS NOT NULL));
 CREATE INDEX definitions_key ON definitions (key);
-CREATE INDEX definitions_entry ON definitions (entry);
+CREATE INDEX definitions_entry ON definitions (entry, anchor);
+CREATE INDEX definitions_origin ON definitions (origin, entry);
 CREATE TABLE errata (id TEXT PRIMARY KEY, entry INTEGER NOT NULL, status TEXT NOT NULL, json TEXT NOT NULL);  -- json: Erratum, with its sections
 CREATE INDEX errata_entry ON errata (entry);
 ```
@@ -1006,7 +1008,7 @@ A document outside the index's scope is stored as `named`. It is searched only w
 
 - **Words.** Split on whitespace. Text in double quotes is a phrase. A word with punctuation inside (`Retry-After`, `id_token`, `application/problem+json`) becomes a phrase of its parts. Every term is quoted before it reaches FTS5, so no input is an FTS5 operator. `AND`, `OR`, `NOT`, and `*` have no special meaning.
 - **Function words** (a fixed list of 35 such as `the`, `of`, `how`, `does`) are dropped outside quotes while other words remain. `must`, `should`, `may`, and `not` are never dropped.
-- **At most 32 distinct words.** At 265,540 sections, 32 common words take 0.4 to 0.5 seconds of CPU to rank, about 12 ms each.
+- **At most 16 words,** counting every word of every phrase, after function words are dropped. A sentence of 30 words fits. What is left out is named in a notice.
 - **Word forms** come from the Porter tokenizer. There is no prefix operator: the index holds stems, so `authenticat*` would match nothing.
 
 ### Order
@@ -1014,7 +1016,7 @@ A document outside the index's scope is stored as `named`. It is searched only w
 1. Sections with every word, by `bm25(sections_fts, 8, 2, 1)` (heading, context, body), then `rowid`.
 2. If the page has room, sections with some of the words, by the same function.
 
-Both are one table scan each. Only documents with `scope = 'index'`, or the named ones, and not those with `is_current` false unless `include_superseded` is set. **A document the caller names is always searched, current or not.** `superseded_matches` counts the first query over what was left out. On the trial index, requiring every word and allowing any word gave the same top six for `client retry 503`: §15.6.4 of RFC 9110 first, then its predecessors. Requiring every word is what makes `total` mean something: 9 sections against 2,411.
+Each is a count and then a ranking, all in one read transaction, which costs less than one pass that keeps every match. Only documents with `scope = 'index'`, or the named ones, and not those with `is_current` false unless `include_superseded` is set. **A document the caller names is always searched, current or not.** `superseded_matches` counts the first query over what was left out. On the trial index, requiring every word and allowing any word gave the same top six for `client retry 503`: §15.6.4 of RFC 9110 first, then its predecessors. Requiring every word is what makes `total` mean something: 9 sections against 2,411.
 
 ### Passages
 
@@ -1026,14 +1028,14 @@ The cursor carries the watermark and the rowids already returned. The next page 
 
 - **Nothing repeats and nothing is skipped**, however much the index has grown, because a matching row is either in the returned set or still eligible.
 - **The order of rows not yet returned can shift a little while the index fills**, since BM25 depends on the whole corpus. Adding 5 documents to 96 moved 126 of 500 positions. Paging by offset over an index that doubled repeated 5 rows in 10 walks. This method, over an index that grew by 10 documents between every two pages, repeated and skipped none of 258.
-- Rowids are stored as sorted differences, about 2 bytes each. A cursor is about 150 characters after 10 rows and 450 after 100.
+- Rowids are stored as sorted differences. A cursor is 132 characters after 10 rows, 362 after 100, and about 7,300 after 5,000. **A walk ends after 10,000 rows**, and the last page says how many are left.
 - No document is read live after the first page.
 
 `standards_search_documents` and `standards_find_definitions` page the same way over `entries` and `definitions`.
 
 ### Cursors
 
-`src/domain/cursor.ts`. Base64url of JSON: `{ v, tool, args, … }` plus the first 8 bytes of its SHA-256. `args` is a hash of the normalised arguments except `limit` and `cursor`, so a caller may change the page size. Decoding goes through a strict Zod schema per tool.
+`src/domain/cursor.ts`. Base64url of a JSON array (cursor version, tool, `args`, state), a line feed, the row differences as bytes, and the first 8 bytes of the SHA-256 of all that. `args` is a hash of the normalised arguments except `limit` and `cursor`, so a caller may change the page size. Decoding goes through a strict Zod schema per tool.
 
 | Tools | State |
 |:------|:------|
@@ -1112,7 +1114,7 @@ A document that isn't fully read is completed first, within 40 seconds. What is 
 | `basis` | Filled from | When |
 |:--------|:------------|:-----|
 | `marked` | webref: W3C, WHATWG, and the ECMA-262 and ECMA-402 drafts. A row names the version webref read, so an ECMAScript one belongs to `ECMA262-draft`, never to an edition | With its list, a part per spec |
-| `marked` | `defines` in any section of a document. For a spec webref covers, these rows replace webref's, matched by id, and keep its `definedFor` | When the document is stored |
+| `marked` | `defines` in any section of a document. For a spec webref covers, a row of each with the same anchor is one definition when it is read: the document's words, and webref's `definedFor` | When the document is stored |
 | `glossary` | The NIST glossary: 3,898 terms with 7,779 definitions | With its list |
 | `terminology_section` | `terms` of definition blocks under a heading that contains terminology, glossary, or terms, or that is Definitions by itself or with a plain word before it. Header Field Definitions and RR Definitions stand over fields and parameters, so they don't count (`documentDefinitions()` in `domain/statements.ts` gives these and the `defines` rows) | When the document is stored, in the same transaction |
 
@@ -1165,17 +1167,17 @@ CPU times were measured on an Apple laptop with Node 26 and Bun 1.4. They set th
 |:-----|:---------|:------|
 | Parse the largest page | 8.3 MB of ECMA-262 in 0.2 s. A 16.7 MB page in 0.35 s streaming, with about 55 MB more memory on Node and 140 MB on Bun | One parse at a time per process. A response body stops at 32 MB unless its source document sets another figure |
 | Read a PDF, page by page with `unpdf` | 0.4 to 0.9 s of CPU for a typical NIST document. SP 800-53r5 takes 3.5 s and 260 MB | 25 MB and 1,000 pages, one at a time. Past either, the document is link only and the notice says which. Cancellation is checked between pages |
-| Store one document | 4 to 7 ms on average, 330 ms at most on a full index | One transaction each |
+| Store one document | 5 ms on average, 64 ms for the largest | One transaction each |
 | 100 references | 0.2 ms to parse. Indexed reads for the rest | 10 documents read live, 20 s |
 | 25 documents searched live | 25 requests at 4 a second to one host is 6 s, plus about 0.5 s of parsing and 0.2 s of writing | 25 documents, 20 s |
-| Search over 265,540 sections | 2 ms for three rare words, 32 ms for three common ones, 0.5 s for 32 common ones | 32 words |
-| Highlight 50 rows | 1 to 90 ms | The page |
+| Search over 260,019 sections, page of 10 | 14 to 18 ms for three rare words, 0.16 to 0.22 s for three common ones, 0.2 to 0.35 s for 16 words | 16 words |
+| Mark the matches of a page | 1 to 90 ms for 50 rows, about 0.5 s for 500 long sections | The page |
 | Compare two 200-page documents | 0.13 s of CPU with parsing (RFC 7231 and 9110). ECMA-262 against itself, 0.5 s | 12 documents on the new side |
 | Split 10 MB into sentences | 0.11 s | — |
 
 **Deadlines.** A call finishes within 45 seconds, inside the 60 a client commonly allows. One request gets 20 seconds and at most two retries within its caller's budget. A PDF request gets all that is left of the budget, since `nvlpubs.nist.gov` took 8 to 49 seconds to send four files of 0.3 to 1.8 MB, and a read that outlasts the call goes on for up to 5 minutes, owned by the server. `AbortSignal.any` joins the call's signal to each deadline.
 
-**The event loop.** SQLite and parsing are synchronous. The longest block is one large parse or one large commit, under half a second, apart from the first load of the Internet-Drafts list, 0.9 s once per installation. The fill yields between documents, and a PDF read yields between pages.
+**The event loop.** SQLite and parsing are synchronous. One parse, one commit, or one search page of ordinary size blocks for under half a second. Two things take longer: the first load of the Internet-Drafts list, 0.9 s once per installation, and a search page of 500 sections, up to 1.5 s. The fill yields between documents, and a PDF read yields between pages.
 
 ## Services
 

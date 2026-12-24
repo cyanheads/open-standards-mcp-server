@@ -211,8 +211,8 @@ export const FUNCTION_WORDS: ReadonlySet<string> = new Set([
   'with',
 ]);
 
-/** Ranking takes about 12 ms of CPU for each common word in a full index. */
-export const MAX_QUERY_WORDS = 32;
+/** Each word of a query is a list for the index to go through, so this bounds what one search costs. */
+export const MAX_QUERY_WORDS = 16;
 
 /** One word or phrase of a query. */
 export interface QueryTerm {
@@ -223,7 +223,7 @@ export interface QueryTerm {
 }
 
 export interface ParsedQuery {
-  /** What was past the 32nd distinct word, as written. */
+  /** What was past the last distinct word that `MAX_QUERY_WORDS` allows, as written. */
   leftOut: string[];
   /** Empty when the query has no letter or digit. */
   terms: QueryTerm[];

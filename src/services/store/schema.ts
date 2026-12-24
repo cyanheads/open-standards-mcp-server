@@ -82,7 +82,8 @@ CREATE TABLE definitions (
   origin TEXT NOT NULL,
   CHECK (entry IS NOT NULL OR source IS NOT NULL));
 CREATE INDEX definitions_key ON definitions (key);
-CREATE INDEX definitions_entry ON definitions (entry);
+CREATE INDEX definitions_entry ON definitions (entry, anchor);
+CREATE INDEX definitions_origin ON definitions (origin, entry);
 -- json: Erratum, with its sections.
 CREATE TABLE errata (id TEXT PRIMARY KEY, entry INTEGER NOT NULL, status TEXT NOT NULL, json TEXT NOT NULL);
 CREATE INDEX errata_entry ON errata (entry);
