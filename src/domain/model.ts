@@ -274,13 +274,13 @@ export interface Erratum {
 export interface Definition {
   anchor?: string;
   basis: 'marked' | 'glossary' | 'terminology_section';
-  /** The interface or property it belongs to. */
+  /** The interface or property it belongs to. In a glossary: the term its source prints, where the glossary has it under another. */
   definedFor?: string;
-  /** Absent when the source is outside the catalog, and then `source` is set. */
+  /** Absent when the source is outside the catalog, and then `source` is set. A list can't know what the catalog holds, so it may give both. */
   entryId?: string;
   heading?: string;
   sectionId?: string;
-  /** The printed name of a source outside the catalog. */
+  /** The printed name of a source. A definition that was found has it only for one outside the catalog. */
   source?: string;
   /** What the glossary itself says of its source. */
   sourceStatus?: 'Superseded' | 'Withdrawn';

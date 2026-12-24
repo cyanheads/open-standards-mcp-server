@@ -240,7 +240,7 @@ export class DefinitionStore {
    *
    * A definition that is still there keeps its row number, reworded or not, so that a walk through results goes on.
    *
-   * @returns Ids that no entry has. Their definitions were not stored.
+   * @returns Ids that no entry has. A definition with such an id is stored under the printed name of its source, and one without a name isn't stored.
    */
   replaceList(origin: ListId, definitions: readonly Definition[]): string[] {
     const ids = new Set(definitions.flatMap(({ entryId }) => entryId ?? []));
@@ -253,9 +253,10 @@ export class DefinitionStore {
         .map(({ id, rowid }) => [String(id), Number(rowid)]),
     );
     const next = definitions.flatMap((definition) => {
-      if (definition.entryId === undefined) return [encode(definition, null)];
-      const entry = entries.get(definition.entryId);
-      return entry === undefined ? [] : [encode(definition, entry)];
+      const { entryId, source, ...rest } = definition;
+      const entry = entryId === undefined ? undefined : entries.get(entryId);
+      if (entry !== undefined) return [encode(rest, entry)];
+      return entryId === undefined || source !== undefined ? [encode(definition, null)] : [];
     });
     const old = this.#database
       .prepare('SELECT * FROM definitions WHERE origin = ? ORDER BY rowid')

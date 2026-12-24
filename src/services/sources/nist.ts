@@ -1,13 +1,15 @@
 /**
- * @fileoverview The source for NIST: its FIPS and SP 800 publications with the standing that their own pages give, their text from PDF, and the controls it publishes as data.
+ * @fileoverview The source for NIST: its FIPS and SP 800 publications with the standing that their own pages give, their text from PDF or from web pages, the controls it publishes as data, and its glossary.
  * @module src/services/sources/nist
  */
 
 import { McpError } from '@cyanheads/mcp-ts-core/errors';
 import { findAddress, indexAddresses } from '../../domain/address.js';
 import type { CatalogEntry, ParsedSection, SourceStamp } from '../../domain/model.js';
+import { loadGlossary } from './nist/glossary.js';
 import { loadPublications, readPublication } from './nist/list.js';
 import { CONTROL_SOURCES, type ControlSource, readControls } from './nist/oscal.js';
+import { PUBLICATION_PAGES, readPublicationPage } from './nist/pages.js';
 import { aroundControls, readPublicationText } from './nist/pdf.js';
 import { documentNotices } from './shared/document-notices.js';
 import type {
@@ -51,11 +53,11 @@ const FRAMEWORKS: readonly ListedEntry[] = [
 
 /** An entry whose text is read from elsewhere than the PDF that its page links. */
 function withText(entry: ListedEntry): ListedEntry {
-  const textUrl = CONTROL_SOURCES.get(entry.id)?.catalogUrl;
+  const textUrl = CONTROL_SOURCES.get(entry.id)?.catalogUrl ?? PUBLICATION_PAGES.get(entry.id);
   return textUrl === undefined ? entry : { ...entry, textUrl };
 }
 
-async function loadList(io: SourceIo): Promise<ListLoad> {
+async function loadPublicationList(io: SourceIo): Promise<ListLoad> {
   const { entries, groups, readAt } = await loadPublications(io);
   return {
     state: 'loaded',
@@ -138,18 +140,36 @@ async function read(request: ReadRequest, io: SourceIo): Promise<ReadResult> {
   if (version === undefined) throw new Error(`${entry.id} has no date in the catalog.`);
   // NIST has pages without a file, such as the second preliminary draft of SP 800-38D Rev. 1.
   if (entry.textUrl === undefined) return { state: 'unreadable', why: 'no_text' };
-  const text = await readPublicationText(entry.textUrl, have, io);
+  const page = PUBLICATION_PAGES.get(entry.id);
+  const text = page
+    ? await readPublicationPage(entry.id, page, have, io)
+    : await readPublicationText(entry.textUrl, have, io);
   return text.state === 'read' ? asDocument(entry, text.sections, { ...text, version }) : text;
 }
 
 /** NIST's publications. Each is one entry whatever its printing, and its text is that of the newest one. */
 export const nistAdapter: SourceAdapter = {
   parserVersion: 1,
-  lists: [{ id: 'nist', bodies: ['nist'], refreshHours: 168 }],
-  loadList: (id, _have, io) =>
-    id === 'nist'
-      ? loadList(io)
-      : Promise.reject(new Error(`The NIST source has no list "${id}".`)),
+  lists: [
+    { id: 'nist', bodies: ['nist'], refreshHours: 168 },
+    {
+      id: 'nist-glossary',
+      bodies: ['nist'],
+      gives: ['definitions'],
+      needs: ['nist'],
+      refreshHours: 168,
+    },
+  ],
+  loadList(id, have, io) {
+    switch (id) {
+      case 'nist':
+        return loadPublicationList(io);
+      case 'nist-glossary':
+        return loadGlossary(have, io);
+      default:
+        return Promise.reject(new Error(`The NIST source has no list "${id}".`));
+    }
+  },
   detail,
   read,
 };

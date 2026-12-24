@@ -23,7 +23,7 @@ const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
   ],
   [
     'boilerplate',
-    /^(?:status of (?:(?:this|the) )?(?:memo|document)|(?:full )?copyright(?: notices?| statements?)?(?: (?:and|&) .*)?|licens(?:e|ing)|software licen[cs]e|intellectual property(?: rights)?(?: (?:statement|notice|considerations))?(?: and copyright statements?)?|disclaimer(?: of validity)?|(?:author|editor|chair|contributor|working group chair)s?'?s?'? address(?:es)?|notices?|note to readers|foreword|iesg note|working group information|expiration(?: date)?|colophon)$/i,
+    /^(?:status of (?:(?:this|the) )?(?:memo|document)|(?:full )?copyright(?: notices?| statements?)?(?: (?:and|&) .*)?|licens(?:e|ing)|software licen[cs]e|intellectual property(?: rights)?(?: (?:statement|notice|considerations))?(?: and copyright statements?)?|disclaimer(?: of validity)?|(?:author|editor|chair|contributor|working group chair)s?'?s?'? address(?:es)?|notices?|note to readers|foreword|iesg note|working group information|expiration date|colophon)$/i,
   ],
   [
     'back-index',

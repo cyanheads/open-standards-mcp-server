@@ -41,8 +41,9 @@ const VERSION = '(\\d+(?:\\.\\d+){0,2})';
 /** What a draft of a NIST publication is called: initial, final, or numbered, and public, preliminary, or working. */
 const NIST_STAGE = '(ipd|iprd|iwd|fpd|\\dpr?d)';
 
+/** "Rev. 1a" is how NIST prints the update of SP 800-22 Rev. 1, and an update has the id of what it updates. */
 const SP_PATTERN = new RegExp(
-  `^(nist[ .-]?)?(?:(sp|special pub(?:lication|\\.)?(?: \\(sp\\))?)[ .-]?)?(\\d{3,4}-\\d{1,3})([a-h](?![a-qs-uw-z]))?(?:,? ?(?:part|pt\\.?) ?(\\d))?(?:,? ?(?:volume |vol\\.? ?|v(?=\\d))(\\d))?(?:,? ?\\(?(?:revision|rev\\.?|r) ?(\\d{1,2}(?:\\.\\d{1,2}){0,2})\\)?|-(\\d)|,? ?(?:version|ver\\.?) ?(\\d))?(?:[ -]?\\(?(?:includes )?(?:update|upd\\.?) ?\\d\\)?)?(?:[ -]\\(?${NIST_STAGE}\\)?)?$`,
+  `^(nist[ .-]?)?(?:(sp|special pub(?:lication|\\.)?(?: \\(sp\\))?)[ .-]?)?(\\d{3,4}-\\d{1,3})([a-h](?![a-qs-uw-z]))?(?:,? ?(?:part|pt\\.?) ?(\\d))?(?:,? ?(?:volume |vol\\.? ?|v(?=\\d))(\\d))?(?:,? ?\\(?(?:revision|rev\\.?|r) ?(\\d{1,2}(?:\\.\\d{1,2}){0,2})a?\\)?|-(\\d)|,? ?(?:version|ver\\.?) ?(\\d))?(?:[ -]?\\(?(?:includes )?(?:update|upd\\.?) ?\\d\\)?)?(?:[ -]\\(?${NIST_STAGE}\\)?)?$`,
   'i',
 );
 
@@ -168,6 +169,7 @@ export const REFERENCE_PATTERNS: readonly ReferencePattern[] = [
       'SP 800-57 Part 1 Rev. 5',
       'SP 800-160 Vol. 2',
       'SP 800-45 Version 2',
+      'SP 800-22 Rev. 1a',
       'NIST.SP.800-207',
       'SP 800-57',
     ],

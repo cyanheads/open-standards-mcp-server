@@ -631,7 +631,7 @@ Notices: those about a document, and these. The words "the spec does not require
 
 Output: `definitions`, `documents`, `total`, `superseded_matches`, `similar_terms`, `similar_total`, `coverage`, `not_searched`, `next_cursor?`.
 
-- **`definitions[]`:** `term`, `defined_for?`, `text?`, `text_missing` (true when the place is known and the words couldn't be read; open the link), `steps_follow` (true when the term names an algorithm: `text` is its opening sentence, and `standards_get_sections` with `anchor` reads the steps), `document?`, `source?` (a printed citation outside this server's coverage), `section?`, `heading?`, `anchor?`, `is_current?` (absent when unknown), `is_draft?`, `status?`, `basis`, `url`.
+- **`definitions[]`:** `term`, `defined_for?` (the interface or property it belongs to; for a glossary's heading, the term its source prints instead), `text?`, `text_missing` (true when the place is known and the words couldn't be read; open the link), `steps_follow` (true when the term names an algorithm: `text` is its opening sentence, and `standards_get_sections` with `anchor` reads the steps), `document?`, `source?` (a printed citation outside this server's coverage), `section?`, `heading?`, `anchor?`, `is_current?` (absent when unknown), `is_draft?`, `status?`, `basis`, `url`.
 - **Order:** the term exactly as written, then the same term in another form, then newest document first.
 - **`similar_terms`:** up to 20 terms that contain every word of `term`, shortest first, with `similar_total` for how many there are. Never returned as answers.
 - **`coverage`** and **`not_searched`** are as in `standards_search_sections`. `complete` also needs the body's marked definitions to have been read.
@@ -1126,7 +1126,7 @@ A document that isn't fully read is completed first, within 40 seconds. What is 
 |:--------|:------------|:-----|
 | `marked` | webref: W3C, WHATWG, and the ECMA-262 and ECMA-402 drafts. A row names the version webref read, so an ECMAScript one belongs to `ECMA262-draft`, never to an edition | With its list, a part per spec |
 | `marked` | `defines` in any section of a document. For a spec webref covers, a row of each with the same anchor is one definition when it is read: the document's words, and webref's `definedFor` | When the document is stored |
-| `glossary` | The NIST glossary: 3,898 terms with 7,779 definitions | With its list |
+| `glossary` | The NIST glossary: 3,898 terms with 7,779 definitions. Each stands under the term its source prints, and under the glossary's heading as well when that is another term, with the printed one in `definedFor` | With its list |
 | `terminology_section` | `terms` of definition blocks under a heading that contains terminology, glossary, or terms, or that is Definitions by itself or with a plain word before it. Header Field Definitions and RR Definitions stand over fields and parameters, so they don't count (`documentDefinitions()` in `domain/statements.ts` gives these and the `defines` rows) | When the document is stored, in the same transaction |
 
 - **`key`** is the term folded as names are, but keeping `standard`, `specification`, `spec`, and `module`, since a `module map` is not a `map`. Its last word loses its plural ending, and words such as `CORS`, `HTTPS`, and `TTLS` keep their S. `CORS-preflight request` and `cors preflight requests` share a key. The query is folded the same way.

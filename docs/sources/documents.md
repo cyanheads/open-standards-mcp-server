@@ -278,14 +278,16 @@ Baselines: Rev. 5 low 149, moderate 287, high 370, privacy 96; Rev. 4 low 124, m
 
 ### SP 800-63-4 pages
 
-One request per volume. `Last-Modified` only. Checked on 63B.
+One request per volume. `Last-Modified` only.
 
-- **Numbers are not in the page.** Each heading has `data-section="3"`, the chapter; the printed number comes from counting. An `h1` is the chapter, and each `h2` to `h4` counts within its parent. 146 of the 147 cross-references whose link text gives a number agree with the count. The other is `#export`, printed as "Sec. 3.2.13" and counted as 3.2.12.
+- **Numbers are not in the page.** Each heading has `data-section="3"`, the chapter; the printed number comes from counting. An `h1` is the chapter, and each `h2` to `h4` counts within its parent. 146 of the 147 cross-references whose link text gives a number agree with the count. The other is `#export`, printed as "Sec. 3.2.12" and counted as 3.2.13. In the other volumes 38 of 39, 148 of 155, and 236 of 247 agree, and the rest are old numbers in NIST's own text, such as "Sec. 13.15.1".
 - `id` is the number, `anchor` the heading's own id. `Abstract`, `Keywords`, `Preface`, and `References` have no `data-section` and take slugs.
 - `blockquote` and `div.footnotes` are `note`, `informative: true`.
 - "Document Structure" (§ 1.2) says which chapters are normative: "Section 1 introduces the document. This section is informative." Set `informative` from those sentences.
 - **Keywords** count in capitals only (§ 1.1 Notations). NEED NOT is one of them. CAN and CANNOT, which it defines too, state what is possible and not what is asked for, so they aren't counted.
-- Left out: site menu, single-page switch, heading link icons, footnote return links.
+- A footnote follows the block that holds its mark, as in the PDFs, and the mark leaves the text: "240 meters.³" would read "240 meters.3".
+- SP 800-63A-4 has two appendices B. The second gets the id `B~2`, and what "Document Structure" says of Appendix B is about that one.
+- Left out: site menu, single-page switch, heading link icons, footnote marks and return links, and `\clearpage`, a command for the PDF in a `div` with `latex-literal`.
 
 ### Glossary
 
@@ -295,12 +297,15 @@ One request per volume. `Last-Modified` only. Checked on 63B.
 
 | Field | Source |
 |:------|:-------|
-| `term` | `term`, tags removed (`<em>X\|Y</em>`) |
+| `term` | a source's `underTerm`, without "under", or else `term`, tags removed (`<em>X\|Y</em>`) |
 | `text` | `definitions[].text`, HTML converted by the text rules. 86 have markup |
-| `definedFor` | a source's `underTerm`, without "under" |
+| `definedFor` | the term the source prints, in the row under the heading |
 | document | `sources[].text`, one definition row per source |
 
-- Source names come in two styles: `NIST SP 800-160 Vol. 1 Rev. 1` and `NIST SP 800-160v1r1`, plus `Rev.1` with no space. Resolve both to the catalog id.
+- **The export files terms that mean the same under one heading.** What publications define as "Authentication" is under "authenticate", "Password" is under "memorized secret", and neither is a heading. So a definition stands under the term its source prints, and a second time under the heading when that is another term: 12,583 rows, 3,294 of them under a heading of another name. By the heading alone, 2,083 definitions could not be found by their own name.
+- Two definitions have no source. Theirs is `NIST CSRC Glossary`.
+
+- Source names come in two styles: `NIST SP 800-160 Vol. 1 Rev. 1` and `NIST SP 800-160v1r1`, plus `Rev.1` with no space. Resolve both to the catalog id. The adapter can't know which ids the catalog has, so it gives the id and the printed name, and the store keeps whichever leads somewhere.
 - `note` can be ` [Superseded]` (1,732), ` [<p>Superseded</p>]` (369), or ` [Withdrawn]` (174). It fills `sourceStatus`, and the row is not current, whatever the catalog says.
 - About a third of the sources are neither FIPS nor SP 800 (NISTIR, CNSSI) and have no catalog entry. Keep the definition, with the printed name in `source` and the source's own link as `url`.
 
@@ -429,15 +434,15 @@ The characters kept equal the page text minus footers and line numbers.
 
 ### Fetch
 
-`/{version}/` for the text, `/{version}/spec.json` for the examples, `/{version}/changes.html` for a rendered comparison with the version before. All send `ETag` and `Last-Modified`. A 404 means there is no such version.
+`/{version}/` for the text, `/{version}/spec.json` for the examples, `/changelog.txt` for the stated changes, which go back to 0.13. All send `ETag` and `Last-Modified`. A 404 means there is no such version. Versions up to 0.12 have no `spec.json`, though the list links one for 0.11 and 0.12.
 
 ### Parse
 
 - `h1` to `h4` are sections, with the number in the text and the anchor on the heading. The page title is not a section.
 - `div.example#example-42` holds one numbered example: a `paragraph` "Example 42" with that anchor, then two `code` blocks, Markdown and HTML.
-- **`→` stands for a tab** in the page's examples. `spec.json` has the real characters; 13 of its 652 examples use one. Show the page's text and take an example's exact input from `spec.json`.
+- **`→` stands for a tab** in the page's examples. `spec.json` has the real characters; 13 of its 652 examples use one. An example's code comes from `spec.json`, with `→` for each tab as on the page: spaces at the end of a line mean something in Markdown, and the page drops a blank line at the end of examples 113 and 117. No example has a `→` of its own, so a tab in its place gives the exact input.
 - `a.definition` marks a defined term: 88.
-- Left out: the "Try It" link on each example.
+- Left out: the "Try It" link on each example, and the contents, which have no heading and are links to the sections.
 
 **Keywords:** none, so there is no `convention`. Requirements are stated as definitions, and the examples are the testable part.
 
@@ -451,7 +456,7 @@ A keyword block is a block outside notes and code, in a normative body section, 
 | SP 800-207 | 70 | 378 | 227 | 138 | 0 | 9 | 0 | 4 | 132 |
 | SP 800-38D | 43 | 491 | 333 | 112 | 42 | 2 | 0 | 2 | 72 |
 | SP 800-61r3 | 17 | 258 | 191 | 64 | 0 | 0 | 0 | 3 | 26 |
-| SP 800-63B-4 | 146 | 960 | 472 | 291 | 171 | 19 | 2 | 5 | 256 |
+| SP 800-63B-4 | 146 | 958 | 472 | 291 | 171 | 19 | 0 | 5 | 253 |
 | MQTT 5.0 | 297 | 1,797 | 969 | 586 | 0 | 179 | 4 | 59 | 255 |
 | MQTT 3.1.1 | 169 | 1,035 | 544 | 369 | 0 | 61 | 3 | 58 | 144 |
 | STIX 2.1 | 314 | 2,150 | 1,344 | 497 | 0 | 0 | 159 | 150 | 290 |
@@ -462,7 +467,7 @@ A keyword block is a block outside notes and code, in a normative body section, 
 | AMQP 1.0 Transport | 70 | 435 | 278 | 8 | 43 | 0 | 86 | 20 | 102 |
 | SAML errata | 93 | 738 | 593 | 133 | 0 | 2 | 10 | 0 | 148 |
 | SAML Core 2.0 | 161 | 1,307 | 869 | 327 | 0 | 0 | 111 | 0 | 259 |
-| CommonMark 0.31.2 | 46 | 2,823 | 1,310 | 154 | 0 | 0 | 1,359 | 0 | 0 |
+| CommonMark 0.31.2 | 46 | 2,782 | 1,310 | 113 | 0 | 0 | 1,359 | 0 | 0 |
 
 In the NIST PDFs that is any lowercase keyword, "may" and a "required" that says something of a noun included, but only "shall" and "should" in FIPS 186-5. Contents lines are list items.
 
