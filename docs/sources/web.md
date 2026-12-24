@@ -64,7 +64,7 @@ A profile per markup family names each element as it opens: `skip`, `section`, `
 - **`table`**: rows by newline, cells by tab, whitespace in a cell collapsed. A cell covered by a `rowspan` or `colspan` is empty (82 row spans in ECMA-262). A nested table is flattened into its cell. The caption is a `paragraph` before the table. `headerRows` counts leading rows inside `thead`, or made only of `th`.
 - **`note`**: the paragraphs in a note. Lists, code, and tables in a note or an example keep their kind and take `informative: true`.
 - **Characters dropped from text**: U+200B, U+2060, U+FEFF, U+00AD, and C0 controls other than tab and newline (RFC 674 holds a NUL).
-- **Superscripts.** Flattening turns 2⁶² into 262. A `sup` that starts with a digit, a sign, or a one-letter variable, directly after a letter, digit, or closing bracket, is written `^x`, or `^(x)` when it holds anything besides letters and digits: `2^62-1`, `2^(-57)`. Subscripts are plain text. Every reader in the server uses this rule. The RFC Editor's own text of RFC 9000 prints `2^62-1`. ECMAScript pages use `**` (§ Ecma TC39). `®`, `th`, and `st` are flattened. These operators and their brackets are the only characters the parser adds of its own. The words and brackets that GraphQL's style sheet prints are the publisher's (§ GraphQL).
+- **Superscripts.** Flattening turns 2⁶² into 262. A `sup` that starts with a digit, a sign, or a one-letter variable, directly after a letter, digit, or closing bracket, is written `^x`, or `^(x)` when it holds anything besides letters and digits: `2^62-1`, `2^(-57)`. Words over a number that stands alone are a power too: `0x10^(length − 1)`, `2^sampledepth`. Subscripts are plain text. Every reader in the server uses this rule. The RFC Editor's own text of RFC 9000 prints `2^62-1`. ECMAScript pages use `**` (§ Ecma TC39). `®`, `th`, `st`, and marks such as `[4]` are flattened. These operators and their brackets are the only characters the parser adds of its own. The words and brackets that GraphQL's style sheet prints are the publisher's (§ GraphQL).
 
 ### Sections
 
@@ -83,7 +83,7 @@ A profile per markup family names each element as it opens: `skip`, `section`, `
 | `marker` | the number or letter of a list item as the publisher shows it (`4.`, `b.`, `iii.`), never part of `text`. Bullets are dropped. "Step 4.b" is cited, and HTML prints the number outside the text |
 | `defines` | terms the author marked, with `dfn` or a like element, in any kind of block. A term marked in a heading has no block and isn't kept |
 | `keywords` | the tagged keywords as written, in lowercase where the document writes them so |
-| `language` | of a `code` block, from a class that begins `lang-` or `language-`. A highlighter's own class is a guess: on DID Core it calls JSON CSS |
+| `language` | of a `code` block, from a class that begins `lang-` or `language-`, which Bikeshed puts on the `code` in the `pre`. A highlighter's own class is a guess: on DID Core it calls JSON CSS |
 | `terms` | every `dt` of a definition block |
 | `label` | what an informative block is. A counter-example shows invalid syntax |
 
@@ -488,7 +488,7 @@ The entries of webref's `ed/index.json` whose `organization` is `WHATWG`: 27. Da
 | A Review Draft | `/review-drafts/{YYYY-MM}/` | none that month |
 | A date | `https://api.github.com/repos/whatwg/{spec}/commits?until={ISO time}&per_page=1`, then the commit | an empty array: before the first commit |
 
-Match a date on `commit.committer.date`; the author date can be earlier.
+Match a date on `commit.committer.date`; the author date can be earlier. Today and any later day are the text as it is now, without a request.
 
 **Stated changes** between two versions are the commits between them: `/commits?sha={newer}&since={time of the older}&per_page=100`, one request. `title` is the first line of the message and `text` the rest. With 100 back, `more` is `https://github.com/whatwg/{spec}/compare/{older}...{newer}`.
 

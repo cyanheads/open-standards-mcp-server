@@ -139,6 +139,14 @@ describe('raised numbers', () => {
     ]);
   });
 
+  it('count as words over a number, and not over a name that ends in one', () => {
+    expect(
+      blocksOf(
+        '<p>2<sup><var>bits</var> - 1</sup> of T12<sup>low</sup>, RFC2109<sup>[4]</sup></p>',
+      ),
+    ).toEqual([paragraph('2^(bits - 1) of T12low, RFC2109[4]')]);
+  });
+
   it('are read in a table, in code, in a term, and in a heading', () => {
     expect(
       blocksOf(

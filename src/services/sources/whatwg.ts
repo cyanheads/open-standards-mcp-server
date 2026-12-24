@@ -348,12 +348,23 @@ async function readCommits(
   return parsed.data;
 }
 
-/** The last commit up to the end of the day, by the date it was committed and not the one it was written. */
+/** The last commit up to the end of the day, by the date it was committed and not the one it was written. Of today, it is the text as it is now. */
 async function versionAt(
   entry: CatalogEntry,
   date: string,
   io: SourceIo,
 ): Promise<DocumentVersion | undefined> {
+  const latest = entry.version ?? entry.published;
+  if (latest !== undefined && date >= new Date().toISOString().slice(0, 10)) {
+    const { published, textUrl, url } = entry;
+    return {
+      version: latest,
+      isLatest: true,
+      url,
+      ...(published !== undefined && { published }),
+      ...(textUrl !== undefined && { textUrl }),
+    };
+  }
   const query = { until: `${date}T23:59:59Z`, per_page: '1' };
   const [found] = await readCommits(repositoryOf(entry), query, io);
   if (found === undefined) return undefined;

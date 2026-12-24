@@ -1,0 +1,73 @@
+<!DOCTYPE html><html class="split index" lang=en-US-x-hixie><script src=/link-fixup.js defer=""></script><meta charset=utf-8><meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name=viewport><title>HTML Standard</title><meta content=#3c790a name=theme-color><meta content="light dark" name=color-scheme><link rel=stylesheet href=https://resources.whatwg.org/standard-shared-with-dev.css crossorigin=""><link rel=stylesheet href=https://resources.whatwg.org/standard.css crossorigin=""><link rel=stylesheet href=https://resources.whatwg.org/spec.css crossorigin=""><link rel=icon href=https://resources.whatwg.org/logo.svg crossorigin=""><link rel=stylesheet href=https://html.spec.whatwg.org/styles.css crossorigin=""><script>
+   function toggleStatus(div) {
+     div.parentNode.classList.toggle('wrapped');
+   }
+   function setLinkFragment(link) {
+     link.hash = location.hash;
+   }
+  </script><script type=text/required-ids>
+   dom-document-cookie
+   form-submission
+   origin
+   same-site
+   toc-workers
+   web-messaging
+   webstorage
+  </script><body>
+  
+  
+  <script defer="" crossorigin="" src=/html-dfn.js></script>
+  <script defer="" crossorigin="" src=https://html.spec.whatwg.org/var-click-highlighting.js></script>
+  <script crossorigin="" defer="" src=https://resources.whatwg.org/commit-snapshot-shortcut-key.js></script>
+  <header id=head class="head with-buttons">
+   <a href=https://whatwg.org/ class=logo><img width=100 alt=WHATWG crossorigin="" class=darkmode-aware src=https://resources.whatwg.org/logo.svg height=100></a>
+   <hgroup><h1 class=allcaps>HTML</h1><p id=living-standard>Living Standard — Last Updated <span class=pubdate>21 December 2026</span></hgroup>
+   
+   <nav>
+    
+    <div>
+     
+     <a href=/><span><strong>One-Page Version</strong> <code>html.spec.whatwg.org</code></span></a>
+     <a onclick=setLinkFragment(this); id=multipage-link href=/multipage/><span><strong>Multipage Version</strong> <code>/multipage</code></span></a>
+     <a onclick=setLinkFragment(this); href=/dev/><span><strong>Version for Web Devs</strong> <code>/dev</code></span></a>
+     <a href=/print.pdf><span><strong>PDF Version</strong> <code>/print.pdf</code></span></a>
+     <a href=https://github.com/whatwg/html/wiki/Translations><span><strong>Translations</strong> <code>日本語 • 简体中文</code></span></a>
+    </div>
+    <div>
+     <a href=https://github.com/whatwg/html/blob/main/FAQ.md class=misc><span><strong>FAQ</strong> <code>on GitHub</code></span></a>
+     <a href=https://whatwg.org/chat class=comms><span><strong>Chat</strong> <code>on Matrix</code></span></a>
+    </div>
+    <div>
+     <a href=https://github.com/whatwg/html class=changes><span><strong>Contribute on GitHub</strong> <code>whatwg/html repository</code></span></a>
+     <a href=https://github.com/whatwg/html/commits class=changes><span><strong>Commits</strong> <code>on GitHub</code></span></a>
+     <a title="You can also press the 'y' key" href=/commit-snapshots/dfb63a41172a0a91253f9165cf6db69cd6a396ca/ class=changes id=commit-snapshot-link><span><strong>Snapshot</strong> <code>as of this commit</code></span></a>
+    </div>
+    <div>
+     <a href=https://github.com/whatwg/html/issues class=feedback><span><strong>Open Issues</strong> <code>filed on GitHub</code></span></a>
+     <a href=https://whatwg.org/newbug class=feedback><span><strong>Open an Issue</strong> <code>whatwg.org/newbug</code></span></a>
+     <a href=https://github.com/web-platform-tests/wpt/tree/master/html class=feedback><span><strong>Tests</strong> <code>web-platform-tests html/</code></span></a>
+     <a href=https://github.com/web-platform-tests/wpt/labels/html class=feedback><span><strong>Issues for Tests</strong> <code>ongoing work</code></span></a>
+    </div>
+   </nav>
+
+   
+  </header>
+
+  
+
+  
+
+  <hr>
+
+  <h2 id=table-of-contents class="no-num no-toc">Table of contents</h2>
+  <ol class="brief toc"><li><a href=#toc-introduction><span class=secno>1</span> Introduction</a><li><a href=#toc-infrastructure><span class=secno>2</span> Common infrastructure</a><li><a href=#toc-dom><span class=secno>3</span> Semantics, structure, and APIs of HTML documents</a><li><a href=#toc-semantics><span class=secno>4</span> The elements of HTML</a><li><a href=#toc-microdata><span class=secno>5</span> Microdata</a><li><a href=#toc-editing><span class=secno>6</span> User interaction</a><li><a href=#toc-browsers><span class=secno>7</span> Loading web pages</a><li><a href=#toc-webappapis><span class=secno>8</span> Web application APIs</a><li><a href=#toc-comms><span class=secno>9</span> Communication</a><li><a href=#toc-workers><span class=secno>10</span> Web workers</a><li><a href=#toc-worklets><span class=secno>11</span> Worklets</a><li><a href=#toc-webstorage><span class=secno>12</span> Web storage</a><li><a href=#toc-syntax><span class=secno>13</span> The HTML syntax</a><li><a href=#toc-the-xhtml-syntax><span class=secno>14</span> The XML syntax</a><li><a href=#toc-rendering><span class=secno>15</span> Rendering</a><li><a href=#toc-obsolete><span class=secno>16</span> Obsolete features</a><li><a href=#toc-iana><span class=secno>17</span> IANA considerations</a><li><a href=#toc-index>Index</a><li><a href=#toc-references>References</a><li><a href=#toc-acknowledgments>Acknowledgments</a><li><a href=#toc-ipr>Intellectual property rights</a></ol>
+
+  <h2 id=contents class="no-num no-toc">Full table of contents</h2>
+  <ol class=toc><li id=toc-introduction><a href=introduction.html#introduction><span class=secno>1</span> Introduction</a><li id=toc-infrastructure><a href=infrastructure.html#infrastructure><span class=secno>2</span> Common infrastructure</a><ol><li><a href=common-microsyntaxes.html#common-microsyntaxes><span class=secno>2.3</span> Common microsyntaxes</a><li><a href=urls-and-fetching.html#urls><span class=secno>2.4</span> URLs</a><li><a href=common-dom-interfaces.html#common-dom-interfaces><span class=secno>2.6</span> Common DOM interfaces</a><li><a href=structured-data.html#safe-passing-of-structured-data><span class=secno>2.7</span> Safe passing of structured data</a></ol><li id=toc-dom><a href=dom.html#dom><span class=secno>3</span> Semantics, structure, and APIs of HTML documents</a><li id=toc-semantics><a href=semantics.html#semantics><span class=secno>4</span> The elements of HTML</a><ol><li><a href=sections.html#sections><span class=secno>4.3</span> Sections</a><li><a href=grouping-content.html#grouping-content><span class=secno>4.4</span> Grouping content</a><li><a href=text-level-semantics.html#text-level-semantics><span class=secno>4.5</span> Text-level semantics</a><li><a href=links.html#links><span class=secno>4.6</span> Links</a><li><a href=edits.html#edits><span class=secno>4.7</span> Edits</a><li><a href=embedded-content.html#embedded-content><span class=secno>4.8</span> Embedded content</a><ol><li><a href=images.html#images><span class=secno>4.8.4</span> Images</a><li><a href=iframe-embed-object.html#the-iframe-element><span class=secno>4.8.5</span> The
+  <code>iframe</code> element</a><li><a href=media.html#the-video-element><span class=secno>4.8.8</span> The <code>video</code> element</a><li><a href=image-maps.html#the-map-element><span class=secno>4.8.12</span> The <code>map</code> element</a><li><a href=embedded-content-other.html#mathml><span class=secno>4.8.15</span> MathML</a></ol><li><a href=tables.html#tables><span class=secno>4.9</span> Tabular data</a><li><a href=forms.html#forms><span class=secno>4.10</span> Forms</a><ol><li><a href=forms.html#introduction-4><span class=secno>4.10.1</span> Introduction</a><ol><li><a href="forms.html#writing-a-form's-user-interface"><span class=secno>4.10.1.1</span> Writing a form's user interface</a></ol><li><a href=forms.html#categories><span class=secno>4.10.2</span> Categories</a><li><a href=forms.html#the-form-element><span class=secno>4.10.3</span> The <code>form</code> element</a><li><a href=input.html#the-input-element><span class=secno>4.10.5</span> The <code>input</code> element</a><li><a href=form-elements.html#the-button-element><span class=secno>4.10.6</span> The <code>button</code> element</a><li><a href=form-control-infrastructure.html#form-control-infrastructure><span class=secno>4.10.18</span> Form control infrastructure</a><ol><li><a href=form-control-infrastructure.html#association-of-controls-and-forms><span class=secno>4.10.18.3</span> Association of controls and forms</a></ol></ol><li><a href=interactive-elements.html#interactive-elements><span class=secno>4.11</span> Interactive elements</a><li><a href=scripting.html#scripting-3><span class=secno>4.12</span> Scripting</a><ol><li><a href=canvas.html#the-canvas-element><span class=secno>4.12.5</span> The <code>canvas</code> element</a></ol><li><a href=custom-elements.html#custom-elements><span class=secno>4.13</span> Custom elements</a><li><a href=semantics-other.html#common-idioms><span class=secno>4.14</span> Common idioms without dedicated elements</a></ol><li id=toc-microdata><a href=microdata.html#microdata><span class=secno>5</span> Microdata</a><li id=toc-editing><a href=interaction.html#editing><span class=secno>6</span> User interaction</a><ol><li><a href=dnd.html#dnd><span class=secno>6.11</span> Drag and drop</a><li><a href=popover.html#the-popover-attribute><span class=secno>6.12</span> The <code>popover</code> attribute</a></ol><li id=toc-browsers><a href=browsers.html#browsers><span class=secno>7</span> Loading web pages</a><ol><li><a href=nav-history-apis.html#nav-traversal-apis><span class=secno>7.2</span> APIs related to navigation and
+  session history</a><li><a href=document-sequences.html#infrastructure-for-sequences-of-documents><span class=secno>7.3</span> Infrastructure for sequences of documents</a><li><a href=browsing-the-web.html#navigation-and-session-history><span class=secno>7.4</span> Navigation and session
+  history</a><li><a href=document-lifecycle.html#document-lifecycle><span class=secno>7.5</span> Document lifecycle</a><li><a href=speculative-loading.html#speculative-loading><span class=secno>7.6</span> Speculative loading</a></ol><li id=toc-webappapis><a href=webappapis.html#webappapis><span class=secno>8</span> Web application APIs</a><ol><li><a href=dynamic-markup-insertion.html#dynamic-markup-insertion><span class=secno>8.4</span> Dynamic markup insertion</a><li><a href=timers-and-user-prompts.html#timers><span class=secno>8.7</span> Timers</a><li><a href=system-state.html#system-state-and-capabilities><span class=secno>8.10</span> System state and capabilities</a><li><a href=imagebitmap-and-animations.html#images-2><span class=secno>8.11</span> Images</a></ol><li id=toc-comms><a href=comms.html#comms><span class=secno>9</span> Communication</a><ol><li><a href=server-sent-events.html#server-sent-events><span class=secno>9.2</span> Server-sent events</a><li><a href=web-messaging.html#web-messaging><span class=secno>9.3</span> Cross-document messaging</a></ol><li id=toc-workers><a href=workers.html#workers><span class=secno>10</span> Web workers</a><li id=toc-worklets><a href=worklets.html#worklets><span class=secno>11</span> Worklets</a><li id=toc-webstorage><a href=webstorage.html#webstorage><span class=secno>12</span> Web storage</a><li id=toc-syntax><a href=syntax.html#syntax><span class=secno>13</span> The HTML syntax</a><ol><li><a href=parsing.html#parsing><span class=secno>13.2</span> Parsing HTML documents</a><li><a href=named-characters.html#named-character-references><span class=secno>13.5</span> Named character references</a></ol><li id=toc-the-xhtml-syntax><a href=xhtml.html#the-xhtml-syntax><span class=secno>14</span> The XML syntax</a><li id=toc-rendering><a href=rendering.html#rendering><span class=secno>15</span> Rendering</a><li id=toc-obsolete><a href=obsolete.html#obsolete><span class=secno>16</span> Obsolete features</a><li id=toc-iana><a href=iana.html#iana><span class=secno>17</span> IANA considerations</a><li id=toc-index><a href=indices.html#index>Index</a><li id=toc-references><a href=references.html#references>References</a><li id=toc-acknowledgments><a href=acknowledgements.html#acknowledgments>Acknowledgments</a><li id=toc-ipr><a href=acknowledgements.html#ipr>Intellectual property rights</a></ol>
+
+  
+
+  

@@ -76,6 +76,8 @@ export type Meaning = Readonly<Traits> &
         readonly after?: string;
         readonly before?: string;
         readonly between?: string;
+        /** Of the code that the element is in, when the `pre` around it doesn't say. */
+        readonly language?: string;
       }
     /** `term` is the term when the element's own text isn't it. */
     | { readonly as: 'dfn'; readonly term?: string }
@@ -329,7 +331,7 @@ class Run {
 
   /** The end of the text that stood here before the piece at `start`. */
   before(start: number): string {
-    return this.#pieces[start - 1]?.slice(-2) ?? '';
+    return this.#pieces[start - 1]?.slice(-9) ?? '';
   }
 
   /** Whether a word could follow without a space. True of a run without text. */
@@ -803,7 +805,8 @@ class Reader implements HtmlVisitor {
       else if (run?.endsWithSpace() === false) run.add(' ');
     }
     if (meaning.as === 'inline' || meaning.as === 'spaced') {
-      const { after, before } = meaning;
+      const { after, before, language } = meaning;
+      if (this.#block?.isCode) this.#block.language ??= language;
       if (before !== undefined) this.text(before);
       return after === undefined ? undefined : () => this.text(after);
     }

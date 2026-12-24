@@ -1,0 +1,114 @@
+<!DOCTYPE html><html lang=en-US-x-hixie><meta charset=utf-8><meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name=viewport><title>HTML Standard Review Draft July 2026</title><meta content=#3c790a name=theme-color><meta content="light dark" name=color-scheme><link rel=stylesheet href=https://resources.whatwg.org/spec.css crossorigin=""><link crossorigin="" rel=stylesheet href=https://resources.whatwg.org/review-draft.css><link rel=icon href=https://resources.whatwg.org/logo-snapshot.svg crossorigin=""><link rel=stylesheet href=https://html.spec.whatwg.org/styles.css crossorigin=""><script>
+   function toggleStatus(div) {
+     div.parentNode.classList.toggle('wrapped');
+   }
+   function setLinkFragment(link) {
+     link.hash = location.hash;
+   }
+  </script><body>
+  
+  
+  
+  
+  
+  <header id=head class="head with-buttons">
+   <a href=https://whatwg.org/ class=logo><img width=100 alt=WHATWG crossorigin="" class=darkmode-aware src=https://resources.whatwg.org/logo.svg height=100></a>
+   <hgroup><h1 class=allcaps>HTML</h1><p id=living-standard>Review Draft — Published 17 July 2026</hgroup>
+   
+   
+
+   
+  </header>
+
+  
+
+  <details class=annoying-warning open="">
+   <summary>This is a Review Draft of the standard</summary>
+
+   <p>This is a Review Draft. It is published primarily for purposes of patent review by Workstream
+   Participants; it mirrors the <a href=https://html.spec.whatwg.org/>Living Standard</a> closely,
+   redacting only text that is identified as "Objection Pending" or "Confirmation Pending".
+   Developers should refer to the <a href=https://html.spec.whatwg.org/>Living Standard</a> for
+   the most current error corrections and other developments.</p>
+
+   <p>For information regarding patent commitments, please see the <a href=https://whatwg.org/ipr-policy>IPR Policy</a> and <a href=https://github.com/whatwg/html/labels/exclusion%20notices>exclusion notices</a>.</p>
+
+   <p>Do not attempt to implement this version of the standard. Do not reference this version as
+   authoritative in any way. Instead, see <a href=https://html.spec.whatwg.org/>https://html.spec.whatwg.org/</a> for the Living
+   Standard.</p>
+  </details>
+
+  <hr>
+
+  <h2 id=table-of-contents class="no-num no-toc">Table of contents</h2>
+  <ol class="brief toc"><li><a href=#toc-introduction><span class=secno>1</span> Introduction</a><li><a href=#toc-infrastructure><span class=secno>2</span> Common infrastructure</a><li><a href=#toc-dom><span class=secno>3</span> Semantics, structure, and APIs of HTML documents</a><li><a href=#toc-semantics><span class=secno>4</span> The elements of HTML</a><li><a href=#toc-microdata><span class=secno>5</span> Microdata</a><li><a href=#toc-editing><span class=secno>6</span> User interaction</a><li><a href=#toc-browsers><span class=secno>7</span> Loading web pages</a><li><a href=#toc-webappapis><span class=secno>8</span> Web application APIs</a><li><a href=#toc-comms><span class=secno>9</span> Communication</a><li><a href=#toc-workers><span class=secno>10</span> Web workers</a><li><a href=#toc-worklets><span class=secno>11</span> Worklets</a><li><a href=#toc-webstorage><span class=secno>12</span> Web storage</a><li><a href=#toc-syntax><span class=secno>13</span> The HTML syntax</a><li><a href=#toc-the-xhtml-syntax><span class=secno>14</span> The XML syntax</a><li><a href=#toc-rendering><span class=secno>15</span> Rendering</a><li><a href=#toc-obsolete><span class=secno>16</span> Obsolete features</a><li><a href=#toc-iana><span class=secno>17</span> IANA considerations</a><li><a href=#toc-index>Index</a><li><a href=#toc-references>References</a><li><a href=#toc-acknowledgments>Acknowledgments</a><li><a href=#toc-ipr>Intellectual property rights</a></ol>
+
+  <h2 id=contents class="no-num no-toc">Full table of contents</h2>
+  <ol class=toc><li id=toc-introduction><a href=#introduction><span class=secno>1</span> Introduction</a><ol><li><a href=#abstract><span class=secno>1.1</span> Where does this specification fit?</a><li><a href=#is-this-html5?><span class=secno>1.2</span> Is this HTML5?</a><li><a href=#background><span class=secno>1.3</span> Background</a></ol><li id=toc-ipr><a href=#ipr>Intellectual property rights</a></ol>
+
+  
+
+  <h2 id=introduction><span class=secno>1</span> Introduction<a href=#introduction class=self-link></a></h2>
+
+  
+
+  <h3 id=abstract><span class=secno>1.1</span> Where does this specification fit?<a href=#abstract class=self-link></a></h3>
+
+  <p>This specification defines a big part of the web platform, in lots of detail. Its place in the
+  web platform specification stack relative to other specifications can be best summed up as
+  follows:</p>
+
+  <svg id=abstractimg width=398 role=img viewBox="0 0 398 359" height=359 aria-label="It consists of everything else, above such core technologies as HTTP, TLS, DOM, Unicode, Web IDL, MIME, URL, XML, JavaScript, and Encoding; below higher-level technologies like CSS, SVG, MathML, and Service Workers; and to the side of technologies like IndexedDB, Fetch, CSP, AV1, Opus, and PNG.">
+   <rect width=398 height=80></rect>
+   <text class=horizontal x=199 y=45>CSS SVG MathML Service Workers</text>
+   <rect width=67 y=85 height=177></rect>
+   <text transform="translate(25 173.5) rotate(-90)" class=left>IDB Fetch CSP</text>
+   <text transform="translate(50 173.5) rotate(-90)" class=left>AV1 Opus PNG</text>
+   
+   <image xlink:href=/images/abstract.jpeg width=326 x=72 y=85 height=177></image>
+   <text class=right x=130 y=250>THIS SPECIFICATION</text>
+   <rect width=398 y=267 height=92></rect>
+   <text class=horizontal x=199 y=300>HTTP TLS DOM Unicode Web IDL</text>
+   <text class=horizontal x=199 y=330>MIME URL XML JavaScript Encoding</text>
+  </svg>
+
+  
+
+
+  <h3 id=is-this-html5?><span class=secno>1.2</span> Is this HTML5?<a href=#is-this-html5? class=self-link></a></h3>
+
+  <p><i>This section is non-normative.</i></p>
+
+  <p>In short: Yes.</p>
+
+  <p>In more length: the term "HTML5" is widely used as a buzzword to refer to modern web
+  technologies, many of which (though by no means all) are developed at the WHATWG. This document is
+  one such; others are available from <a href=https://spec.whatwg.org/>the WHATWG Standards
+  overview</a>.</p>
+
+
+  <h3 id=background><span class=secno>1.3</span> Background<a href=#background class=self-link></a></h3>
+
+  <p><i>This section is non-normative.</i></p>
+
+  <p>HTML is the World Wide Web's core markup language. Originally, HTML was primarily designed as a
+  language for semantically describing scientific documents. Its general design, however, has
+  enabled it to be adapted, over the subsequent years, to describe a number of other types of
+  documents and even applications.</p>
+
+
+  <h2 id=ipr class=no-num>Intellectual property rights<a href=#ipr class=self-link></a></h2>
+
+  <div itemtype=http://n.whatwg.org/work itemscope="">
+   <p>The image in the introduction is based on <a itemprop=work href=https://www.flickr.com/photos/wonderlane/2986252088/>a photo</a>
+   by <a itemprop=https://creativecommons.org/ns#attributionURL href=https://www.flickr.com/photos/wonderlane/>Wonderlane</a>.
+   (<a itemprop=license href=https://creativecommons.org/licenses/by/2.0/>CC BY 2.0</a>)
+  </div>
+  <p>Copyright © WHATWG (Apple, Google, Mozilla, Microsoft). This work is licensed under a <a rel=license href=https://creativecommons.org/licenses/by/4.0/>Creative Commons Attribution 4.0
+  International License</a>. To the extent portions of it are incorporated into source code, such
+  portions in the source code are licensed under the <a rel=license href=https://opensource.org/licenses/BSD-3-Clause>BSD 3-Clause License</a> instead.</p>
+
+  
+ 
+
+

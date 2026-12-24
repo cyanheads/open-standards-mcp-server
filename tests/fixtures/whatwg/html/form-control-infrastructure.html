@@ -1,0 +1,50 @@
+<!DOCTYPE html><html class=split lang=en-US-x-hixie><script src=/link-fixup.js defer=""></script><meta charset=utf-8><meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name=viewport><title>HTML Standard</title><meta content=#3c790a name=theme-color><meta content="light dark" name=color-scheme><link rel=stylesheet href=https://resources.whatwg.org/standard-shared-with-dev.css crossorigin=""><link rel=stylesheet href=https://resources.whatwg.org/standard.css crossorigin=""><link rel=stylesheet href=https://resources.whatwg.org/spec.css crossorigin=""><link rel=icon href=https://resources.whatwg.org/logo.svg crossorigin=""><link rel=stylesheet href=https://html.spec.whatwg.org/styles.css crossorigin=""><script>
+   function toggleStatus(div) {
+     div.parentNode.classList.toggle('wrapped');
+   }
+   function setLinkFragment(link) {
+     link.hash = location.hash;
+   }
+  </script><body>
+  
+  
+  <script defer="" crossorigin="" src=/html-dfn.js></script>
+  <script defer="" crossorigin="" src=https://html.spec.whatwg.org/var-click-highlighting.js></script>
+  
+  <header id=head class="head with-buttons">
+   <a href=https://whatwg.org/ class=logo><img width=100 alt=WHATWG crossorigin="" class=darkmode-aware src=https://resources.whatwg.org/logo.svg height=100></a>
+   <hgroup><h1 class=allcaps>HTML</h1><p id=living-standard>Living Standard — Last Updated <span class=pubdate>21 December 2026</span></hgroup>
+   
+   
+
+   
+  </header>
+
+  
+
+  
+
+  
+
+  
+  
+
+  
+  
+
+  
+
+  <nav><a href=form-elements.html>← 4.10.6 The button element</a> — <a href=./>Table of Contents</a> — <a href=interactive-elements.html>4.11 Interactive elements →</a></nav><ol class=toc><li id=toc-semantics><ol><li><ol><li><a href=form-control-infrastructure.html#form-control-infrastructure><span class=secno>4.10.18</span> Form control infrastructure</a><ol><li><a href="form-control-infrastructure.html#a-form-control's-value"><span class=secno>4.10.18.1</span> A form control's value</a><li><a href=form-control-infrastructure.html#mutability><span class=secno>4.10.18.2</span> Mutability</a><li><a href=form-control-infrastructure.html#association-of-controls-and-forms><span class=secno>4.10.18.3</span> Association of controls and forms</a></ol><li><a href=form-control-infrastructure.html#attributes-common-to-form-controls><span class=secno>4.10.19</span> Attributes common to form controls</a><ol><li><a href=form-control-infrastructure.html#naming-form-controls:-the-name-attribute><span class=secno>4.10.19.1</span> Naming form controls: the <code>name</code> attribute</a><li><a href=form-control-infrastructure.html#submitting-element-directionality:-the-dirname-attribute><span class=secno>4.10.19.2</span> Submitting element directionality: the <code>dirname</code> attribute</a><li><a href=form-control-infrastructure.html#limiting-user-input-length:-the-maxlength-attribute><span class=secno>4.10.19.3</span> Limiting user input length: the <code>maxlength</code> attribute</a><li><a href=form-control-infrastructure.html#setting-minimum-input-length-requirements:-the-minlength-attribute><span class=secno>4.10.19.4</span> Setting minimum input length requirements: the <code>minlength</code> attribute</a><li><a href=form-control-infrastructure.html#enabling-and-disabling-form-controls:-the-disabled-attribute><span class=secno>4.10.19.5</span> Enabling and disabling form controls: the <code>disabled</code> attribute</a><li><a href=form-control-infrastructure.html#form-submission-attributes><span class=secno>4.10.19.6</span> Form submission attributes</a><li><a href=form-control-infrastructure.html#autofill><span class=secno>4.10.19.7</span> Autofill</a><ol><li><a href=form-control-infrastructure.html#autofilling-form-controls:-the-autocomplete-attribute><span class=secno>4.10.19.7.1</span> Autofilling form controls: the <code>autocomplete</code> attribute</a><li><a href=form-control-infrastructure.html#autofill-processing-model><span class=secno>4.10.19.7.2</span> Processing model</a></ol></ol><li><a href=form-control-infrastructure.html#textFieldSelection><span class=secno>4.10.20</span> APIs for the text control selections</a><li><a href=form-control-infrastructure.html#constraints><span class=secno>4.10.21</span> Constraints</a><ol><li><a href=form-control-infrastructure.html#definitions><span class=secno>4.10.21.1</span> Definitions</a><li><a href=form-control-infrastructure.html#constraint-validation><span class=secno>4.10.21.2</span> Constraint validation</a><li><a href=form-control-infrastructure.html#the-constraint-validation-api><span class=secno>4.10.21.3</span> The constraint validation API</a><li><a href=form-control-infrastructure.html#security-forms><span class=secno>4.10.21.4</span> Security</a></ol><li><a href=form-control-infrastructure.html#form-submission-2><span class=secno>4.10.22</span> Form submission</a><ol><li><a href=form-control-infrastructure.html#introduction-5><span class=secno>4.10.22.1</span> Introduction</a><li><a href=form-control-infrastructure.html#implicit-submission><span class=secno>4.10.22.2</span> Implicit submission</a><li><a href=form-control-infrastructure.html#form-submission-algorithm><span class=secno>4.10.22.3</span> Form submission algorithm</a><li><a href=form-control-infrastructure.html#constructing-form-data-set><span class=secno>4.10.22.4</span> Constructing the entry list</a><li><a href=form-control-infrastructure.html#selecting-a-form-submission-encoding><span class=secno>4.10.22.5</span> Selecting a form submission encoding</a><li><a href=form-control-infrastructure.html#converting-an-entry-list-to-a-list-of-name-value-pairs><span class=secno>4.10.22.6</span> Converting an entry list to a list of name-value pairs</a><li><a href=form-control-infrastructure.html#url-encoded-form-data><span class=secno>4.10.22.7</span> URL-encoded form data</a><li><a href=form-control-infrastructure.html#multipart-form-data><span class=secno>4.10.22.8</span> Multipart form data</a><li><a href=form-control-infrastructure.html#plain-text-form-data><span class=secno>4.10.22.9</span> Plain text form data</a><li><a href=form-control-infrastructure.html#the-submitevent-interface><span class=secno>4.10.22.10</span> The <code>SubmitEvent</code> interface</a><li><a href=form-control-infrastructure.html#the-formdataevent-interface><span class=secno>4.10.22.11</span> The <code>FormDataEvent</code> interface</a></ol><li><a href=form-control-infrastructure.html#resetting-a-form><span class=secno>4.10.23</span> Resetting a form</a></ol></ol></ol><h4 id=form-control-infrastructure><span class=secno>4.10.18</span> Form control infrastructure<a href=#form-control-infrastructure class=self-link></a></h4>
+  <h5 id=association-of-controls-and-forms><span class=secno>4.10.18.3</span> Association of controls and forms<a href=#association-of-controls-and-forms class=self-link></a></h5>
+
+  <p>A <a id=association-of-controls-and-forms:form-associated-element href=forms.html#form-associated-element>form-associated element</a> can have a relationship with a <code id=association-of-controls-and-forms:the-form-element><a href=forms.html#the-form-element>form</a></code>
+  element, which is called the element's <dfn data-dfn-for="button,fieldset,input,object,output,select,textarea,img,form-associated custom element" id=form-owner data-export="">form
+  owner</dfn>. If a <a id=association-of-controls-and-forms:form-associated-element-2 href=forms.html#form-associated-element>form-associated element</a> is not associated with a <code id=association-of-controls-and-forms:the-form-element-2><a href=forms.html#the-form-element>form</a></code>
+  element, its <a href=#form-owner id=association-of-controls-and-forms:form-owner>form owner</a> is said to be null.</p>
+
+  <p>A <a id=association-of-controls-and-forms:form-associated-element-3 href=forms.html#form-associated-element>form-associated element</a> has an associated <dfn id=parser-inserted-flag>parser inserted flag</dfn>.</p>
+
+  <p class=note>This feature allows authors to work around the lack of support for nested
+  <code id=association-of-controls-and-forms:the-form-element-4><a href=forms.html#the-form-element>form</a></code> elements.</p>
+
+  <nav><a href=form-elements.html>← 4.10.6 The button element</a> — <a href=./>Table of Contents</a> — <a href=interactive-elements.html>4.11 Interactive elements →</a></nav>

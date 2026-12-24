@@ -1,0 +1,521 @@
+<!doctype html><html lang="en">
+ <head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+  <meta content="#3c790a" name="theme-color">
+  <meta content="light dark" name="color-scheme">
+  <title>URL Standard</title>
+  <link crossorigin href="https://resources.whatwg.org/standard-shared-with-dev.css" rel="stylesheet">
+  <link crossorigin href="https://resources.whatwg.org/standard.css" rel="stylesheet">
+  <link crossorigin href="https://resources.whatwg.org/spec.css" rel="stylesheet">
+  <link crossorigin href="https://resources.whatwg.org/logo-url.svg" rel="icon">
+  <script crossorigin defer src="https://resources.whatwg.org/commit-snapshot-shortcut-key.js"></script>
+  <meta content="Bikeshed version a035d7dc6, updated Fri Nov 20 03:13:55 2026 +0000" name="generator">
+  <meta content="a08ef586d5425254f5555838ab91ef80445b5843" name="revision">
+ <body class="h-entry status-LS">
+  <div class="head">
+   
+  <a class="logo" href="https://whatwg.org/">
+    <img alt="WHATWG" class="darkmode-aware" crossorigin height="100" src="https://resources.whatwg.org/logo-url.svg">
+  </a>
+  
+   <hgroup>
+    <h1 class="allcaps no-ref p-name" id="title">URL</h1>
+    <p id="subtitle">Living Standard — Last Updated <time class="dt-updated" datetime="2026-12-08">8 December 2026</time>
+  </p>
+   </hgroup>
+   <div data-fill-with="spec-metadata">
+    <dl>
+     <dt>Participate:
+     <dd><a href="https://github.com/whatwg/url">GitHub whatwg/url</a> (<a href="https://github.com/whatwg/url/issues/new/choose">new issue</a>, <a href="https://github.com/whatwg/url/issues">open issues</a>)
+     <dd><a href="https://whatwg.org/chat">Chat on Matrix</a>
+     <dt>Commits:
+     <dd><a href="https://github.com/whatwg/url/commits">GitHub whatwg/url/commits</a>
+     <dd><a href="/commit-snapshots/a08ef586d5425254f5555838ab91ef80445b5843/" id="commit-snapshot-link">Snapshot as of this commit</a>
+     <dt>Tests:
+     <dd><a href="https://github.com/web-platform-tests/wpt/tree/master/url">web-platform-tests url/</a> (<a href="https://github.com/web-platform-tests/wpt/labels/url">ongoing work</a>)
+     <dt>Translations <small>(non-normative)</small>:
+     <dd><span title="Japanese"><a href="https://triple-underscore.github.io/URL-ja.html" hreflang="ja" lang="ja" rel="alternate">日本語</a></span>
+     <dd><span title="Simplified Chinese"><a href="https://htmlspecs.com/url/" hreflang="zh-hans" lang="zh-hans" rel="alternate">简体中文</a></span>
+     <dd><span title="Korean"><a href="https://ko.htmlspecs.com/url/" hreflang="ko" lang="ko" rel="alternate">한국어</a></span>
+    </dl>
+   </div>
+   <div data-fill-with="warning"></div>
+  </div>
+  <div class="p-summary" data-fill-with="abstract">
+   <h2 class="heading no-num no-ref no-toc settled" id="abstract"><span class="content">Abstract</span></h2>
+   <p>The URL Standard defines URLs, domains, IP addresses, the <code>application/x-www-form-urlencoded</code> format, and their API.</p>
+  </div>
+  <nav data-fill-with="table-of-contents" id="toc">
+   <h2 class="no-num no-ref no-toc" id="contents">Table of Contents</h2>
+   <ol class="toc">
+    <li><a href="#goals"><span class="secno"></span> <span class="content">Goals</span></a>
+    <li>
+     <a href="#infrastructure"><span class="secno">1</span> <span class="content">Infrastructure</span></a>
+     <ol class="toc">
+      <li><a href="#writing"><span class="secno">1.1</span> <span class="content">Writing</span></a>
+     </ol>
+    <li>
+     <a href="#hosts-(domains-and-ip-addresses)"><span class="secno">3</span> <span class="content">Hosts (domains and IP addresses)</span></a>
+     <ol class="toc">
+      <li><a href="#host-equivalence"><span class="secno">3.7</span> <span class="content">Host equivalence</span></a>
+     </ol>
+    <li>
+     <a href="#urls"><span class="secno">4</span> <span class="content">URLs</span></a>
+     <ol class="toc">
+      <li><a href="#origin"><span class="secno">4.7</span> <span class="content">Origin</span></a>
+      <li>
+       <a href="#url-rendering"><span class="secno">4.8</span> <span class="content">URL rendering</span></a>
+       <ol class="toc">
+        <li><a href="#url-rendering-elision"><span class="secno">4.8.2</span> <span class="content">Elision</span></a>
+       </ol>
+     </ol>
+    <li><a href="#ipr"><span class="secno"></span> <span class="content">Intellectual property rights</span></a>
+    <li>
+     <a href="#index"><span class="secno"></span> <span class="content">Index</span></a>
+     <ol class="toc">
+      <li><a href="#index-defined-here"><span class="secno"></span> <span class="content">Terms defined by this specification</span></a>
+     </ol>
+    <li>
+     <a href="#references"><span class="secno"></span> <span class="content">References</span></a>
+     <ol class="toc">
+      <li><a href="#informative"><span class="secno"></span> <span class="content">Non-Normative References</span></a>
+     </ol>
+    <li><a href="#idl-index"><span class="secno"></span> <span class="content">IDL Index</span></a>
+   </ol>
+  </nav>
+  <main>
+   <h2 class="heading no-num settled" id="goals"><span class="content">Goals</span></h2>
+   <p>The URL standard takes the following approach towards making URLs fully interoperable:
+
+</p>
+   <ul>
+    <li>
+     <p>Align RFC 3986 and RFC 3987 with contemporary implementations and
+ obsolete the RFCs in the process. (E.g., spaces, other "illegal" code points,
+ query encoding, equality, canonicalization, are all concepts not entirely
+ shared, or defined.) URL parsing needs to become as solid as HTML parsing.
+ <a data-link-type="biblio" href="#biblio-rfc3986" title="Uniform Resource Identifier (URI): Generic Syntax">[RFC3986]</a>
+ <a data-link-type="biblio" href="#biblio-rfc3987" title="Internationalized Resource Identifiers (IRIs)">[RFC3987]</a>
+
+ </p>
+    <li>
+     <p>Standardize on the term URL. URI and IRI are just confusing. In
+ practice a single algorithm is used for both so keeping them distinct is
+ not helping anyone. URL also easily wins the
+ <a href="https://trends.google.com/trends/explore?q=url,uri">search result popularity contest</a>.
+
+ </p>
+    <li>
+     <p>Supplanting <a href="https://tools.ietf.org/html/rfc6454#section-4">Origin of a URI [sic]</a>.
+ <a data-link-type="biblio" href="#biblio-rfc6454" title="The Web Origin Concept">[RFC6454]</a>
+
+ </p>
+    <li>
+     <p>Define URL’s existing JavaScript API in full detail and add
+ enhancements to make it easier to work with. Add a new <code><a class="idl-code" data-link-type="interface" href="#url" id="ref-for-url">URL</a></code>
+ object as well for URL manipulation without usage of HTML elements. (Useful
+ for JavaScript worker environments.)
+
+ </p>
+    <li>
+     <p>Ensure the combination of parser, serializer, and API guarantee idempotence. For example, a
+ non-failure result of a parse-then-serialize operation will not change with any further
+ parse-then-serialize operations applied to it. Similarly, manipulating a non-failure result through
+ the API will not change from applying any number of serialize-then-parse operations to it.
+</p>
+   </ul>
+   <p class="note" role="note">As the editors learn more about the subject matter the goals
+might increase in scope somewhat.
+
+
+
+</p>
+   <h2 class="heading settled" data-level="1" id="infrastructure"><span class="secno">1. </span><span class="content">Infrastructure</span><a class="self-link" href="#infrastructure"></a></h2>
+   <p>This specification depends on <cite>Infra</cite>. <a data-link-type="biblio" href="#biblio-infra" title="Infra Standard">[INFRA]</a>
+
+</p>
+   <p>Some terms used in this specification are defined in the following standards and specifications:
+
+</p>
+   <ul class="brief">
+    <li><cite>Encoding</cite> <a data-link-type="biblio" href="#biblio-encoding" title="Encoding Standard">[ENCODING]</a>
+ 
+    <li><cite>File API</cite> <a data-link-type="biblio" href="#biblio-fileapi" title="File API">[FILEAPI]</a>
+ 
+    <li><cite>HTML</cite> <a data-link-type="biblio" href="#biblio-html" title="HTML Standard">[HTML]</a>
+ 
+    <li><cite>Unicode IDNA Compatibility Processing</cite> <a data-link-type="biblio" href="#biblio-uts46" title="Unicode IDNA Compatibility Processing">[UTS46]</a>
+ 
+    <li><cite>Web IDL</cite> <a data-link-type="biblio" href="#biblio-webidl" title="Web IDL Standard">[WEBIDL]</a>
+
+   </ul>
+   <hr>
+   <p>To <dfn class="dfn-paneled" data-dfn-type="dfn" data-lt="serialize an integer" data-noexport id="serialize-an-integer">serialize</dfn> <var>integer</var> (an integer), represent
+<var>integer</var> as the shortest possible decimal number.
+
+
+</p>
+   <h3 class="heading settled" data-level="1.1" id="writing"><span class="secno">1.1. </span><span class="content">Writing</span><a class="self-link" href="#writing"></a></h3>
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="validation-error"><span class="bs-old-id" id="syntax-violation"></span>validation error</dfn> indicates a mismatch between input and
+valid input. User agents, especially conformance checkers, are encouraged to report them somewhere.
+
+</p>
+   <div class="note" role="note">
+    <p>A <a data-link-type="dfn" href="#validation-error" id="ref-for-validation-error">validation error</a> does not mean that the parser terminates. Termination of a parser is
+ always stated explicitly, e.g., through a return statement.
+
+ </p>
+    <p>It is useful to signal <a data-link-type="dfn" href="#validation-error" id="ref-for-validation-error①">validation errors</a> as error-handling can be non-intuitive, legacy
+ user agents might not implement correct error-handling, and the intent of what is written might be
+ unclear to other developers.
+</p>
+   </div>
+   <table class="yesno">
+    <thead>
+     <tr>
+      <th>Error type
+   
+      <th>Error description
+   
+      <th>Failure
+ 
+    <tbody>
+     <tr>
+      <th colspan="3" scope="rowgroup"><a href="#idna">IDNA</a>
+  
+     <tr>
+      <td><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="validation-error-domain-to-ascii">domain-to-ASCII</dfn>
+   
+      <td>
+       <p><a data-link-type="abstract-op" href="https://www.unicode.org/reports/tr46/#ToASCII" id="ref-for-ToASCII">Unicode ToASCII</a> records an error when <i>CheckHyphens</i>,
+    <i>UseSTD3ASCIIRules</i>, and <i>VerifyDnsLength</i> are all set to true. <a data-link-type="biblio" href="#biblio-uts46" title="Unicode IDNA Compatibility Processing">[UTS46]</a>
+    </p>
+       <p class="note" role="note">If details about <a data-link-type="abstract-op" href="https://www.unicode.org/reports/tr46/#ToASCII" id="ref-for-ToASCII①">Unicode ToASCII</a> errors are
+    recorded, user agents are encouraged to pass those along.
+    </p>
+       <div class="example" id="example-domain-invalid-code-point">
+        <a class="self-link" href="#example-domain-invalid-code-point"></a>
+     
+        <p>Hosts are <a data-link-type="dfn" href="#string-percent-decode" id="ref-for-string-percent-decode">percent-decoded</a> before being processed when the URL
+     <a data-link-type="dfn" href="#is-special" id="ref-for-is-special">is special</a>, which would result in the following host portion becoming
+     "<code>exa#mple.org</code>" and thus triggering this error.
+     </p>
+        <p>"<code>https://exa%23mple.org</code>"
+    </p>
+       </div>
+      <td class="yes">Yes<br>(when <var>beStrict</var> is true, or <var>domain</var> is
+   not an <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#ascii-string" id="ref-for-ascii-string">ASCII string</a> and <a data-link-type="abstract-op" href="https://www.unicode.org/reports/tr46/#ToASCII" id="ref-for-ToASCII②">Unicode ToASCII</a> with relaxed
+   parameters also fails)
+ 
+    <tbody>
+     <tr>
+      <th colspan="3" scope="rowgroup"><a href="#host-parsing">Host parsing</a>
+  
+     <tr>
+      <td><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="domain-percent-encoded">domain-percent-encoded</dfn>
+   
+      <td>
+       <p>The input’s <a data-link-type="dfn" href="#concept-host" id="ref-for-concept-host">host</a> to be processed as a domain contains a
+    <a data-link-type="dfn" href="#percent-encoded-byte" id="ref-for-percent-encoded-byte">percent-encoded byte</a>.
+    </p>
+       <p class="example" id="example-domain-percent-encoded"><a class="self-link" href="#example-domain-percent-encoded"></a>"<code>https://exam%70le.org</code>"
+   </p>
+      <td class="no">·
+  
+   </table>
+   <h2 class="heading settled" data-level="3" id="hosts-(domains-and-ip-addresses)"><span class="secno">3. </span><span class="content">Hosts (domains and IP addresses)</span><a class="self-link" href="#hosts-(domains-and-ip-addresses)"></a></h2>
+   <p>At a high level, a <a data-link-type="dfn" href="#concept-host" id="ref-for-concept-host③">host</a>, <a data-link-type="dfn" href="#valid-host-string" id="ref-for-valid-host-string">valid host string</a>, <a data-link-type="dfn" href="#concept-host-parser" id="ref-for-concept-host-parser①">host parser</a>, and
+<a data-link-type="dfn" href="#concept-host-serializer" id="ref-for-concept-host-serializer">host serializer</a> relate as follows:
+
+</p>
+   <ul>
+    <li>
+     <p>The <a data-link-type="dfn" href="#concept-host-parser" id="ref-for-concept-host-parser②">host parser</a> takes an arbitrary <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#scalar-value-string" id="ref-for-scalar-value-string③">scalar value string</a> and returns either
+ failure or a <a data-link-type="dfn" href="#concept-host" id="ref-for-concept-host④">host</a>.
+
+ </p>
+    <li>
+     <p>A <a data-link-type="dfn" href="#concept-host" id="ref-for-concept-host⑤">host</a> can be seen as the in-memory representation.
+
+ </p>
+    <li>
+     <p>A <a data-link-type="dfn" href="#valid-host-string" id="ref-for-valid-host-string①">valid host string</a> defines what input would not trigger a <a data-link-type="dfn" href="#validation-error" id="ref-for-validation-error②">validation error</a>
+ or failure when given to the <a data-link-type="dfn" href="#concept-host-parser" id="ref-for-concept-host-parser③">host parser</a>. I.e., input that would be considered conforming or
+ valid.
+
+ </p>
+    <li>
+     <p>The <a data-link-type="dfn" href="#concept-host-serializer" id="ref-for-concept-host-serializer①">host serializer</a> takes a <a data-link-type="dfn" href="#concept-host" id="ref-for-concept-host⑥">host</a> and returns an <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#ascii-string" id="ref-for-ascii-string②">ASCII string</a>. (If
+ that string is then <a data-link-type="dfn" href="#concept-host-parser" id="ref-for-concept-host-parser④">parsed</a>, the result will <a data-link-type="dfn" href="#concept-host-equals" id="ref-for-concept-host-equals">equal</a> the
+ <a data-link-type="dfn" href="#concept-host" id="ref-for-concept-host⑦">host</a> that was <a data-link-type="dfn" href="#concept-host-serializer" id="ref-for-concept-host-serializer②">serialized</a>.)
+</p>
+   </ul>
+   <div class="example" id="example-host-parsing">
+    <a class="self-link" href="#example-host-parsing"></a>
+ 
+    <p>A <a data-link-type="dfn" href="#concept-host-parser" id="ref-for-concept-host-parser⑤">parse</a>-<a data-link-type="dfn" href="#concept-host-serializer" id="ref-for-concept-host-serializer③">serialize</a> roundtrip gives the
+ following results, depending on the <var>isOpaque</var> argument to the <a data-link-type="dfn" href="#concept-host-parser" id="ref-for-concept-host-parser⑥">host parser</a>:
+
+ </p>
+    <table>
+     <tbody>
+      <tr>
+       <th>Input
+   
+       <th>Output (<var>isOpaque</var> = false)
+   
+       <th>Output (<var>isOpaque</var> = true)
+  
+      <tr>
+       <td><code>EXAMPLE.COM</code>
+   
+       <td rowspan="2"><code>example.com</code> (<a data-link-type="dfn" href="#concept-domain" id="ref-for-concept-domain">domain</a>)
+   
+       <td><code>EXAMPLE.COM</code> (<a data-link-type="dfn" href="#opaque-host" id="ref-for-opaque-host②">opaque host</a>)
+  
+      <tr>
+       <td><code>example%2Ecom</code>
+   
+       <td><code>example%2Ecom</code> (<a data-link-type="dfn" href="#opaque-host" id="ref-for-opaque-host③">opaque host</a>)
+  
+      <tr>
+       <td><code>faß.example</code>
+   
+       <td><code>xn--fa-hia.example</code> (<a data-link-type="dfn" href="#concept-domain" id="ref-for-concept-domain①">domain</a>)
+   
+       <td><code>fa%C3%9F.example</code> (<a data-link-type="dfn" href="#opaque-host" id="ref-for-opaque-host④">opaque host</a>)
+  
+      <tr>
+       <td><code>0</code>
+   
+       <td rowspan="3"><code>0.0.0.0</code> (<a data-link-type="dfn" href="#concept-ipv4" id="ref-for-concept-ipv4①①">IPv4</a>)
+   
+       <td><code>0</code> (<a data-link-type="dfn" href="#opaque-host" id="ref-for-opaque-host⑤">opaque host</a>)
+  
+      <tr>
+       <td><code>%30</code>
+   
+       <td><code>%30</code> (<a data-link-type="dfn" href="#opaque-host" id="ref-for-opaque-host⑥">opaque host</a>)
+  
+      <tr>
+       <td><code>0x</code>
+   
+       <td><code>0x</code> (<a data-link-type="dfn" href="#opaque-host" id="ref-for-opaque-host⑦">opaque host</a>)
+  
+      <tr>
+       <td><code>0xffffffff</code>
+   
+       <td><code>255.255.255.255</code> (<a data-link-type="dfn" href="#concept-ipv4" id="ref-for-concept-ipv4①②">IPv4</a>)
+   
+       <td><code>0xffffffff</code> (<a data-link-type="dfn" href="#opaque-host" id="ref-for-opaque-host⑧">opaque host</a>)
+  
+      <tr>
+       <td><code>[0:0::1]</code>
+   
+       <td colspan="2"><code>[::1]</code> (<a data-link-type="dfn" href="#concept-ipv6" id="ref-for-concept-ipv6①①">IPv6</a>)
+  
+      <tr>
+       <td><code>[0:0::1%5D</code>
+   
+       <td colspan="2" rowspan="2">Failure
+  
+      <tr>
+       <td><code>[0:0::%31]</code>
+  
+      <tr>
+       <td><code>09</code>
+   
+       <td rowspan="3">Failure
+   
+       <td><code>09</code> (<a data-link-type="dfn" href="#opaque-host" id="ref-for-opaque-host⑨">opaque host</a>)
+  
+      <tr>
+       <td><code>example.255</code>
+   
+       <td><code>example.255</code> (<a data-link-type="dfn" href="#opaque-host" id="ref-for-opaque-host①⓪">opaque host</a>)
+  
+      <tr>
+       <td><code>example^example</code>
+   
+       <td>Failure
+ 
+    </table>
+   </div>
+   <h3 class="heading settled" data-level="3.7" id="host-equivalence"><span class="secno">3.7. </span><span class="content">Host equivalence</span><a class="self-link" href="#host-equivalence"></a></h3>
+   <div class="algorithm" data-algorithm="equal" data-algorithm-for="host">
+    <p>To determine whether <var>A</var> (a <a data-link-type="dfn" href="#concept-host" id="ref-for-concept-host①④">host</a>)
+<dfn class="dfn-paneled" data-dfn-for="host" data-dfn-type="dfn" data-export data-lt="equal" id="concept-host-equals">equals</dfn> <var>B</var> (a
+<a data-link-type="dfn" href="#concept-host" id="ref-for-concept-host①⑤">host</a>), return true if <var>A</var> and <var>B</var> are <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#equal" id="ref-for-equal">equal</a>; otherwise
+false.
+</p>
+   </div>
+   <p class="XXX">Certificate comparison requires a host equivalence check that ignores the
+trailing dot of a domain (if any). However, those hosts have also various other facets
+enforced, such as DNS length, that are not enforced here, as URLs do not enforce them. If
+anyone has a good suggestion for how to bring these two closer together, or what a good
+unified model would be, please file an issue.
+
+
+
+</p>
+   <h2 class="heading settled" data-level="4" id="urls"><span class="secno">4. </span><span class="content">URLs</span><a class="self-link" href="#urls"></a></h2>
+   <p>At a high level, a <a data-link-type="dfn" href="#concept-url" id="ref-for-concept-url⑨">URL</a>, <a data-link-type="dfn" href="#valid-url-string" id="ref-for-valid-url-string">valid URL string</a>, <a data-link-type="dfn" href="#concept-url-parser" id="ref-for-concept-url-parser①">URL parser</a>, and
+<a data-link-type="dfn" href="#concept-url-serializer" id="ref-for-concept-url-serializer">URL serializer</a> relate as follows:
+
+</p>
+   <h3 class="heading settled" data-level="4.7" id="origin"><span class="secno">4.7. </span><span class="content">Origin</span><a class="self-link" href="#origin"></a></h3>
+   <p class="note" role="note">See <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin" id="ref-for-concept-origin②">origin</a>’s definition in <cite>HTML</cite> for the necessary background
+information. <a data-link-type="biblio" href="#biblio-html" title="HTML Standard">[HTML]</a>
+
+</p>
+   <div class="algorithm" data-algorithm="origin" data-algorithm-for="url">
+    <p>The <dfn class="dfn-paneled" data-dfn-for="url" data-dfn-type="dfn" data-export id="concept-url-origin">origin</dfn> of <var>url</var> (a <a data-link-type="dfn" href="#concept-url" id="ref-for-concept-url⑤⑥">URL</a>)
+is the <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin" id="ref-for-concept-origin③">origin</a> returned by running these steps, switching on <var>url</var>’s
+<a data-link-type="dfn" href="#concept-url-scheme" id="ref-for-concept-url-scheme③⑥">scheme</a>:
+
+</p>
+    <dl class="switch">
+     <dt>"<code>blob</code>"
+ 
+     <dd>
+      <ol>
+       <li>
+        <p>If <var>url</var>’s <a data-link-type="dfn" href="#concept-url-blob-entry" id="ref-for-concept-url-blob-entry②">blob URL entry</a> is non-null, then return
+   <var>url</var>’s <a data-link-type="dfn" href="#concept-url-blob-entry" id="ref-for-concept-url-blob-entry③">blob URL entry</a>’s <a data-link-type="dfn" href="https://w3c.github.io/FileAPI/#blob-url-entry-environment" id="ref-for-blob-url-entry-environment">environment</a>’s
+   <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/webappapis.html#concept-settings-object-origin" id="ref-for-concept-settings-object-origin">origin</a>.
+
+   </p>
+       <li>
+        <p>Let <var>pathURL</var> be the result of <a data-link-type="dfn" href="#concept-basic-url-parser" id="ref-for-concept-basic-url-parser③">parsing</a> the result of
+   <a data-link-type="dfn" href="#url-path-serializer" id="ref-for-url-path-serializer③">URL path serializing</a> <var>url</var>.
+
+   </p>
+       <li>
+        <p>If <var>pathURL</var> is failure, then return a new <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin-opaque" id="ref-for-concept-origin-opaque">opaque origin</a>.
+
+   </p>
+       <li>
+        <p>If <var>pathURL</var>’s <a data-link-type="dfn" href="#concept-url-scheme" id="ref-for-concept-url-scheme③⑦">scheme</a> is "<code>http</code>",
+   "<code>https</code>", or "<code>file</code>", then return <var>pathURL</var>’s
+   <a data-link-type="dfn" href="#concept-url-origin" id="ref-for-concept-url-origin">origin</a>.
+
+   </p>
+       <li>
+        <p>Return a new <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin-opaque" id="ref-for-concept-origin-opaque①">opaque origin</a>.
+  </p>
+      </ol>
+      <p class="example" id="example-43b5cea5"><a class="self-link" href="#example-43b5cea5"></a>The <a data-link-type="dfn" href="#concept-url-origin" id="ref-for-concept-url-origin①">origin</a> of
+  <code>blob:https://whatwg.org/d0360e2f-caee-469f-9a2f-87d5b0456f6f</code> is the
+  <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin-tuple" id="ref-for-concept-origin-tuple">tuple origin</a> ("<code>https</code>", "<code>whatwg.org</code>", null, null).
+
+ </p>
+     <dt>"<code>ftp</code>"
+ 
+     <dt>"<code>http</code>"
+ 
+     <dt>"<code>https</code>"
+ 
+     <dt>"<code>ws</code>"
+ 
+     <dt>"<code>wss</code>"
+ 
+     <dd>
+      <p>Return the <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin-tuple" id="ref-for-concept-origin-tuple①">tuple origin</a> (<var>url</var>’s <a data-link-type="dfn" href="#concept-url-scheme" id="ref-for-concept-url-scheme③⑧">scheme</a>,
+ <var>url</var>’s <a data-link-type="dfn" href="#concept-url-host" id="ref-for-concept-url-host②④">host</a>, <var>url</var>’s <a data-link-type="dfn" href="#concept-url-port" id="ref-for-concept-url-port①②">port</a>, null).
+
+ </p>
+     <dt>"<code>file</code>"
+ 
+     <dd>
+      <p>Unfortunate as it is, this is left as an exercise to the reader. When in doubt,
+ return a new <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin-opaque" id="ref-for-concept-origin-opaque②">opaque origin</a>.
+
+ </p>
+     <dt>Otherwise
+ 
+     <dd>
+      <p>Return a new <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#concept-origin-opaque" id="ref-for-concept-origin-opaque③">opaque origin</a>.
+
+  </p>
+      <p class="note" role="note">This does indeed mean that these <a data-link-type="dfn" href="#concept-url" id="ref-for-concept-url⑤⑦">URLs</a> cannot be <a data-link-type="dfn" href="https://html.spec.whatwg.org/multipage/browsers.html#same-origin" id="ref-for-same-origin">same origin</a> with
+  themselves.
+</p>
+    </dl>
+   </div>
+   <h3 class="heading settled" data-level="4.8" id="url-rendering"><span class="secno">4.8. </span><span class="content">URL rendering</span><a class="self-link" href="#url-rendering"></a></h3>
+   <p>A <a data-link-type="dfn" href="#concept-url" id="ref-for-concept-url⑤⑧">URL</a> should be rendered in its <a data-link-type="dfn" href="#concept-url-serializer" id="ref-for-concept-url-serializer⑨">serialized</a> form, with
+modifications described below, when the primary purpose of displaying a URL is to have the user make
+a security or trust decision. For example, users are expected to make trust decisions based on a URL
+rendered in the browser address bar.
+
+</p>
+   <h4 class="heading settled" data-level="4.8.2" id="url-rendering-elision"><span class="secno">4.8.2. </span><span class="content">Elision</span><a class="self-link" href="#url-rendering-elision"></a></h4>
+   <p>In a space-constrained display, URLs should be elided carefully to avoid misleading the user when
+making a security decision:
+
+</p>
+   <ul>
+    <li>
+     <p>Browsers should ensure that at least the <a data-link-type="dfn" href="#host-registrable-domain" id="ref-for-host-registrable-domain②">registrable domain</a> can be shown
+ when the URL is rendered (to avoid showing, e.g., <code>...examplecorp.com</code> when loading
+ <code>https://not-really-examplecorp.com/</code>).
+
+ </p>
+    <li>
+     <p>When the full <a data-link-type="dfn" href="#concept-url-host" id="ref-for-concept-url-host②⑦">host</a> cannot be rendered, browsers should elide
+ <a data-link-type="dfn" href="#domain-label" id="ref-for-domain-label②">domain labels</a> starting from the lowest-level domain label. For example,
+ <code>examplecorp.com.evil.com</code> should be elided as <code>...com.evil.com</code>, not
+ <code>examplecorp.com...</code>. (Note that bidirectional text means that the lowest-level domain
+ label may not appear on the left.)
+</p>
+   </ul>
+   <h2 class="heading no-num settled" id="ipr"><span class="content">Intellectual property rights</span><a class="self-link" href="#ipr"></a></h2>
+   <p>Copyright © WHATWG (Apple, Google, Mozilla, Microsoft). This work is licensed under a <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">Creative Commons Attribution 4.0
+International License</a>. To the extent portions of it are incorporated into source code, such
+portions in the source code are licensed under the <a href="https://opensource.org/licenses/BSD-3-Clause" rel="license">BSD 3-Clause License</a> instead.</p>
+   <p>This is the Living Standard. Those
+interested in the patent-review version should view the
+<a href="/review-drafts/2026-08/">Living Standard Review Draft</a>.</p>
+  </main>
+<script>
+"use strict";
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/service-worker.js");
+}
+</script>
+  <h2 class="heading no-num no-ref settled" id="index"><span class="content">Index</span><a class="self-link" href="#index"></a></h2>
+  <h3 class="heading no-num no-ref settled" id="index-defined-here"><span class="content">Terms defined by this specification</span><a class="self-link" href="#index-defined-here"></a></h3>
+  <ul class="index">
+   <li><a href="#absolute-url-string">absolute-URL string</a><span>, in § 4.3</span>
+   <li><a href="#absolute-url-with-fragment-string">absolute-URL-with-fragment string</a><span>, in § 4.3</span>
+   <li><a href="#api-url-parser">API URL parser</a><span>, in § 6.1</span>
+  </ul>
+  <h2 class="heading no-num no-ref settled" id="references"><span class="content">References</span><a class="self-link" href="#references"></a></h2>
+  <h3 class="heading no-num no-ref settled" id="informative"><span class="content">Non-Normative References</span><a class="self-link" href="#informative"></a></h3>
+  <dl>
+   <dt id="biblio-ecma-262">[ECMA-262]
+   <dd><a href="https://tc39.es/ecma262/multipage/"><cite>ECMAScript Language Specification</cite></a>. URL: <a href="https://tc39.es/ecma262/multipage/">https://tc39.es/ecma262/multipage/</a>
+   <dt id="biblio-fetch">[FETCH]
+   <dd>Anne van Kesteren. <a href="https://fetch.spec.whatwg.org/"><cite>Fetch Standard</cite></a>. Living Standard. URL: <a href="https://fetch.spec.whatwg.org/">https://fetch.spec.whatwg.org/</a>
+  </dl>
+  <h2 class="heading no-num no-ref settled" id="idl-index"><span class="content">IDL Index</span><a class="self-link" href="#idl-index"></a></h2>
+<pre class="def highlight idl" data-language="webidl">[Exposed=*,
+ <a class="idl-code" data-link-type="extended-attribute" href="https://webidl.spec.whatwg.org/#LegacyWindowAlias">LegacyWindowAlias</a>=<a href="#webkiturl"><code>webkitURL</code></a>]
+interface <a href="#url"><code>URL</code></a> {
+  <a class="idl-code" data-link-type="constructor" href="#dom-url-url">constructor</a>(<a class="idl-code" data-link-type="interface" href="https://webidl.spec.whatwg.org/#idl-USVString">USVString</a> <a href="#dom-url-url-url-base-url"><code>url</code></a>, optional <a class="idl-code" data-link-type="interface" href="https://webidl.spec.whatwg.org/#idl-USVString">USVString</a> <a href="#dom-url-url-url-base-base"><code>base</code></a>);
+
+};
+
+</pre>
+  <details class="mdn-anno unpositioned" data-anno-for="constructors" data-mdn="v1|API/URL/URL|9|26,14.1,19,@!,79,12,-,@!,@!,@!,@!,@!,@!,10.0.0">
+   <summary><b class="all-engines-flag" title="This feature is in all current engines.">✔</b><span>MDN</span></summary>
+  </details>
+  <details class="mdn-anno unpositioned" data-anno-for="ref-for-dom-url-canparse" data-mdn="v1|API/URL/canParse_static||115,17,-,@-,-,@?,-,@!,@!,@-,@-,@-,@-,20.0.0">
+   <summary><span>MDN</span></summary>
+  </details>
+<script>/* Boilerplate: script-var-click-highlighting */
+    return leastUsedColor(colorCounts);
+}
+}
+</script>

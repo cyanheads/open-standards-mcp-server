@@ -1,0 +1,261 @@
+<!doctype html><html lang="en">
+ <head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+  <meta content="#3c790a" name="theme-color">
+  <meta content="light dark" name="color-scheme">
+  <title>Infra Standard</title>
+  <link crossorigin href="https://resources.whatwg.org/standard-shared-with-dev.css" rel="stylesheet">
+  <link crossorigin href="https://resources.whatwg.org/standard.css" rel="stylesheet">
+  <link crossorigin href="https://resources.whatwg.org/spec.css" rel="stylesheet">
+  <link crossorigin href="https://resources.whatwg.org/logo-infra.svg" rel="icon">
+  <script crossorigin defer src="https://resources.whatwg.org/commit-snapshot-shortcut-key.js"></script>
+  <meta content="Bikeshed version 88d7408cd, updated Thu Dec 10 22:35:56 2026 +0000" name="generator">
+  <meta content="c2d734035beca82816ad108e94051b6b2047c539" name="revision">
+ <body class="h-entry status-LS">
+  <div class="head">
+   
+  <a class="logo" href="https://whatwg.org/">
+    <img alt="WHATWG" class="darkmode-aware" crossorigin height="100" src="https://resources.whatwg.org/logo-infra.svg">
+  </a>
+  
+   <hgroup>
+    <h1 class="no-ref p-name" id="title">Infra</h1>
+    <p id="subtitle">Living Standard — Last Updated <time class="dt-updated" datetime="2026-12-21">21 December 2026</time>
+  </p>
+   </hgroup>
+   <div data-fill-with="spec-metadata">
+    <dl>
+     <dt>Participate:
+     <dd><a href="https://github.com/whatwg/infra">GitHub whatwg/infra</a> (<a href="https://github.com/whatwg/infra/issues/new/choose">new issue</a>, <a href="https://github.com/whatwg/infra/issues">open issues</a>)
+     <dd><a href="https://whatwg.org/chat">Chat on Matrix</a>
+     <dt>Commits:
+     <dd><a href="https://github.com/whatwg/infra/commits">GitHub whatwg/infra/commits</a>
+     <dd><a href="/commit-snapshots/c2d734035beca82816ad108e94051b6b2047c539/" id="commit-snapshot-link">Snapshot as of this commit</a>
+     <dt>Tests:
+     <dd><a href="https://github.com/web-platform-tests/wpt/tree/master/infra">web-platform-tests infra/</a> (<a href="https://github.com/web-platform-tests/wpt/labels/infra">ongoing work</a>)
+     <dt>Translations <small>(non-normative)</small>:
+     <dd><span title="Japanese"><a href="https://triple-underscore.github.io/infra-ja.html" hreflang="ja" lang="ja" rel="alternate">日本語</a></span>
+     <dd><span title="Simplified Chinese"><a href="https://htmlspecs.com/infra/" hreflang="zh-hans" lang="zh-hans" rel="alternate">简体中文</a></span>
+     <dd><span title="Korean"><a href="https://ko.htmlspecs.com/infra/" hreflang="ko" lang="ko" rel="alternate">한국어</a></span>
+    </dl>
+   </div>
+   <div data-fill-with="warning"></div>
+  </div>
+  <div class="p-summary" data-fill-with="abstract">
+   <h2 class="heading no-num no-ref no-toc settled" id="abstract"><span class="content">Abstract</span></h2>
+   <p>The Infra Standard aims to define the fundamental concepts upon which standards are built.</p>
+  </div>
+  <nav data-fill-with="table-of-contents" id="toc">
+   <h2 class="no-num no-ref no-toc" id="contents">Table of Contents</h2>
+   <ol class="toc">
+    <li><a href="#goals"><span class="secno"></span> <span class="content">Goals</span></a>
+    <li>
+     <a href="#conventions"><span class="secno">2</span> <span class="content">Conventions</span></a>
+     <ol class="toc">
+      <li><a href="#conformance"><span class="secno">2.1</span> <span class="content">Conformance</span></a>
+     </ol>
+    <li>
+     <a href="#algorithms"><span class="secno">3</span> <span class="content">Algorithms</span></a>
+     <ol class="toc">
+      <li><a href="#algorithm-conformance"><span class="secno">3.1</span> <span class="content">Conformance</span></a>
+     </ol>
+    <li>
+     <a href="#primitive-data-types"><span class="secno">4</span> <span class="content">Primitive data types</span></a>
+     <ol class="toc">
+      <li><a href="#numbers"><span class="secno">4.3</span> <span class="content">Numbers</span></a>
+     </ol>
+    <li><a href="#ipr"><span class="secno"></span> <span class="content">Intellectual property rights</span></a>
+    <li>
+     <a href="#references"><span class="secno"></span> <span class="content">References</span></a>
+     <ol class="toc">
+      <li><a href="#informative"><span class="secno"></span> <span class="content">Non-Normative References</span></a>
+     </ol>
+   </ol>
+  </nav>
+  <main>
+   <h2 class="heading no-num settled" id="goals"><span class="content">Goals</span></h2>
+   <ul>
+    <li>
+     <p>Deduplicate boilerplate in standards.
+
+ </p>
+    <li>
+     <p>Align standards on conventions, terminology, and data structures.
+
+ </p>
+    <li>
+     <p>Be a place for concepts used by multiple standards without a good home.
+
+ </p>
+    <li>
+     <p>Help write clear and readable algorithmic prose by clarifying otherwise ambiguous concepts.
+</p>
+   </ul>
+   <p>Suggestions for more goals welcome.</p>
+   <h2 class="heading settled" data-level="2" id="conventions"><span class="secno">2. </span><span class="content">Conventions</span><a class="self-link" href="#conventions"></a></h2>
+   <h3 class="heading settled" data-level="2.1" id="conformance"><span class="secno">2.1. </span><span class="content">Conformance</span><a class="self-link" href="#conformance"></a></h3>
+   <p>All assertions, diagrams, examples, and notes are non-normative, as are all sections explicitly
+marked non-normative. Everything else is normative.
+
+</p>
+   <p>The keywords "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT",
+"RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" are to be interpreted as described in
+RFC 2119. <a data-link-type="biblio" href="#biblio-rfc2119" title="Key words for use in RFCs to Indicate Requirement Levels">[RFC2119]</a>
+
+</p>
+   <p>These keywords have equivalent meaning when written in lowercase and cannot appear in
+non-normative content.
+
+</p>
+   <p class="note" role="note">This is a <a data-link-type="dfn" href="#willful-violation" id="ref-for-willful-violation">willful violation</a> of RFC 8174, motivated by legibility and a desire
+to preserve long-standing practice in many non-IETF-published pre-RFC 8174 documents. <a data-link-type="biblio" href="#biblio-rfc8174" title="Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words">[RFC8174]</a>
+
+</p>
+   <p>All of the above is applicable to both this standard and any document that uses this standard.
+Documents using this standard are encouraged to limit themselves to "must", "must not", "should",
+and "may", and to use these in their lowercase form as that is generally considered to be more
+readable.
+
+</p>
+   <p>For non-normative content "strongly encouraged", "strongly discouraged", "encouraged",
+"discouraged", "can", "cannot", "could", "could not", "might", and "might not" can be used instead.
+
+
+</p>
+   <h2 class="heading settled" data-level="3" id="algorithms"><span class="secno">3. </span><span class="content">Algorithms</span><a class="self-link" href="#algorithms"></a></h2>
+   <h3 class="heading settled" data-level="3.1" id="algorithm-conformance"><span class="secno">3.1. </span><span class="content">Conformance</span><a class="self-link" href="#algorithm-conformance"></a></h3>
+   <p>Algorithms, and requirements phrased in the imperative as part of algorithms (such as "strip any
+leading spaces" or "return false") are to be interpreted with the meaning of the keyword (e.g.,
+"must") used in introducing the algorithm or step. If no such keyword is used, must is implied.
+
+</p>
+   <div class="example" id="example-algorithms">
+    <a class="self-link" href="#example-algorithms"></a>
+ 
+    <p>For example, were the spec to say:</p>
+    <div class="exemplary-prose">
+     <p class="allow-2119">To <dfn>eat an orange</dfn>, the user must:
+
+  </p>
+     <ol class="brief">
+      <li>Peel the orange.
+   
+      <li>Separate each slice of the orange.
+   
+      <li>Eat the orange slices.
+  
+     </ol>
+    </div>
+    <p>it would be equivalent to the following:</p>
+    <div class="exemplary-prose">
+     <p>To <dfn>eat an orange</dfn>:
+
+  </p>
+     <ol class="brief">
+      <li class="allow-2119">The user must peel the orange.
+   
+      <li class="allow-2119">The user must separate each slice of the orange.
+   
+      <li class="allow-2119">The user must eat the orange slices.
+  
+     </ol>
+    </div>
+    <p class="allow-2119">Here the key word is "must".</p>
+    <p class="allow-2119">Modifying the above example, if the algorithm was introduced only with "To eat
+ an orange:", it would still have the same meaning, as "must" is implied.
+</p>
+   </div>
+   <p>Conformance requirements phrased as algorithms or specific steps may be implemented in any
+manner, so long as the end result is equivalent. (In particular, the algorithms are intended to be
+easy to follow, and not intended to be performant.)
+
+</p>
+   <p class="note" role="note">Performance is tricky to get correct as it is influenced by user perception, computer
+architectures, and different types of input that can change over time in how common they are. For
+instance, a JavaScript engine likely has many different code paths for what is standardized as a
+single algorithm, in order to optimize for speed or memory consumption. Standardizing all those code
+paths would be an insurmountable task and not productive as they would not stand the test of time
+as well as the single algorithm would. Therefore performance is best left as a field to compete
+over.
+
+
+</p>
+   <h2 class="heading settled" data-level="4" id="primitive-data-types"><span class="secno">4. </span><span class="content">Primitive data types</span><a class="self-link" href="#primitive-data-types"></a></h2>
+   <h3 class="heading settled" data-level="4.3" id="numbers"><span class="secno">4.3. </span><span class="content">Numbers</span><a class="self-link" href="#numbers"></a></h3>
+   <p class="XXX" id="issue-c87f5928"><a class="self-link" href="#issue-c87f5928"></a>Numbers are complicated; please see
+<a href="https://github.com/whatwg/infra/issues/87">issue #87</a>. In due course we hope to offer
+more guidance here around types and mathematical operations. Help appreciated!
+
+</p>
+   <hr>
+   <p>An <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="8-bit-unsigned-integer">8-bit unsigned integer</dfn> is an integer in the range 0 to 255 (0 to
+2<sup>8</sup> − 1), inclusive.
+
+</p>
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="16-bit-unsigned-integer">16-bit unsigned integer</dfn> is an integer in the range 0 to 65535 (0 to
+2<sup>16</sup> − 1), inclusive.
+
+</p>
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="32-bit-unsigned-integer">32-bit unsigned integer</dfn> is an integer in the range 0 to 4294967295 (0 to
+2<sup>32</sup> − 1), inclusive.
+
+</p>
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="64-bit-unsigned-integer">64-bit unsigned integer</dfn> is an integer in the range 0 to 18446744073709551615
+(0 to 2<sup>64</sup> − 1), inclusive.
+
+</p>
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="128-bit-unsigned-integer">128-bit unsigned integer</dfn> is an integer in the range 0 to
+340282366920938463463374607431768211455 (0 to 2<sup>128</sup> − 1), inclusive.
+
+</p>
+   <p class="example" id="example-128-bit-unsigned-integer"><a class="self-link" href="#example-128-bit-unsigned-integer"></a>An IPv6 address is an
+<a data-link-type="dfn" href="#128-bit-unsigned-integer" id="ref-for-128-bit-unsigned-integer">128-bit unsigned integer</a>.
+
+</p>
+   <hr>
+   <p>An <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="8-bit-signed-integer">8-bit signed integer</dfn> is an integer in the range −128 to 127
+(−2<sup>7</sup> to 2<sup>7</sup> − 1), inclusive.
+
+</p>
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="16-bit-signed-integer">16-bit signed integer</dfn> is an integer in the range −32768 to 32767
+(−2<sup>15</sup> to 2<sup>15</sup> − 1), inclusive.
+
+</p>
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="32-bit-signed-integer">32-bit signed integer</dfn> is an integer in the range −2147483648 to
+2147483647 (−2<sup>31</sup> to 2<sup>31</sup> − 1), inclusive.
+
+</p>
+   <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="64-bit-signed-integer">64-bit signed integer</dfn> is an integer in the range −9223372036854775808
+to 9223372036854775807 (−2<sup>63</sup> to 2<sup>63</sup> − 1), inclusive.
+
+</p>
+   <hr>
+   <p>Two numbers are <a data-link-type="dfn" href="#is" id="ref-for-is⑨">identical to</a> each other if they are the same mathematical value.
+
+
+</p>
+   <h2 class="heading no-num settled" id="ipr"><span class="content">Intellectual property rights</span><a class="self-link" href="#ipr"></a></h2>
+   <p>Copyright © WHATWG (Apple, Google, Mozilla, Microsoft). This work is licensed under a <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">Creative Commons Attribution 4.0
+International License</a>. To the extent portions of it are incorporated into source code, such
+portions in the source code are licensed under the <a href="https://opensource.org/licenses/BSD-3-Clause" rel="license">BSD 3-Clause License</a> instead.</p>
+   <p>This is the Living Standard. Those
+interested in the patent-review version should view the
+<a href="/review-drafts/2026-07/">Living Standard Review Draft</a>.</p>
+  </main>
+<script>
+"use strict";
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/service-worker.js");
+}
+</script>
+  <h2 class="heading no-num no-ref settled" id="references"><span class="content">References</span><a class="self-link" href="#references"></a></h2>
+  <h3 class="heading no-num no-ref settled" id="informative"><span class="content">Non-Normative References</span><a class="self-link" href="#informative"></a></h3>
+  <dl>
+   <dt id="biblio-cookies">[COOKIES]
+   <dd>A. Barth. <a href="https://httpwg.org/specs/rfc6265.html"><cite>HTTP State Management Mechanism</cite></a>. April 2011. Proposed Standard. URL: <a href="https://httpwg.org/specs/rfc6265.html">https://httpwg.org/specs/rfc6265.html</a>
+  </dl>
+<script>/* Boilerplate: script-var-click-highlighting */
+}
+}
+</script>

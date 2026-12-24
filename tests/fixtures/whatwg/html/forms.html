@@ -1,0 +1,187 @@
+<!DOCTYPE html><html class=split lang=en-US-x-hixie><script src=/link-fixup.js defer=""></script><meta charset=utf-8><meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name=viewport><title>HTML Standard</title><meta content=#3c790a name=theme-color><meta content="light dark" name=color-scheme><link rel=stylesheet href=https://resources.whatwg.org/standard-shared-with-dev.css crossorigin=""><link rel=stylesheet href=https://resources.whatwg.org/standard.css crossorigin=""><link rel=stylesheet href=https://resources.whatwg.org/spec.css crossorigin=""><link rel=icon href=https://resources.whatwg.org/logo.svg crossorigin=""><link rel=stylesheet href=https://html.spec.whatwg.org/styles.css crossorigin=""><script>
+   function toggleStatus(div) {
+     div.parentNode.classList.toggle('wrapped');
+   }
+   function setLinkFragment(link) {
+     link.hash = location.hash;
+   }
+  </script><body>
+  
+  
+  <script defer="" crossorigin="" src=/html-dfn.js></script>
+  <script defer="" crossorigin="" src=https://html.spec.whatwg.org/var-click-highlighting.js></script>
+  
+  <header id=head class="head with-buttons">
+   <a href=https://whatwg.org/ class=logo><img width=100 alt=WHATWG crossorigin="" class=darkmode-aware src=https://resources.whatwg.org/logo.svg height=100></a>
+   <hgroup><h1 class=allcaps>HTML</h1><p id=living-standard>Living Standard — Last Updated <span class=pubdate>21 December 2026</span></hgroup>
+   
+   
+
+   
+  </header>
+
+  
+
+  
+
+  
+
+  
+  
+
+  
+  
+
+  
+
+  <nav><a href=tables.html>← 4.9 Tabular data</a> — <a href=./>Table of Contents</a> — <a href=input.html>4.10.5 The input element →</a></nav><ol class=toc><li id=toc-semantics><ol><li><a href=forms.html#forms><span class=secno>4.10</span> Forms</a><ol><li><a href=forms.html#introduction-4><span class=secno>4.10.1</span> Introduction</a><ol><li><a href="forms.html#writing-a-form's-user-interface"><span class=secno>4.10.1.1</span> Writing a form's user interface</a><li><a href=forms.html#implementing-the-server-side-processing-for-a-form><span class=secno>4.10.1.2</span> Implementing the server-side processing for a form</a><li><a href=forms.html#configuring-a-form-to-communicate-with-a-server><span class=secno>4.10.1.3</span> Configuring a form to communicate with a server</a><li><a href=forms.html#client-side-form-validation><span class=secno>4.10.1.4</span> Client-side form validation</a><li><a href=forms.html#enabling-client-side-automatic-filling-of-form-controls><span class=secno>4.10.1.5</span> Enabling client-side automatic filling of form controls</a><li><a href=forms.html#improving-the-user-experience-on-mobile-devices><span class=secno>4.10.1.6</span> Improving the user experience on mobile devices</a><li><a href=forms.html#the-difference-between-the-field-type,-the-autofill-field-name,-and-the-input-modality><span class=secno>4.10.1.7</span> The difference between the field type, the autofill field name, and the input modality</a><li><a href=forms.html#input-author-notes><span class=secno>4.10.1.8</span> Date, time, and number formats</a></ol><li><a href=forms.html#categories><span class=secno>4.10.2</span> Categories</a><li><a href=forms.html#the-form-element><span class=secno>4.10.3</span> The <code>form</code> element</a><li><a href=forms.html#the-label-element><span class=secno>4.10.4</span> The <code>label</code> element</a></ol></ol></ol><h3 id=forms><span class=secno>4.10</span> Forms<a href=#forms class=self-link></a></h3><div class="mdn-anno wrapped"><button onclick=toggleStatus(this) class=mdn-anno-btn><b title="Support in all current engines." class=all-engines-flag>✔</b><span>MDN</span></button><div class=feature><p><a href=https://developer.mozilla.org/en-US/docs/Web/HTML/Element#Forms title="This page lists all the HTML elements, which are created using tags.">Element#Forms</a><p class=all-engines-text>Support in all current engines.<div class=support><span class="firefox yes"><span>Firefox</span><span>4+</span></span><span class="safari yes"><span>Safari</span><span>4+</span></span><span class="chrome yes"><span>Chrome</span><span>61+</span></span><hr><span class="opera yes"><span>Opera</span><span>52+</span></span><span class="edge_blink yes"><span>Edge</span><span>79+</span></span><hr><span class="edge yes"><span>Edge (Legacy)</span><span>16+</span></span><span class="ie yes"><span>Internet Explorer</span><span>10+</span></span><hr><span class="firefox_android yes"><span>Firefox Android</span><span>5+</span></span><span class="safari_ios yes"><span>Safari iOS</span><span>3.2+</span></span><span class="chrome_android yes"><span>Chrome Android</span><span>61+</span></span><span class="webview_android yes"><span>WebView Android</span><span>61+</span></span><span class="samsunginternet_android yes"><span>Samsung Internet</span><span>8.0+</span></span><span class="opera_android yes"><span>Opera Android</span><span>47+</span></span></div></div></div>
+
+  <h4 id=introduction-4><span class=secno>4.10.1</span> Introduction<a href=#introduction-4 class=self-link></a></h4>
+
+  <p><i>This section is non-normative.</i></p>
+
+  <p>A form is a component of a web page that has form controls, such as text, buttons, checkboxes,
+  range, or color picker controls. A user can interact with such a form, providing data that can
+  then be sent to the server for further processing (e.g. returning the results of a search or
+  calculation). No client-side scripting is needed in many cases, though an API is available so that
+  scripts can augment the user experience or use forms for purposes other than submitting data to a
+  server.</p>
+
+  <p>Writing a form consists of several steps, which can be performed in any order: writing the user
+  interface, implementing the server-side processing, and configuring the user interface to
+  communicate with the server.</p>
+
+  <h5 id="writing-a-form's-user-interface"><span class=secno>4.10.1.1</span> Writing a form's user interface<a href="#writing-a-form's-user-interface" class=self-link></a></h5>
+
+  <p><i>This section is non-normative.</i></p>
+
+  <p>For the purposes of this brief introduction, we will create a pizza ordering form.</p>
+
+  <p>Any form starts with a <code id="writing-a-form's-user-interface:the-form-element"><a href=#the-form-element>form</a></code> element, inside which are placed the controls. Most
+  controls are represented by the <code id="writing-a-form's-user-interface:the-input-element"><a href=input.html#the-input-element>input</a></code> element, which by default provides a text
+  control. To label a control, the <code id="writing-a-form's-user-interface:the-label-element"><a href=#the-label-element>label</a></code> element is used; the label text and the
+  control itself go inside the <code id="writing-a-form's-user-interface:the-label-element-2"><a href=#the-label-element>label</a></code> element. Each part of a form is considered a
+  <a id="writing-a-form's-user-interface:paragraph" href=dom.html#paragraph>paragraph</a>, and is typically separated from other parts using <code id="writing-a-form's-user-interface:the-p-element"><a href=grouping-content.html#the-p-element>p</a></code> elements.
+  Putting this together, here is how one might ask for the customer's name:</p>
+
+  <pre><code class='html'><strong><c- p>&lt;</c-><c- f>form</c-><c- p>&gt;</c->
+ <c- p>&lt;</c-><c- f>p</c-><c- p>&gt;&lt;</c-><c- f>label</c-><c- p>&gt;</c->Customer name: <c- p>&lt;</c-><c- f>input</c-><c- p>&gt;&lt;/</c-><c- f>label</c-><c- p>&gt;&lt;/</c-><c- f>p</c-><c- p>&gt;</c->
+<c- p>&lt;/</c-><c- f>form</c-><c- p>&gt;</c-></strong></code></pre>
+  <h4 id=categories><span class=secno>4.10.2</span> Categories<a href=#categories class=self-link></a></h4>
+
+  <p>Mostly for historical reasons, elements in this section fall into several overlapping (but
+  subtly different) categories in addition to the usual ones like <a id=categories:flow-content-2 href=dom.html#flow-content-2>flow content</a>,
+  <a id=categories:phrasing-content-2 href=dom.html#phrasing-content-2>phrasing content</a>, and <a id=categories:interactive-content-2 href=dom.html#interactive-content-2>interactive content</a>.</p>
+
+  <p>A number of the elements are <dfn id=form-associated-element>form-associated
+  elements</dfn>, which means they can have a <a id=categories:form-owner href=form-control-infrastructure.html#form-owner>form owner</a>.
+
+  
+  <ul class="brief category-list"><li><code id=categories:the-button-element><a href=form-elements.html#the-button-element>button</a></code><li><code id=categories:the-fieldset-element><a href=form-elements.html#the-fieldset-element>fieldset</a></code><li><code id=categories:the-input-element><a href=input.html#the-input-element>input</a></code><li><code id=categories:the-object-element><a href=iframe-embed-object.html#the-object-element>object</a></code><li><code id=categories:the-output-element><a href=form-elements.html#the-output-element>output</a></code><li><code id=categories:the-select-element><a href=form-elements.html#the-select-element>select</a></code><li><code id=categories:the-textarea-element><a href=form-elements.html#the-textarea-element>textarea</a></code><li><code id=categories:the-img-element><a href=embedded-content.html#the-img-element>img</a></code><li><a href=custom-elements.html#form-associated-custom-element id=categories:form-associated-custom-element>form-associated custom elements</a></ul>
+
+  <p>The <a href=#form-associated-element id=categories:form-associated-element>form-associated elements</a> fall into several
+  subcategories:</p>
+
+  <p>Some elements, not all of them <a href=#form-associated-element id=categories:form-associated-element-2>form-associated</a>,
+  are categorized as <dfn id=category-label>labelable elements</dfn>. These are elements that
+  can be associated with a <code id=categories:the-label-element><a href=#the-label-element>label</a></code> element.
+
+  
+  <ul class="brief category-list"><li><code id=categories:the-button-element-5><a href=form-elements.html#the-button-element>button</a></code><li><code id=categories:the-input-element-6><a href=input.html#the-input-element>input</a></code> (if the <code id=categories:attr-input-type><a href=input.html#attr-input-type>type</a></code> attribute is <em>not</em> in the <a href="input.html#hidden-state-(type=hidden)" id="categories:hidden-state-(type=hidden)">Hidden</a> state)<li><code id=categories:the-meter-element><a href=form-elements.html#the-meter-element>meter</a></code><li><code id=categories:the-output-element-5><a href=form-elements.html#the-output-element>output</a></code><li><code id=categories:the-progress-element><a href=form-elements.html#the-progress-element>progress</a></code><li><code id=categories:the-select-element-6><a href=form-elements.html#the-select-element>select</a></code><li><code id=categories:the-textarea-element-6><a href=form-elements.html#the-textarea-element>textarea</a></code><li><a href=custom-elements.html#form-associated-custom-element id=categories:form-associated-custom-element-5>form-associated custom elements</a></ul>
+  <h4 id=the-form-element><span class=secno>4.10.3</span> The <dfn data-dfn-type=element><code>form</code></dfn> element<a href=#the-form-element class=self-link></a></h4><div class="mdn-anno wrapped"><button onclick=toggleStatus(this) class=mdn-anno-btn><b title="Support in all current engines." class=all-engines-flag>✔</b><span>MDN</span></button><div class=feature><p><a href=https://developer.mozilla.org/en-US/docs/Web/HTML/Element/form title="The <form> HTML element represents a document section containing interactive controls for submitting information.">Element/form</a><p class=all-engines-text>Support in all current engines.<div class=support><span class="firefox yes"><span>Firefox</span><span>1+</span></span><span class="safari yes"><span>Safari</span><span>4+</span></span><span class="chrome yes"><span>Chrome</span><span>1+</span></span><hr><span class="opera unknown"><span>Opera</span><span>?</span></span><span class="edge_blink yes"><span>Edge</span><span>79+</span></span><hr><span class="edge yes"><span>Edge (Legacy)</span><span>12+</span></span><span class="ie yes"><span>Internet Explorer</span><span>Yes</span></span><hr><span class="firefox_android unknown"><span>Firefox Android</span><span>?</span></span><span class="safari_ios unknown"><span>Safari iOS</span><span>?</span></span><span class="chrome_android unknown"><span>Chrome Android</span><span>?</span></span><span class="webview_android unknown"><span>WebView Android</span><span>?</span></span><span class="samsunginternet_android unknown"><span>Samsung Internet</span><span>?</span></span><span class="opera_android unknown"><span>Opera Android</span><span>?</span></span></div></div></div>
+
+  <p>The <code id=the-form-element:the-form-element-2><a href=#the-form-element>form</a></code> element <a id=the-form-element:represents href=dom.html#represents>represents</a> a <a id=the-form-element:hyperlink href=links.html#hyperlink>hyperlink</a> that can be
+  manipulated through a collection of <a href=#form-associated-element id=the-form-element:form-associated-element>form-associated
+  elements</a>, some of which can represent editable values that can be submitted to a server for
+  processing.</p>
+
+  <p>The <dfn data-dfn-for=form id=attr-form-accept-charset data-dfn-type=element-attr><code>accept-charset</code></dfn> attribute gives the character
+  encodings that are to be used for the submission. If specified, the value must be an <a id=the-form-element:ascii-case-insensitive href=https://infra.spec.whatwg.org/#ascii-case-insensitive data-x-internal=ascii-case-insensitive>ASCII
+  case-insensitive</a> match for "<code>UTF-8</code>". <a href=references.html#refsENCODING>[ENCODING]</a></p>
+
+  <p>The <dfn data-dfn-for=form id=attr-form-name data-dfn-type=element-attr><code>name</code></dfn> attribute
+  represents the <code id=the-form-element:the-form-element-3><a href=#the-form-element>form</a></code>'s name within the <code id=the-form-element:dom-document-forms-2><a href=dom.html#dom-document-forms>forms</a></code>
+  collection. The value must not be the empty string, and the value must be unique amongst the
+  <code id=the-form-element:the-form-element-4><a href=#the-form-element>form</a></code> elements in the <code id=the-form-element:dom-document-forms-3><a href=dom.html#dom-document-forms>forms</a></code> collection that
+  it is in, if any.</p>
+
+  <p>The <dfn data-dfn-for=form id=attr-form-autocomplete data-dfn-type=element-attr><code>autocomplete</code></dfn> attribute is an <a id=the-form-element:enumerated-attribute href=common-microsyntaxes.html#enumerated-attribute>enumerated
+  attribute</a> with the following keywords and states:</p>
+
+  <table><thead><tr><th>Keyword
+     <th>State
+     <th>Brief description
+   <tbody><tr><td><dfn data-dfn-for=form/autocomplete id=attr-form-autocomplete-on data-dfn-type=attr-value><code>on</code></dfn>
+     <td><dfn id=attr-form-autocomplete-on-state>On</dfn>
+     <td>Form controls will have their <a id=the-form-element:autofill-field-name href=form-control-infrastructure.html#autofill-field-name>autofill field name</a> set to "<code id=the-form-element:attr-fe-autocomplete-on><a href=form-control-infrastructure.html#attr-fe-autocomplete-on>on</a></code>" by default.
+    <tr><td><dfn data-dfn-for=form/autocomplete id=attr-form-autocomplete-off data-dfn-type=attr-value><code>off</code></dfn>
+     <td><dfn id=attr-form-autocomplete-off-state>Off</dfn>
+     <td>Form controls will have their <a id=the-form-element:autofill-field-name-2 href=form-control-infrastructure.html#autofill-field-name>autofill field name</a> set to "<code id=the-form-element:attr-fe-autocomplete-off><a href=form-control-infrastructure.html#attr-fe-autocomplete-off>off</a></code>" by default.
+  </table>
+
+  <div data-algorithm="">
+  <p>The attribute's <i id=the-form-element:missing-value-default><a href=common-microsyntaxes.html#missing-value-default>missing value default</a></i> and <i id=the-form-element:invalid-value-default><a href=common-microsyntaxes.html#invalid-value-default>invalid value default</a></i> are both the <a href=#attr-form-autocomplete-on-state id=the-form-element:attr-form-autocomplete-on-state>On</a> state.</p>
+  </div>
+  <dl class=domintro><dt><code><var>form</var>.<a href=#dom-form-elements id=dom-form-elements-dev>elements</a></code><div class="mdn-anno wrapped before"><button onclick=toggleStatus(this) class=mdn-anno-btn><b title="Support in all current engines." class=all-engines-flag>✔</b><span>MDN</span></button><div class=feature><p><a href=https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/elements title="The HTMLFormElement property elements returns an HTMLFormControlsCollection listing all the form controls contained in the <form> element.">HTMLFormElement/elements</a><p class=all-engines-text>Support in all current engines.<div class=support><span class="firefox yes"><span>Firefox</span><span>1+</span></span><span class="safari yes"><span>Safari</span><span>3+</span></span><span class="chrome yes"><span>Chrome</span><span>1+</span></span><hr><span class="opera yes"><span>Opera</span><span>8+</span></span><span class="edge_blink yes"><span>Edge</span><span>79+</span></span><hr><span class="edge yes"><span>Edge (Legacy)</span><span>12+</span></span><span class="ie yes"><span>Internet Explorer</span><span>5.5+</span></span><hr><span class="firefox_android unknown"><span>Firefox Android</span><span>?</span></span><span class="safari_ios yes"><span>Safari iOS</span><span>1+</span></span><span class="chrome_android unknown"><span>Chrome Android</span><span>?</span></span><span class="webview_android unknown"><span>WebView Android</span><span>?</span></span><span class="samsunginternet_android unknown"><span>Samsung Internet</span><span>?</span></span><span class="opera_android yes"><span>Opera Android</span><span>10.1+</span></span></div></div></div><dd>
+    <p>Returns an <code id=the-form-element:htmlformcontrolscollection-2><a href=common-dom-interfaces.html#htmlformcontrolscollection>HTMLFormControlsCollection</a></code> of the form controls in the form
+    (excluding image buttons for historical reasons).</p>
+   <dt><code><var>form</var>.<a href=#dom-form-length id=dom-form-length-dev>length</a></code><div class="mdn-anno wrapped before"><button onclick=toggleStatus(this) class=mdn-anno-btn><b title="Support in all current engines." class=all-engines-flag>✔</b><span>MDN</span></button><div class=feature><p><a href=https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/length title="The HTMLFormElement.length read-only property returns the number of controls in the <form> element.">HTMLFormElement/length</a><p class=all-engines-text>Support in all current engines.<div class=support><span class="firefox yes"><span>Firefox</span><span>1+</span></span><span class="safari yes"><span>Safari</span><span>3+</span></span><span class="chrome yes"><span>Chrome</span><span>1+</span></span><hr><span class="opera yes"><span>Opera</span><span>12.1+</span></span><span class="edge_blink yes"><span>Edge</span><span>79+</span></span><hr><span class="edge yes"><span>Edge (Legacy)</span><span>12+</span></span><span class="ie yes"><span>Internet Explorer</span><span>5.5+</span></span><hr><span class="firefox_android unknown"><span>Firefox Android</span><span>?</span></span><span class="safari_ios yes"><span>Safari iOS</span><span>1+</span></span><span class="chrome_android unknown"><span>Chrome Android</span><span>?</span></span><span class="webview_android unknown"><span>WebView Android</span><span>?</span></span><span class="samsunginternet_android unknown"><span>Samsung Internet</span><span>?</span></span><span class="opera_android yes"><span>Opera Android</span><span>12.1+</span></span></div></div></div><dd>
+    <p>Returns the number of form controls in the form (excluding image buttons for historical
+    reasons).</p>
+   <dt><code><var>form</var>[<var>index</var>]</code><dd>
+    <p>Returns the <var>index</var>th element in the form (excluding image buttons for historical
+    reasons).</p>
+   </dl>
+
+  
+
+  <div data-algorithm="">
+  <p>The <dfn data-dfn-for=HTMLFormElement id=dom-form-autocomplete data-dfn-type=attribute><code>autocomplete</code></dfn> IDL attribute must <a id=the-form-element:reflect href=common-dom-interfaces.html#reflect>reflect</a>
+  the content attribute of the same name, <a id=the-form-element:limited-to-only-known-values href=common-dom-interfaces.html#limited-to-only-known-values>limited to only known values</a>.</p>
+  </div>
+  <p>Each <code id=the-form-element:the-form-element-10><a href=#the-form-element>form</a></code> element has a mapping of names to elements called the <dfn id=past-names-map>past names
+  map</dfn>. It is used to persist names of controls even when they change names.</p>
+
+  <div data-algorithm="">
+  <p>The <a id=the-form-element:supported-property-names href=https://webidl.spec.whatwg.org/#dfn-supported-property-names data-x-internal=supported-property-names>supported property names</a> consist of the names obtained from the following
+  algorithm, in the order obtained from this algorithm:</p>
+
+  <ol><li><p>Let <var>sourced names</var> be an initially empty ordered list of tuples
+   consisting of a string, an element, a source, where the source is either <i>id</i>, <i>name</i>,
+   or <i>past</i>, and, if the source is <i>past</i>, an age.<li>
+    <p>For each <a href=#category-listed id=the-form-element:category-listed-2>listed element</a> <var>candidate</var>
+    whose <a id=the-form-element:form-owner-2 href=form-control-infrastructure.html#form-owner>form owner</a> is the <code id=the-form-element:the-form-element-11><a href=#the-form-element>form</a></code> element, with the exception of any
+    <code id=the-form-element:the-input-element-2><a href=input.html#the-input-element>input</a></code> elements whose <code id=the-form-element:attr-input-type-2><a href=input.html#attr-input-type>type</a></code> attribute is in the
+    <a href="input.html#image-button-state-(type=image)" id="the-form-element:image-button-state-(type=image)-2">Image Button</a> state:</p>
+
+    <ol><li><p>If <var>candidate</var> has an <code id=the-form-element:the-id-attribute><a href=dom.html#the-id-attribute>id</a></code> attribute, add
+     an entry to <var>sourced names</var> with that <code id=the-form-element:the-id-attribute-2><a href=dom.html#the-id-attribute>id</a></code>
+     attribute's value as the string, <var>candidate</var> as the element, and <i>id</i> as
+     the source.<li><p>If <var>candidate</var> has a <code id=the-form-element:attr-fe-name-3><a href=form-control-infrastructure.html#attr-fe-name>name</a></code> attribute,
+     add an entry to <var>sourced names</var> with that <code id=the-form-element:attr-fe-name-4><a href=form-control-infrastructure.html#attr-fe-name>name</a></code> attribute's value as the string, <var>candidate</var>
+     as the element, and <i>name</i> as the source.</ol>
+   <li>
+    <p>For each <code id=the-form-element:the-img-element-2><a href=embedded-content.html#the-img-element>img</a></code> element <var>candidate</var> whose <a id=the-form-element:form-owner-3 href=form-control-infrastructure.html#form-owner>form owner</a> is the
+    <code id=the-form-element:the-form-element-12><a href=#the-form-element>form</a></code> element:</p>
+
+    <ol><li><p>If <var>candidate</var> has an <code id=the-form-element:the-id-attribute-3><a href=dom.html#the-id-attribute>id</a></code> attribute, add
+     an entry to <var>sourced names</var> with that <code id=the-form-element:the-id-attribute-4><a href=dom.html#the-id-attribute>id</a></code>
+     attribute's value as the string, <var>candidate</var> as the element, and <i>id</i> as
+     the source.<li><p>If <var>candidate</var> has a <code id=the-form-element:attr-img-name><a href=obsolete.html#attr-img-name>name</a></code> attribute,
+     add an entry to <var>sourced names</var> with that <code id=the-form-element:attr-img-name-2><a href=obsolete.html#attr-img-name>name</a></code> attribute's value as the string, <var>candidate</var>
+     as the element, and <i>name</i> as the source.</ol>
+   <li>
+    <p>For each entry <var>past entry</var> in the <a href=#past-names-map id=the-form-element:past-names-map>past names map</a>, add an entry
+    to <var>sourced names</var> with the <var>past entry</var>'s name as the
+    string, <var>past entry</var>'s element as the element, <i>past</i> as the source, and
+    the length of time <var>past entry</var> has been in the <a href=#past-names-map id=the-form-element:past-names-map-2>past names map</a> as
+    the age.</p>
+   <li><p>Sort <var>sourced names</var> by <a id=the-form-element:tree-order href=https://dom.spec.whatwg.org/#concept-tree-order data-x-internal=tree-order>tree order</a> of the element entry of
+   each tuple, sorting entries with the same element by putting entries whose source is <i>id</i>
+   first, then entries whose source is <i>name</i>, and finally entries whose source is <i>past</i>,
+   and sorting entries with the same element and source by their age, oldest first.<li><p>Remove any entries in <var>sourced names</var> that have the empty string as
+   their name.<li><p>Remove any entries in <var>sourced names</var> that have the same name as an
+   earlier entry in the map.<li><p>Return the list of names from <var>sourced names</var>, maintaining their
+   relative order.</ol>
+  </div>
+  <nav><a href=tables.html>← 4.9 Tabular data</a> — <a href=./>Table of Contents</a> — <a href=input.html>4.10.5 The input element →</a></nav>

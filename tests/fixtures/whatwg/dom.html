@@ -1,0 +1,181 @@
+<!doctype html><html lang="en">
+ <head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+  <meta content="#3c790a" name="theme-color">
+  <meta content="light dark" name="color-scheme">
+  <title>DOM Standard</title>
+  <link crossorigin href="https://resources.whatwg.org/standard-shared-with-dev.css" rel="stylesheet">
+  <link crossorigin href="https://resources.whatwg.org/standard.css" rel="stylesheet">
+  <link crossorigin href="https://resources.whatwg.org/spec.css" rel="stylesheet">
+  <link crossorigin href="https://resources.whatwg.org/logo-dom.svg" rel="icon">
+  <script crossorigin defer src="https://resources.whatwg.org/commit-snapshot-shortcut-key.js"></script>
+  <meta content="Bikeshed version 88d7408cd, updated Thu Dec 10 22:35:56 2026 +0000" name="generator">
+  <meta content="b86566b9cb3a6bd21feaf0ebc9e8c61a78f68111" name="revision">
+ <body class="h-entry status-LS">
+  <div class="head">
+   
+  <a class="logo" href="https://whatwg.org/">
+    <img alt="WHATWG" class="darkmode-aware" crossorigin height="100" src="https://resources.whatwg.org/logo-dom.svg">
+  </a>
+  
+   <hgroup>
+    <h1 class="allcaps no-ref p-name" id="title">DOM</h1>
+    <p id="subtitle">Living Standard — Last Updated <time class="dt-updated" datetime="2026-12-21">21 December 2026</time>
+  </p>
+   </hgroup>
+   <div data-fill-with="spec-metadata">
+    <dl>
+     <dt>Participate:
+     <dd><a href="https://github.com/whatwg/dom">GitHub whatwg/dom</a> (<a href="https://github.com/whatwg/dom/issues/new/choose">new issue</a>, <a href="https://github.com/whatwg/dom/issues">open issues</a>)
+     <dd><a href="https://whatwg.org/chat">Chat on Matrix</a>
+     <dt>Commits:
+     <dd><a href="https://github.com/whatwg/dom/commits">GitHub whatwg/dom/commits</a>
+     <dd><a href="/commit-snapshots/b86566b9cb3a6bd21feaf0ebc9e8c61a78f68111/" id="commit-snapshot-link">Snapshot as of this commit</a>
+     <dt>Tests:
+     <dd><a href="https://github.com/web-platform-tests/wpt/tree/master/dom">web-platform-tests dom/</a> (<a href="https://github.com/web-platform-tests/wpt/labels/dom">ongoing work</a>)
+     <dt>Translations <small>(non-normative)</small>:
+     <dd><span title="Japanese"><a href="https://triple-underscore.github.io/DOM4-ja.html" hreflang="ja" lang="ja" rel="alternate">日本語</a></span>
+     <dd><span title="Simplified Chinese"><a href="https://htmlspecs.com/dom/" hreflang="zh-hans" lang="zh-hans" rel="alternate">简体中文</a></span>
+     <dd><span title="Korean"><a href="https://ko.htmlspecs.com/dom/" hreflang="ko" lang="ko" rel="alternate">한국어</a></span>
+    </dl>
+   </div>
+   <div data-fill-with="warning"></div>
+  </div>
+  <div class="p-summary" data-fill-with="abstract">
+   <h2 class="heading no-num no-ref no-toc settled" id="abstract"><span class="content">Abstract</span></h2>
+   <p>DOM defines a platform-neutral model for events, aborting activities, and node trees.</p>
+  </div>
+  <nav data-fill-with="table-of-contents" id="toc">
+   <h2 class="no-num no-ref no-toc" id="contents">Table of Contents</h2>
+   <ol class="toc">
+    <li>
+     <a href="#events"><span class="secno">2</span> <span class="content">Events</span></a>
+     <ol class="toc">
+      <li><a href="#introduction-to-dom-events"><span class="secno">2.1</span> <span class="content">Introduction to "DOM Events"</span></a>
+     </ol>
+    <li>
+     <a href="#nodes"><span class="secno">4</span> <span class="content">Nodes</span></a>
+     <ol class="toc">
+      <li>
+       <a href="#node-trees"><span class="secno">4.2</span> <span class="content">Node tree</span></a>
+       <ol class="toc">
+        <li>
+         <a href="#old-style-collections"><span class="secno">4.2.10</span> <span class="content">Old-style collections: <code class="idl"><span>NodeList</span></code> and <code class="idl"><span>HTMLCollection</span></code></span></a>
+         <ol class="toc">
+          <li><a href="#interface-nodelist"><span class="secno">4.2.10.1</span> <span class="content">Interface <code class="idl"><span>NodeList</span></code></span></a>
+         </ol>
+       </ol>
+     </ol>
+    <li>
+     <a href="#xslt"><span class="secno">9</span> <span class="content">XSLT</span></a>
+    <li><a href="#ipr"><span class="secno"></span> <span class="content">Intellectual property rights</span></a>
+    <li><a href="#idl-index"><span class="secno"></span> <span class="content">IDL Index</span></a>
+   </ol>
+  </nav>
+  <main>
+   <h2 class="heading settled" data-level="2" id="events"><span class="secno">2. </span><span class="content">Events</span><a class="self-link" href="#events"></a></h2>
+   <h3 class="heading settled" data-level="2.1" id="introduction-to-dom-events"><span class="secno">2.1. </span><span class="content">Introduction to "DOM Events"</span><a class="self-link" href="#introduction-to-dom-events"></a></h3>
+   <p>Throughout the web platform <a data-link-type="dfn" href="#concept-event" id="ref-for-concept-event">events</a> are <a data-link-type="dfn" href="#concept-event-dispatch" id="ref-for-concept-event-dispatch">dispatched</a> to objects to signal an
+occurrence, such as network activity or user interaction. These objects implement the
+<code class="idl"><a data-link-type="idl" href="#eventtarget" id="ref-for-eventtarget">EventTarget</a></code> interface and can therefore add <a data-link-type="dfn" href="#concept-event-listener" id="ref-for-concept-event-listener">event listeners</a> to observe
+<a data-link-type="dfn" href="#concept-event" id="ref-for-concept-event①">events</a> by calling <code class="idl"><a data-link-type="idl" href="#dom-eventtarget-addeventlistener" id="ref-for-dom-eventtarget-addeventlistener">addEventListener()</a></code>:</p>
+<pre class="highlight lang-javascript" data-language="javascript">obj.addEventListener("load", imgFetched)
+
+function imgFetched(ev) {
+  // great success
+  …
+}
+</pre>
+   <p><a data-link-type="dfn" href="#concept-event-listener" id="ref-for-concept-event-listener①">Event listeners</a> can be removed
+by utilizing the
+<code class="idl"><a data-link-type="idl" href="#dom-eventtarget-removeeventlistener" id="ref-for-dom-eventtarget-removeeventlistener">removeEventListener()</a></code>
+method, passing the same arguments.</p>
+   <h2 class="heading settled" data-level="4" id="nodes"><span class="secno">4. </span><span class="content">Nodes</span><a class="self-link" href="#nodes"></a></h2>
+   <h3 class="heading settled" data-level="4.2" id="node-trees"><span class="secno">4.2. </span><span class="content">Node tree</span><a class="self-link" href="#node-trees"></a></h3>
+   <h4 class="heading settled" data-level="4.2.10" id="old-style-collections"><span class="secno">4.2.10. </span><span class="content">Old-style collections: <code class="idl"><a data-link-type="idl" href="#nodelist" id="ref-for-nodelist①">NodeList</a></code> and <code class="idl"><a data-link-type="idl" href="#htmlcollection" id="ref-for-htmlcollection②">HTMLCollection</a></code></span><a class="self-link" href="#old-style-collections"></a></h4>
+   <h5 class="heading settled" data-level="4.2.10.1" id="interface-nodelist"><span class="secno">4.2.10.1. </span><span class="content">Interface <code class="idl"><a data-link-type="idl" href="#nodelist" id="ref-for-nodelist②">NodeList</a></code></span><a class="self-link" href="#interface-nodelist"></a></h5>
+   <p>A <code class="idl"><a data-link-type="idl" href="#nodelist" id="ref-for-nodelist③">NodeList</a></code> object is a <a data-link-type="dfn" href="#concept-collection" id="ref-for-concept-collection⑧">collection</a> of <a data-link-type="dfn" href="#concept-node" id="ref-for-concept-node⑨⑥">nodes</a>.
+
+</p>
+<pre class="def highlight idl" data-language="webidl">[<a class="idl-code" data-link-type="extended-attribute" href="https://webidl.spec.whatwg.org/#Exposed" id="ref-for-Exposed①">Exposed</a>=Window]
+interface <dfn class="dfn-paneled idl-code" data-dfn-type="interface" data-export id="nodelist"><code>NodeList</code></dfn> {
+  getter <a data-link-type="idl-name" href="#node" id="ref-for-node①①">Node</a>? <a class="idl-code" data-link-type="method" href="#dom-nodelist-item" id="ref-for-dom-nodelist-item">item</a>(<a class="idl-code" data-link-type="interface" href="https://webidl.spec.whatwg.org/#idl-unsigned-long" id="ref-for-idl-unsigned-long①">unsigned long</a> <dfn class="dfn-paneled idl-code" data-dfn-for="NodeList/item(index)" data-dfn-type="argument" data-export id="dom-nodelist-item-index-index"><code>index</code></dfn>);
+  readonly attribute <a class="idl-code" data-link-type="interface" href="https://webidl.spec.whatwg.org/#idl-unsigned-long" id="ref-for-idl-unsigned-long②">unsigned long</a> <a class="idl-code" data-link-type="attribute" href="#dom-nodelist-length" id="ref-for-dom-nodelist-length">length</a>;
+  <a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#dfn-iterable" id="ref-for-dfn-iterable">iterable</a>&lt;<a data-link-type="idl-name" href="#node" id="ref-for-node①②">Node</a>>;
+};
+</pre>
+   <dl class="domintro">
+    <dt><var>collection</var> . <code class="idl"><a data-link-type="idl" href="#dom-nodelist-length" id="ref-for-dom-nodelist-length①">length</a></code>
+ 
+    <dd>Returns the number of <a data-link-type="dfn" href="#concept-node" id="ref-for-concept-node⑨⑦">nodes</a> in the <a data-link-type="dfn" href="#concept-collection" id="ref-for-concept-collection⑨">collection</a>.
+
+ 
+    <dt><var>element</var> = <var>collection</var> . <code class="idl"><a data-link-type="idl" href="#dom-nodelist-item" id="ref-for-dom-nodelist-item①">item(index)</a></code>
+ 
+    <dt><var>element</var> = <var>collection</var>[<var>index</var>]
+ 
+    <dd>Returns the <a data-link-type="dfn" href="#concept-node" id="ref-for-concept-node⑨⑧">node</a> with index <var>index</var> from the <a data-link-type="dfn" href="#concept-collection" id="ref-for-concept-collection①⓪">collection</a>. The
+ <a data-link-type="dfn" href="#concept-node" id="ref-for-concept-node⑨⑨">nodes</a> are sorted in <a data-link-type="dfn" href="#concept-tree-order" id="ref-for-concept-tree-order①⑥">tree order</a>.
+
+   </dl>
+   <p>The object’s <a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#dfn-supported-property-indices" id="ref-for-dfn-supported-property-indices">supported property indices</a> are the numbers in the range zero to one less than
+the number of nodes <a data-link-type="dfn" href="#represented-by-the-collection" id="ref-for-represented-by-the-collection">represented by the collection</a>. If there are no such
+elements, then there are no <a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#dfn-supported-property-indices" id="ref-for-dfn-supported-property-indices①">supported property indices</a>.
+
+</p>
+   <p>The <dfn class="dfn-paneled idl-code" data-dfn-for="NodeList" data-dfn-type="attribute" data-export id="dom-nodelist-length"><code>length</code></dfn> attribute must return the number of nodes
+<a data-link-type="dfn" href="#represented-by-the-collection" id="ref-for-represented-by-the-collection①">represented by the collection</a>.
+
+</p>
+   <p>The <dfn class="dfn-paneled idl-code" data-dfn-for="NodeList" data-dfn-type="method" data-export id="dom-nodelist-item"><code>item(<var>index</var>)</code></dfn> method must return the
+<var>index</var><sup>th</sup> <a data-link-type="dfn" href="#concept-node" id="ref-for-concept-node①⓪⓪">node</a> in the <a data-link-type="dfn" href="#concept-collection" id="ref-for-concept-collection①①">collection</a>. If there is no
+<var>index</var><sup>th</sup> <a data-link-type="dfn" href="#concept-node" id="ref-for-concept-node①⓪①">node</a> in the <a data-link-type="dfn" href="#concept-collection" id="ref-for-concept-collection①②">collection</a>, then the method must
+return null.
+
+
+</p>
+   <h2 class="heading settled" data-level="9" id="xslt"><span class="secno">9. </span><span class="content">XSLT</span><a class="self-link" href="#xslt"></a></h2>
+   <p class="critical">Avoid using client-side XSLT in browsers. The browser implementations of XSLT
+are highly susceptible to memory safety vulnerabilities, and the web platform has evolved toward
+JavaScript as the safe replacement. For these reasons, this feature is in the process of being
+removed from the web platform. (This is a long process that takes many years.)
+
+</p>
+   <p class="XXX" id="issue-d22e204d"><a class="self-link" href="#issue-d22e204d"></a><cite>XSL Transformations (XSLT)</cite> is a language for transforming XML documents
+into other XML documents. The APIs defined in this section have been widely implemented, and are
+maintained here so that they can be updated when <cite>Web IDL</cite> changes. Complete definitions
+of these APIs remain necessary and such work is tracked and can be contributed to in
+<a href="https://github.com/whatwg/dom/issues/181">whatwg/dom#181</a>. <a data-link-type="biblio" href="#biblio-xslt" title="XSL Transformations (XSLT) Version 1.0">[XSLT]</a>
+
+
+</p>
+   <h2 class="heading no-num settled" id="ipr"><span class="content">Intellectual property rights</span><a class="self-link" href="#ipr"></a></h2>
+   <div data-fill-with="ipr">Part of the revision history of the integration points related to
+<a data-link-type="dfn" href="#concept-element-custom" id="ref-for-concept-element-custom⑧">custom</a> elements can be found in
+<a href="https://github.com/w3c/webcomponents">the w3c/webcomponents repository</a>, which is
+available under the
+<a href="https://www.w3.org/Consortium/Legal/2015/copyright-software-and-document">W3C Software and Document License</a>.
+</div>
+   <p>Copyright © WHATWG (Apple, Google, Mozilla, Microsoft). This work is licensed under a <a href="https://creativecommons.org/licenses/by/4.0/" rel="license">Creative Commons Attribution 4.0
+International License</a>. To the extent portions of it are incorporated into source code, such
+portions in the source code are licensed under the <a href="https://opensource.org/licenses/BSD-3-Clause" rel="license">BSD 3-Clause License</a> instead.</p>
+   <p>This is the Living Standard. Those
+interested in the patent-review version should view the
+<a href="/review-drafts/2026-12/">Living Standard Review Draft</a>.</p>
+  </main>
+<script>
+"use strict";
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/service-worker.js");
+}
+</script>
+  <h2 class="heading no-num no-ref settled" id="idl-index"><span class="content">IDL Index</span><a class="self-link" href="#idl-index"></a></h2>
+<pre class="def highlight idl" data-language="webidl">[Exposed=*]
+interface <a href="#event"><code>Event</code></a> {
+
+</pre>
+<script>/* Boilerplate: script-var-click-highlighting */
+}
+}
+</script>

@@ -56,8 +56,9 @@ const LEFT_OUT: readonly string[] = [
   'caniuse-status',
 ];
 
-const languageOf = (pre: HtmlElement) =>
-  /(?:^|\s)lang(?:uage)?-(\S+)/.exec(pre.attributes.get('class') ?? '')?.[1];
+/** The language that a `pre` names, or the `code` in it. */
+const languageOf = (element: HtmlElement) =>
+  /(?:^|\s)lang(?:uage)?-(\S+)/.exec(element.attributes.get('class') ?? '')?.[1];
 
 const isContents = ({ attributes, id }: HtmlElement) =>
   id === 'toc' || attributes.get('data-fill-with') === 'table-of-contents';
@@ -73,6 +74,10 @@ function classMeaning(element: HtmlElement, open: BlockKind | undefined): Meanin
       const meaning = box === undefined ? undefined : BOX_CODE.get(box);
       if (language === undefined) return meaning;
       return meaning?.as === 'pre' ? { ...meaning, language } : { as: 'pre', language };
+    }
+    case 'code': {
+      const language = languageOf(element);
+      return language === undefined ? undefined : { as: 'inline', language };
     }
     case 'li':
       return box === undefined ? undefined : BOX_ITEMS.get(box);
