@@ -622,7 +622,9 @@ describe('a PDF or a text file', () => {
           : 'A JSON Media Type for Describing the Structure and Meaning of JSON Documents',
       published: date,
       status: release,
-      abstract: expect.stringMatching(new RegExp(`^${abstract.replace(/[()]/g, '\\$&')}`)),
+      abstract: expect.stringMatching(
+        new RegExp(`^${abstract.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+      ),
     });
     expect(detail?.abstract).not.toContain('Status of This Memo');
   });
