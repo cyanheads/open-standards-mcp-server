@@ -1,0 +1,536 @@
+{
+  "page": 1,
+  "limit": 1000,
+  "pages": 1,
+  "total": 35,
+  "_links": {},
+  "_embedded": {
+    "specification-series": [
+      {
+        "shortname": "rdf12-n-triples",
+        "name": "RDF N-Triples",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/rdf12-n-triples"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/rdf12-n-triples/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/rdf11-n-triples"
+          }
+        }
+      },
+      {
+        "shortname": "P3P",
+        "name": "The Platform for Privacy Preferences",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/P3P"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/P3P/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/P3P"
+          }
+        }
+      },
+      {
+        "shortname": "progress-events",
+        "name": "Progress Events",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/progress-events"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/progress-events/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/progress-events"
+          }
+        }
+      },
+      {
+        "shortname": "rdf-concepts",
+        "name": "Resource Description Framework (RDF): Concepts and Abstract Syntax",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/rdf-concepts"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/rdf-concepts/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/rdf11-concepts"
+          }
+        }
+      },
+      {
+        "shortname": "rdf-primer",
+        "name": "RDF Primer",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/rdf-primer"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/rdf-primer/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/rdf11-primer"
+          }
+        }
+      },
+      {
+        "shortname": "smil",
+        "name": "Synchronized Multimedia Integration Language (SMIL)",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/smil"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/smil/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/SMIL3"
+          }
+        }
+      },
+      {
+        "shortname": "SOAP",
+        "name": "Simple Object Access Protocol (SOAP)",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/SOAP"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/SOAP/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/SOAP"
+          }
+        }
+      },
+      {
+        "shortname": "SVG",
+        "name": "Scalable Vector Graphics (SVG)",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/SVG"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/SVG/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/SVG2"
+          }
+        }
+      },
+      {
+        "shortname": "uievents",
+        "name": "UI Events",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/uievents"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/uievents/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/uievents"
+          }
+        }
+      },
+      {
+        "shortname": "WOFF",
+        "name": "WOFF File Format",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/WOFF"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/WOFF/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/WOFF"
+          }
+        }
+      },
+      {
+        "shortname": "xexpr",
+        "name": "XEXPR - A Scripting Language for XML",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/xexpr"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/xexpr/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/xexpr"
+          }
+        }
+      },
+      {
+        "shortname": "xhtml+voice",
+        "name": "XHTML+Voice Profile",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/xhtml+voice"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/xhtml+voice/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/xhtml+voice"
+          }
+        }
+      },
+      {
+        "shortname": "xml",
+        "name": "Extensible Markup Language (XML)",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/xml"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/xml/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/xml"
+          }
+        }
+      },
+      {
+        "shortname": "xml-names",
+        "name": "Namespaces in XML",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/xml-names"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/xml-names/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/xml-names11"
+          }
+        }
+      },
+      {
+        "shortname": "eu-conf",
+        "name": "W3C Activities Related to the \"Global Information Networks\" Ministerial Conference Meeting in Bonn, Germany",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/eu-conf"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/eu-conf/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/eu-conf"
+          }
+        }
+      },
+      {
+        "shortname": "P3P-grammar",
+        "name": "P3P Vocabulary Working Group: Grammatical Model and Data Design Model",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/P3P-grammar"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/P3P-grammar/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/WD-P3P-grammar"
+          }
+        }
+      },
+      {
+        "shortname": "css",
+        "name": "Cascading Style Sheets",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/css"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/css/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/css-2026"
+          }
+        }
+      },
+      {
+        "shortname": "css-grid",
+        "name": "CSS Grid Layout",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/css-grid"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/css-grid/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/css-grid-2"
+          }
+        }
+      },
+      {
+        "shortname": "did",
+        "name": "Decentralized Identifiers (DIDs)",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/did"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/did/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/did-1.0"
+          }
+        }
+      },
+      {
+        "shortname": "dom",
+        "name": "Document Object Model (DOM)",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/dom"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/dom/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/dom"
+          }
+        }
+      },
+      {
+        "shortname": "eme-initdata-registry",
+        "name": "Encrypted Media Extensions Initialization Data Format Registry",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/eme-initdata-registry"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/eme-initdata-registry/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/eme-initdata-registry"
+          }
+        }
+      },
+      {
+        "shortname": "html",
+        "name": "HTML",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/html"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/html/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/html"
+          }
+        }
+      },
+      {
+        "shortname": "IndexedDB",
+        "name": "Indexed Database API",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/IndexedDB"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/IndexedDB/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/IndexedDB-3"
+          }
+        }
+      },
+      {
+        "shortname": "json-ld",
+        "name": "JSON-LD",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/json-ld"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/json-ld/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/json-ld11"
+          }
+        }
+      },
+      {
+        "shortname": "performance-timeline",
+        "name": "Performance Timeline",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/performance-timeline"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/performance-timeline/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/performance-timeline"
+          }
+        }
+      },
+      {
+        "shortname": "png",
+        "name": "Portable Network Graphics (PNG)",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/png"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/png/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/png-3"
+          }
+        }
+      },
+      {
+        "shortname": "pointerlock",
+        "name": "Pointer Lock",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/pointerlock"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/pointerlock/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/pointerlock-2"
+          }
+        }
+      },
+      {
+        "shortname": "vocab-dcat",
+        "name": "Data Catalog Vocabulary (DCAT)",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/vocab-dcat"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/vocab-dcat/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/vocab-dcat-3"
+          }
+        }
+      },
+      {
+        "shortname": "wai-aria",
+        "name": "Accessible Rich Internet Applications (WAI-ARIA)",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/wai-aria"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/wai-aria/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/wai-aria-1.2"
+          }
+        }
+      },
+      {
+        "shortname": "wcag",
+        "name": "Web Content Accessibility Guidelines (WCAG)",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/wcag"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/wcag/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/WCAG22"
+          }
+        }
+      },
+      {
+        "shortname": "w3c-vision",
+        "name": "Vision for W3C",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/w3c-vision"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/w3c-vision/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/w3c-vision"
+          }
+        }
+      },
+      {
+        "shortname": "openscreen-application",
+        "name": "Open Screen Application Protocol",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/openscreen-application"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/openscreen-application/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/openscreen-application"
+          }
+        }
+      },
+      {
+        "shortname": "openscreen-network",
+        "name": "Open Screen Network Protocol",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/openscreen-network"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/openscreen-network/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/openscreen-network"
+          }
+        }
+      },
+      {
+        "shortname": "content-editable",
+        "name": "ContentEditable",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/content-editable"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/content-editable/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/content-editable"
+          }
+        }
+      },
+      {
+        "shortname": "security-disclosure",
+        "name": "W3C Standards Vulnerability Disclosure & Handling Process and Policy",
+        "_links": {
+          "self": {
+            "href": "https://api.w3.org/specification-series/security-disclosure"
+          },
+          "specifications": {
+            "href": "https://api.w3.org/specification-series/security-disclosure/specifications"
+          },
+          "current-specification": {
+            "href": "https://api.w3.org/specifications/security-disclosure"
+          }
+        }
+      }
+    ]
+  }
+}

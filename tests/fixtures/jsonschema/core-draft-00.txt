@@ -1,0 +1,338 @@
+
+
+
+Internet Engineering Task Force                              K. Zyp, Ed.
+Internet-Draft                                             SitePen (USA)
+Updates: 4120 (if approved)                             December 5, 2009
+Intended status: Standards Track
+Expires: June 8, 2010
+
+
+   A JSON Media Type for Describing the Structure and Meaning of JSON
+                               Documents
+                        draft-zyp-json-schema-00
+
+Abstract
+
+   JSON (JavaScript Object Notation) Schema defines the media type
+   application/schema+json, a JSON based format for defining the
+   structure of JSON data.  JSON Schema provides a contract for what
+   JSON data is required for a given application and how to interact
+   with it.  JSON Schema is intended to define validation,
+   documentation, hyperlink navigation, and interaction control of JSON
+   data.
+
+Status of This Memo
+
+   This Internet-Draft is submitted to IETF in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF), its areas, and its working groups.  Note that
+   other groups may also distribute working documents as Internet-
+   Drafts.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   The list of current Internet-Drafts can be accessed at
+   http://www.ietf.org/ietf/1id-abstracts.txt.
+
+   The list of Internet-Draft Shadow Directories can be accessed at
+   http://www.ietf.org/shadow.html.
+
+   This Internet-Draft will expire on June 8, 2010.
+
+Copyright Notice
+
+   Copyright (c) 2009 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+
+
+Zyp                       Expires June 8, 2010                  [Page 1]
+
+Internet-Draft           JSON Schema Media Type            December 2009
+
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents
+   (http://trustee.ietf.org/license-info) in effect on the date of
+   publication of this document.  Please review these documents
+   carefully, as they describe your rights and restrictions with respect
+   to this document.  Code Components extracted from this document must
+   include Simplified BSD License text as described in Section 4.e of
+   the Trust Legal Provisions and are provided without warranty as
+   described in the BSD License.
+
+Table of Contents
+
+   1.  Introduction . . . . . . . . . . . . . . . . . . . . . . . . .  4
+   2.  Conventions  . . . . . . . . . . . . . . . . . . . . . . . . .  4
+   3.  Overview . . . . . . . . . . . . . . . . . . . . . . . . . . .  4
+     3.1.  Terminology  . . . . . . . . . . . . . . . . . . . . . . .  5
+     3.2.  Design Considerations  . . . . . . . . . . . . . . . . . .  6
+   4.  Schema/Instance Association  . . . . . . . . . . . . . . . . .  6
+     4.1.  Self-Descriptive Schema  . . . . . . . . . . . . . . . . .  7
+   5.  Core Schema Definition . . . . . . . . . . . . . . . . . . . .  7
+     5.1.  type . . . . . . . . . . . . . . . . . . . . . . . . . . .  7
+     5.2.  properties . . . . . . . . . . . . . . . . . . . . . . . .  8
+     5.3.  items  . . . . . . . . . . . . . . . . . . . . . . . . . .  8
+     5.4.  optional . . . . . . . . . . . . . . . . . . . . . . . . .  9
+     5.5.  additionalProperties . . . . . . . . . . . . . . . . . . .  9
+     5.6.  requires . . . . . . . . . . . . . . . . . . . . . . . . .  9
+     5.7.  minimum  . . . . . . . . . . . . . . . . . . . . . . . . . 10
+     5.8.  maximum  . . . . . . . . . . . . . . . . . . . . . . . . . 10
+     5.9.  minimumCanEqual  . . . . . . . . . . . . . . . . . . . . . 10
+     5.10. maximumCanEqual  . . . . . . . . . . . . . . . . . . . . . 10
+     5.11. minItems . . . . . . . . . . . . . . . . . . . . . . . . . 10
+     5.12. maxItems . . . . . . . . . . . . . . . . . . . . . . . . . 10
+     5.13. pattern  . . . . . . . . . . . . . . . . . . . . . . . . . 10
+     5.14. maxLength  . . . . . . . . . . . . . . . . . . . . . . . . 10
+     5.15. minLength  . . . . . . . . . . . . . . . . . . . . . . . . 10
+     5.16. enum . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+     5.17. title  . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+     5.18. description  . . . . . . . . . . . . . . . . . . . . . . . 11
+     5.19. format . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+     5.20. contentEncoding  . . . . . . . . . . . . . . . . . . . . . 12
+     5.21. default  . . . . . . . . . . . . . . . . . . . . . . . . . 12
+     5.22. maxDecimal . . . . . . . . . . . . . . . . . . . . . . . . 12
+     5.23. disallow . . . . . . . . . . . . . . . . . . . . . . . . . 13
+     5.24. extends  . . . . . . . . . . . . . . . . . . . . . . . . . 13
+   6.  Hyper Schema . . . . . . . . . . . . . . . . . . . . . . . . . 13
+     6.1.  links  . . . . . . . . . . . . . . . . . . . . . . . . . . 13
+       6.1.1.  Link Description Object  . . . . . . . . . . . . . . . 13
+     6.2.  fragmentResolution . . . . . . . . . . . . . . . . . . . . 17
+
+
+
+Zyp                       Expires June 8, 2010                  [Page 2]
+
+Internet-Draft           JSON Schema Media Type            December 2009
+
+
+       6.2.1.  dot-delimited fragment resolution  . . . . . . . . . . 18
+     6.3.  root . . . . . . . . . . . . . . . . . . . . . . . . . . . 19
+     6.4.  readonly . . . . . . . . . . . . . . . . . . . . . . . . . 19
+     6.5.  pathStart  . . . . . . . . . . . . . . . . . . . . . . . . 19
+     6.6.  mediaType  . . . . . . . . . . . . . . . . . . . . . . . . 19
+     6.7.  alternate  . . . . . . . . . . . . . . . . . . . . . . . . 20
+   7.  Security Considerations  . . . . . . . . . . . . . . . . . . . 20
+   8.  IANA Considerations  . . . . . . . . . . . . . . . . . . . . . 21
+     8.1.  Registry of Link Relations . . . . . . . . . . . . . . . . 21
+   9.  References . . . . . . . . . . . . . . . . . . . . . . . . . . 21
+     9.1.  Normative References . . . . . . . . . . . . . . . . . . . 21
+     9.2.  Informative References . . . . . . . . . . . . . . . . . . 22
+   Appendix A.  Change Log  . . . . . . . . . . . . . . . . . . . . . 23
+   Appendix B.  Open Issues . . . . . . . . . . . . . . . . . . . . . 23
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Zyp                       Expires June 8, 2010                  [Page 3]
+
+Internet-Draft           JSON Schema Media Type            December 2009
+
+
+1.  Introduction
+
+   JSON (JavaScript Object Notation) Schema is a JSON media type for
+   defining the structure of JSON data.  JSON Schema provides a contract
+   for what JSON data is required for a given application and how to
+   interact with it.  JSON Schema is intended to define validation,
+   documentation, hyperlink navigation, and interaction control of JSON
+   data.
+
+2.  Conventions
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this
+   document are to be interpreted as described in RFC 2119.
+
+3.  Overview
+
+   JSON Schema defines the media type application/schema+json for
+   describing the structure of other JSON documents.  JSON Schema is
+   JSON-based and includes facilities for describing the structure of
+   JSON documents in terms of allowable values, descriptions, and
+   interpreting relations with other resources.
+
+   JSON Schema format is organized into several separate definitions.
+   The first definition is the core schema specification.  This
+   definition is primary concerned with describing a JSON structure and
+   specifying valid elements in the structure.  The second definition is
+   the Hyper Schema specification which is intended define elements in a
+   structure that can be interpreted as hyperlinks.  Hyper Schema builds
+   on JSON Schema to describe the hyperlink structure of other JSON
+   documents.  This allows user agents to be able to successfully
+   navigate JSON documents based on their schemas.
+
+   Cumulatively JSON Schema acts as a meta-document that can be used to
+   define the required type and constraints on property values, as well
+   as define the meaning of the property values for the purpose of
+   describing a resource and determining hyperlinks within the
+   representation.
+
+   An example JSON Schema that describes products might look like:
+
+
+
+
+
+
+
+
+
+
+
+Zyp                       Expires June 8, 2010                  [Page 4]
+
+Internet-Draft           JSON Schema Media Type            December 2009
+
+
+   {
+     "name":"Product",
+     "properties":{
+       "id":{
+         "type":"number",
+         "description":"Product identifier"
+       },
+       "name":{
+         "description":"Name of the product",
+         "type":"string"
+       },
+       "price":{
+         "type": "number",
+         "minimum":0
+       },
+       "tags":{
+         "optional":true,
+         "type":"array",
+         "items":{
+            "type":"string"
+         }
+       }
+     },
+     "links":[
+       {
+         "rel":"full",
+         "href":"{id}"
+       },
+       {
+         "rel":"comments",
+         "href":"comments/?id={id}"
+       }
+     ]
+   }
+
+   This schema defines the properties of the instance JSON documents and
+   their required properties (id, name, and price) as well as an
+   optional property (tags).  This also defines the link relations of
+   the instance JSON documents.
+
+3.1.  Terminology
+
+   For this specification, a schema will be used to denote a JSON Schema
+   definition, and an instance refers to the JSON object or array that
+   the schema will be describing and validating
+
+
+
+
+
+
+Zyp                       Expires June 8, 2010                  [Page 5]
+
+Internet-Draft           JSON Schema Media Type            December 2009
+
+
+5.1.  type
+
+      Union type definition - An array with two or more items which
+      indicates a union of type definitions.  Each item in the array may
+      be a simple type definition or a schema.  The instance value is
+      valid if it is of the same type as one the type definitions in the
+
+
+
+Zyp                       Expires June 8, 2010                  [Page 7]
+
+Internet-Draft           JSON Schema Media Type            December 2009
+
+
+      array or if it is valid by one of the schemas in the array.  For
+      example to indicate that a string or number is a valid: {"type":
+      ["string","number"]}
+
+      Simple type definition - A string indicating a primitive or simple
+      type.  The following are acceptable strings:
+
+         string - Value must be a string.
+
+         number - Value must be a number, floating point numbers are
+         allowed.
+
+         integer - Value must be an integer, no floating point numbers
+         are allowed.  This is a subset of the number type.
+
+         boolean - Value must be a boolean.
+
+         object - Value must be an object.
+
+         array - Value must be an array.
+
+         null - Value must be null.  Note this is mainly for purpose of
+         being able use union types to define nullability.
+
+         any - Value may be of any type including null.  If the property
+         is not defined or is not in this list, than any type of value
+         is acceptable.  Other type values may be used for custom
+         purposes, but minimal validators of the specification
+         implementation can allow any instance value on unknown type
+         values.
+
+5.2.  properties
+
+   This should be an object type definition, which is an object with
+   property definitions that correspond to instance object properties.
+   When the instance value is an object, the property values of the
+   instance object must conform to the property definitions in this
+   object.  In this object, each property definition's value should be a
+   schema, and the property's name should be the name of the instance
+   property that it defines.
+

@@ -122,6 +122,7 @@ From `https://api.w3.org/specifications` and the addresses below it, and for `pa
 | File | From | Excerpt | What it shows |
 |:--|:--|:--|:--|
 | `specifications-1.json`, `specifications-2.json` | `?items=1000&page={n}&embed=1` | 27 and 14 of 1,726 specifications, without the links that repeat their names | All ten statuses; levels and years in one series; pairs with one short address; a later version that was retired; a short name that begins with "w3c-"; markup, entities, and a no-break space |
+| `specification-series.json` | `/specification-series?items=1000&page={n}&embed=1` | 35 of 1,498 specification series matching the specifications excerpt plus moved and non-moved series | `current-specification` pointers for moved `/TR/<series>/` addresses (`wai-aria`, `png`, `rdf-concepts`, `json-ld`, `SVG`, `IndexedDB`) and newer-holder exclusions (`xml-names`, `rdf12-n-triples`, `performance-timeline`) |
 | `supersedes/{short name}.json` | `/{short name}/supersedes?embed=1` | Whole | One, two, and nine older specifications; one that two others name; one with the short address of a newer; descriptions without words |
 | `superseded/selectors-api.json`, `superseded/WCAG20.json` | `/{short name}/superseded?embed=1` | Whole | The newer specification of an older one; a list without rows |
 | `records/selectors-api.json`, `records/did-1.0.json` | `/{short name}` | Whole | A retired specification; one whose address has another short name |
@@ -401,6 +402,9 @@ From `https://json-schema.org/specification-links` and the addresses it gives, s
 | `core-draft-04.html` | The title page and parts of §§ 1 to 4 | A date that is only a year; "Core terminology"; lists in a list |
 | `validation-draft-04.html` | The title page and §§ 5.5.6 and 5.5.7 | A keyword named `definitions` |
 | `core-draft-01.html` | The title page and parts of §§ 1 to 4, 9, and A | xml2rfc 1.35: the file name in the title; no names for sections but those the tool made; code in boxes |
+| `core-draft-05.pdf` | Pages 1, 2, and 6 to 8 of `draft-wright-json-schema-00.pdf`, by `cut-pdf.py` | A web page as a PDF: the feet of the printed pages stand in the text |
+| `core-draft-03.pdf` | Pages 1, 2, 4, 5, and 26 of `draft-zyp-json-schema-03.pdf`, by `cut-pdf.py` | A heading above each heading with a link to the contents; a title that runs into the document's name; a date in two lines |
+| `core-draft-00.txt` | The title page, §§ 1 to 3.1, 5.1, and 5.2 | A text file |
 | `error-404.html` | The title and the message | The page for an address that isn't there |
 
 ## `graphql/`: GraphQL's list of releases and pages of its specification
