@@ -4,7 +4,7 @@ description: Checks for answering from technical standards with the standards_* 
 license: Apache-2.0
 metadata:
   author: cyanheads
-  version: "1.0"
+  version: "1.2"
 ---
 
 ## Gates
@@ -12,8 +12,8 @@ metadata:
 ### Before saying that a spec is silent
 
 1. Search inside the document: `standards_search_sections` with it named in `documents`. This also finds words in algorithm steps, notes, and examples, which the list of requirements leaves out.
-2. List its requirements with `standards_list_requirements`, filtered by the word, then by a broader or related one (`retry`, then `idempotent`).
-3. Read `not_listed`. Its counts are for the whole document, or for the sections you named, and not for your word. Where `algorithm_steps` is high, as in the Fetch Standard, the rule is probably a step: read the sections that step 1 found.
+2. List its requirements with `standards_list_requirements`, filtered by the word in `contains`, then by a broader or related one (`retry`, then `idempotent`). Other forms of a word match too. Put it in double quotes when they get in the way, as `original` does for `"origin"`.
+3. Read `not_listed`. `count` is for the whole document, or for the sections you named. `count_with_words` is for your word, and `sections` says where. In the Fetch Standard one listed requirement mentions `redirect`, and about 60 algorithm steps do. Read those sections, since the rule is probably there.
 4. Read the documents in `updated_by`. Their changes are not in the text.
 5. Look for a document that extends the spec without updating it. RFC 9110 has no section on status 429 and nothing in `updated_by`: RFC 6585 defines it. `standards_search_documents` finds such a document by its subject ("HTTP status codes"), even before the index has filled.
 
@@ -40,14 +40,16 @@ Say what was checked and found. An empty list alone does not show that a spec al
 
 `standards_search_sections` and `standards_find_definitions` report what they covered, on the first page:
 
-- **`coverage`**: with `complete: false`, only part of that publisher was searched, and an empty result says nothing about the rest. The first search after installation can take half a minute, and searches cover little until the index has filled in the background, which takes an hour and a half or more. Where the server runs without its index, the counts rise only with the documents that calls read. Don't wait for either: name the likely documents in `documents`, and they are read for the call.
+- **`coverage`**: with `complete: false`, only part of that publisher was searched, and an empty result says nothing about the rest. Don't wait for the index to fill: name the likely documents in `documents`, and they are read for the call.
 - **`complete: true`** still leaves out Internet-Drafts, W3C Notes, OASIS Committee Specifications, and some older editions. Find one with `standards_search_documents`, then name it in `documents`.
 - **`not_searched`** lists only documents that you named or that the search tried to read. When it is empty, unread documents can still be missing: `coverage` has them.
 - **`superseded_matches`** counts matches in documents that are no longer current, among those already searched. It is always 0 when `documents` is given, since named documents are searched whether they are current or not.
 
-`standards_search_documents` searches titles, abstracts, and keywords in the publishers' lists, so it doesn't depend on the index. Its notice names any list that could not be read.
+`standards_search_documents` searches titles, abstracts, and keywords in the publishers' lists, so it doesn't depend on the index. Its notice names any list that could not be read. With `total: 0`, its results have only some of the words: read `missing_words` before taking one for an answer.
 
 Text from a PDF can have letters missing. FIPS 197 reads "Finite feld" here, so a search for "finite field" misses it. Try each word alone before giving up on a NIST document.
+
+`text: link_only` on a document means that this server has none of its text, as with SAML 1.1. An empty result says nothing about it: give its `url`.
 
 ## Workflows
 
@@ -64,4 +66,4 @@ Text from a PDF can have letters missing. FIPS 197 reads "Finite feld" here, so 
 
 Find the term with `standards_find_definitions`, naming the specs in `documents`, and compare the results by `document` and `defined_for`. One spec can define a word several times: in the Fetch Standard, `origin` is defined for a request and for a connection. Publishers also define the same word differently on purpose, so quote the definition of the spec in question.
 
-Definitions in RFCs come only from terminology sections. RFC 6454 says in §4 what the origin of a URI is, and gives no result for `origin`. When a spec has none, search the term in quotes with `standards_search_sections`.
+RFC definitions come from terminology sections and from running-text defining sentences (`basis: in_text`), so a spec can still explain a term in prose without triggering either and give no result. Then read the sections in `sections_with_heading`, whose heading is the term. For `origin` in RFC 6454 that is §3.2, and §4 has how the origin of a URI is worked out. When there are none, search the term in quotes with `standards_search_sections`.

@@ -1,7 +1,7 @@
 {
   "name": "open-standards-mcp-server",
   "version": "0.1.1",
-  "description": "Search, read, and compare RFCs, W3C, WHATWG, NIST, OASIS, and other open standards by section, with their current status, via MCP. STDIO or Streamable HTTP.",
+  "description": "Search, read, and compare RFCs, W3C, WHATWG, NIST, OASIS, and other open standards by section, and check whether a citation is still current, via MCP. STDIO or Streamable HTTP.",
   "author": {
     "name": "cyanheads",
     "email": "casey@caseyjhand.com",
@@ -35,7 +35,7 @@
   "mcpServers": "./.codex-plugin/mcp.json",
   "interface": {
     "displayName": "open-standards-mcp-server",
-    "shortDescription": "Search, read, and compare RFCs, W3C, WHATWG, NIST, OASIS, and other open standards by section, with their current status, via MCP. STDIO or Streamable HTTP.",
+    "shortDescription": "Search, read, and compare RFCs, W3C, WHATWG, NIST, OASIS, and other open standards by section, and check whether a citation is still current, via MCP. STDIO or Streamable HTTP.",
     "longDescription": "Read the specifications developers cite, one section at a time: IETF RFCs and Internet-Drafts, W3C and WHATWG web specs, NIST FIPS and Special Publications, OASIS standards such as MQTT and SAML, ECMAScript, OpenID Connect, OpenAPI, JSON Schema, GraphQL, the Model Context Protocol, CloudEvents, OCI, and CommonMark. Search the text, check whether a cited document or section is still current, list what a specification requires, look up a definition, and compare two versions. Each answer carries the publisher's own words, a link to the clause, and the document's current status.",
     "developerName": "cyanheads",
     "category": "developer-tools",

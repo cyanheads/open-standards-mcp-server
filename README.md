@@ -1,6 +1,6 @@
 <div align="center">
   <h1>@cyanheads/open-standards-mcp-server</h1>
-  <p><b>Search, read, and compare RFCs, W3C, WHATWG, NIST, OASIS, and other open standards by section, with their current status, via MCP. STDIO or Streamable HTTP.</b>
+  <p><b>Search, read, and compare RFCs, W3C, WHATWG, NIST, OASIS, and other open standards by section, and check whether a citation is still current, via MCP. STDIO or Streamable HTTP.</b>
   <div>8 Tools</div>
   </p>
 </div>
@@ -19,11 +19,19 @@
 
 </div>
 
+<div align="center">
+
+**Public Hosted Server:** [https://open-standards.caseyjhand.com/mcp](https://open-standards.caseyjhand.com/mcp)
+
+</div>
+
 ---
 
 ## Overview
 
-Open technical standards from 14 publishers, read by section: RFCs and Internet-Drafts, W3C, WHATWG, NIST (FIPS, SP 800), OASIS, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, the Model Context Protocol, CloudEvents, OCI, and CommonMark. Find the clause that covers something, read it word for word with its errata, list what a document requires, compare two versions, and check whether a citation is still current. Runs as a stdio process or a local Streamable HTTP server. Nothing needs a key. Ships the `open-standards-guide` agent skill (`skill://open-standards-guide/SKILL.md`), with the checks to make before quoting a clause or calling a spec silent.
+Open technical standards from 14 publishers, read one section at a time: IETF (RFCs and Internet-Drafts), W3C, WHATWG, NIST, OASIS, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, the Model Context Protocol, CloudEvents, OCI, and CommonMark. Find the clause that covers something, read it in the publisher's words, list what a document requires, and check whether a citation is still current.
+
+Runs as a stdio process, a local Streamable HTTP server, or the public hosted endpoint above. No API key is needed. Ships the `open-standards-guide` agent skill (`skill://open-standards-guide/SKILL.md`), with the checks to make before quoting a clause or saying that a spec is silent.
 
 ### Tools
 
@@ -38,85 +46,67 @@ Open technical standards from 14 publishers, read by section: RFCs and Internet-
 | `standards_compare_versions` | Show which sections or requirements changed between two versions, or between a standard and what replaced it |
 | `standards_list_reference` | List what is covered, how to write citations, and each publisher's status terms, keywords, and licences |
 
-### The search index
-
-`standards_search_sections` and `standards_find_definitions` search a local index that the server fills in the background. The other tools read the publishers' lists and pages when they are called, and keep what they read.
-
-| Cost | What to expect |
-|:---|:---|
-| Disk | About 2 GB when complete. Filling pauses while the disk has less than 2 GB free. |
-| Time | An hour and a half or more of running time, most of it for the RFCs. It continues where it stopped. |
-| Requests | One or more for each of about 11,300 documents, at most two a second to one site, and fewer where its `robots.txt` asks for a longer delay. |
-| Start | Over stdio, with the first call to one of these two tools. Over HTTP, when the server starts. |
-| W3C | `www.w3.org` can refuse requests for an hour or longer after many of them. Its Recommendations are read first, 3 seconds apart, and the rest follows when it answers again. |
-| Turning it off | `STANDARDS_INDEX=off`. Nothing stored is deleted. A search then covers what is stored and the documents it reads for the call. |
-
-The first search after installation can take half a minute, and searches cover little until the index has filled in the background. A search that names its documents (`documents: ["RFC 9110"]`) reads them for the call and doesn't wait for the index.
-
-**An empty search means that the words were not found in what was searched.** `coverage` has the number of documents searched for each publisher. `not_searched` names the documents that you listed, or that the search picked to read, and that it could not search. Neither an empty search nor an empty list of requirements shows that a standard allows something.
-
 ## Capability reference
 
 ### `standards_search_sections` <sub>tool</sub>
 
-- `query` is required: words, or phrases in double quotes. Word forms match, and the first 16 words count. Narrow it with `bodies` (publishers) or `documents` (up to 100 citations, of which the first 25 are searched, and read live when they aren't stored)
-- 10 sections a page, up to 500 with `limit`. Each result has a `passage`, a `url`, `is_current`, and `matched`: `all_words`, or `some_words` with the `missing_words`. `include_superseded` adds documents that are no longer current. Internet-Drafts, W3C Notes, OASIS Committee Specifications, and some other drafts and older editions are searched only when `documents` names them
-- The first page carries `coverage` and `not_searched`. Fails as `invalid_input`, `invalid_cursor`, or `source_unavailable`
+- `query` takes words, or phrases in double quotes; the first 16 words count. Narrow it with `bodies` (publishers) or `documents` (up to 100 citations, of which the first 25 are searched). 10 sections a page, up to 500
+- Each result has a `passage`, a `url`, `is_current`, and `matched`: `all_words`, or `some_words` with the `missing_words`. Replaced documents need `include_superseded`. Internet-Drafts, W3C Notes, and OASIS Committee Specifications are searched only when `documents` names them
+- **An empty result means that the words were not found in what was searched.** `coverage` has the number of documents searched for each publisher, and `not_searched` those that could not be. Documents named in `documents` are read for the call when they aren't in the [search index](#search-index)
 
 ---
 
 ### `standards_search_documents` <sub>tool</sub>
 
-- At least one of `query`, `bodies`, `statuses`, `group`, `published_after`, or `published_before`. Searches titles, abstracts, and keywords, and needs no index
-- 20 documents a page, up to 1,000. Each row has the publisher's `status`, `is_current`, `is_draft`, and `text`: `indexed`, `live` (read when a call asks), or `link_only`. `include_drafts: false` leaves out drafts, and expired, replaced, or withdrawn Internet-Drafts are listed only when `statuses` names them. `sort` takes `relevance` or `newest`
-- Fails as `invalid_input`, `invalid_cursor`, or `source_unavailable`
+- A query that is a document's name, such as `TLS 1.3` or `SHA-256`, has that document first, even when its title says something else
+- Needs at least one of `query`, `bodies`, `statuses`, `group`, `published_after`, or `published_before`. Searches titles, abstracts, and keywords. 20 documents a page, up to 1,000
+- Each row has the publisher's `status`, `is_current`, `is_draft`, and `text`: `indexed`, `live` (read when a call asks), or `link_only`. Expired, replaced, and withdrawn Internet-Drafts are listed only when `statuses` names them
+- When no document has every word of `query`, those with some are listed, the most words first: `total` is 0, `total_some_words` counts them, and `missing_words` says what each lacks
 
 ---
 
 ### `standards_get_documents` <sub>tool</sub>
 
-- `references` is required: up to 500 citations, of which the first 100 are looked up and the rest come back in `deferred`. `include` adds `outline`, `versions`, `abstract`, or `errata` for the first 5 documents, and `outline_depth` is 2 unless given
-- One row per citation, with an `outcome`: `found`, `ambiguous`, `section_not_found`, `section_not_checked`, `never_issued`, `not_covered`, `not_found`, or `unavailable`. For a section of a replaced document, `current_sections` says where its text is now
-- Fails only as `invalid_input`, when every reference is blank
+- `references` takes up to 500 citations. The first 100 are looked up, and the rest come back in `deferred`. `include` adds the `outline`, `versions`, `abstract`, or `errata` of the first 5 documents
+- One row per citation, with an `outcome`: `found`, `ambiguous`, `section_not_found`, `section_not_checked`, `never_issued`, `not_covered`, `not_found`, or `unavailable`. For a cited section of a replaced document, `current_sections` says where its text is now
 
 ---
 
 ### `standards_get_sections` <sub>tool</sub>
 
-- `document` is required and takes one citation. `sections` takes up to 200 addresses: a number, an anchor, a heading, a control (`AC-2(3)`), a success criterion (`1.4.11`), or a requirement id (`MQTT-3.1.0-2`). With no section it reads from the start. `version` picks an older text, and `subsections` adds everything nested below
-- 40 blocks a page, up to 2,000. `errata` is `accepted` (verified, or held for the next version) unless set to `all` or `none`. An address the document doesn't have is listed in `not_found`
-- Fails as `document_not_found`, `ambiguous_document` (the message lists the ids), `source_unavailable`, `invalid_input`, or `invalid_cursor`
+- `document` takes one citation, with or without its section. `sections` takes up to 200 more addresses: a number, an anchor, a heading, a control (`AC-2(3)`), a success criterion (`1.4.11`), or a requirement id (`MQTT-3.1.0-2`). With no section it reads from the start. 40 blocks a page, up to 2,000
+- `version` picks an older text, and `subsections` adds everything nested below. Accepted errata come with the section they correct, and an address the document doesn't have is in `not_found`
+- Fails as `document_not_found`, or as `ambiguous_document` with the ids to choose from
 
 ---
 
 ### `standards_list_requirements` <sub>tool</sub>
 
-- `document` is required, and `version` picks an older text. Narrow the list by `sections` (up to 200), `contains`, `keywords` (`MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`), or `profile` (`A`, `AA`, `AAA` for WCAG; `low`, `moderate`, `high`, `privacy` for SP 800-53)
-- 50 statements a page, up to 2,000, each with its `strength`, its `basis`, and a `url`. `convention` quotes what the document says about its keywords, and `not_listed` counts what the list can't show, such as `algorithm_steps` and `informative_text`
-- Fails as `document_not_found`, `ambiguous_document`, `source_unavailable`, `invalid_input`, or `invalid_cursor`
+- `document` takes one citation. Narrow the list by `sections`, `contains`, `keywords` (`MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, `MAY`), or `profile` (`A`, `AA`, `AAA` for WCAG; `low`, `moderate`, `high`, `privacy` for SP 800-53). `contains` matches word forms, or one word in double quotes as written. 50 statements a page, up to 2,000
+- Each statement has its `strength`, its `basis`, and a `url`. `not_listed` counts what the method can't list, such as `algorithm_steps` and `informative_text`, and `count_with_words` says how much of that has the words of `contains`: read it before concluding that something isn't required
 
 ---
 
 ### `standards_find_definitions` <sub>tool</sub>
 
-- `term` is required, in any case, singular or plural. Narrow it with `bodies` or `documents` (up to 100, of which the first 25 are searched), and add retired documents with `include_superseded`
-- 10 definitions a page, up to 1,000. Each has `defined_for` where the spec scopes the term, and a `basis`: `marked` by the author, from the NIST `glossary`, or from a `terminology_section`
-- The first page carries `coverage` and `not_searched`. Fails as `invalid_input`, `invalid_cursor`, or `source_unavailable`
+- `term` in any case, singular or plural. Narrow it with `bodies` or `documents` (up to 100, of which the first 25 are searched), and add retired documents with `include_superseded`. 10 definitions a page, up to 1,000
+- Each has a `basis`: `marked` by the author, from the NIST `glossary`, from a `terminology_section`, or `in_text` (defined in a sentence of an RFC). `defined_for` tells apart several definitions in one spec. `coverage` and `not_searched` are as in `standards_search_sections`
+- `similar_terms` lists other spellings of the term (joined or spaced differently) and then other terms that contain every word of it. When nothing defines the term, `sections_with_heading` names up to 10 sections that have it as their heading
 
 ---
 
 ### `standards_compare_versions` <sub>tool</sub>
 
-- `old` is required and carries its version: `WCAG 2.1`, `MCP 2025-11-25`, `URL Standard as of 2026-06-01`. Without `new` it is compared with what replaced it, or else with the current text
-- 25 rows a page, up to 300, each `added`, `removed`, `changed`, or `unpaired`, which `changes` filters by. `sections` (up to 200) gives both texts of those that differ, and `detail: "statements"` gives the requirement sentences that only one side has. `stated_changes` quotes the publisher's own list
-- Fails as `not_comparable`, `document_not_found`, `ambiguous_document`, `source_unavailable`, `invalid_input`, or `invalid_cursor`
+- `old` carries its version: `WCAG 2.1`, `MCP 2025-11-25`, `URL Standard as of 2026-06-01`. Without `new` it is compared with what replaced it, or else with the current text. 25 rows a page, up to 300
+- Each row is `added`, `removed`, `changed`, or `unpaired`. `sections` gives both texts of those that differ. `detail: "statements"` lists only the sections with a requirement sentence that one side alone has, and those sentences. `stated_changes` quotes the publisher's own list
+- Fails as `not_comparable` when neither document is a version or a replacement of the other
 
 ---
 
 ### `standards_list_reference` <sub>tool</sub>
 
-- `topic` is required: `bodies`, `references`, `statuses`, `keywords`, or `licences`. `bodies` limits it to some publishers
-- With topic `bodies` it gives the document counts, when each list was read, and the `index_state`: `waiting`, `filling`, `complete`, `paused`, or `off`. It sends no requests
+- `topic` is one of `bodies`, `references` (ways to write a citation), `statuses`, `keywords`, or `licences`. `bodies` limits it to some publishers
+- Topic `bodies` gives each publisher's document counts, when its list was read, and its `index_state`: `waiting`, `filling`, `complete`, `paused`, or `off`
 
 ## Features
 
@@ -124,31 +114,36 @@ Built on [`@cyanheads/mcp-ts-core`](https://github.com/cyanheads/mcp-ts-core): s
 
 Standards-specific:
 
-- Citations as people write them: `RFC 9110 §15.6.4`, `WCAG 2.2 SC 1.4.11`, `SP 800-53 AC-2(3)`, `MQTT 5.0 §3.1.4`, `BCP 14`, or a spec URL. A citation without a version means the latest published one, and an ambiguous name returns candidates
-- Currency from the publisher's own list, with the time it was read in `checked_at`. `superseded_by` names the replacement, `updated_by` the documents whose changes aren't in the text, and `newer_in_series` later versions and drafts
-- The publisher's words, with a link to each clause. An erratum is shown beside the text it corrects, and the text itself is never altered
-- One SQLite database for the lists, the index, and every document read. Several server processes can use the same folder, and one of them fills the index
-- Requests are paced for each site, and a crawl delay in its `robots.txt` is kept
+- Citations as people write them: `RFC 9110 §15.6.4`, `WCAG 2.2 SC 1.4.11`, `SP 800-53 AC-2(3)`, `MQTT 5.0 §3.1.4`, `BCP 14`, or a spec URL. One without a version means the latest published version, and an ambiguous name returns candidates
+- Whether a document is current comes from its publisher's own list. `superseded_by` names the replacement, `updated_by` the documents whose changes aren't in the text, and `newer_in_series` later versions and drafts
+- The publisher's words, unaltered, with a link to each clause. Errata are shown beside the text they correct
+- Requests are paced for each site and keep to its `robots.txt`. What was read is stored, so a second call doesn't fetch it again
 
 Agent-friendly output:
 
-- Provenance: every document card has `checked_at`, its attribution, and its licence, with the `version` that was read, `text_read_on` for a text that can change, and `extracted_from` for one read from a PDF
+- Provenance: every document card has its `version`, `checked_at` (when the publisher's list was read), attribution, and licence, and `extracted_from` for text taken from a PDF
 - Partial results say so: `coverage`, `not_searched`, `deferred`, `not_found`, and a `notice` that names any publisher's list that could not be read
 - Typed fields to branch on: `outcome`, `matched`, `basis`, `strength`, `change`, and a `reason` on every error, with what to do next
-- Nothing is cut to fit a size. A search passage that is part of a longer block says so (`whole: false`), lists continue with `next_cursor`, and a `limit` over a tool's maximum is lowered to it with a notice
+- No text is cut to fit a size. Lists continue with `next_cursor`, and a `limit` over a tool's maximum is lowered to it with a notice
 
-## Known limits
+Limits:
 
-- **Some older OASIS documents are links only**, among them SAML 1.0 and 1.1, XACML 1.0, CAP 1.0 and 1.1, UBL 1.0, OpenDocument 1.0, UDDI, and ebXML Message Service 2.0. Their `text` is `link_only`, and the result gives their `url`. SAML 2.0, XACML 3.0, CAP 1.2, and UBL 2.1 can be read.
-- **Text from a PDF can be wrong.** Most NIST publications and a few OASIS standards are read from one. Letters can be missing (FIPS 197 comes out as "Finite feld", so a search for "finite field" misses it) or replaced (formula letters in FIPS 186-5 come out as U+FFFD), and a page that is only a picture has no text. Each block has its `page`: check it before quoting a table or a formula.
-- **Algorithm steps are counted, not listed.** WHATWG, ECMAScript, and GraphQL specs state many rules as steps without a keyword. `standards_list_requirements` gives their number and their sections in `not_listed`, and `standards_get_sections` reads them.
-- **An update to an RFC isn't merged into the text it updates.** `updated_by` names the later RFCs.
-- **A renamed section can lose its pair.** `standards_compare_versions` and `current_sections` pair sections by the publisher's word, an identifier, an anchor, or an identical heading, and never by likeness. An RFC section with a new heading shows as one removed and one added.
-- **Out of scope:** standards that are sold or restricted (ISO, IEEE, ETSI, PCI DSS), code point registries, and conformance verdicts.
+- An update to an RFC isn't merged into the text it updates. `updated_by` names the later RFCs
+- WHATWG, ECMAScript, and GraphQL specs state many rules as algorithm steps without a keyword. `standards_list_requirements` counts them and names their sections, and `standards_get_sections` reads them
+- `standards_compare_versions` never pairs sections by likeness, so a renamed section can show as one removed and one added
+- Text from a PDF, which most NIST publications are read from, can have missing or wrong characters. Each block has its `page`: check it before quoting a table or a formula
+- Some older OASIS documents, such as SAML 1.1, are listed with a link and have no text here (`link_only`)
+- Standards that are sold or restricted (ISO, IEEE, ETSI, PCI DSS), code point registries, and conformance verdicts are out of scope
 
 ## Getting started
 
-Add it to Claude Code:
+Connect to the hosted instance, no install:
+
+```sh
+claude mcp add --transport http open-standards-mcp-server https://open-standards.caseyjhand.com/mcp
+```
+
+Or run it locally:
 
 ```sh
 claude mcp add open-standards-mcp-server -- npx -y @cyanheads/open-standards-mcp-server
@@ -167,16 +162,14 @@ For other clients, add this to the MCP config file:
 }
 ```
 
-A `GITHUB_TOKEN` without scopes raises GitHub's limit of 60 API requests an hour. The MCP, CloudEvents, and OCI lists and WHATWG comparisons by date use that API. Where other programs share your address and use the limit up, those publishers are missing until the hour is over. For Docker or a source build, see [Running the server](#running-the-server).
+A local server fills a [search index](#search-index) in the background, about 2 GB when complete. A `GITHUB_TOKEN` without scopes raises GitHub's limit of 60 API requests an hour, which the MCP, CloudEvents, and OCI lists and WHATWG comparisons by date use. For Docker or a source build, see [Running the server](#running-the-server).
 
 ## Configuration
-
-No variable is required.
 
 | Variable | Description | Default |
 |:---|:---|:---|
 | `STANDARDS_DATA_DIR` | Folder for the database, on a local disk. | `open-standards-mcp-server` in your cache directory (`~/Library/Caches` on macOS, `~/.cache` on Linux, `%LOCALAPPDATA%` on Windows); `/data` in the Docker image |
-| `STANDARDS_INDEX` | `off` stops the background fill and refresh of the [search index](#the-search-index). | `on` |
+| `STANDARDS_INDEX` | `off` stops the background fill and refresh of the [search index](#search-index). | `on` |
 | `STANDARDS_CLAMP_LIMITS` | `false` makes a `limit` over a tool's maximum an error instead of lowering it. | `true` |
 | `GITHUB_TOKEN` | Raises the GitHub API limit from 60 requests an hour. Sent only to `api.github.com`. | none |
 | `MCP_TRANSPORT_TYPE` | Transport: `stdio` or `http`. | `stdio` |
@@ -190,6 +183,18 @@ No variable is required.
 | `MCP_USAGE_REPORTING` | **Off unless set to `true`.** Opt in to a daily summary of tool-call counts, failure types, and latency, sent to the server's author. Never includes argument values, results, or error messages. Respects `DO_NOT_TRACK`. See [Usage reports](#usage-reports). | unset (off) |
 
 See [`.env.example`](./.env.example) for every server setting and the common framework overrides.
+
+### Search index
+
+`standards_search_sections` and `standards_find_definitions` search a local index that the server fills in the background. The other tools read the publishers' lists and pages when they are called.
+
+| | What to expect |
+|:---|:---|
+| Disk | About 2 GB when complete. Drafts, older versions, and other texts read for a call are stored beside the index until the database reaches 4 GB. Then those unused the longest are deleted. Filling pauses while the disk has less than 2 GB free. |
+| Time | An hour and a half or more of running time. It continues where it stopped, and searches cover little until then. |
+| Requests | At least one for each document, at most two a second to one site, and fewer where a site asks for that. |
+| Start | Over stdio, with the first call to one of these two tools. Over HTTP, when the server starts. |
+| Turning it off | `STANDARDS_INDEX=off`. The stored index stays, and a search covers what is stored and the documents it reads for the call. |
 
 ### Usage reports
 

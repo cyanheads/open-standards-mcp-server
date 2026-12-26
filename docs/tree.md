@@ -1,6 +1,6 @@
 # open-standards-mcp-server - Directory Structure
 
-Generated on: 2026-12-24 20:05:10
+Generated on: 2026-12-25 04:46:41
 
 ```text
 open-standards-mcp-server/
@@ -196,6 +196,7 @@ open-standards-mcp-server/
 │   │           ├── known.ts
 │   │           ├── limits.ts
 │   │           ├── notices.ts
+│   │           ├── one-text.ts
 │   │           ├── section-ref.ts
 │   │           ├── statement.ts
 │   │           └── unresolved.ts
@@ -308,13 +309,17 @@ open-standards-mcp-server/
 │   │   │   │   │   ├── xml2rfc-legacy.ts
 │   │   │   │   │   ├── xml2rfc.ts
 │   │   │   │   │   └── xmlspec.ts
+│   │   │   │   ├── broken.ts
 │   │   │   │   ├── document-notices.ts
+│   │   │   │   ├── fetch-page.ts
+│   │   │   │   ├── formula.ts
 │   │   │   │   ├── github-documents.ts
 │   │   │   │   ├── github.ts
 │   │   │   │   ├── html-pages.ts
 │   │   │   │   ├── html-reader.ts
 │   │   │   │   ├── html-walk.ts
 │   │   │   │   ├── markdown-reader.ts
+│   │   │   │   ├── one-line.ts
 │   │   │   │   ├── page-furniture.ts
 │   │   │   │   ├── page-text.ts
 │   │   │   │   ├── pdf-reader.ts
@@ -325,6 +330,7 @@ open-standards-mcp-server/
 │   │   │   │   ├── section-roles.ts
 │   │   │   │   ├── superscript.ts
 │   │   │   │   ├── typescript-types.ts
+│   │   │   │   ├── unique-ids.ts
 │   │   │   │   └── word-html.ts
 │   │   │   ├── w3c/
 │   │   │   │   ├── api.ts
@@ -591,8 +597,11 @@ open-standards-mcp-server/
 │       │   │   │   ├── xml2rfc.test.ts
 │       │   │   │   └── xmlspec.test.ts
 │       │   │   ├── document-notices.test.ts
+│       │   │   ├── fetch-page.test.ts
+│       │   │   ├── formula.test.ts
 │       │   │   ├── github-documents.test.ts
 │       │   │   ├── github.test.ts
+│       │   │   ├── html-pages.test.ts
 │       │   │   ├── html-reader.sections.test.ts
 │       │   │   ├── html-reader.test.ts
 │       │   │   ├── html-walk.test.ts
