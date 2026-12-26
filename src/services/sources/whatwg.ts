@@ -4,7 +4,6 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type {
   CatalogEntry,
   DocumentVersion,
@@ -13,14 +12,14 @@ import type {
   ParsedSection,
   SourceStamp,
 } from '../../domain/model.js';
-import { canonicalUrl } from '../../domain/reference/urls.js';
 import { isoDate } from '../../domain/reference/versions.js';
 import { nameKey } from '../../domain/text.js';
+import { broken } from './shared/broken.js';
 import { documentNotices } from './shared/document-notices.js';
+import { type FetchedPage, fetchPage } from './shared/fetch-page.js';
 import { isCommit } from './shared/github.js';
 import { contentsLinks, readPageSet } from './shared/html-pages.js';
-import { type HtmlDocument, type HtmlPage, readHtml } from './shared/html-reader.js';
-import { decodeHtml } from './shared/html-walk.js';
+import { type HtmlDocument, readHtml } from './shared/html-reader.js';
 import { bikeshed } from './shared/profiles/bikeshed.js';
 import type {
   ListedEntry,
@@ -32,7 +31,6 @@ import type {
   StatedChange,
 } from './source-adapter.js';
 
-const LIST = 'whatwg';
 const INDEX = 'https://raw.githubusercontent.com/w3c/webref/main/ed/index.json';
 const API = 'https://api.github.com/repos/whatwg';
 
@@ -54,9 +52,6 @@ const INFRA_CONVENTION: KeywordConvention = {
   quote:
     'The keywords "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" are to be interpreted as described in RFC 2119. [RFC2119]\nThese keywords have equivalent meaning when written in lowercase and cannot appear in non-normative content.\nAll of the above is applicable to both this standard and any document that uses this standard. Documents using this standard are encouraged to limit themselves to "must", "must not", "should", and "may", and to use these in their lowercase form as that is generally considered to be more readable.\nAlgorithms, and requirements phrased in the imperative as part of algorithms (such as "strip any leading spaces" or "return false") are to be interpreted with the meaning of the keyword (e.g., "must") used in introducing the algorithm or step. If no such keyword is used, must is implied.',
 };
-
-const broken = (url: string, message: string, cause?: unknown) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url }, { cause });
 
 const Index = z.object({ results: z.array(z.looseObject({ organization: z.string() })) });
 const Standards = z.array(
@@ -148,11 +143,17 @@ function statusLine(sections: readonly ParsedSection[]): string | undefined {
 
 const dateIn = (line = '') => isoDate(/\d{1,2} \p{L}+ \d{4}$/u.exec(line)?.[0] ?? '');
 
+/** Newer commit snapshots append the commit hash to the heading and title. */
+const SNAPSHOT_HEADING = / \(Commit [0-9a-f]{40}\)$/i;
+const SNAPSHOT_TITLE = / Commit [0-9a-f]{40} Snapshot$/i;
+
 /** Fails unless the page is the standard that was asked for. */
 function checkName(document: HtmlDocument, entry: CatalogEntry, url: string): void {
   const names = new Set([entry.title, ...entry.aliases].map(nameKey));
   const { pageTitle = '', title = '' } = document;
-  if (names.has(nameKey(title)) || names.has(nameKey(pageTitle))) return;
+  const heading = title.replace(SNAPSHOT_HEADING, '');
+  const page = pageTitle.replace(SNAPSHOT_TITLE, '');
+  if (names.has(nameKey(heading)) || names.has(nameKey(page))) return;
   throw broken(url, `The page for ${entry.id} is another one, "${title || pageTitle}".`);
 }
 
@@ -212,7 +213,7 @@ async function pagesOfIds(base: string, io: SourceIo): Promise<ReadonlyMap<strin
 /** The HTML Standard as it is now, from its pages. */
 async function readPages(
   { addresses = [], entry }: ReadRequest,
-  first: HtmlPage & { stamp: SourceStamp; version: string },
+  first: FetchedPage & { version: string },
   opening: HtmlDocument,
   io: SourceIo,
 ): Promise<ReadResult> {
@@ -254,20 +255,15 @@ async function readPages(
 async function readLiving(request: ReadRequest, io: SourceIo): Promise<ReadResult> {
   const { entry, have } = request;
   const url = addressOf(entry);
-  const answer = await io.http.bytes({ url, have, expect: [404] }, io);
-  if (answer.state === 'unchanged') return { state: 'unchanged' };
-  if (answer.state === 'status') return { state: 'unreadable', why: 'broken_link' };
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The address of ${entry.id} leads to ${answer.url}.`);
-  }
-  const page = { html: decodeHtml(answer.body, answer.contentType), url };
+  const page = await fetchPage({ name: entry.id, url, have }, io);
+  if (page.state !== 'ok') return page;
   const document = readHtml([page], bikeshed);
   checkName(document, entry, url);
   const version = commitOf(page.html);
   if (version === undefined) throw broken(url, `The page of ${entry.id} doesn't name its commit.`);
-  const { stamp } = answer;
-  if (isMultipage(url)) return readPages(request, { ...page, stamp, version }, document, io);
+  if (isMultipage(url)) return readPages(request, { ...page, version }, document, io);
   checkEnd(document, page.html, entry, url);
+  const { stamp } = page;
   const { sections } = document;
   return {
     state: 'read',
@@ -301,13 +297,10 @@ async function readOlder(entry: CatalogEntry, name: string, io: SourceIo): Promi
   const url = isReviewDraft
     ? snapshotUrl(entry, `review-drafts/${version}`)
     : commitUrl(entry, version);
-  const answer = await io.http.bytes({ url, expect: [404] }, io);
-  if (answer.state === 'status') return { state: 'no_such_version' };
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The address of ${entry.id} at ${version} leads to ${answer.url}.`);
-  }
-  const html = decodeHtml(answer.body, answer.contentType);
-  const document = readHtml([{ html, url }], bikeshed);
+  const page = await fetchPage({ name: `${entry.id} at ${version}`, url }, io);
+  if (page.state !== 'ok') return { state: 'no_such_version' };
+  const { html, stamp } = page;
+  const document = readHtml([page], bikeshed);
   checkName(document, entry, url);
   checkEnd(document, html, entry, url);
   const { sections } = document;
@@ -316,7 +309,6 @@ async function readOlder(entry: CatalogEntry, name: string, io: SourceIo): Promi
     ? /^Review Draft\b/.test(line ?? '') && dateIn(line)?.startsWith(version) === true
     : html.includes(version) || commitOf(html) === undefined;
   if (!isAsked) throw broken(url, `The page for ${entry.id} at ${version} is of another version.`);
-  const { stamp } = answer;
   return {
     state: 'read',
     document: toDocument(entry, { version, isLatest: false, partial: false, sections, stamp }),
@@ -390,7 +382,11 @@ async function statedChanges(
   older: ParsedDocument,
   newer: ParsedDocument,
   io: SourceIo,
-): Promise<{ changes: StatedChange[]; more?: string }> {
+): Promise<{
+  changes: StatedChange[];
+  limited?: { count: number; oldest: string };
+  more?: string;
+}> {
   // `whatwg-bluetooth-scanning` is a file in the repository of Web Bluetooth.
   const page = newer.sections.find(({ url }) => URL.canParse(url))?.url ?? '';
   const repository = URL.canParse(page) ? new URL(page).hostname.split('.')[0] : undefined;
@@ -417,8 +413,10 @@ async function statedChanges(
   if (end !== -1 || found.length < COMMITS) return { changes };
   const isComparable = isCommit(older.version) && isCommit(newer.version);
   const all = `https://github.com/whatwg/${repository}`;
+  const oldest = found.at(-1)?.commit.committer.date.slice(0, 10);
   return {
     changes,
+    ...(oldest !== undefined && { limited: { count: changes.length, oldest } }),
     more: isComparable
       ? `${all}/compare/${older.version}...${newer.version}`
       : `${all}/commits/main/?since=${since.slice(0, 10)}`,
@@ -427,13 +425,9 @@ async function statedChanges(
 
 /** WHATWG's standards. Each is edited in place, and an older text is a version of its entry: a commit, or a Review Draft by its month. */
 export const whatwgAdapter: SourceAdapter = {
-  parserVersion: 1,
-  lists: [{ id: LIST, bodies: ['whatwg'], refreshHours: 24 }],
-  loadList(id, have, io) {
-    return id === LIST
-      ? loadStandards(have, io)
-      : Promise.reject(new Error(`The WHATWG source has no list "${id}".`));
-  },
+  parserVersion: 3,
+  lists: [{ id: 'whatwg', bodies: ['whatwg'], refreshHours: 24 }],
+  loadList: (_id, have, io) => loadStandards(have, io),
   read(request, io) {
     const { entry, version } = request;
     return version === undefined || version.isLatest

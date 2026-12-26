@@ -30,7 +30,7 @@ const citations = ({ near: [entry], versions = [] }: Missing) =>
 /** What exactly isn't there, when the answer says more than that nothing matches. */
 function missingFrom(reference: string, answer: Missing): string | undefined {
   const { highestRfc, missingVersion } = answer;
-  if (missingVersion !== undefined) return `There is no version ${missingVersion}.`;
+  if (missingVersion !== undefined) return `This server lists no version ${missingVersion}.`;
   const number = /\brfc[ -]?0*(\d+)/i.exec(reference)?.[1];
   if (highestRfc === undefined || number === undefined) return;
   return `The RFC index has no RFC ${number}. The highest it lists is ${highestRfc}, and numbers are assigned before they are published.`;
@@ -73,7 +73,7 @@ export function guidanceFor(reference: string, answer: Unresolved): string {
       if (!parseReference(reference)) return TOO_LONG;
       const names = versionNames(answer);
       const missing = missingFrom(reference, answer);
-      if (names !== '') return `${missing} The versions are ${names}.`;
+      if (names !== '') return `${missing} It lists ${names}.`;
       const next =
         answer.near.length > 0 ? 'Pass one of the candidate ids if it is the one meant.' : BY_TITLE;
       return missing === undefined ? next : `${missing} ${next}`;

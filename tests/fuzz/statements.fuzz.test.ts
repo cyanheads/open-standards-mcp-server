@@ -22,7 +22,12 @@ import type {
   SectionRole,
 } from '../../src/domain/model.js';
 import { splitSentences } from '../../src/domain/sentences.js';
-import { extractStatements, type NotListedReason } from '../../src/domain/statements.js';
+import {
+  countLeftOut,
+  extractInTextDefinitions,
+  extractStatements,
+  type NotListedReason,
+} from '../../src/domain/statements.js';
 import { expectCostRatio } from '../helpers/cpu-cost.js';
 
 const section = (id: string, more: Partial<ParsedSection> = {}): ParsedSection => ({
@@ -223,7 +228,8 @@ describe('extractStatements', () => {
     fc.assert(
       fc.property(shapes, (plan) => {
         const { document, listed, left } = write(plan);
-        const { statements, notListed } = extractStatements(document);
+        const { statements, leftOut } = extractStatements(document);
+        const notListed = countLeftOut(leftOut);
 
         const own = new Map<string, number>();
         const inherited = new Set<string>();
@@ -600,5 +606,13 @@ describe('cost', () => {
       expect(look(make(count))).toEqual([1, 1, 1, 2, 3, 4, 5].map((back) => `s${count - back}`));
     }
     expectReadInProportion(make, look);
+  });
+
+  it.each([
+    ['unclosed quotes ending in a break', (n: number) => `${'"alpha '.repeat(n)}\ny`],
+    ['line breaks throughout', (n: number) => '  \r\n'.repeat(n)],
+    ['repeated considered clauses', (n: number) => 'is considered "alpha" '.repeat(n)],
+  ])('of reading running-text definitions follows its length: %s', (_, build) => {
+    expectLinear(1_000, build, extractInTextDefinitions);
   });
 });

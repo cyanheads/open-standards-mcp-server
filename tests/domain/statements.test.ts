@@ -12,7 +12,11 @@ import type {
   ParsedSection,
   Statement,
 } from '../../src/domain/model.js';
-import { documentDefinitions, extractStatements } from '../../src/domain/statements.js';
+import {
+  countLeftOut,
+  documentDefinitions,
+  extractStatements,
+} from '../../src/domain/statements.js';
 
 const BCP14: KeywordConvention = {
   quote:
@@ -68,8 +72,12 @@ const documentOf = (sections: ParsedSection[], convention?: KeywordConvention): 
   ...(convention && { convention }),
 });
 
+const extract = (document: ParsedDocument) => {
+  const { leftOut, statements } = extractStatements(document);
+  return { statements, notListed: countLeftOut(leftOut) };
+};
 /** Reads one section under BCP 14. */
-const read = (...blocks: Block[]) => extractStatements(documentOf([section('1', blocks)], BCP14));
+const read = (...blocks: Block[]) => extract(documentOf([section('1', blocks)], BCP14));
 const row = ({ strength, keywords, context, text }: Statement) => [
   strength,
   keywords,
@@ -128,7 +136,7 @@ describe('a sentence', () => {
   });
 
   it('counts in either case where the document declares nothing', () => {
-    const { statements, notListed } = extractStatements(
+    const { statements, notListed } = extract(
       documentOf([
         section('1', [
           paragraph('You must have a blank line. An optional title may follow. It is code.'),
@@ -155,7 +163,7 @@ describe('a sentence', () => {
   it('takes a word that a convention without a rule on case does not name for prose', () => {
     const quote =
       'The keywords "shall", "should", and "can" are to be interpreted as in ISO Directive Part 2.';
-    const { statements, notListed } = extractStatements(
+    const { statements, notListed } = extract(
       documentOf(
         [
           section('1', [
@@ -218,7 +226,7 @@ describe('what a list leaves out', () => {
       section('9', [paragraph('Copies MUST keep this notice.')], { role: 'boilerplate' }),
       section('10', [paragraph('We SHOULD thank all.')], { role: 'acknowledgements' }),
     ];
-    const { statements, notListed } = extractStatements(documentOf(sections, BCP14));
+    const { statements, notListed } = extract(documentOf(sections, BCP14));
     expect(statements.map((s) => [s.sectionId, s.keywords, s.text])).toEqual([
       ['1', ['MUST'], 'A client MUST obey.'],
       ['2', ['MUST'], 'A client MUST ask.'],
@@ -239,9 +247,9 @@ describe('what a list leaves out', () => {
 
   it('lists what stands before the first heading of a document without contents', () => {
     const front = section('front', [paragraph('The sender MUST name itself.')], { role: 'front' });
-    expect(extractStatements(documentOf([front], BCP14)).statements).toHaveLength(1);
+    expect(extract(documentOf([front], BCP14)).statements).toHaveLength(1);
     const withContents = documentOf([front, section('toc', [], { role: 'toc' })], BCP14);
-    expect(extractStatements(withContents)).toEqual({
+    expect(extract(withContents)).toEqual({
       statements: [],
       notListed: [{ reason: 'surrounding_text', count: 1, sections: ['front'] }],
     });
@@ -266,7 +274,7 @@ describe('what a list leaves out', () => {
       definition(['MAY'], 'This word means that an item is truly OPTIONAL. One MAY leave it out.'),
       definition(['max-age'], 'The value MUST be a number.'),
     ];
-    const { statements, notListed } = extractStatements(
+    const { statements, notListed } = extract(
       documentOf([section('1', blocks), section('2', rest)], convention),
     );
     expect(statements.map((s) => [s.sectionId, s.text])).toEqual([
@@ -293,19 +301,6 @@ describe('what a list leaves out', () => {
       [['MUST'], 'Write a ~~b, it MUST go c ~~ d.'],
     ]);
     expect(notListed).toEqual([{ reason: 'withdrawn', count: 2, sections: ['1'] }]);
-  });
-
-  it('counts only the sections that were asked for', () => {
-    const sections = [
-      section('1', [paragraph('A MUST. You must.')]),
-      section('2', [paragraph('B MUST. You must.')]),
-    ];
-    const { statements, notListed } = extractStatements(
-      documentOf(sections, BCP14),
-      sections.slice(1),
-    );
-    expect(statements.map(({ text }) => text)).toEqual(['B MUST.']);
-    expect(notListed).toEqual([{ reason: 'lowercase_keywords', count: 1, sections: ['2'] }]);
   });
 });
 
@@ -690,7 +685,7 @@ describe('a control', () => {
 
   it('is one statement for each item, and its lead-in only their context (SP 800-53 AC-1)', () => {
     const roles = 'Disseminates to [Assignment: organization-defined personnel or roles]:';
-    const { statements, notListed } = extractStatements(
+    const { statements, notListed } = extract(
       documentOf([
         section('ac-1', [
           part('ac-1_smt', 'The organization:'),
@@ -721,7 +716,7 @@ describe('a control', () => {
 
 describe('success criteria', () => {
   it('are whole statements, and the rules of conformance a count (WCAG 2.2)', () => {
-    const { statements, notListed } = extractStatements(
+    const { statements, notListed } = extract(
       documentOf([
         section('conformance', [paragraph('Authors must read this. They may skip that.')]),
         section(
@@ -774,7 +769,7 @@ describe('success criteria', () => {
     const criterion = section('1.1.1', [paragraph('All text.')], { conformanceLevel: 'A' });
     const about = section('about', [], { heading: 'Conformance Requirements', informative: true });
     const below = section('below', [paragraph('It is met.')], { parent: 'about' });
-    expect(extractStatements(documentOf([criterion, rules, about, below])).notListed).toEqual([
+    expect(extract(documentOf([criterion, rules, about, below])).notListed).toEqual([
       { reason: 'informative_text', count: 1, sections: ['conformance-reqs'] },
       { reason: 'conformance_rules', count: 2, sections: ['conformance-reqs'] },
     ]);
@@ -871,5 +866,43 @@ describe('documentDefinitions', () => {
     expect(summary([section('1', blocks, { role: 'changes', heading: 'Glossary' })])).toHaveLength(
       2,
     );
+  });
+
+  it('extracts terms an RFC defines in running text as in_text, excluding keywords, examples, quotations, and notation', () => {
+    const rfcDoc = {
+      ...documentOf([
+        section('9.2.1', [
+          paragraph(
+            'Request methods are considered "safe" if their defined semantics are essentially read-only.',
+          ),
+        ]),
+        section('9.2.2', [
+          paragraph(
+            'A request method is considered "idempotent" if the intended effect on the server of multiple identical requests with that method is the same as the effect for a single such request.',
+          ),
+        ]),
+        section('3.5', [
+          paragraph(
+            'The term "user agent" refers to any of the various client programs that initiate a request.',
+          ),
+          paragraph(
+            'For example, "widget" means an example device. "MUST" means that the definition is an absolute requirement. The notation "K_{send,recv} = foo" means "set the key". "Quoted sentence means nothing." As defined in [RFC2119], "SHOULD" refers to a recommendation.',
+          ),
+        ]),
+      ]),
+      entryId: 'RFC9110',
+    };
+    const found = documentDefinitions(rfcDoc).map(({ basis, sectionId, term }) => [
+      sectionId,
+      term,
+      basis,
+    ]);
+    expect(found).toEqual([
+      ['9.2.1', 'safe', 'in_text'],
+      ['9.2.2', 'idempotent', 'in_text'],
+      ['3.5', 'user agent', 'in_text'],
+    ]);
+    // Non-RFC documents do not run running-text extraction.
+    expect(documentDefinitions({ ...rfcDoc, entryId: 'WCAG22' })).toEqual([]);
   });
 });

@@ -337,6 +337,37 @@ describe('a requirement', () => {
 });
 
 describe('contains', () => {
+  it('takes one word in quotes as it is written, and says what that leaves out', async () => {
+    await start(
+      textOf('RFC1', [
+        section('1', 'Rules', [
+          'Servers MUST validate the Origin header.',
+          'An ORIGIN MUST be sent.',
+          'The original request MUST be kept.',
+          'Requests originating here MAY fail.',
+        ]),
+      ]),
+    );
+    const forms = await list({ document: 'RFC 1', contains: 'Origin' });
+    expect(forms.s.total).toBe(4);
+    expect(forms.notice.join(' ')).not.toContain('another form');
+    const exact = await list({ document: 'RFC 1', contains: '"origin"' });
+    expect(texts(exact)).toEqual([
+      'Servers MUST validate the Origin header.',
+      'An ORIGIN MUST be sent.',
+    ]);
+    expect(exact.notice).toContain(
+      '2 more statements that fit this call have another form of "origin". Without the quotes they are listed too.',
+    );
+    const phrase = await list({ document: 'RFC 1', contains: '"original requests"' });
+    expect(texts(phrase)).toEqual(['The original request MUST be kept.']);
+    const none = await list({ document: 'RFC 1', contains: '"origins"' });
+    expect(none.s.total).toBe(0);
+    expect(none.notice).toContain(
+      '4 more statements that fit this call have another form of "origins". Without the quotes they are listed too.',
+    );
+  });
+
   it.each([
     ['cache', ['alpha', 'bravo', 'foxtrot']],
     ['Caching', ['alpha', 'bravo', 'foxtrot']],
@@ -644,7 +675,7 @@ const GAPS = () =>
   textOf(
     'RFC1',
     [
-      section('toc', 'Contents', ['1. What You MUST Do'], { number: '', role: 'toc' }),
+      section('toc', 'Contents', ['1. What You MUST Do'], { number: 'toc', role: 'toc' }),
       section('1', 'Rules', [
         KEY_WORDS,
         'You MUST alpha.',
@@ -728,12 +759,40 @@ describe('not_listed', () => {
       gap('informative_text', 1, '2'),
       gap('lowercase_keywords', 1, '2.1'),
     ];
-    for (const more of [{}, { contains: 'alpha' }, { keywords: ['SHOULD NOT'] }] as const) {
+    for (const more of [{}, { keywords: ['SHOULD NOT'] }] as const) {
       const got = await list({ document: 'RFC 1', sections: ['2'], ...more });
       expect(byReason(got)).toEqual(under2);
       const whole = await list({ document: 'RFC 1', ...more });
       expect(whole.s.not_listed).toHaveLength(7);
     }
+  });
+
+  it('says how much of it has the words of contains, and where', async () => {
+    await start(GAPS());
+    const got = await list({ document: 'RFC 1', contains: 'echo' });
+    expect(got.s.total).toBe(0);
+    expect(byReason(got)).toEqual([
+      { ...gap('algorithm_steps', 2), count_with_words: 2, sections: ['1.1'] },
+      { ...gap('code_blocks', 2), count_with_words: 0 },
+      { ...gap('informative_text', 3), count_with_words: 0 },
+      { ...gap('lowercase_keywords', 2), count_with_words: 0 },
+      { ...gap('repeated_in_appendix', 1), count_with_words: 0 },
+      { ...gap('surrounding_text', 2), count_with_words: 0 },
+      { ...gap('withdrawn', 1), count_with_words: 0 },
+    ]);
+    expect(got.notice[0]).toContain(
+      'not_listed names what this list cannot show, and 2 of its algorithm_steps have these words: read the sections it names.',
+    );
+    expect(got.text).toContain('count_with_words: 2');
+
+    const one = await list({ document: 'RFC 1', contains: 'delta', sections: ['1'] });
+    expect(one.notice[0]).toContain('and 1 of its code_blocks has these words');
+    const both = await list({ document: 'RFC 1', contains: 'alpha' });
+    expect(byReason(both).find(({ reason }) => reason === 'repeated_in_appendix')).toEqual({
+      ...gap('repeated_in_appendix', 1),
+      count_with_words: 1,
+      sections: ['A'],
+    });
   });
 
   // `required` is a value of an enumeration here (WebAuthn #enum-residentKeyRequirement), and no keyword that the document defines.
@@ -767,7 +826,8 @@ describe('not_listed', () => {
 });
 
 describe('an empty list', () => {
-  const GAPS_NAMED = 'not_listed names what this list cannot show. ';
+  const GAPS_SILENT =
+    'not_listed counts what this list cannot show, and nothing there has these words. ';
   const SEARCH =
     'For any mention at all, use standards_search_sections with documents set to RFC1.';
 
@@ -778,7 +838,7 @@ describe('an empty list', () => {
     expect(got.s).toMatchObject({ total: 0, total_unfiltered: 8, statements: [] });
     expect(got.s.counts).toEqual({ must: 0, must_not: 0, should: 0, should_not: 0, may: 0 });
     expect(got.notice).toEqual([
-      `No requirement statement in RFC1 contains "rules". It has 8 in all. ${GAPS_NAMED}${SEARCH}`,
+      `No requirement statement in RFC1 contains "rules". It has 8 in all. ${GAPS_SILENT}${SEARCH}`,
     ]);
     const documents = /documents set to (\S+)\.$/.exec(got.notice[0] ?? '')?.[1] ?? '';
     const found = await call(standardsSearchSections, { query: 'rules', documents: [documents] });
@@ -789,16 +849,19 @@ describe('an empty list', () => {
     await start(GAPS());
     const got = await list({ document: 'RFC 1', contains: 'delta' });
     expect(got.notice).toEqual([
-      `No requirement statement in RFC1 contains "delta". It has 2 in all. ${GAPS_NAMED}${SEARCH}`,
+      `No requirement statement in RFC1 contains "delta". It has 2 in all. not_listed names what this list cannot show, and 1 of its code_blocks has these words: read the sections it names. ${SEARCH}`,
     ]);
-    expect(got.s.not_listed).toContainEqual(gap('code_blocks', 2, '1', '2.1'));
+    expect(got.s.not_listed).toContainEqual({
+      ...gap('code_blocks', 2, '1'),
+      count_with_words: 1,
+    });
   });
 
   it('says which of the words alone would find something', async () => {
     await start();
     const got = await list({ document: 'RFC 1', contains: 'cache golf zebra' });
     expect(got.notice).toEqual([
-      `No requirement statement in RFC1 contains "cache golf zebra". It has 8 in all. ${GAPS_NAMED}${SEARCH}`,
+      `No requirement statement in RFC1 contains "cache golf zebra". It has 8 in all. ${GAPS_SILENT}${SEARCH}`,
       '3 contain "cache".',
       '1 contains "golf".',
     ]);

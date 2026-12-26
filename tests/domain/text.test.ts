@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  hasAsWritten,
   MAX_QUERY_WORDS,
   nameKey,
   normaliseText,
@@ -73,6 +74,8 @@ describe('nameKey', () => {
     ['terms and conditions', ['Terms & Conditions', 'terms and conditions']],
     ['resume', ['Résumé', 'Re\u0301sume\u0301', 'RESUME']],
     ['webauthn', ['WebAuthn™', 'WebAuthn Specification', 'the WebAuthn standard']],
+    // OASIS writes the sign in letters.
+    ['stix 1.2.1', ['STIX(TM) Version 1.2.1', 'STIX™ Version 1.2.1', 'STIX 1.2.1']],
     // A ligature and full-width letters, as a PDF gives them.
     ['file rfc', ['\uFB01le RFC', 'file \uFF32\uFF26\uFF23']],
   ])('gives %j for every spelling of it', (key, spellings) => {
@@ -86,6 +89,7 @@ describe('nameKey', () => {
     ['a structured suffix', 'foo+json', 'foo json'],
     ['a letter and a digit that only look like a version', 'V2G', 'V2'],
     ['a sound mark of another script', '\u30CF', '\u30D0'],
+    ['an acronym that looks like the sign', 'Traffic Management (TM)', 'Traffic Management'],
   ])('keeps two names apart by %s', (_, a, b) => {
     expect(nameKey(a)).not.toBe(nameKey(b));
   });
@@ -158,6 +162,22 @@ describe('termKey', () => {
   });
 });
 
+describe('hasAsWritten', () => {
+  it.each([
+    ['The Origin header.', 'origin', true],
+    ['an ORIGIN', 'Origin', true],
+    ['Access-Control-Allow-Origin', 'Origin', true],
+    ['the original text', 'Origin', false],
+    ['two origins', 'Origin', false],
+    ['Retry‑After: 120', 'Retry-After', true],
+    ['retry after a while', 'Retry-After', false],
+    ['a.b', 'a.b', true],
+    ['a-b', 'a.b', false],
+  ])('%j has %j: %j', (text, word, has) => {
+    expect(hasAsWritten(text, word)).toBe(has);
+  });
+});
+
 describe('queryTerms', () => {
   const words = (query: string) => queryTerms(query).terms.map((term) => term.words);
 
@@ -194,6 +214,26 @@ describe('queryTerms', () => {
     expect(words('what is it')).toEqual([['what'], ['is'], ['it']]);
   });
 
+  it('drops the words of a requirement from a question about something', () => {
+    const asked = (query: string) => queryTerms(query, true).terms.map(({ text }) => text);
+    expect(asked('a server MUST NOT send Retry-After')).toEqual([
+      'server',
+      'NOT',
+      'send',
+      'Retry-After',
+    ]);
+    expect(asked('must shall should may "must" cache')).toEqual(['must', 'cache']);
+    expect(asked('must not')).toEqual(['must', 'not']);
+    expect(asked('what should be')).toEqual(['should']);
+  });
+
+  it('names the single words in quotes, without the punctuation around them', () => {
+    const { asWritten } = queryTerms(
+      '"Origin" "access token" “Retry‑After” "id_token:" "§" original',
+    );
+    expect(asWritten).toEqual(['Origin', 'Retry-After', 'id_token']);
+  });
+
   it('gives FTS5 operators no meaning', () => {
     expect(words('cookie AND cache OR NOT authenticat* NEAR(a b) col:x ^y')).toEqual([
       ['cookie'],
@@ -215,13 +255,14 @@ describe('queryTerms', () => {
 
   it('counts a repeated term once, whatever its case', () => {
     expect(queryTerms('Cache cache CACHE "cache"')).toEqual({
+      asWritten: ['cache'],
       terms: [{ text: 'Cache', words: ['Cache'] }],
       leftOut: [],
     });
   });
 
   it('finds no term in punctuation', () => {
-    expect(queryTerms(' *** "" - ')).toEqual({ terms: [], leftOut: [] });
+    expect(queryTerms(' *** "" - ')).toEqual({ asWritten: [], terms: [], leftOut: [] });
   });
 
   describe('at the limit', () => {

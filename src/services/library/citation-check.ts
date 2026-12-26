@@ -19,6 +19,7 @@ import type {
 } from '../../domain/model.js';
 import { parseReference } from '../../domain/reference/parse.js';
 import type { CatalogAnswer, CatalogService, Unread } from '../catalog/catalog-service.js';
+import { within } from '../catalog/shared-loads.js';
 import type { CallScope } from '../sources/source-adapter.js';
 import type { StoredDocument } from '../store/document-store.js';
 import {
@@ -139,12 +140,6 @@ interface Checked {
   /** The publisher has no such version. `found` is the one the text has. */
   wrongVersion?: { asked: string; found?: string };
 }
-
-const within = (scope: CallScope, ms: number): CallScope => ({
-  deadlineAt: Math.min(scope.deadlineAt, Date.now() + ms),
-  priority: scope.priority,
-  signal: scope.signal,
-});
 
 /** Gives what is stored, whatever its age, and asks no publisher. */
 const fromStore = (scope: CallScope) => within(scope, 0);

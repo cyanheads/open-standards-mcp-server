@@ -20,6 +20,7 @@ import {
 } from '../../domain/compare.js';
 import { currencyFor } from '../../domain/currency.js';
 import type {
+  Block,
   CatalogEntry,
   Currency,
   DocumentRef,
@@ -107,7 +108,7 @@ export interface Comparison {
   /** Every section of either side, whether it differs or not and whether the call names it or not. */
   pairs: SectionRow[];
   relation: Relation;
-  /** What differs in the sections that the call asks for, in the order of the newer text. */
+  /** What differs in the sections that the call asks for: those of the specification itself, and then its title page, contents, references, and notices. Each group is in the order of the newer text. */
   rows: ComparedRow[];
   state: 'compared';
   /** Pairs that the call asks for and that are the same. */
@@ -511,7 +512,9 @@ function differences(
       rows.push({ ...row, change: 'changed' });
     else unchanged++;
   }
-  return { rows, unchanged };
+  const isBody = ({ new: to, old: from }: ComparedRow) => (to ?? from).section.role === 'body';
+  const { body = [], rest = [] } = Object.groupBy(rows, (row) => (isBody(row) ? 'body' : 'rest'));
+  return { rows: [...body, ...rest], unchanged };
 }
 
 /**
@@ -557,31 +560,44 @@ export interface StatedChanges {
   changes: StatedChange[];
   /** Its list could not be read. */
   isUnread: boolean;
-  /** The address of the whole list, when that has more. */
+  /** Set when a fixed cap cut the list short: how many commits were kept and the date of the oldest one. */
+  limited?: { count: number; oldest: string };
+  /** Where the publisher has more than `changes`. */
   more?: string;
 }
 
-/** The publisher's own list of changes, from wherever it keeps one: a file or a log of its own, or else the sections about changes in the newer text. */
+/** The publisher's own account of what changed, from wherever it keeps one: a file or a log of its own, or else the sections about changes in the newer text. */
 export async function readStatedChanges(
-  { newer, old }: Pick<Comparison, 'newer' | 'old'>,
+  { asked, newer, old }: Pick<Comparison, 'asked' | 'newer' | 'old'>,
   { catalog }: Pick<Services, 'catalog'>,
   scope: CallScope,
 ): Promise<StatedChanges> {
+  const numbers = new Set(
+    asked.flatMap(({ sections }) => sections.flatMap((it) => it.number ?? [])),
+  );
   const lists = await Promise.all(
     newer.map(async ({ document, entry }): Promise<StatedChanges> => {
       if (!catalog.sourceOf(entry.id)?.adapter.statedChanges) {
-        return { changes: changeSections(document, old.entry), isUnread: false };
+        const those = numbers.size > 0 ? numbers : undefined;
+        return { ...changesInText(document, [old.entry, entry], those), isUnread: false };
       }
       const list = await catalog.statedChanges(entry, old.document, document, scope);
       if (list.state === 'unread') return { changes: [], isUnread: true };
-      const { changes, more } = list;
-      return { changes, isUnread: false, ...(more !== undefined && { more }) };
+      const { changes, limited, more } = list;
+      return {
+        changes,
+        isUnread: false,
+        ...(limited !== undefined && { limited }),
+        ...(more !== undefined && { more }),
+      };
     }),
   );
+  const limited = lists.find((list) => list.limited !== undefined)?.limited;
   const more = lists.find((list) => list.more !== undefined)?.more;
   return {
     changes: lists.flatMap(({ changes }) => changes),
     isUnread: lists.some(({ isUnread }) => isUnread),
+    ...(limited !== undefined && { limited }),
     ...(more !== undefined && { more }),
   };
 }
@@ -593,15 +609,88 @@ function isRelationTo({ id }: CatalogEntry, heading: string): boolean {
   return target?.kind === 'id' && sameId(target.id, id);
 }
 
-/** What a text says in its own sections of what changed since an older document. */
-const changeSections = ({ sections }: ParsedDocument, old: CatalogEntry): StatedChange[] =>
-  sections
-    .filter(
-      ({ blocks, heading, role }) =>
-        blocks.length > 0 && (role === 'changes' || isRelationTo(old, heading)),
-    )
-    .map((section) => ({
-      title: [section.number, section.heading].filter(Boolean).join(' '),
-      url: section.url,
-      text: wholeTextOf(section),
-    }));
+/** The documents that a heading cites. */
+function citedIn(heading: string): ReferenceTarget[] {
+  const { mentions = [], target } = parseReference(heading) ?? {};
+  if (target === undefined) return [];
+  return target.kind === 'name' ? mentions.map((mention) => mention.target) : [target];
+}
+
+/**
+ * Which of a text's sections about changes concern the older document. "Changes from RFC 7230" stands beside "Changes from RFC 7231" in RFC 9110, which replaced both: where a heading names the older document, or one between the two, those that name only others are left out. A heading that names no document goes by the one above it.
+ */
+function aboutChangesSince(
+  [old, newer]: readonly [old: CatalogEntry, newer: CatalogEntry],
+  about: readonly ParsedSection[],
+  sections: readonly ParsedSection[],
+): readonly ParsedSection[] {
+  const byId = new Map(sections.map((section) => [section.id, section]));
+  const cited = ({ heading, parent }: ParsedSection): ReferenceTarget[] => {
+    const own = citedIn(heading);
+    const above = own.length > 0 || parent === undefined ? undefined : byId.get(parent);
+    return above ? cited(above) : own;
+  };
+  const isNewer = (target: ReferenceTarget) => isOf({ entry: newer }, target);
+  const isConcerned = (target: ReferenceTarget) =>
+    !isNewer(target) &&
+    (isOf({ entry: old }, target) ||
+      successorIds(old).some((id) => target.kind === 'id' && sameId(target.id, id)));
+  if (!about.some((section) => cited(section).some(isConcerned))) return about;
+  return about.filter((section) => {
+    const targets = cited(section);
+    return targets.length === 0 || targets.some((each) => isConcerned(each) || isNewer(each));
+  });
+}
+
+/** A table without the rows that name none of some sections, `AC-2(3)`. Undefined when no row is left. */
+function rowsNaming(block: Block, numbers: ReadonlySet<string>): Block | undefined {
+  const [head, rows] = [block.headerRows ?? 0, block.text.split('\n')];
+  const names = [...numbers].map((number) => {
+    // Alone, `3` is a page or a day as often as a section.
+    const before = /^\d+$/.test(number)
+      ? String.raw`(?:§|\b(?:section|clause|chapter))\s*`
+      : String.raw`(?<![\w.-])`;
+    return new RegExp(`${before}${RegExp.escape(number)}${String.raw`(?!\w|\(\d|[.-]\d)`}`, 'i');
+  });
+  const those = rows.slice(head).filter((row) => names.some((name) => name.test(row)));
+  if (those.length === 0) return;
+  return { ...block, text: [...rows.slice(0, head), ...those].join('\n') };
+}
+
+/**
+ * What a text says in its own sections of what changed since an older document.
+ *
+ * @param numbers Of the sections that a call asks for. Of a table, such as the errata of SP 800-53, only the rows that name one of them are returned, and an account whose tables name none is left out.
+ */
+function changesInText(
+  { sections }: ParsedDocument,
+  entries: readonly [old: CatalogEntry, newer: CatalogEntry],
+  numbers: ReadonlySet<string> | undefined,
+): Pick<StatedChanges, 'changes' | 'more'> {
+  const all = sections.filter(
+    ({ blocks, heading, role }) =>
+      blocks.length > 0 && (role === 'changes' || isRelationTo(entries[0], heading)),
+  );
+  const about = aboutChangesSince(entries, all, sections);
+  /** The first section that isn't here whole. */
+  let short = all.find((section) => !about.includes(section));
+  const parent = sections.find(({ id }) => id === short?.parent);
+  const changes = about.flatMap((section): StatedChange[] => {
+    const blocks = section.blocks.flatMap((block) => {
+      const own = block.kind === 'table' && numbers ? rowsNaming(block, numbers) : block;
+      return own ?? [];
+    });
+    if (section.blocks.some((block, i) => block !== blocks[i])) short ??= section;
+    const hasTable = (some: readonly Block[]) => some.some(({ kind }) => kind === 'table');
+    if (hasTable(section.blocks) && !hasTable(blocks)) return [];
+    return [
+      {
+        title: [section.number, section.heading].filter(Boolean).join(' '),
+        url: section.url,
+        text: wholeTextOf({ blocks }),
+      },
+    ];
+  });
+  const more = parent ?? short;
+  return { changes, ...(more && { more: more.url }) };
+}

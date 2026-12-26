@@ -3,7 +3,6 @@
  * @module src/services/sources/oasis/saml
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type {
   Block,
   CatalogEntry,
@@ -11,8 +10,10 @@ import type {
   ParsedSection,
   SourceStamp,
 } from '../../../domain/model.js';
+import { broken } from '../shared/broken.js';
 import { documentNotices } from '../shared/document-notices.js';
 import { decodeHtml, type HtmlElement, type HtmlVisitor, walkHtml } from '../shared/html-walk.js';
+import { oneLine } from '../shared/one-line.js';
 import type { PdfLayout } from '../shared/pdf/untagged-page.js';
 import { MOST_BYTES, readPdf } from '../shared/pdf-reader.js';
 import type { ListedEntry, ListLoad, ReadResult, SourceIo } from '../source-adapter.js';
@@ -22,9 +23,6 @@ const FOLDER = 'https://docs.oasis-open.org/security/saml/v2.0/';
 const ERRATA_ID = 'SSTC-SAML-APPROVED-ERRATA-2.0';
 const ERRATA_URL = `${FOLDER}sstc-saml-approved-errata-2.0.html`;
 const LEAST_ERRATA = 80;
-
-const broken = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
 
 interface Part {
   abstract: string;
@@ -345,7 +343,7 @@ const isBareLabel = (text: string) => /^(?:new|old|original):$/i.test(text);
 
 /** One erratum for each of the documents that an item changes. */
 function toErrata({ anchor, passages, title }: Item): Erratum[] {
-  const [, number, subject] = /^(E\d+):\s*(.+)$/s.exec(title.replace(/\s+/g, ' ').trim()) ?? [];
+  const [, number, subject] = /^(E\d+):\s*(.+)$/s.exec(oneLine(title)) ?? [];
   if (number === undefined || subject === undefined) return [];
   const read = passages
     .map(({ kind, text }) => ({ kind, text: linesIn(text) }))

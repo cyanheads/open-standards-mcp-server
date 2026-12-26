@@ -6,7 +6,7 @@
 import { McpError, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { logger, requestContextService } from '@cyanheads/mcp-ts-core/utils';
 import { BODIES } from '../../domain/bodies.js';
-import type { BodyId } from '../../domain/model.js';
+import type { BodyId, SourceStamp } from '../../domain/model.js';
 import { statusRule } from '../../domain/statuses.js';
 import type {
   CallScope,
@@ -14,7 +14,6 @@ import type {
   ListedEntry,
   ListId,
   ListLoad,
-  SourceIo,
 } from '../sources/source-adapter.js';
 import type { CatalogStore, ListChange, ListState } from '../store/catalog-store.js';
 import { type Database, storeFailure } from '../store/database.js';
@@ -28,6 +27,7 @@ import {
   type LoadScope,
   logFailure,
   SharedLoads,
+  sourceIo,
   throwIfCancelled,
 } from './shared-loads.js';
 
@@ -221,8 +221,16 @@ export class ListLoader {
     return Math.abs(this.#options.clock.now() - Date.parse(at));
   }
 
+  /** Whether an older version of the server read this copy. The publisher's page can say more to this one, and would still be called unchanged. While the clock is set back to before the update, nothing counts as older: each new copy would too. */
+  #isOlderWork({ readAt }: SourceStamp): boolean {
+    const { clock, store } = this.#options;
+    const { since } = store.server() ?? {};
+    return since !== undefined && readAt < since && Date.parse(since) <= clock.now();
+  }
+
   #isDue({ errorAt, isRefusal, stamp }: ListState, { refreshMs }: PlannedList): boolean {
-    if (stamp && this.#since(stamp.readAt) < refreshMs) return false;
+    const isFresh = stamp && !this.#isOlderWork(stamp) && this.#since(stamp.readAt) < refreshMs;
+    if (isFresh) return false;
     if (errorAt === undefined) return true;
     return this.#since(errorAt) >= (isRefusal ? refreshMs : RETRY_AFTER_MS);
   }
@@ -290,18 +298,11 @@ export class ListLoader {
   async #read(planned: PlannedList, scope: CallScope): Promise<void> {
     const { http } = this.#options;
     const { adapter, bodies, id } = planned;
-    const io: SourceIo = {
-      deadlineAt: scope.deadlineAt,
-      http,
-      signal: scope.signal,
-      get priority() {
-        return scope.priority;
-      },
-    };
     try {
       await this.#readNeeds(planned, scope);
       const have = this.#row(id);
-      const load = await adapter.loadList(id, have?.stamp, io);
+      const stamp = have?.stamp && !this.#isOlderWork(have.stamp) ? have.stamp : undefined;
+      const load = await adapter.loadList(id, stamp, sourceIo(scope, http));
       if (load.state === 'loaded') await this.#store(planned, load, have, scope.signal);
       else await this.#confirm(planned, load, have, scope.signal);
       this.#failures.delete(id);

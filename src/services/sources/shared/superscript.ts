@@ -9,7 +9,7 @@ const LONE_NUMBER = /(?:^|[^\p{L}\p{N}_#])(?:0x[\da-f]+|\p{N}+)\p{Cf}*$/iu;
 /**
  * What to write for the raised text that follows `before`.
  *
- * Text that starts with a digit, a sign, or a variable of one letter, directly after a letter, digit, or closing bracket, is a power: `^62`, or `^(-57)` when it holds anything besides letters and digits. So are words over a number that stands alone, as in 2 to the power of `bits - 1`. Any other raised text is returned as it is, as in `1st`, `Bluetooth®`, and a mark such as `[4]`. The operator and its brackets are the only characters a reader adds to a publisher's text.
+ * Text that starts with a digit, a sign, or a variable of one letter, directly after a letter, digit, or closing bracket, is a power: `^62`, or `^(-57)` when it holds anything besides letters and digits. So are words over a number that stands alone, as in 2 to the power of `bits - 1`. Any other raised text is returned as it is, as in `1st`, `Bluetooth®`, and a mark such as `[4]`. The operator and its brackets are the only characters it adds.
  *
  * @param operator `**` on ECMAScript's pages, which write it themselves.
  */

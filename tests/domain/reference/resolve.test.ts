@@ -239,6 +239,201 @@ describe('a name', () => {
     expect(resolve('DocBook', other)).toEqual({ ambiguous: ['DOCBOOK-4.1', 'DOCBOOK-5.2'] });
   });
 
+  const oasis = (id: string, title: string, version: string, more: object = {}) => ({
+    id,
+    body: 'oasis' as const,
+    title,
+    version,
+    status: 'OASIS Standard',
+    url: `https://a.example/${id}`,
+    ...more,
+  });
+
+  it('means the later one of two that OASIS keeps in different series', () => {
+    const cmis = (id: string, version: string, more: object = {}) =>
+      oasis(id, `Content Management Interoperability Services (CMIS) v${version}`, version, {
+        series: id.slice(0, -version.length - 1),
+        seriesDefault: true,
+        ...more,
+      });
+    const older = cmis('CMIS-SPEC-1.0', '1.0', { newerInSeries: ['CMIS-1.1'] });
+    const lookup = smallCatalog([older, cmis('CMIS-1.1', '1.1')]);
+    expect(resolve('CMIS', lookup)).toEqual({ found: ['CMIS-1.1'], alsoNamed: ['CMIS-SPEC-1.0'] });
+    expect(resolve('CMIS 1.0', lookup)).toEqual(found('CMIS-SPEC-1.0'));
+    expect(resolve('CMIS 1.1', lookup)).toEqual(found('CMIS-1.1'));
+    // A standard doesn't give way to a later text that is none.
+    const status = 'Committee Specification 01';
+    const unapproved = smallCatalog([older, cmis('CMIS-1.1', '1.1', { status })]);
+    expect(resolve('CMIS', unapproved)).toEqual({ ambiguous: ['CMIS-SPEC-1.0', 'CMIS-1.1'] });
+  });
+
+  it('with a version means the one whose number is as high, however many places it has', () => {
+    const lookup = smallCatalog([
+      oasis('UDDI-2', 'UDDI v2', '2', { newerInSeries: ['UDDI-3.0.2'] }),
+      oasis('UDDI-3.0.2', 'UDDI v3.0.2', '3.0.2'),
+    ]);
+    expect(resolve('UDDI', lookup)).toEqual({ found: ['UDDI-3.0.2'], alsoNamed: ['UDDI-2'] });
+    expect(resolve('UDDI 2.0', lookup)).toEqual(found('UDDI-2'));
+    expect(resolve('UDDI 3.0.2', lookup)).toEqual(found('UDDI-3.0.2'));
+  });
+
+  it('with a version is looked for in the series that went into the one it means', () => {
+    const pkcs = (part: string, version: string, newerInSeries: string[] = []) =>
+      oasis(`PKCS11-${part}-${version}`, `PKCS #11 ${part} Version ${version}`, version, {
+        series: `PKCS11-${part}`,
+        newerInSeries,
+      });
+    const lookup = smallCatalog([
+      { ...pkcs('SPEC', '3.2'), seriesDefault: true },
+      pkcs('SPEC', '3.1', ['PKCS11-SPEC-3.2']),
+      ...['BASE', 'CURR'].flatMap((part) => [
+        { ...pkcs(part, '3.0', ['PKCS11-SPEC-3.1', 'PKCS11-SPEC-3.2']), seriesDefault: true },
+        pkcs(part, '2.40', [`PKCS11-${part}-3.0`, 'PKCS11-SPEC-3.1', 'PKCS11-SPEC-3.2']),
+      ]),
+    ]);
+    expect(resolve('PKCS #11', lookup)).toEqual({
+      found: ['PKCS11-SPEC-3.2'],
+      alsoNamed: ['PKCS11-BASE-3.0', 'PKCS11-CURR-3.0'],
+    });
+    expect(resolve('PKCS #11 3.1', lookup)).toEqual(found('PKCS11-SPEC-3.1'));
+    expect(resolve('PKCS #11 2.40', lookup)).toEqual({
+      ambiguous: ['PKCS11-BASE-2.40', 'PKCS11-CURR-2.40'],
+    });
+    expect(resolve('PKCS #11 9.9', lookup)).toMatchObject({ outcome: 'not_found' });
+  });
+
+  it('can have the form of an identifier that no list has', () => {
+    const title = 'Security Assertion Markup Language (SAML) v1.1';
+    const lookup = smallCatalog([
+      oasis('SECURITY-ASSERTION-MARKUP-LANGUAGE-SAML-1.1', title, '1.1'),
+    ]);
+    const card = found('SECURITY-ASSERTION-MARKUP-LANGUAGE-SAML-1.1');
+    expect(resolve('SAML 1.1', lookup)).toEqual(card);
+    expect(resolve('OASIS SAML v1.1', lookup)).toEqual(card);
+    expect(resolve('SAML 1.0', lookup)).toEqual({ outcome: 'not_found' });
+  });
+
+  it('with a version means the parts that have it, each in a series of its own', () => {
+    const part = (version: string, name: string, isUsual: boolean) =>
+      oasis(
+        `OPENDOCUMENT-${version}-${name}`,
+        `Open Document Format (OpenDocument) Version ${version}. ${name}`,
+        version,
+        { series: `OPENDOCUMENT-${name}`, ...(isUsual && { seriesDefault: true }) },
+      );
+    const whole = oasis('OPENDOCUMENT-1.2', 'Open Document Format (OpenDocument) 1.2', '1.2');
+    const lookup = smallCatalog([
+      ...['1.3', '1.4'].flatMap((version) => [
+        part(version, 'PART1-INTRODUCTION', version === '1.4'),
+        part(version, 'PART2-PACKAGES', version === '1.4'),
+      ]),
+      whole,
+      // A part with the title of the whole.
+      { ...whole, id: 'OPENDOCUMENT-1.2-PART1', url: 'https://b.example/' },
+    ]);
+    expect(resolve('ODF', lookup)).toEqual({
+      ambiguous: ['OPENDOCUMENT-1.4-PART1-INTRODUCTION', 'OPENDOCUMENT-1.4-PART2-PACKAGES'],
+    });
+    expect(resolve('ODF 1.3', lookup)).toEqual({
+      ambiguous: ['OPENDOCUMENT-1.3-PART1-INTRODUCTION', 'OPENDOCUMENT-1.3-PART2-PACKAGES'],
+    });
+    expect(resolve('OpenDocument 1.2', lookup)).toEqual(found('OPENDOCUMENT-1.2'));
+  });
+
+  it('with a version that only one of its parts has means that part', () => {
+    const part = (version: string, name: string, more: object = {}) =>
+      oasis(`AKN-CORE-${version}-${name}`, 'Akoma Ntoso', version, {
+        series: `AKN-CORE-${name}`,
+        ...more,
+      });
+    const lookup = smallCatalog([
+      part('1.0', 'PART1-VOCABULARY'),
+      part('1.0', 'PART2-SPECS', { seriesDefault: true }),
+      part('2.0', 'PART2-SPECS', { title: 'Akoma Ntoso Version 2.0. Part 2: Specifications' }),
+    ]);
+    expect(resolve('Akoma Ntoso 2.0', lookup)).toEqual(found('AKN-CORE-2.0-PART2-SPECS'));
+  });
+
+  it('with a version that none of its parts has says that there is no such version', () => {
+    const part = (name: string) =>
+      oasis(`ODATA-4.01-${name}`, `OData Version 4.01. ${name}`, '4.01', {
+        aliases: ['OData 4.01'],
+        series: `ODATA-${name}`,
+      });
+    const lookup = smallCatalog([part('PART1-PROTOCOL'), part('PART2-URL-CONVENTIONS')]);
+    expect(resolve('OData 9.0', lookup)).toEqual({
+      outcome: 'not_found',
+      missingVersion: '9.0',
+      near: ['ODATA-4.01-PART1-PROTOCOL', 'ODATA-4.01-PART2-URL-CONVENTIONS'],
+    });
+  });
+
+  it('with a version stays ambiguous between documents that state none', () => {
+    expect(resolve('OAuth 3.0')).toEqual(resolve('OAuth'));
+  });
+
+  it('with a version that several parts of a series have means the usual one', () => {
+    const soap = (id: string, version: string, more: object = {}) => ({
+      id,
+      body: 'w3c' as const,
+      series: 'SOAP',
+      title: `SOAP ${id}`,
+      version,
+      status: 'Recommendation',
+      url: `https://a.example/${id}`,
+      ...more,
+    });
+    const lookup = smallCatalog([
+      soap('w3c-SOAP', '1.1'),
+      soap('soap12-part3', '1.2'),
+      soap('soap12-part1', '1.2', { seriesDefault: true }),
+    ]);
+    expect(resolve('SOAP 1.2', lookup)).toEqual(found('soap12-part1'));
+    expect(resolve('SOAP 1.1', lookup)).toEqual(found('w3c-SOAP'));
+  });
+
+  it('written by hand says which retired document of that name it leaves aside', () => {
+    const fetch = {
+      id: 'whatwg-fetch',
+      body: 'whatwg' as const,
+      title: 'Fetch Standard',
+      status: 'Living Standard',
+      url: 'https://fetch.example/',
+    };
+    const cors = {
+      id: 'w3c-cors',
+      body: 'w3c' as const,
+      title: 'Cross-Origin Resource Sharing',
+      status: 'Retired',
+      supersededBy: ['whatwg-fetch'],
+      url: 'https://cors.example/',
+    };
+    const lookup = smallCatalog([fetch, cors]);
+    expect(resolve('CORS', lookup)).toEqual({ found: ['whatwg-fetch'], alsoNamed: ['w3c-cors'] });
+    expect(resolve('w3c-cors', lookup)).toEqual(found('w3c-cors'));
+    expect(resolve('Cross-Origin Resource Sharing', lookup)).toEqual(found('w3c-cors'));
+  });
+
+  it('with its publisher means that publisher’s, though another has replaced it under the same title', () => {
+    const twin = (body: 'w3c' | 'whatwg', more: object) => ({
+      id: `${body}-encoding`,
+      body,
+      title: 'Encoding',
+      url: `https://${body}.example/`,
+      status: 'Living Standard',
+      ...more,
+    });
+    const lookup = smallCatalog([
+      twin('whatwg', {}),
+      twin('w3c', { status: 'Retired', supersededBy: ['whatwg-encoding'] }),
+    ]);
+    expect(resolve('W3C Encoding', lookup)).toEqual(found('w3c-encoding'));
+    expect(resolve('Encoding', lookup)).toEqual({
+      found: ['whatwg-encoding'],
+      alsoNamed: ['w3c-encoding'],
+    });
+  });
+
   it('stays ambiguous between a current document and one whose standing is unknown', () => {
     const pair = (status: string) =>
       smallCatalog([
@@ -493,6 +688,52 @@ describe('a version', () => {
     expect(resolve('WCAG', smallCatalog(unmarked))).toEqual({ outcome: 'not_found' });
     const marked = smallCatalog([{ ...first, seriesDefault: true }, ...rest] as typeof unmarked);
     expect(resolve('WCAG', marked)).toEqual(found('WCAG21'));
+  });
+
+  it('resolves /TR/WCAG2/ to the newest WCAG 2 Recommendation and never to WCAG 3.0', () => {
+    const withWcag3Rec = smallCatalog([
+      ...LISTINGS.filter(({ id }) => id !== 'wcag-3.0').map((row) => {
+        if (row.id !== 'WCAG22') return row;
+        const { seriesDefault: _, ...rest } = row;
+        return rest;
+      }),
+      {
+        id: 'wcag-3.0',
+        body: 'w3c',
+        series: 'wcag',
+        seriesDefault: true,
+        version: '3.0',
+        title: 'W3C Accessibility Guidelines (WCAG) 3.0',
+        status: 'Recommendation',
+        published: '2028-01-01',
+        url: 'https://www.w3.org/TR/wcag-3.0/',
+      },
+    ]);
+    expect(resolve('https://www.w3.org/TR/WCAG2/', withWcag3Rec)).toEqual(found('WCAG22'));
+    expect(resolve('https://www.w3.org/TR/WCAG2/#non-text-contrast', withWcag3Rec)).toEqual({
+      ...found('WCAG22'),
+      locator: { kind: 'anchor', value: 'non-text-contrast' },
+    });
+    expect(resolve('https://www.w3.org/TR/WCAG/', withWcag3Rec)).toEqual(found('wcag-3.0'));
+    expect(resolve('https://www.w3.org/TR/WCAG21/', withWcag3Rec)).toEqual(found('WCAG21'));
+    expect(resolve('https://www.w3.org/TR/WCAG20/', withWcag3Rec)).toEqual(found('WCAG20'));
+  });
+
+  it('resolves IETF URNs (RFC 2648) and leaves parameter and meeting URNs not_found', () => {
+    expect(resolve('urn:ietf:rfc:9110')).toEqual(found('RFC9110'));
+    expect(resolve('URN:IETF:RFC:9110 §15.6.4')).toEqual({
+      ...found('RFC9110'),
+      locator: { kind: 'number', value: '15.6.4' },
+    });
+    expect(resolve('urn:ietf:bcp:14')).toEqual(found('RFC2119', 'RFC8174'));
+    expect(resolve('urn:ietf:std:97')).toEqual(found('RFC9110'));
+    expect(resolve('urn:ietf:id:ietf-httpapi-idempotency-key-header-07')).toEqual({
+      ...found('draft-ietf-httpapi-idempotency-key-header'),
+      version: '07',
+      needs: { kind: 'version', version: '07' },
+    });
+    expect(resolve('urn:ietf:params:xml:ns:yang:1')).toMatchObject({ outcome: 'not_found' });
+    expect(resolve('urn:ietf:mtg:118')).toMatchObject({ outcome: 'not_found' });
   });
 });
 

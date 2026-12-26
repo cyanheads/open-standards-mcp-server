@@ -4,13 +4,20 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
+import { broken } from '../shared/broken.js';
 import type { SourceIo } from '../source-adapter.js';
 
-const API = 'https://api.w3.org/specifications';
+const BASE = 'https://api.w3.org';
+const API = `${BASE}/specifications`;
+const SERIES_API = `${BASE}/specification-series`;
 
-export const broken = (url: string, message: string, cause?: unknown) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url }, { cause });
+const SeriesRecord = z.object({
+  _links: z.object({
+    'current-specification': z.object({ href: z.string().regex(/\/[^/]+$/) }).nullish(),
+  }),
+  shortname: z.string().regex(/^[^/\s]+$/),
+});
+export type SeriesRecord = z.infer<typeof SeriesRecord>;
 
 const SpecificationRecord = z.object({
   _links: z.object({
@@ -54,12 +61,13 @@ async function readRows<T>(
   field: string,
   row: z.ZodType<T>,
   io: SourceIo,
+  base = API,
 ): Promise<{ readAt: string; rows: T[] } | undefined> {
   const rows: T[] = [];
   let readAt = '';
   let total = 0;
   for (let page = 1, pages = 1; page <= pages; page++) {
-    const url = `${API}${path}?items=1000&page=${page}&embed=1`;
+    const url = `${base}${path}?items=1000&page=${page}&embed=1`;
     const answer = await io.http.json({ url, expect: [404] }, io);
     if (answer.state === 'status') {
       if (page === 1) return undefined;
@@ -75,7 +83,7 @@ async function readRows<T>(
     readAt ||= answer.stamp.readAt;
   }
   if (rows.length !== total) {
-    throw broken(`${API}${path}`, `W3C's list came back with ${rows.length} of ${total} rows.`);
+    throw broken(`${base}${path}`, `W3C's list came back with ${rows.length} of ${total} rows.`);
   }
   return { readAt, rows };
 }
@@ -99,6 +107,14 @@ const pathOf = (shortName: string) => `/${encodeURIComponent(shortName)}`;
 export async function readSpecifications(io: SourceIo) {
   const list = await readRows('', 'specifications', SpecificationRecord, io);
   if (list === undefined) throw broken(API, "W3C's list of specifications is missing.");
+  return list;
+}
+
+/** Every specification series, with the specification W3C currently serves at its undated `/TR/` address. */
+export async function readSeries(io: SourceIo) {
+  const list = await readRows('', 'specification-series', SeriesRecord, io, SERIES_API);
+  if (list === undefined)
+    throw broken(SERIES_API, "W3C's list of specification series is missing.");
   return list;
 }
 

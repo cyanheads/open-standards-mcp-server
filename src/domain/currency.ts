@@ -38,6 +38,7 @@ function refTo(target: Target, source: Standing, lookUp: StandingLookup): Docume
   if (typeof target !== 'string') return { title: target.title, url: target.url };
   const found = lookUp(target);
   if (!found) return { document: target, title: target, url: source.url };
+  const current = isCurrent(found);
   const isDraft = statusRule(found.body, found.status)?.isDraft === true;
   return {
     document: found.id,
@@ -46,7 +47,8 @@ function refTo(target: Target, source: Standing, lookUp: StandingLookup): Docume
     ...(found.version !== undefined &&
       found.series !== undefined &&
       found.series === source.series && { version: found.version }),
-    ...((isDraft || isCurrent(found) === false) && { status: found.status }),
+    ...((isDraft || current === false) && { status: found.status }),
+    ...(current === false && { isCurrent: false }),
     ...(isDraft && { isDraft }),
   };
 }
@@ -204,6 +206,7 @@ export function currencyFor(
     url: latest?.url ?? entry.url,
     ...(label !== undefined && { version: label }),
     ...((currency.isCurrent === false || currency.isDraft) && { status: currency.status }),
+    ...(currency.isCurrent === false && { isCurrent: false }),
     ...(currency.isDraft && { isDraft: true }),
     ...(currency.isCurrent && { inForce: true }),
   };

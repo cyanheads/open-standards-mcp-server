@@ -146,6 +146,18 @@ describe('the standing of a document', () => {
       'RFC6818, RFC8398, and RFC9549 change RFC5280. Their changes are not in this text. Read them too before relying on RFC5280.',
     ],
     [
+      'updated by a replaced document beside a current one',
+      shown('RFC3986', {
+        currency: {
+          updatedBy: [
+            ref('RFC7320', { status: 'Best Current Practice', isCurrent: false }),
+            ref('RFC8820'),
+          ],
+        },
+      }),
+      'RFC7320 (no longer current) and RFC8820 change RFC3986. Their changes are not in this text. Read them too before relying on RFC3986.',
+    ],
+    [
       'current beside a later one',
       shown('WCAG21', { currency: { newerInSeries: [ref('WCAG22'), draft('wcag-3.0')] } }),
       'The publisher has not replaced WCAG21. A later version exists: WCAG22.',
@@ -263,6 +275,15 @@ describe('the text of a document', () => {
       expect(said([controls])).toEqual([notice]);
       expect(said([controls], true)).toEqual([notice]);
     }
+  });
+
+  // The URL Standard prints the character to say what a parser does with it.
+  it('says nothing of a U+FFFD that a block names', () => {
+    const blocks = [{ text: 'If domain has a U+FFFD (\uFFFD), then return failure.' }];
+    expect(said([shown('X-1', { blocks })])).toEqual([]);
+    expect(said([shown('X-1', { blocks: [...blocks, { text: 'lost \uFFFD' }] })])).toEqual([
+      'Some characters in the text of X-1 could not be read. Open the link to see them.',
+    ]);
   });
 
   it('has both warnings about a page whose characters were lost', () => {

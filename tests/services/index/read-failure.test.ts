@@ -8,7 +8,7 @@ import { createFetchMock } from '@cyanheads/mcp-ts-core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PacedHostClient } from '../../../src/services/http/host-client.js';
 import { type Blame, blameFor } from '../../../src/services/index/read-failure.js';
-import { broken } from '../../../src/services/sources/w3c/api.js';
+import { broken } from '../../../src/services/sources/shared/broken.js';
 import { closure, refusal, silence, watchLog, wrongPage } from './fill-world.js';
 
 const HOST = 'one.test';

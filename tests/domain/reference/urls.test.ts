@@ -86,6 +86,11 @@ describe('readUrl', () => {
       id('ietf', 'draft-ietf-oauth-v2-1', '07'),
     ],
     ['https://www.w3.org/TR/css-grid-2/', { kind: 'url', url: 'w3.org/tr/css-grid-2' }],
+    ['https://www.w3.org/TR/WCAG2/', series('w3c', 'wcag', '2')],
+    ['https://w3.org/tr/wcag2', series('w3c', 'wcag', '2')],
+    ['https://www.w3.org/TR/WCAG20/', { kind: 'url', url: 'w3.org/tr/wcag20' }],
+    ['https://www.w3.org/TR/WCAG21/', { kind: 'url', url: 'w3.org/tr/wcag21' }],
+    ['https://www.w3.org/TR/WCAG22/', { kind: 'url', url: 'w3.org/tr/wcag22' }],
     [
       'https://www.w3.org/TR/2018/REC-WCAG21-20180605/',
       { kind: 'url', url: 'w3.org/tr/2018/rec-wcag21-20180605', version: '2018-06-05' },
@@ -297,7 +302,8 @@ describe('urlGuesses', () => {
       { isSame, target: { kind: 'id', body: 'w3c', id: w3cId(name) } },
       { isSame, target: { kind: 'series', body: 'w3c', series: name } },
     ];
-    expect(guesses('https://www.w3.org/TR/css-grid/')).toEqual(named('css-grid', true));
+    const undated = (name: string, isSame: boolean) => named(name, isSame).reverse();
+    expect(guesses('https://www.w3.org/TR/css-grid/')).toEqual(undated('css-grid', true));
     // An id isn't always the short name of the address, as in `did-1.0`.
     const short = (name: string) => ({
       isSame: true,
@@ -308,9 +314,9 @@ describe('urlGuesses', () => {
       short('xml'),
     ]);
     expect(guesses('https://www.w3.org/TR/REC-xml')).toEqual([
-      ...named('rec-xml', true),
+      ...undated('rec-xml', true),
       short('xml'),
-      ...named('xml', true),
+      ...undated('xml', true),
     ]);
     expect(guesses('https://w3c.github.io/webauthn/')).toEqual(named('webauthn', false));
     expect(guesses('https://drafts.csswg.org/css-grid-2/')).toEqual(named('css-grid-2', false));

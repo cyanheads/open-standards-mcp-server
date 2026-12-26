@@ -26,6 +26,8 @@ export interface DocumentRef {
   document?: string;
   /** In `newerInSeries` only: the publisher presents this one as in force in place of the document described. */
   inForce?: boolean;
+  /** Set when the target is known not to be current itself. Absent otherwise. */
+  isCurrent?: false;
   /** Set when true. */
   isDraft?: boolean;
   /** Set when the target is itself not current, or is a draft. */
@@ -91,6 +93,8 @@ export interface CatalogEntry {
   /** Belongs in the full-text index. */
   indexable: boolean;
   keywords?: string[];
+  /** Other addresses that lead to this document, such as a moved undated series address. */
+  otherUrls?: string[];
   /** The files of a document kept as several, in order. */
   pages?: DocumentPage[];
   /** `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`, as precise as the source. */
@@ -220,6 +224,14 @@ export interface ParsedSection {
 
 export type BlockKind = 'paragraph' | 'list_item' | 'note' | 'code' | 'table' | 'definition';
 
+/** A table cell that spans more than one row or column, counted from 1 in `Block.text`. */
+export interface MergedCell {
+  column: number;
+  columns: number;
+  row: number;
+  rows: number;
+}
+
 /** One paragraph, list item, table, or other unit of text, in the publisher's words. */
 export interface Block {
   /** A step of an algorithm the document writes in the imperative. */
@@ -245,6 +257,8 @@ export interface Block {
   language?: string;
   /** The list or step number as shown: `4.`, `b.`, `(iii)`. Not part of `text`. Bullets are dropped. */
   marker?: string;
+  /** For kind `table`: cells that cover more than one row or column, counted from 1 in the rows of `text`. Absent when none. */
+  mergedCells?: MergedCell[];
   /** Set on every block taken from a PDF and on no other: the page of the file, counted from 1. The number printed on the page can differ. */
   page?: number;
   /** Requirements the publisher numbered, in order: `MQTT-3.1.0-2` and its sentence, a verbatim part of `text`. */
@@ -275,7 +289,7 @@ export interface Erratum {
 /** One place where a term is defined. */
 export interface Definition {
   anchor?: string;
-  basis: 'marked' | 'glossary' | 'terminology_section';
+  basis: 'marked' | 'glossary' | 'terminology_section' | 'in_text';
   /** The interface or property it belongs to. In a glossary: the term its source prints, where the glossary has it under another. */
   definedFor?: string;
   /** Absent when the source is outside the catalog, and then `source` is set. A list can't know what the catalog holds, so it may give both. */

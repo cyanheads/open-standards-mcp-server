@@ -423,12 +423,7 @@ describe('reading the list', () => {
     await expect(ociAdapter.loadList('oci', undefined, io)).rejects.toBe(gone);
   });
 
-  it('is asked for by one name', async () => {
-    const { io, requests } = fakeHosts({});
-    await expect(ociAdapter.loadList('oci-image', undefined, io)).rejects.toThrow(
-      'no list "oci-image"',
-    );
-    expect(requests).toEqual([]);
+  it('is asked for by one name', () => {
     expect(ociAdapter.lists).toEqual([{ id: 'oci', bodies: ['oci'], refreshHours: 24 }]);
   });
 });

@@ -158,7 +158,7 @@ async function read(request: ReadRequest, io: SourceIo): Promise<ReadResult> {
 
 /** NIST's publications. Each is one entry whatever its printing, and its text is that of the newest one. */
 export const nistAdapter: SourceAdapter = {
-  parserVersion: 1,
+  parserVersion: 2,
   lists: [
     { id: 'nist', bodies: ['nist'], refreshHours: 168 },
     {

@@ -5,7 +5,6 @@
 
 import { createHash } from 'node:crypto';
 import { z } from '@cyanheads/mcp-ts-core';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { indexAddresses } from '../../../domain/address.js';
 import type {
   Block,
@@ -18,6 +17,7 @@ import type {
 } from '../../../domain/model.js';
 import { normaliseText } from '../../../domain/text.js';
 import type { ReadRequest, ReadResult, SourceIo } from '../source-adapter.js';
+import { broken } from './broken.js';
 import { documentNotices } from './document-notices.js';
 import {
   blobUrl,
@@ -29,11 +29,8 @@ import {
   readFile,
   versionOn,
 } from './github.js';
-import { linkedBlocks, readMarkdown, uniqueIds } from './markdown-reader.js';
+import { linkedBlocks, markdownIds, readMarkdown } from './markdown-reader.js';
 import { sectionRole } from './section-roles.js';
-
-const broken = (url: string, message: string, cause?: unknown) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url }, { cause });
 
 const Releases = z.array(
   z.object({
@@ -170,7 +167,7 @@ async function readFiles(
     }),
   );
 
-  const uniqueId = uniqueIds();
+  const uniqueId = markdownIds();
   const parse = (file: GitHubFile, text: string, id?: string) => {
     const url = blobUrl({ ...file, ref: shownAt });
     return readMarkdown([{ text, url, isMdx: false, ...(id && { id }) }], 'github', uniqueId);

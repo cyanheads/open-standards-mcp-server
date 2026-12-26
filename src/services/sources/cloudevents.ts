@@ -3,9 +3,9 @@
  * @module src/services/sources/cloudevents
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { CatalogEntry, ParsedDocument, SourceStamp } from '../../domain/model.js';
-import { compareVersions, isLaterVersion } from '../../domain/reference/versions.js';
+import { compareVersions, isAfterUpTo } from '../../domain/reference/versions.js';
+import { broken } from './shared/broken.js';
 import { blobUrl, type GitHubFile, headCommit, rawUrl, requireFile } from './shared/github.js';
 import {
   linkedPages,
@@ -50,9 +50,6 @@ const NOT_INDEXED: ReadonlySet<string> = new Set(['ADAPTERS', 'PROPRIETARY-SPECS
 /** Whether a document's file is a README that introduces the files beside it. */
 const hasPages = ({ id }: Pick<CatalogEntry, 'id'>) =>
   id === 'CLOUDEVENTS-EXTENSIONS' || id === 'CLOUDEVENTS-ADAPTERS';
-
-const broken = (file: GitHubFile, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url: rawUrl(file) });
 
 /** Documents released together share a tag: `ce@v1.0.2` for most of them, `cesql@v1.0.0` for the SQL dialect. `ce@stable` moves, and the names from before 1.0 have no family. */
 function tagParts(tag: string): { family: string; version: string } | undefined {
@@ -106,7 +103,10 @@ function placeIn(
   if (/^(?:\.\/)?[\w-]+(?:[./][\w-]+)*(?:#.*)?$/.test(href)) {
     return { ref: file.ref, path: href.replace(/^\.\/|#.*$/g, '') };
   }
-  throw broken(file, `CloudEvents' README lists a document outside its repository: ${href}.`);
+  throw broken(
+    rawUrl(file),
+    `CloudEvents' README lists a document outside its repository: ${href}.`,
+  );
 }
 
 /** The release that a cell links. The SQL dialect's links only a tag, and its file is where the draft is. */
@@ -122,7 +122,7 @@ function releaseIn(
   const { version } = tagParts(tag) ?? {};
   const { path = draft } = place;
   if (version === undefined || path === undefined) {
-    throw broken(file, `CloudEvents' README has no release of ${name} at "${place.ref}".`);
+    throw broken(rawUrl(file), `CloudEvents' README has no release of ${name} at "${place.ref}".`);
   }
   return { name, path, tag, version };
 }
@@ -216,36 +216,37 @@ async function readRows(ref: string, io: SourceIo): Promise<Row[]> {
   const { text } = await requireFile(file, io);
   const rows = rowsIn(text, file);
   if (!rows.some(({ part, release }) => part === '' && release)) {
-    throw broken(file, `CloudEvents' README at ${ref} has no release of the specification.`);
+    throw broken(
+      rawUrl(file),
+      `CloudEvents' README at ${ref} has no release of the specification.`,
+    );
   }
   return rows;
 }
 
 /** The list `cloudevents`. Two API requests, and the README of `main` and of each release when one of them has changed. */
 async function loadDocuments(have: SourceStamp | undefined, io: SourceIo): Promise<ListLoad> {
-  const [all, head] = await Promise.all([
+  const [all, { commit, stamp: read }] = await Promise.all([
     releasesOf(REPO, io),
     headCommit({ repo: REPO }, undefined, io),
   ]);
-  if ('state' in head) throw new Error(`Nothing was compared with ${REPO}.`);
-  const { commit } = head;
   const releases = all.filter(({ tag }) => tagParts(tag) !== undefined);
   const dates = new Map(releases.map(({ published, tag }) => [tag, published]));
-  const stamp = listStamp([commit, ...dates], head.stamp.readAt);
+  const stamp = listStamp([commit, ...dates], read.readAt);
   if (have?.etag === stamp.etag) return { state: 'unchanged', stamp };
 
   const readme = { repo: REPO, ref: commit, path: 'README.md' };
   const tags = [...dates.keys()];
   const together = tags.filter((tag) => familyOf(tag) === 'ce');
   if (together.length < LEAST_RELEASES) {
-    throw broken(readme, `GitHub lists only ${together.length} releases of CloudEvents.`);
+    throw broken(rawUrl(readme), `GitHub lists only ${together.length} releases of CloudEvents.`);
   }
   const [rows, ...then] = await Promise.all([
     readRows(commit, io),
     ...together.map((tag) => readRows(tag, io)),
   ]);
   if (rows.length < LEAST_DOCUMENTS) {
-    throw broken(readme, `CloudEvents' README lists only ${rows.length} documents.`);
+    throw broken(rawUrl(readme), `CloudEvents' README lists only ${rows.length} documents.`);
   }
   const documents = new Map(rows.map((row) => [row.part, row]));
   const earlier = then.flat().flatMap(({ release }) => release ?? []);
@@ -293,12 +294,11 @@ async function statedChanges(
     const version = /^v(\d+(?:\.\d+)+)\b/.exec(section.heading)?.[1];
     return version === undefined ? [] : [{ section, version }];
   });
-  if (releases.length === 0) throw broken(file, "CloudEvents' release notes name no version.");
+  if (releases.length === 0) {
+    throw broken(rawUrl(file), "CloudEvents' release notes name no version.");
+  }
   const changes = releases
-    .filter(
-      ({ version }) =>
-        isLaterVersion(version, from.version) && !isLaterVersion(version, to.version),
-    )
+    .filter(({ version }) => isAfterUpTo(version, from.version, to.version))
     .map(({ section: { blocks, heading, url } }) => ({
       title: heading,
       url,
@@ -311,11 +311,7 @@ async function statedChanges(
 export const cloudeventsAdapter: SourceAdapter = {
   parserVersion: 1,
   lists: [{ id: 'cloudevents', bodies: ['cloudevents'], refreshHours: 24 }],
-  loadList(id, have, io) {
-    return id === 'cloudevents'
-      ? loadDocuments(have, io)
-      : Promise.reject(new Error(`The CloudEvents source has no list "${id}".`));
-  },
+  loadList: (_id, have, io) => loadDocuments(have, io),
   read(request, io) {
     return readRepositoryDocument(request, io, hasPages(request.entry) ? linkedPages : undefined);
   },

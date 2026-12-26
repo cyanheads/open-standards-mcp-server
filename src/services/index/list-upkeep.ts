@@ -203,13 +203,14 @@ export class ListUpkeep {
   }
 }
 
-/** Whether a stored list is past its interval, and long enough past its last failure. A time ahead of the clock is as old as it is far off, since the clock has been set back. */
-function isLate({ errorAt, stamp }: ListState, refreshMs: number, now: number): boolean {
+/** Whether a stored list is past its interval, and long enough past its last failure: a copy that the catalog refused is a whole interval's matter, as it is there. A time ahead of the clock is as old as it is far off, since the clock has been set back. */
+function isLate({ errorAt, isRefusal, stamp }: ListState, refreshMs: number, now: number): boolean {
   if (!stamp) return false;
   const late = Math.abs(now - Date.parse(stamp.readAt)) - refreshMs;
   if (late < 0) return false;
   if (errorAt === undefined) return true;
   const sinceError = Math.abs(now - Date.parse(errorAt));
+  if (isRefusal) return sinceError >= refreshMs;
   const failingFor = late - sinceError;
   return sinceError >= Math.min(LONGEST_REFRESH_WAIT_MS, Math.max(HOUR_MS, failingFor));
 }

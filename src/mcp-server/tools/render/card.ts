@@ -29,6 +29,7 @@ function refLine(name: string, ref: Ref): string {
     `${name}: ${id}${link(ref.title, ref.url)}`,
     fact('version', ref.version),
     fact('status', ref.status),
+    fact('is_current', ref.is_current),
     fact('is_draft', ref.is_draft),
     fact('in_force', ref.in_force),
     codes('via', ref.via),
@@ -67,6 +68,10 @@ export function card(document: DocumentCard, extra: readonly Part[] = []): strin
 export const candidateLines = (
   candidates: readonly z.infer<typeof candidateSchema>[] = [],
 ): string[] =>
-  candidates.map(({ id, status, title, url }) =>
-    line(`candidate: ${code(id)} ${link(title, url)}`, fact('status', status)),
+  candidates.map(({ id, is_current, status, title, url }) =>
+    line(
+      `candidate: ${code(id)} ${link(title, url)}`,
+      fact('status', status),
+      fact('is_current', is_current),
+    ),
   );

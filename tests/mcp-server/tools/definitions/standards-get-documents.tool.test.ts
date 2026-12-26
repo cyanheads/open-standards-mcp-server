@@ -156,7 +156,7 @@ describe('a reference', () => {
         'WCAG 2.2 as of 2020',
         'not_found',
         [],
-        'There is no version 2020-12-31. The versions are 2024-12-12, 2023-10-05.',
+        'This server lists no version 2020-12-31. It lists 2024-12-12, 2023-10-05.',
       ],
       ['BCP 14', 'found', ['RFC2119', 'RFC8174']],
       ['RFC 9110 §10.2.3', 'found', ['RFC9110']],
@@ -249,7 +249,8 @@ describe('a reference', () => {
     expect(row).toMatchObject({
       outcome: 'not_found',
       documents: [],
-      guidance: 'There is no version 3.1. Pass one of the candidate ids if it is the one meant.',
+      guidance:
+        'This server lists no version 3.1. Pass one of the candidate ids if it is the one meant.',
     });
     expect(row.candidates?.map(({ id }) => id).toSorted()).toEqual(['MQTT-3.1.1', 'MQTT-5.0']);
   });
@@ -542,7 +543,7 @@ describe('a version', () => {
       ['not_found'],
     ]);
     expect(s.references[2]).toMatchObject({
-      guidance: 'There is no version 5.1.1. The versions are 5.2.0.',
+      guidance: 'This server lists no version 5.1.1. It lists 5.2.0.',
       candidates: [{ id: 'SP800-53r5' }],
     });
     // Two spellings of one text have one card, with what the text says of itself.

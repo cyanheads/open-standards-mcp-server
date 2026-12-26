@@ -13,6 +13,12 @@ const sectionNameShape = {
   heading: z
     .string()
     .describe('Its heading, without the number. Empty for text before the first heading.'),
+  number: z
+    .string()
+    .optional()
+    .describe(
+      'The number people cite it by, such as 1.4.11 or AC-2(3). standards_get_sections takes it too. Absent when it has none, and when section is that number.',
+    ),
 };
 
 /** A section by its address and heading, inside a document the result names. */
@@ -20,9 +26,10 @@ export const sectionNameSchema = z
   .object(sectionNameShape)
   .describe('A section, by its address and heading.');
 
-export const sectionName = ({ heading, id }: ParsedSection) => ({ section: id, heading });
+export const sectionName = ({ heading, id, number }: ParsedSection) =>
+  known({ section: id, heading, number: number === id ? undefined : number });
 
-const sectionRefShape = {
+export const sectionRefShape = {
   document: z.string().describe('The id of its document.'),
   ...sectionNameShape,
   url: z.string().describe('A link to it.'),
@@ -119,9 +126,23 @@ const definedTermSchema = z
 const requirementSchema = z
   .object({
     id: z.string().describe("The publisher's number for it, such as MQTT-3.1.0-2."),
-    text: z.string().describe("Its words, which are part of the block's text."),
+    text: z
+      .string()
+      .optional()
+      .describe(
+        "Its words, where they are only a part of the block's text. Absent when it is the whole block.",
+      ),
   })
   .describe('A numbered requirement.');
+
+const mergedCellSchema = z
+  .object({
+    row: z.number().describe('First row covered, counted from 1 in the rows of text.'),
+    column: z.number().describe('First column covered, counted from 1.'),
+    rows: z.number().describe('How many rows of text the cell covers.'),
+    columns: z.number().describe('How many columns the cell covers.'),
+  })
+  .describe('A table cell that spans more than one row or column.');
 
 const blockShape = {
   kind: z
@@ -174,6 +195,12 @@ const blockShape = {
     .number()
     .optional()
     .describe('For a table: how many of its first rows are headers. Absent for other kinds.'),
+  merged_cells: z
+    .array(mergedCellSchema)
+    .optional()
+    .describe(
+      'For a table: cells that span more than one row or column, counted from 1 in the rows of text. Absent when there are none.',
+    ),
   language: z.string().optional().describe('For code: its language, when the source names one.'),
 };
 
@@ -196,10 +223,13 @@ export function wireBlock(block: Block, section: Pick<ParsedSection, 'informativ
     depth: block.depth,
     terms: block.terms,
     defines: block.defines?.map(({ id, term }) => known({ term, id })),
-    requirements: block.requirements?.map(({ id, text }) => ({ id, text })),
+    requirements: block.requirements?.map(({ id, text }) =>
+      known({ id, text: text === block.text ? undefined : text }),
+    ),
     informative: section.informative || block.informative === true,
     algorithm: block.algorithm,
     header_rows: block.headerRows,
+    merged_cells: block.mergedCells,
     language: block.language,
   });
 }

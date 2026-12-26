@@ -4,21 +4,26 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type {
   CatalogEntry,
   ParsedDocument,
   ParsedSection,
   SourceStamp,
 } from '../../domain/model.js';
-import { canonicalUrl } from '../../domain/reference/urls.js';
-import { compareVersions, isLaterVersion, isoDate } from '../../domain/reference/versions.js';
+import {
+  compareVersions,
+  isAfterUpTo,
+  isLaterVersion,
+  isoDate,
+} from '../../domain/reference/versions.js';
+import { broken } from './shared/broken.js';
 import { documentNotices } from './shared/document-notices.js';
+import { type FetchedPage, fetchPage } from './shared/fetch-page.js';
 import { type HtmlPage, readHtml } from './shared/html-reader.js';
-import { decodeHtml, type HtmlElement, walkHtml } from './shared/html-walk.js';
+import { type HtmlElement, walkHtml } from './shared/html-walk.js';
+import { oneLine } from './shared/one-line.js';
 import { commonmark } from './shared/profiles/commonmark.js';
 import type {
-  HttpBody,
   ListedEntry,
   ListLoad,
   ReadRequest,
@@ -28,16 +33,12 @@ import type {
   StatedChange,
 } from './source-adapter.js';
 
-const LIST = 'commonmark';
 const LIST_URL = 'https://spec.commonmark.org/';
 const CHANGES_URL = `${LIST_URL}changelog.txt`;
 const SERIES = 'COMMONMARK';
 
 /** Versions are never taken back, so that fewer are a broken list: there were 27 in December 2026. */
 const LEAST_VERSIONS = 20;
-
-const broken = (url: string, message: string, cause?: Error) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url }, { cause });
 
 /** One line of the list. */
 interface Release {
@@ -62,7 +63,7 @@ function releasesIn(html: string): { latest: Release; releases: Release[] } {
     },
     close({ tag }) {
       if (tag !== 'li' && tag !== 'p') return;
-      const printed = line.replace(/\s+/g, ' ').trim();
+      const printed = oneLine(line);
       if (tag === 'p') {
         named ??= /^Latest version \((\d+(?:\.\d+)+)\)/.exec(printed)?.[1];
         return;
@@ -207,16 +208,12 @@ function withCode(
   }));
 }
 
-/** Reads the answer for a version, whose page must be that version and whole. */
+/** Reads the page of a version, which must be that version and whole. */
 function readVersion(
-  answer: HttpBody<Uint8Array>,
+  page: FetchedPage,
   { id, version }: CatalogEntry,
-  url: string,
-): { page: HtmlPage; sections: ParsedSection[]; statusText: string } {
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The address of ${id} leads to ${answer.url}.`);
-  }
-  const page = { html: decodeHtml(answer.body, answer.contentType), url };
+): { sections: ParsedSection[]; statusText: string } {
+  const { url } = page;
   const { complete, sections, title } = readHtml([page], commonmark);
   if (!complete) throw broken(url, `The page of ${id} was cut off.`);
   // "Version 0.31.2 (2024-01-28)" stands under the title.
@@ -225,7 +222,7 @@ function readVersion(
   if (title !== 'CommonMark Spec' || statusText.split(' ')[1] !== version) {
     throw broken(url, `The page for ${id} is "${title}", "${statusText}".`);
   }
-  return { page, sections, statusText };
+  return { sections, statusText };
 }
 
 async function read({ entry, have }: ReadRequest, io: SourceIo): Promise<ReadResult> {
@@ -233,10 +230,9 @@ async function read({ entry, have }: ReadRequest, io: SourceIo): Promise<ReadRes
   if (url === undefined || version === undefined) {
     throw new Error(`${id} has no address or no version in the catalog.`);
   }
-  const answer = await io.http.bytes({ url, have, expect: [404] }, io);
-  if (answer.state === 'unchanged') return { state: 'unchanged' };
-  if (answer.state === 'status') return { state: 'unreadable', why: 'broken_link' };
-  const { page, sections, statusText } = readVersion(answer, entry, url);
+  const page = await fetchPage({ name: id, url, have }, io);
+  if (page.state !== 'ok') return page;
+  const { sections, statusText } = readVersion(page, entry);
   const code = codeIn(page, await loadExamples(version, io));
   return {
     state: 'read',
@@ -246,7 +242,7 @@ async function read({ entry, have }: ReadRequest, io: SourceIo): Promise<ReadRes
       isLatest: true,
       partial: false,
       sections: withCode(sections, code.values()),
-      stamp: answer.stamp,
+      stamp: page.stamp,
       statusText,
       ...documentNotices(sections),
     },
@@ -266,7 +262,7 @@ async function statedChanges(
   const changes: StatedChange[] = [];
   for (let i = 0; i < parts.length; i += 2) {
     const [version = '', text = ''] = parts.slice(i, i + 2);
-    if (!isLaterVersion(version, older.version) || isLaterVersion(version, newer.version)) continue;
+    if (!isAfterUpTo(version, older.version, newer.version)) continue;
     changes.push({ title: version, url: CHANGES_URL, text: text.trimEnd().replace(/^\s*\n/, '') });
   }
   return { changes: changes.toReversed() };
@@ -274,13 +270,11 @@ async function statedChanges(
 
 /** The versions of the CommonMark specification, each with one text that never changes. */
 export const commonmarkAdapter: SourceAdapter = {
-  parserVersion: 1,
-  lists: [{ id: LIST, bodies: ['commonmark'], ids: /^COMMONMARK(?:-|$)/i, refreshHours: 24 }],
-  loadList(id, have, io) {
-    return id === LIST
-      ? loadVersions(have, io)
-      : Promise.reject(new Error(`The CommonMark source has no list "${id}".`));
-  },
+  parserVersion: 2,
+  lists: [
+    { id: 'commonmark', bodies: ['commonmark'], ids: /^COMMONMARK(?:-|$)/i, refreshHours: 24 },
+  ],
+  loadList: (_id, have, io) => loadVersions(have, io),
   read,
   statedChanges,
 };

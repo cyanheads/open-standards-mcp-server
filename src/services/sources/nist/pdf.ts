@@ -12,6 +12,14 @@ const DEFINES = /\b(?:glossary|definitions|terms|acronyms|abbreviations|symbols)
 /** `Term` and `Definition` above the columns. Some files mark a first row as a header when it is a definition. */
 const COLUMN_NAME =
   /^(?:terms?|acronyms?|abbreviations?|symbols?|definitions?|meanings?|descriptions?|expansions?)$/i;
+/** Opens a FIPS announcement, whether in `front`, in `Keywords`, or in its own section. */
+const ANNOUNCING = /^Announcing the\b/i;
+/** Family sections of SP 800-171 Rev. 1/2 and SP 800-172 (2021). */
+const REQUIREMENT_FAMILY = /^3\.(?:[1-9]|1[0-4])$/;
+const REQUIREMENT_CATEGORY = /^(?:Basic|Derived|Enhanced) Security Requirements$/i;
+const REQUIREMENT_TAIL =
+  /^(?:Mapping .+ requirements to controls|NARA, SECURITY REQUIREMENTS, AND THE FAR CLAUSE)$/i;
+const REQUIREMENT_DISCUSSION = /^(?:DISCUSSION|PROTECTION STRATEGY|ADVERSARY EFFECTS)$/i;
 
 /** The rows of a table that has text in two columns throughout, whatever others are empty from top to bottom. Undefined for any other. */
 function pairsIn({ kind, text }: Block): [term: string, meaning: string][] | undefined {
@@ -76,6 +84,149 @@ function withDefinitions(blocks: readonly Block[]): Block[] {
   return made;
 }
 
+/**
+ * Gives the announcement at the front of a FIPS the role `body`, so that it is searched and its requirements are listed.
+ *
+ * When it stands inside `front` or `Keywords`, the text from `"Announcing the …"` onward becomes its own `announcement` section, leaving the title page and keywords with role `front`. When it already has sections of its own (FIPS 140-3, 198-1, 201-3), those keep their ids and take role `body`.
+ */
+export function withFipsAnnouncement(
+  sections: readonly ParsedSection[],
+  url: string,
+): ParsedSection[] {
+  const firstMain = sections.findIndex(({ role }) => role === 'toc' || role === 'body');
+  const limit = firstMain === -1 ? sections.length : firstMain;
+  let foundSection = -1;
+  let foundBlock = -1;
+  for (let i = 0; i < limit; i++) {
+    const section = sections[i];
+    if (section?.role !== 'front') continue;
+    const at = section.blocks.findIndex(({ text }) => ANNOUNCING.test(text));
+    if (at !== -1) {
+      foundSection = i;
+      foundBlock = at;
+      break;
+    }
+  }
+  if (foundSection === -1) return [...sections];
+  const host = sections[foundSection];
+  if (!host) return [...sections];
+
+  const isSplitHost = host.id === 'front' || /^keywords\b/i.test(host.heading);
+  if (isSplitHost) {
+    const kept = host.blocks.slice(0, foundBlock);
+    const announced = host.blocks.slice(foundBlock);
+    const page = announced[0]?.page ?? 1;
+    const usedIds = new Set(sections.map(({ id }) => id));
+    let id = 'announcement';
+    for (let n = 2; usedIds.has(id); n++) id = `announcement~${n}`;
+    const announcement: ParsedSection = {
+      id,
+      heading: 'Announcement',
+      level: 1,
+      role: 'body',
+      informative: false,
+      url: `${url}#page=${page}`,
+      blocks: announced,
+    };
+    const next = [...sections];
+    if (kept.length > 0) {
+      next.splice(foundSection, 1, { ...host, blocks: kept }, announcement);
+    } else {
+      next.splice(foundSection, 1, announcement);
+    }
+    return next;
+  }
+
+  return sections.map((section, i) => {
+    if (i === foundSection) return { ...section, role: 'body' };
+    if (i > foundSection && i < limit && section.role === 'front' && section.number !== undefined) {
+      return { ...section, role: 'body' };
+    }
+    return section;
+  });
+}
+
+/**
+ * Splits the security requirement paragraphs of SP 800-171 Rev. 1 & 2 (`3.x.y`) and SP 800-172 of 2021 (`3.x.ye`) into addressable sections under their family section (`3.1`–`3.14`), with each requirement's sentence marked as a numbered requirement.
+ *
+ * The labels `Basic Security Requirements`, `Derived Security Requirements`, `Enhanced Security Requirements`, and Rev. 1's trailing mapping labels stay in the family section and end the requirement before them.
+ */
+export function withSecurityRequirements(
+  sections: readonly ParsedSection[],
+  url: string,
+): ParsedSection[] {
+  const out: ParsedSection[] = [];
+  for (const section of sections) {
+    const family = section.number;
+    if (
+      section.role !== 'body' ||
+      family === undefined ||
+      !REQUIREMENT_FAMILY.test(family) ||
+      !section.blocks.some(({ text }) => REQUIREMENT_CATEGORY.test(text))
+    ) {
+      out.push(section);
+      continue;
+    }
+    const pattern = new RegExp(`^(${RegExp.escape(family)}\\.\\d{1,2}e?)\\s+\\S`);
+    const familyBlocks: Block[] = [];
+    const reqSections: ParsedSection[] = [];
+    let current: { informative: boolean; section: ParsedSection } | undefined;
+    let inTail = false;
+
+    for (const block of section.blocks) {
+      if (inTail || REQUIREMENT_TAIL.test(block.text)) {
+        inTail = true;
+        current = undefined;
+        familyBlocks.push(block);
+        continue;
+      }
+      if (REQUIREMENT_CATEGORY.test(block.text)) {
+        current = undefined;
+        familyBlocks.push(block);
+        continue;
+      }
+      const match = block.kind === 'paragraph' ? pattern.exec(block.text) : null;
+      const reqId = match?.[1];
+      if (reqId !== undefined) {
+        const statement: Block = {
+          ...block,
+          ids: [...new Set([...(block.ids ?? []), reqId])],
+          requirements: [{ id: reqId, text: block.text }],
+        };
+        const created: ParsedSection = {
+          id: reqId,
+          number: reqId,
+          heading: '',
+          level: section.level + 1,
+          parent: section.id,
+          role: 'body',
+          informative: false,
+          url: `${url}#page=${block.page ?? 1}`,
+          blocks: [statement],
+        };
+        reqSections.push(created);
+        current = { section: created, informative: false };
+        continue;
+      }
+      if (!current) {
+        familyBlocks.push(block);
+        continue;
+      }
+      if (REQUIREMENT_DISCUSSION.test(block.text)) current.informative = true;
+      current.section.blocks.push(
+        current.informative && block.informative !== true ? { ...block, informative: true } : block,
+      );
+    }
+
+    if (reqSections.length === 0) {
+      out.push(section);
+    } else {
+      out.push({ ...section, blocks: familyBlocks }, ...reqSections);
+    }
+  }
+  return out;
+}
+
 /** A publication's text, or why there is none. */
 export type PublicationText =
   | { state: 'read'; sections: ParsedSection[]; stamp: SourceStamp }
@@ -105,11 +256,12 @@ export async function readPublicationText(
     case 'ok': {
       const reading = await readPdf({ bytes: answer.body, signal: io.signal, url });
       if (reading.state === 'unreadable') return reading;
-      const sections = reading.sections.map((section) =>
+      const withGlossaries = reading.sections.map((section) =>
         DEFINES.test(section.heading)
           ? { ...section, blocks: withDefinitions(section.blocks) }
           : section,
       );
+      const sections = withSecurityRequirements(withFipsAnnouncement(withGlossaries, url), url);
       return { state: 'read', sections, stamp: answer.stamp };
     }
     default:

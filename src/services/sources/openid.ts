@@ -4,9 +4,7 @@
  */
 
 import type { CatalogEntry, DocumentVersion } from '../../domain/model.js';
-import { canonicalUrl } from '../../domain/reference/urls.js';
 import {
-  broken,
   FINAL,
   IMPLEMENTERS_DRAFT,
   type ListedPage,
@@ -21,10 +19,10 @@ import {
   statusOf,
   versionOf,
 } from './openid/page.js';
+import { broken } from './shared/broken.js';
 import { documentNotices } from './shared/document-notices.js';
-import { decodeHtml } from './shared/html-walk.js';
+import { type FetchedPage, fetchPage } from './shared/fetch-page.js';
 import type {
-  HttpBody,
   ListedEntry,
   ReadRequest,
   ReadResult,
@@ -32,15 +30,12 @@ import type {
   SourceIo,
 } from './source-adapter.js';
 
-/** Reads the answer for an address, which must be the specification itself. */
-function pageIn(
-  answer: HttpBody<Uint8Array>,
-  { entry, url }: { entry: Pick<CatalogEntry, 'id' | 'title'>; url: string },
+/** Reads a page, which must be the specification itself. */
+function readPage(
+  { html, url }: FetchedPage,
+  entry: Pick<CatalogEntry, 'id' | 'title'>,
 ): SpecificationPage | { newId: string } {
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The address of ${entry.id} leads to ${answer.url}.`);
-  }
-  const page = readSpecificationPage(decodeHtml(answer.body, answer.contentType), url);
+  const page = readSpecificationPage(html, url);
   if (!('newId' in page) && !isAbout(page, entry)) {
     throw broken(url, `The page for ${entry.id} is "${page.title}".`);
   }
@@ -56,9 +51,9 @@ async function detail(
   const { currency, detailReadAt: _, ...entry } = target.entry;
   const { id, textUrl: url } = entry;
   if (url === undefined) return undefined;
-  const answer = await io.http.bytes({ url, expect: [404] }, io);
-  if (answer.state === 'status') return undefined;
-  const page = pageIn(answer, { entry, url });
+  const fetched = await fetchPage({ name: id, url }, io);
+  if (fetched.state !== 'ok') return undefined;
+  const page = readPage(fetched, entry);
   const { status } = currency;
   if ('newId' in page) return { ...entry, status, supersededBy: [page.newId] };
   const { published, title } = page;
@@ -78,8 +73,8 @@ async function readVersion(
   { status, suffix, url }: VersionPage,
   io: SourceIo,
 ): Promise<DocumentVersion | undefined> {
-  const answer = await io.http.bytes({ url, expect: [404] }, io);
-  const page = answer.state === 'status' ? undefined : pageIn(answer, { entry, url });
+  const fetched = await fetchPage({ name: entry.id, url }, io);
+  const page = fetched.state === 'ok' ? readPage(fetched, entry) : undefined;
   if (page === undefined || 'newId' in page) return undefined;
   const { published } = page;
   const version = versionOf(page, suffix, status);
@@ -151,12 +146,10 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
   const url = version ? version.textUrl : textUrl;
   if (url === undefined) return { state: 'no_such_version' };
   const isLatest = url === textUrl;
-  const answer = await io.http.bytes({ url, have, expect: [404] }, io);
-  if (answer.state === 'unchanged') return { state: 'unchanged' };
-  if (answer.state === 'status') {
-    return isLatest ? { state: 'unreadable', why: 'broken_link' } : { state: 'no_such_version' };
-  }
-  const page = pageIn(answer, { entry, url });
+  const fetched = await fetchPage({ name: id, url, have }, io);
+  if (fetched.state === 'unreadable' && !isLatest) return { state: 'no_such_version' };
+  if (fetched.state !== 'ok') return fetched;
+  const page = readPage(fetched, entry);
   if ('newId' in page) return { state: 'unreadable', why: 'no_text' };
 
   const listed = version?.status ?? entry.currency.status;
@@ -173,7 +166,7 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
       isLatest,
       partial: false,
       sections,
-      stamp: answer.stamp,
+      stamp: fetched.stamp,
       statusText: [statusOf(name, listed), published].filter(Boolean).join(', '),
       ...documentNotices(sections),
     },
@@ -182,13 +175,9 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
 
 /** OpenID's specifications. Their versions are drafts, the final text, and the texts with a set of errata merged in. */
 export const openidAdapter: SourceAdapter = {
-  parserVersion: 1,
+  parserVersion: 2,
   lists: [{ id: 'openid', bodies: ['openid'], refreshHours: 24 }],
-  loadList(id, have, io) {
-    return id === 'openid'
-      ? loadOpenIdList(have, io)
-      : Promise.reject(new Error(`The OpenID source has no list "${id}".`));
-  },
+  loadList: (_id, have, io) => loadOpenIdList(have, io),
   detail,
   versions,
   read,

@@ -5,7 +5,7 @@
 
 import { numberOf, readMark } from './list-marks.js';
 import { splitItems } from './lists.js';
-import type { PageBlock, TextBlock } from './page-block.js';
+import type { PageBlock, TableSpan, TextBlock } from './page-block.js';
 import { linesOf, mainSize, placeOnLines, type TextLine, type TextRun } from './text-lines.js';
 
 /** A piece of a page's text, or the beginning or end of a marked-content run around some. */
@@ -330,6 +330,7 @@ class TaggedPage {
     /** For each column, how many more rows a cell above covers. */
     const covered: number[] = [];
     const kept: { index: number; cells: TextLine[][] }[] = [];
+    const spans: TableSpan[] = [];
     for (const [index, { cells }] of rows.entries()) {
       const texts: TextLine[][] = [];
       const skipCovered = () => {
@@ -340,10 +341,20 @@ class TaggedPage {
       };
       for (const { node: cell, runs } of cells) {
         skipCovered();
-        const width = Math.min(cell.colSpan ?? 1, MOST_COLUMNS);
+        const firstColumn = texts.length;
+        const width = Math.max(1, Math.min(cell.colSpan ?? 1, MOST_COLUMNS));
+        const height = Math.max(1, Math.min(cell.rowSpan ?? 1, rows.length - index));
+        if (width > 1 || height > 1) {
+          spans.push({
+            startIndex: index,
+            endIndex: index + height,
+            column: firstColumn + 1,
+            columns: width,
+          });
+        }
         const lines = linesOf(runs, runs.some(hasSize) ? size : undefined);
         for (let i = 0; i < width; i++) {
-          covered[texts.length] = (cell.rowSpan ?? 1) - 1;
+          covered[texts.length] = height - 1;
           texts.push(i === 0 ? lines : []);
         }
       }
@@ -361,6 +372,7 @@ class TaggedPage {
       lastPage: this.#page,
       rows: kept,
       rowsInTree: rows.length,
+      ...(spans.length > 0 && { spans }),
     });
   }
 }

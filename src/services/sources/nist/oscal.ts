@@ -4,8 +4,9 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { Block, ParsedSection, SourceStamp } from '../../../domain/model.js';
+import { broken } from '../shared/broken.js';
+import { oneLine } from '../shared/one-line.js';
 import type { SourceIo } from '../source-adapter.js';
 
 const DATA = 'https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov';
@@ -180,9 +181,6 @@ const ProfileFile = z.object({
   }),
 });
 
-const broken = (url: string, message: string, cause?: unknown) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url }, { cause });
-
 const NUL = String.fromCodePoint(0);
 
 /** The data has a space between some parameters or links and the comma or bracket after them. It is not printed. */
@@ -250,7 +248,7 @@ const printLinks = (text: string) =>
 function paragraphsOf(text: string): string[] {
   const paragraphs: string[][] = [[]];
   for (const line of text.replaceAll(NUL, '').split('\n')) {
-    const words = line.replace(/\s+/g, ' ').trim();
+    const words = oneLine(line);
     if (words === '') paragraphs.push([]);
     else paragraphs.at(-1)?.push(words);
   }
@@ -516,10 +514,14 @@ export async function readControls(
     throw broken(url, `Two controls of ${entry.id} have the same id.`);
   }
   const lists = await Promise.all(
-    baselines.map(async (baseline) => ({
-      ids: await readBaseline(baseline.url, io),
-      profile: baseline.profile,
-    })),
+    baselines.map(async ({ profile, url: address }) => {
+      const ids = await readBaseline(address, io);
+      // Without this every control would read as one that no baseline asks for.
+      if (!ids.some((id) => byId.has(id))) {
+        throw broken(address, `A baseline of ${entry.id} names none of its controls.`);
+      }
+      return { ids, profile };
+    }),
   );
   for (const { ids, profile } of lists) {
     for (const id of ids) {

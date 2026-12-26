@@ -40,9 +40,26 @@ describe('the block', () => {
     });
   });
 
-  it('is the first of several with as many', () => {
+  it('is, of several with as many, the one with the term that the fewest blocks have', () => {
     const blocks = ['Nothing.', 'Beta here.', 'Alpha here.', 'Beta again.'];
-    expect(passage(blocks, 'alpha', 'beta')?.block).toBe(1);
+    expect(passage(blocks, 'alpha', 'beta')?.block).toBe(2);
+    // The rule on the longest password, beside one on the shortest.
+    const rules = [
+      'Verifiers allow a password of 15 characters in length.',
+      'Verifiers permit a maximum password length of 64 characters.',
+      'Verifiers allow a password manager.',
+    ];
+    expect(passage(rules, 'maximum', 'password', 'length', 'verifiers', 'allow')?.block).toBe(1);
+  });
+
+  // As in RFC 9110 § 10.2.3, where the grammar and the examples after the sentence are shorter.
+  it('is the first of those, which says what the shorter ones after it are about', () => {
+    const blocks = [
+      'Servers send the "Retry-After" header field to say how long to wait.',
+      'Retry-After = HTTP-date / delay-seconds',
+      'Retry-After: 120',
+    ];
+    expect(passage(blocks, 'retry-after')?.block).toBe(0);
   });
 
   it('is the first with a letter or digit when the terms are only around the section', () => {

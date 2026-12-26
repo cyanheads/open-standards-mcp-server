@@ -7,8 +7,10 @@ import type { CatalogEntry, DocumentVersion, SourceStamp } from '../../domain/mo
 import { w3cId } from '../../domain/reference/urls.js';
 import { compareVersions } from '../../domain/reference/versions.js';
 import { statusRule } from '../../domain/statuses.js';
+import { broken } from './shared/broken.js';
 import { visibleText } from './shared/html-reader.js';
 import { walkHtml } from './shared/html-walk.js';
+import { oneLine } from './shared/one-line.js';
 import type {
   ListedEntry,
   ListLoad,
@@ -18,25 +20,61 @@ import type {
   SourceIo,
 } from './source-adapter.js';
 import {
-  broken,
   readPublication,
   readPublications,
+  readSeries,
   readSpecification,
   readSpecifications,
   readSuperseded,
   readSupersededBy,
+  type SeriesRecord,
   type SpecificationRecord,
 } from './w3c/api.js';
 import { isDatedAddress, readPublicationText } from './w3c/document.js';
 
 /** Fewer than these are a broken list: there were 1,726 specifications and 41 superseded ones in December 2026. */
 const LEAST_SPECIFICATIONS = 1500;
+const LEAST_SERIES = 1000;
 const LEAST_SUPERSEDED = 30;
 
 /** W3C's copies of two WHATWG standards, by their series. Their addresses lead to WHATWG, whose text is the one in force. */
 const AT_WHATWG: ReadonlyMap<string, string> = new Map([
   ['html', 'whatwg-html'],
   ['dom', 'whatwg-dom'],
+]);
+
+/**
+ * Retired specifications that W3C itself says are carried on by a WHATWG standard, by short name. W3C's API doesn't have it. The last publication does, as in "New implementations should follow the Fetch API Living Standard", or the short address leads to WHATWG's page. No later publication can say otherwise.
+ *
+ * What the API names as superseding one of these comes first.
+ */
+const CARRIED_ON: ReadonlyMap<string, string> = new Map([
+  ['2dcontext', 'whatwg-html'],
+  ['cors', 'whatwg-fetch'],
+  ['DOM-Level-3-AS', 'whatwg-dom'],
+  ['DOM-Level-3-Views', 'whatwg-dom'],
+  ['DOM-Level-3-XPath', 'whatwg-dom'],
+  ['encoding', 'whatwg-encoding'],
+  ['eventsource', 'whatwg-html'],
+  ['fullscreen', 'whatwg-fullscreen'],
+  ['microdata', 'whatwg-html'],
+  ['notifications', 'whatwg-notifications'],
+  ['page-visibility-2', 'whatwg-html'],
+  ['preload', 'whatwg-html'],
+  ['progress-events', 'whatwg-xhr'],
+  ['selectors-api2', 'whatwg-dom'],
+  ['streams-api', 'whatwg-streams'],
+  ['url-1', 'whatwg-url'],
+  ['webmessaging', 'whatwg-html'],
+  // Its page names HTML, from which WHATWG has since moved the API into a standard of its own. Its address leads there.
+  ['websockets', 'whatwg-websockets'],
+  ['webstorage', 'whatwg-html'],
+  ['workers', 'whatwg-html'],
+  ['worklets-1', 'whatwg-html'],
+  ['xhtml-basic', 'whatwg-html'],
+  ['xhtml-modularization', 'whatwg-html'],
+  ['xhtml-print', 'whatwg-html'],
+  ['XMLHttpRequest', 'whatwg-xhr'],
 ]);
 
 const INDEXED: ReadonlySet<string> = new Set([
@@ -66,7 +104,7 @@ function wordsOf(html: string): string {
       words += text;
     },
   });
-  return visibleText(words).replace(/\s+/g, ' ').trim();
+  return oneLine(visibleText(words));
 }
 
 /** Which part of a specification a document is: "SOAP Version 1.2 Part 1: Messaging Framework". */
@@ -85,6 +123,7 @@ function toEntry(record: SpecificationRecord): ListedEntry {
   const { href, title: status } = links['latest-version'];
   const series = lastPart(links.series.href);
   const inForce = AT_WHATWG.get(series);
+  const carriedOn = CARRIED_ON.get(shortname);
   const version = versionOf(record);
   const abstract = wordsOf(record.description ?? '');
   const alias = lastPart(new URL(url).pathname);
@@ -107,6 +146,7 @@ function toEntry(record: SpecificationRecord): ListedEntry {
     ...(abstract !== '' && { abstract }),
     ...(version !== undefined && { version }),
     ...(inForce !== undefined && { editionInForce: inForce, newerInSeries: [inForce] }),
+    ...(carriedOn !== undefined && { supersededBy: [carriedOn] }),
   };
 }
 
@@ -181,10 +221,25 @@ function inSeries(entries: readonly ListedEntry[], listed = entries): ListedEntr
   });
 }
 
-/** Links an entry by the history of its publications when a newer one has the same short address, as the first two editions of PNG do. */
+/** Maps each series short name (lowercase) to its `current-specification` short name. */
+function currentOfSeries(rows: readonly SeriesRecord[]): ReadonlyMap<string, string> {
+  const map = new Map<string, string>();
+  for (const { _links: links, shortname } of rows) {
+    const current = links['current-specification']?.href;
+    if (current !== undefined) map.set(shortname.toLowerCase(), lastPart(current));
+  }
+  return map;
+}
+
+/**
+ * Links an entry by the history of its publications when a newer one has the same short address (as the first two editions of PNG do), or when W3C moved the undated `/TR/<series>/` address to a later edition in the series.
+ *
+ * The moved address and any name derived from it move to `current-specification`, or to the series default when that one is a draft.
+ */
 function withOwnAddresses(
   entries: readonly ListedEntry[],
   listed: readonly ListedEntry[] = [],
+  currentBySeries: ReadonlyMap<string, string> = new Map(),
 ): ListedEntry[] {
   const newest = new Map<string, ListedEntry>();
   for (const entry of [...listed, ...entries]) {
@@ -192,11 +247,90 @@ function withOwnAddresses(
     const held = newest.get(address);
     if ((held?.published ?? '') < (entry.published ?? '')) newest.set(address, entry);
   }
-  return entries.map((entry) => {
-    if (newest.get(entry.url.toLowerCase())?.id === entry.id) return entry;
-    const url = `https://www.w3.org/standards/history/${shortNameOf(entry)}/`;
-    return { ...entry, url, textUrl: url };
+  const allListed = listed.length > 0 ? listed : entries;
+  const byShort = new Map(allListed.map((entry) => [shortNameOf(entry).toLowerCase(), entry]));
+  const defaultBySeries = new Map<string, ListedEntry>();
+  for (const [series, members] of bySeries(allListed)) {
+    const [usual] = members.toSorted(byDefault);
+    if (usual) defaultBySeries.set(series.toLowerCase(), usual);
+  }
+  const movedUrls = new Map<string, { aliases: string[]; urls: string[] }>();
+  const addMoved = (targetId: string, url: string, alias: string) => {
+    const bucket = movedUrls.get(targetId) ?? { aliases: [], urls: [] };
+    if (!bucket.urls.some((existing) => existing.toLowerCase() === url.toLowerCase())) {
+      bucket.urls.push(url);
+    }
+    if (!bucket.aliases.some((existing) => existing.toLowerCase() === alias.toLowerCase())) {
+      bucket.aliases.push(alias);
+    }
+    movedUrls.set(targetId, bucket);
+  };
+
+  const own = entries.map((entry) => {
+    const shortName = shortNameOf(entry);
+    const historyUrl = `https://www.w3.org/standards/history/${shortName}/`;
+    if (newest.get(entry.url.toLowerCase())?.id !== entry.id) {
+      return { ...entry, url: historyUrl, textUrl: historyUrl };
+    }
+    if (entry.editionInForce !== undefined || entry.series === undefined) return entry;
+    const seriesKey = entry.series.toLowerCase();
+    const pathname = new URL(entry.url).pathname;
+    const address = lastPart(pathname);
+    if (!pathname.toLowerCase().startsWith('/tr/') || address.toLowerCase() !== seriesKey) {
+      return entry;
+    }
+    const currentName = currentBySeries.get(seriesKey);
+    if (currentName === undefined || currentName.toLowerCase() === shortName.toLowerCase()) {
+      return entry;
+    }
+    const current = byShort.get(currentName.toLowerCase());
+    const hasMoved =
+      entry.status === 'Retired' ||
+      (current !== undefined && (entry.published ?? '') <= (current.published ?? ''));
+    if (!hasMoved) return entry;
+    const target =
+      current !== undefined && statusRule('w3c', current.status)?.isDraft
+        ? defaultBySeries.get(seriesKey)
+        : current;
+    // In `loadSuperseded` (`listed.length > 0`), `target` lives in the `w3c` list, not `entries`;
+    // its undated `/TR/<series>/` resolves to the series default via `urlGuesses`.
+    if (listed.length === 0 && target !== undefined) addMoved(target.id, entry.url, address);
+    const aliases = entry.aliases.filter((alias) => alias.toLowerCase() !== address.toLowerCase());
+    return { ...entry, aliases, url: historyUrl, textUrl: historyUrl };
   });
+
+  if (movedUrls.size === 0) return own;
+  return own.map((entry) => {
+    const moved = movedUrls.get(entry.id);
+    if (!moved) return entry;
+    const ownUrl = entry.url.toLowerCase();
+    const otherUrls = moved.urls.filter((url) => url.toLowerCase() !== ownUrl);
+    const shortName = shortNameOf(entry).toLowerCase();
+    const existing = new Set([
+      entry.id.toLowerCase(),
+      shortName,
+      ...entry.aliases.map((a) => a.toLowerCase()),
+    ]);
+    const extraAliases = moved.aliases.filter((alias) => !existing.has(alias.toLowerCase()));
+    return {
+      ...entry,
+      ...(extraAliases.length > 0 && { aliases: [...entry.aliases, ...extraAliases] }),
+      ...(otherUrls.length > 0 && {
+        otherUrls: [...(entry.otherUrls ?? []), ...otherUrls],
+      }),
+    };
+  });
+}
+
+async function readSeriesMap(io: SourceIo): Promise<ReadonlyMap<string, string>> {
+  const series = await readSeries(io);
+  if (series.rows.length < LEAST_SERIES) {
+    throw broken(
+      'https://api.w3.org/specification-series',
+      `W3C's list came back with only ${series.rows.length} specification series.`,
+    );
+  }
+  return currentOfSeries(series.rows);
 }
 
 async function readList(io: SourceIo) {
@@ -219,12 +353,14 @@ const loaded = (readAt: string, entries: ListedEntry[]): ListLoad => ({
 
 async function loadSpecifications(io: SourceIo): Promise<ListLoad> {
   const { readAt, rows } = await readList(io);
-  return loaded(readAt, inSeries(withOwnAddresses(rows.map(toEntry))));
+  const series = await readSeriesMap(io);
+  return loaded(readAt, inSeries(withOwnAddresses(rows.map(toEntry), [], series)));
 }
 
 /** The specifications that the main list leaves out because a newer one supersedes them. W3C names them only on the newer one. */
 async function loadSuperseded(io: SourceIo): Promise<ListLoad> {
   const { readAt, rows } = await readList(io);
+  const series = await readSeriesMap(io);
   const listed = rows.map(toEntry);
   const listedIds = new Set(listed.map(({ id }) => id));
   const older = new Map<string, { entry: ListedEntry; by: string[] }>();
@@ -245,7 +381,7 @@ async function loadSuperseded(io: SourceIo): Promise<ListLoad> {
     );
   }
   const entries = missing.map(({ entry, by }) => ({ ...entry, supersededBy: by }));
-  return loaded(readAt, inSeries(withOwnAddresses(entries, listed), listed));
+  return loaded(readAt, inSeries(withOwnAddresses(entries, listed, series), listed));
 }
 
 /** The short names an id can stand for, likeliest first: `w3c-xml` is `xml`, and `w3c-vision` is a short name itself. */
@@ -327,9 +463,9 @@ async function read(request: ReadRequest, io: SourceIo): Promise<ReadResult> {
 
 /** W3C's specifications. Each has dated publications, whose text never changes. */
 export const w3cAdapter: SourceAdapter = {
-  parserVersion: 1,
+  parserVersion: 3,
   lists: [
-    // Its copies of HTML and DOM name WHATWG's entries as the ones in force.
+    // Some of its entries name WHATWG's as the ones in force or as their replacements.
     { id: 'w3c', bodies: ['w3c'], needs: ['whatwg'], refreshHours: 24 },
     { id: 'w3c-superseded', bodies: ['w3c'], needs: ['w3c'], refreshHours: 168 },
   ],

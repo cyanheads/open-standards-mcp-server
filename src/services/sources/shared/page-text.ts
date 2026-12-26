@@ -3,8 +3,8 @@
  * @module src/services/sources/shared/page-text
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { ParsedSection } from '../../../domain/model.js';
+import { broken } from './broken.js';
 import { headingSlug } from './html-reader.js';
 import { leaveOutPageFurniture } from './page-furniture.js';
 import { keepLayout, readLayout, textColumn } from './printed-blocks.js';
@@ -18,6 +18,7 @@ import {
 } from './printed-lines.js';
 import { type FoundHeading, Outline } from './printed-outline.js';
 import { sectionRole, statedInformative } from './section-roles.js';
+import { uniqueIds } from './unique-ids.js';
 
 /** What is known of a document before its text is read. */
 export interface PagedSource {
@@ -66,7 +67,7 @@ class PagedReader {
   readonly #hasAnchors: boolean;
   readonly #sections: ParsedSection[] = [];
   readonly #byNumber = new Map<string, ParsedSection>();
-  readonly #usedIds = new Map([['front', 1]]);
+  readonly #uniqueId = uniqueIds();
   #section: ParsedSection | undefined;
   #chunk = newChunk();
   /** The open section holds the authors' or contributors' addresses. */
@@ -88,6 +89,8 @@ class PagedReader {
     this.#body = outline.body;
     this.#url = url;
     this.#hasAnchors = hasAnchors;
+    // Kept for what stands before the first heading.
+    this.#uniqueId('front');
   }
 
   read(title: string): ParsedSection[] {
@@ -192,12 +195,6 @@ class PagedReader {
     return undefined;
   }
 
-  #uniqueId(id: string): string {
-    const times = (this.#usedIds.get(id) ?? 0) + 1;
-    this.#usedIds.set(id, times);
-    return times === 1 ? id : `${id}~${times}`;
-  }
-
   #endChunk(title: string): void {
     const { ids, isContents, lines } = this.#chunk;
     if (lines.length === 0) return;
@@ -268,10 +265,7 @@ function readPages(
   hasAnchors: boolean,
 ): PagedDocument {
   if (pages.lines.every(isBlank)) {
-    throw serviceUnavailable('The publisher sent a page without any text.', {
-      reason: 'source_unavailable',
-      url,
-    });
+    throw broken(url, 'The publisher sent a page without any text.');
   }
   leaveOutPageFurniture(pages);
   closeDoubleSpacing(pages.lines);

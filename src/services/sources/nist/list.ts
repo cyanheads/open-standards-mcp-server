@@ -3,11 +3,12 @@
  * @module src/services/sources/nist/list
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { CatalogEntry } from '../../../domain/model.js';
 import { nistPublication } from '../../../domain/reference/urls.js';
 import { isoDate } from '../../../domain/reference/versions.js';
+import { broken } from '../shared/broken.js';
 import { decodeHtml, type HtmlElement, walkHtml } from '../shared/html-walk.js';
+import { oneLine } from '../shared/one-line.js';
 import type { ListedEntry, RelationTarget, SourceIo } from '../source-adapter.js';
 
 const SITE = 'https://csrc.nist.gov';
@@ -17,9 +18,6 @@ const LISTS = [
   { url: `${SITE}/publications/fips`, least: 10 },
   { url: `${SITE}/publications/sp800`, least: 200 },
 ] as const;
-
-const broken = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
 
 interface Link {
   title: string;
@@ -43,8 +41,6 @@ const ENDS_LINE: ReadonlySet<string> = new Set(['br', 'div', 'li', 'p']);
 const SWITCH = /^pub-detail-abs-(?:show|hide)$/;
 /** What NIST plans for a publication. The paragraphs of most notes end the one that the note stands in, and the element with this id with it. So a note goes on to the next heading. */
 const NOTE = 'pub-planning-note';
-
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** Lines of text without the white space of the markup. */
 const linesOf = (text: string) => text.split('\n').map(oneLine).filter(Boolean).join('\n');

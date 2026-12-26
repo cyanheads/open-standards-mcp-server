@@ -19,6 +19,8 @@ const DASHES = new RegExp(`[\\p{Pd}${range(0x2212)}]`, 'gu');
 const ACCENTS = new RegExp(`[${range(0x0300, 0x036f)}]`, 'gu');
 /** Compatibility decomposition would spell these out as letters. */
 const TRADEMARK_SIGNS = new RegExp(`[${range(0x2120)}${range(0x2122)}]`, 'gu');
+/** The sign in letters, right after a name: `STIX(TM)`. After a space the letters are an acronym. */
+const SPELLED_TRADEMARK = /(?<=\p{L})\(TM\)/giu;
 
 /**
  * One spelling for text that differs only in how it was typed: NFC, straight quotes, `-` for every dash, one space for any run of white space, and no invisible characters. Case and accents stay.
@@ -81,7 +83,8 @@ const TITLE_FILLER: ReadonlySet<string> = new Set([
  * Text with no letter or digit is its own key.
  */
 export function nameKey(name: string): string {
-  const key = without(keyWords(name), TITLE_FILLER).join(' ').toLowerCase();
+  const words = keyWords(name.replace(SPELLED_TRADEMARK, ' '));
+  const key = without(words, TITLE_FILLER).join(' ').toLowerCase();
   return key || normaliseText(name).toLowerCase();
 }
 
@@ -172,7 +175,7 @@ export function termKey(term: string): string {
   return [...words.map((word) => word.toLowerCase()), singularKey(last)].join(' ');
 }
 
-/** Words that carry no meaning in a search. `must`, `should`, `may`, and `not` do in a standard, so they are not here. */
+/** Words that carry no meaning in a search. */
 export const FUNCTION_WORDS: ReadonlySet<string> = new Set([
   'a',
   'an',
@@ -211,6 +214,9 @@ export const FUNCTION_WORDS: ReadonlySet<string> = new Set([
   'with',
 ]);
 
+/** A question words a requirement in its own way, and the clause that answers "must a server send it?" can say MAY. */
+const REQUIREMENT_WORDS: ReadonlySet<string> = new Set(['may', 'must', 'shall', 'should']);
+
 /** Each word of a query is a list for the index to go through, so this bounds what one search costs. `SearchStore.query()` applies it, since only the index knows which spellings are one word: `café` and `cafe`, `client` and `clients`. */
 export const MAX_QUERY_WORDS = 16;
 /** The most different spellings that the index is asked about for one query. */
@@ -225,6 +231,8 @@ export interface QueryTerm {
 }
 
 export interface ParsedQuery {
+  /** Each word that stood in quotes by itself, without them. The index knows no more than its stem, so whoever has the text has to look for the word. */
+  asWritten: string[];
   /** What was past the 128th different spelling, as written. */
   leftOut: string[];
   /** Empty when the query has no letter or digit. */
@@ -235,8 +243,10 @@ export interface ParsedQuery {
  * Splits a query into words and phrases. Text in double quotes is a phrase, and so is a word with punctuation inside, such as `Retry-After`. A quote with no partner is ignored.
  *
  * Function words outside quotes are dropped while other words remain. A repeated term counts once, whatever its case. It reads 128 different spellings, and a phrase that runs past the last of them keeps the words before it.
+ *
+ * @param isQuestion Whether `must`, `shall`, `should`, and `may` outside quotes are dropped as well, while a word other than `not` remains.
  */
-export function queryTerms(query: string): ParsedQuery {
+export function queryTerms(query: string, isQuestion = false): ParsedQuery {
   const pieces = normaliseText(query).split('"');
   const written = pieces.flatMap((piece, i) => {
     const quoted = i % 2 === 1 && i < pieces.length - 1;
@@ -244,19 +254,21 @@ export function queryTerms(query: string): ParsedQuery {
       // The "s" of "client's" is a word of its own in the index, where only a quotation needs it.
       const plain = quoted ? text : text.replace(/(?<=\p{L})['’]s(?![\p{L}\p{N}\p{M}])/giu, '');
       const words: string[] = plain.match(/[\p{L}\p{N}\p{M}]+/gu) ?? [];
-      const filler = !quoted && FUNCTION_WORDS.has(words.join(' ').toLowerCase());
-      return { text, words, filler };
+      const key = words.join(' ').toLowerCase();
+      return { key, quoted, text, words };
     });
   });
   const searchable = written.filter(({ words }) => words.length > 0);
-  const meaningful = searchable.filter(({ filler }) => !filler);
+  const meaningful = searchable.filter(({ key, quoted }) => quoted || !FUNCTION_WORDS.has(key));
+  const topic = meaningful.filter(({ key, quoted }) => quoted || !REQUIREMENT_WORDS.has(key));
+  const hasTopic = isQuestion && topic.some(({ key }) => key !== 'not');
+  const wanted = hasTopic ? topic : meaningful.length > 0 ? meaningful : searchable;
 
   const terms: QueryTerm[] = [];
   const leftOut: string[] = [];
   const seenTerms = new Set<string>();
   const seenWords = new Set<string>();
-  for (const { text, words } of meaningful.length > 0 ? meaningful : searchable) {
-    const key = words.join(' ').toLowerCase();
+  for (const { key, text, words } of wanted) {
     if (seenTerms.has(key)) continue;
     seenTerms.add(key);
     const cut = words.findIndex((word) => {
@@ -275,5 +287,16 @@ export function queryTerms(query: string): ParsedQuery {
     }
     leftOut.push(cut > 0 ? words.slice(cut).join(' ') : text);
   }
-  return { terms, leftOut };
+  const asWritten = wanted.flatMap(({ quoted, text }) =>
+    quoted && !text.includes(' ')
+      ? text.replace(/^[^\p{L}\p{N}\p{M}]+|[^\p{L}\p{N}\p{M}]+$/gu, '')
+      : [],
+  );
+  return { asWritten: [...new Set(asWritten)], terms, leftOut };
+}
+
+/** Whether a text has a word just as it is written here, whole, and in any case. */
+export function hasAsWritten(text: string, word: string): boolean {
+  const whole = `(?<![\\p{L}\\p{N}\\p{M}])${RegExp.escape(word)}(?![\\p{L}\\p{N}\\p{M}])`;
+  return new RegExp(whole, 'iu').test(normaliseText(text));
 }

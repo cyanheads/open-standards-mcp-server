@@ -55,8 +55,15 @@ export const MAX_WALK_ROWS = 10_000;
 const MAX_CURSOR_LENGTH = 48_000;
 /** Those of a comparison: the older text, and one or several that replaced it. No document has been replaced by more than a few. */
 const MAX_TEXTS = 50;
-/** Raise it when a cursor's layout changes. */
-const VERSION = 1;
+/** Raise a tool's number when its cursor's layout changes, or what an offset counts: other rows, or another order. A cursor from before would go on at the wrong row. */
+const VERSIONS: Readonly<Record<SearchTool | TextTool, number>> = {
+  standards_search_sections: 1,
+  standards_search_documents: 1,
+  standards_find_definitions: 1,
+  standards_get_sections: 1,
+  standards_list_requirements: 2,
+  standards_compare_versions: 2,
+};
 const DIGEST_BYTES = 8;
 /** Ends the header. JSON writes a line feed inside a string as an escape, so the first such byte is this one. */
 const HEADER_END = 0x0a;
@@ -136,7 +143,7 @@ function encode(
   state: readonly unknown[],
   rows: Uint8Array = new Uint8Array(),
 ): string {
-  const header = JSON.stringify([VERSION, tool, digestOfArguments(args), ...state]);
+  const header = JSON.stringify([VERSIONS[tool], tool, digestOfArguments(args), ...state]);
   const content = Buffer.concat([Buffer.from(header), Buffer.from([HEADER_END]), rows]);
   return Buffer.concat([content, digest(content)]).toString('base64url');
 }
@@ -156,11 +163,11 @@ function decode(
   const header = Header.safeParse(parseJson(content.toString('utf8', 0, headerEnd)));
   if (!header.success) throw damaged();
   const { version, state } = header.data;
-  if (version !== VERSION) {
-    throw refused('other_server_version', 'The cursor was made by another version of this server.');
-  }
   if (header.data.tool !== tool) {
     throw refused('other_tool', `The cursor was made by another tool, not by ${tool}.`);
+  }
+  if (version !== VERSIONS[tool]) {
+    throw refused('other_server_version', 'The cursor was made by another version of this server.');
   }
   if (header.data.args !== digestOfArguments(args)) {
     throw refused(

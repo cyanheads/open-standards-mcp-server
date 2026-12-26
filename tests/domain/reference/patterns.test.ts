@@ -41,8 +41,17 @@ const SHOWN: [string, ReferenceTarget][] = [
     id('ietf', 'draft-ietf-httpapi-idempotency-key-header', '07'),
   ],
   ['I-D.ietf-oauth-v2-1', id('ietf', 'draft-ietf-oauth-v2-1')],
+  ['urn:ietf:rfc:9110', id('ietf', 'RFC9110')],
+  ['urn:ietf:bcp:14', group('BCP14')],
+  ['urn:ietf:std:97', group('STD97')],
+  ['urn:ietf:fyi:36', group('FYI36')],
+  [
+    'urn:ietf:id:ietf-httpapi-idempotency-key-header-07',
+    id('ietf', 'draft-ietf-httpapi-idempotency-key-header', '07'),
+  ],
   ['WCAG 2.2', series('w3c', 'wcag', '2.2')],
   ['WCAG22', series('w3c', 'wcag', '2.2')],
+  ['WCAG 2.1 AA', series('w3c', 'wcag', '2.1')],
   ['W3C WCAG 2.1', series('w3c', 'wcag', '2.1')],
   [
     'W3C.REC-xml-20081126',
@@ -71,6 +80,7 @@ const SHOWN: [string, ReferenceTarget][] = [
   ['ES2026', series('ecma', 'ECMA262', '2026')],
   ['ES6', series('ecma', 'ECMA262', '2015')],
   ['ECMAScript', series('ecma', 'ECMA262')],
+  ['ECMAScript Internationalization API', series('ecma', 'ECMA402')],
   ['OpenAPI 3.1', series('openapi', 'OPENAPI', '3.1')],
   ['OAS 3.1.1', series('openapi', 'OPENAPI', '3.1.1')],
   ['OpenAPI', series('openapi', 'OPENAPI')],
@@ -133,6 +143,12 @@ describe('REFERENCE_PATTERNS', () => {
     expect(misplaced).toEqual([]);
   });
 
+  it('asks for a version of a NIST framework that is not the one listed, and reads it as no section', () => {
+    expect(matchIdentifier('CSF 1.1')).toEqual(id('nist', 'CSF2.0', '1.1'));
+    expect(matchIdentifier('CSF 2')).toEqual(id('nist', 'CSF2.0'));
+    expect(matchIdentifier('AI RMF 2.0')).toEqual(id('nist', 'AIRMF1.0', '2.0'));
+  });
+
   it('is anchored at both ends and ignores case, so that no identifier is found inside another text', () => {
     const loose = REFERENCE_PATTERNS.filter(
       ({ pattern }) => !/^\^.*\$$/s.test(pattern.source) || pattern.flags !== 'i',
@@ -145,7 +161,15 @@ describe('matchIdentifier', () => {
   it.each<[ReferenceTarget, string[]]>([
     [
       id('ietf', 'RFC9110'),
-      ['rfc 09110', 'RFC no. 9110', 'RFC #9110', 'rfc9110.txt', 'Request for Comments 9110'],
+      [
+        'rfc 09110',
+        'RFC no. 9110',
+        'RFC #9110',
+        'rfc9110.txt',
+        'Request for Comments 9110',
+        'URN:IETF:RFC:9110',
+        'urn:ietf:rfc:09110',
+      ],
     ],
     [id('ietf', 'RFC9110'), ['doi:10.17487/RFC9110', '10.17487/RFC9110']],
     [id('ietf', 'RFC10107'), ['RFC 10107', 'RFC10107']],
@@ -159,6 +183,8 @@ describe('matchIdentifier', () => {
         'DRAFT-IETF-OAUTH-V2-1-18.xml',
         'I-D.ietf-oauth-v2-1-18',
         'I-D.draft-ietf-oauth-v2-1-18',
+        'urn:ietf:id:ietf-oauth-v2-1-18',
+        'URN:IETF:ID:IETF-OAUTH-V2-1-18',
       ],
     ],
     [series('w3c', 'wcag', '2.2'), ['WCAG 2.2', 'wcag22', 'WCAG v2.2', 'WCAG version 2.2']],
@@ -229,6 +255,10 @@ describe('matchIdentifier', () => {
     ['OCI’s words alone', 'distribution'],
     ['a version and no name', '2.2'],
     ['a number of six digits', 'RFC 123456'],
+    ['an IETF parameter URN', 'urn:ietf:params:xml:ns:yang:1'],
+    ['an IETF meeting URN', 'urn:ietf:mtg:118'],
+    ['an IETF URN with draft- repeated', 'urn:ietf:id:draft-ietf-httpbis-semantics-19'],
+    ['trailing text after an IETF URN', 'urn:ietf:rfc:9110 extra'],
     ['no number', 'RFC'],
     ['a month that does not exist', 'GraphQL Smarch 2026'],
     ['text after an identifier', 'RFC 9110 and more'],

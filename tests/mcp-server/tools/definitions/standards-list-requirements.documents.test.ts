@@ -110,7 +110,7 @@ describe('a version', () => {
     expect(await refusal(standardsListRequirements, input)).toEqual({
       code: JsonRpcErrorCode.NotFound,
       reason: 'document_not_found',
-      message: 'Nothing matches "WCAG 2.2". There is no version 2022-01-01.',
+      message: 'Nothing matches "WCAG 2.2". This server lists no version 2022-01-01.',
       hint: 'Pass one of these as version: 2024-12-12, 2023-10-05.',
     });
     expect((await list({ ...input, version: '2023-10-05' })).s.version).toBe('2023-10-05');

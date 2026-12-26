@@ -3,7 +3,7 @@
  * @module src/services/sources/shared/section-roles
  */
 
-import type { SectionRole } from '../../../domain/model.js';
+import type { Block, SectionRole } from '../../../domain/model.js';
 
 /**
  * Tried in order, on the whole heading. A match on its beginning is wrong on real documents: OpenAPI has a "Reference Object", and WCAG a criterion "Change on Request".
@@ -38,7 +38,7 @@ const ROLES: readonly (readonly [SectionRole, RegExp])[] = [
 
 /** "Non-normative information", "B.1 Non normative text", "Variable header non normative example". */
 const NON_NORMATIVE =
-  /^(?:(?:appendix|annex) )?(?:(?:[a-z]|\d+)[\d.]* )?non[- ]?normative\b(?! (?:and|or|portions)\b)|\bnon[- ]?normative examples?$/i;
+  /^(?:(?:appendix|annex) )?(?:[a-z\d][\d.]* )?non[- ]?normative\b(?! (?:and|or|portions)\b)|\bnon[- ]?normative examples?$/i;
 
 /** What stands before the name of an appendix, with its mark: "Appendix A: Revision History", "Appendix A. (Informative) Acknowledgments" in SARIF, and "Appendix: Copyright and Licensing" in GraphQL. */
 const PREFIX =
@@ -123,8 +123,17 @@ export function markedInformative(heading: string): boolean | undefined {
   return mark === undefined ? undefined : mark.toLowerCase() !== 'normative';
 }
 
-/** Whether a paragraph says that its section is information only: "This section is non-normative." Undefined when it says neither. Ask it of a section's first three blocks. */
+/** Whether a paragraph says that its section is information only: "This section is non-normative." Undefined when it says neither. Ask it of a section's first three blocks, as `saysInformative()` does. */
 export function statedInformative(paragraph: string): boolean | undefined {
   if (INFORMATIVE.test(paragraph)) return true;
   return NORMATIVE.test(paragraph) ? false : undefined;
+}
+
+/** Whether a section says in one of its first three blocks that it is information only. Undefined when it says neither. */
+export function saysInformative(blocks: readonly Pick<Block, 'text'>[]): boolean | undefined {
+  for (const { text } of blocks.slice(0, 3)) {
+    const stated = statedInformative(text);
+    if (stated !== undefined) return stated;
+  }
+  return undefined;
 }

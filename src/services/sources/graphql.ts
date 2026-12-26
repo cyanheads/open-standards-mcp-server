@@ -3,16 +3,16 @@
  * @module src/services/sources/graphql
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { CatalogEntry, ParsedSection, SourceStamp } from '../../domain/model.js';
-import { canonicalUrl } from '../../domain/reference/urls.js';
 import { isoDate } from '../../domain/reference/versions.js';
+import { broken } from './shared/broken.js';
 import { documentNotices } from './shared/document-notices.js';
+import { type FetchedPage, fetchPage } from './shared/fetch-page.js';
 import { readHtml, visibleText } from './shared/html-reader.js';
-import { decodeHtml, walkHtml } from './shared/html-walk.js';
+import { walkHtml } from './shared/html-walk.js';
+import { oneLine } from './shared/one-line.js';
 import { isSpecMd, specMd } from './shared/profiles/spec-md.js';
 import type {
-  HttpBody,
   ListedEntry,
   ListLoad,
   ReadRequest,
@@ -21,7 +21,6 @@ import type {
   SourceIo,
 } from './source-adapter.js';
 
-const LIST = 'graphql';
 const LIST_URL = 'https://spec.graphql.org/';
 
 /** Releases are never taken back, so that fewer than there were in December 2026 are a broken list. */
@@ -42,11 +41,6 @@ interface Edition {
   /** `2026-09`. Absent for the draft. */
   version?: string;
 }
-
-const broken = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
-
-const wordsOf = (text: string) => visibleText(text).replace(/\s+/g, ' ').trim();
 
 /** Reads a row: what it is, the edition's name and link, and its date. */
 function editionIn(cells: readonly string[], href: string): Edition {
@@ -87,7 +81,12 @@ function editionsIn(html: string): { draft: Edition; latest: Edition; releases: 
     },
     close({ tag }) {
       if (tag !== 'tr' || cells.length === 0) return;
-      editions.push(editionIn(cells.map(wordsOf), href ?? ''));
+      editions.push(
+        editionIn(
+          cells.map((cell) => oneLine(visibleText(cell))),
+          href ?? '',
+        ),
+      );
     },
     text(piece) {
       const last = cells.length - 1;
@@ -147,18 +146,11 @@ async function loadEditions(have: SourceStamp | undefined, io: SourceIo): Promis
   return { state: 'loaded', stamp: answer.stamp, entries };
 }
 
-/** Reads the answer for an edition, whose page must be that edition and whole. */
-function sectionsIn(
-  answer: HttpBody<Uint8Array>,
-  { id, title }: CatalogEntry,
-  url: string,
-): ParsedSection[] {
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The address of ${id} leads to ${answer.url}.`);
-  }
-  const html = decodeHtml(answer.body, answer.contentType);
+/** Reads the page of an edition, which must be that edition and whole. */
+function sectionsIn(page: FetchedPage, { id, title }: CatalogEntry): ParsedSection[] {
+  const { html, url } = page;
   if (!isSpecMd(html)) throw broken(url, `The page at ${url} is not a specification.`);
-  const document = readHtml([{ html, url }], specMd);
+  const document = readHtml([page], specMd);
   if (!document.complete) throw broken(url, `The page of ${id} was cut off.`);
   // "September 2026 Edition", "Working Draft – October 2016", and for the draft "Current Working Draft".
   const printed = document.sections.find(({ role }) => role === 'front')?.blocks[0]?.text ?? '';
@@ -177,10 +169,9 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
   if (url === undefined || name === undefined) {
     throw new Error(`${id} has no address or no date in the catalog.`);
   }
-  const answer = await io.http.bytes({ url, have, expect: [404] }, io);
-  if (answer.state === 'unchanged') return { state: 'unchanged' };
-  if (answer.state === 'status') return { state: 'unreadable', why: 'broken_link' };
-  const sections = sectionsIn(answer, entry, url);
+  const page = await fetchPage({ name: id, url, have }, io);
+  if (page.state !== 'ok') return page;
+  const sections = sectionsIn(page, entry);
   const notices = documentNotices(sections);
   // Facebook gave the releases before 2018 under the BSD licence, whose text is on the title page.
   const isBsd = notices.legal?.includes('Redistribution and use in source and binary forms');
@@ -192,7 +183,7 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
       isLatest: true,
       partial: false,
       sections,
-      stamp: answer.stamp,
+      stamp: page.stamp,
       statusText: [currency.status, published].filter(Boolean).join(', '),
       ...notices,
       ...(isBsd && { licence: { name: 'BSD 3-Clause', url } }),
@@ -202,12 +193,8 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
 
 /** The releases of the GraphQL specification, each with one text that never changes, and the working draft, which does. */
 export const graphqlAdapter: SourceAdapter = {
-  parserVersion: 1,
-  lists: [{ id: LIST, bodies: ['graphql'], ids: /^GRAPHQL(?:-|$)/i, refreshHours: 24 }],
-  loadList(id, have, io) {
-    return id === LIST
-      ? loadEditions(have, io)
-      : Promise.reject(new Error(`The GraphQL source has no list "${id}".`));
-  },
+  parserVersion: 2,
+  lists: [{ id: 'graphql', bodies: ['graphql'], ids: /^GRAPHQL(?:-|$)/i, refreshHours: 24 }],
+  loadList: (_id, have, io) => loadEditions(have, io),
   read,
 };

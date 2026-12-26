@@ -122,13 +122,22 @@ export function pairSections(
     }
   }
 
+  const numberKey = (number: string) =>
+    number
+      .toLowerCase()
+      .split('.')
+      .map((part) => part.replace(/^0+(?=\d)/, ''))
+      .join('.');
   const identified = newSections.filter(({ section }) => isIdentified(section));
   const byId = groupBy(identified, ({ section }) => section.id);
-  const byNumber = groupBy(identified, ({ section }) => section.number);
+  const byNumber = groupBy(identified, ({ section }) =>
+    section.number === undefined ? undefined : numberKey(section.number),
+  );
   for (const from of oldSections) {
     if (!isIdentified(from.section)) continue;
     const { id, number } = from.section;
-    const [to] = byId.get(id) ?? (number === undefined ? [] : (byNumber.get(number) ?? []));
+    const [to] =
+      byId.get(id) ?? (number === undefined ? [] : (byNumber.get(numberKey(number)) ?? []));
     pair(from, to, 'identifier');
   }
 

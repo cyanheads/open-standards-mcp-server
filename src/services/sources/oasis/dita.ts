@@ -3,13 +3,14 @@
  * @module src/services/sources/oasis/dita
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { Locator, ParsedSection } from '../../../domain/model.js';
 import { decodeEscapes } from '../../../domain/reference/urls.js';
 import { nameKey } from '../../../domain/text.js';
+import { broken } from '../shared/broken.js';
 import { type ContentsLink, readPageSet } from '../shared/html-pages.js';
 import type { HtmlPage } from '../shared/html-reader.js';
 import { type HtmlElement, walkHtml } from '../shared/html-walk.js';
+import { oneLine } from '../shared/one-line.js';
 import { dita } from '../shared/profiles/dita.js';
 import type { SourceIo } from '../source-adapter.js';
 
@@ -46,7 +47,7 @@ export function topicLines({ html, url }: HtmlPage): TopicLine[] {
       const fragment = decodeEscapes(address.hash.slice(1));
       address.hash = '';
       if (!address.href.startsWith(folder) || address.href === url) return;
-      lines.push({ fragment, number, page: address.href, text: text.replace(/\s+/g, ' ').trim() });
+      lines.push({ fragment, number, page: address.href, text: oneLine(text) });
     },
     text(text) {
       if (line === undefined) return;
@@ -171,10 +172,12 @@ export async function readTopics(
       check({ html, url }, { complete }) {
         // Every page links back: "Return to main page."
         if (complete && html.includes(`${file}#`)) return;
-        const message = complete
-          ? `The page is not one of the document at ${first.url}.`
-          : 'The page was cut off.';
-        throw serviceUnavailable(message, { reason: 'source_unavailable', url });
+        throw broken(
+          url,
+          complete
+            ? `The page is not one of the document at ${first.url}.`
+            : 'The page was cut off.',
+        );
       },
     },
     [],

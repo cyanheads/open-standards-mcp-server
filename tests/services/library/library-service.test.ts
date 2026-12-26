@@ -320,6 +320,23 @@ describe('a document without a text that can be read', () => {
     expect(world.asked()).toHaveLength(2);
   });
 
+  it('is remembered by calls while the fill waits for its next try', async () => {
+    const world = await openLists(rfc(() => ({ state: 'unreadable', why: 'too_large' })));
+    await world.database.lease.take();
+    await open(world, 'RFC1', { who: fill(world) });
+    const { rowid = 0 } = storedOf(world, 'RFC1') ?? {};
+    await world.database.write(() =>
+      world.documents.fail(rowid, 'too_large', world.clock.now(), 1),
+    );
+    expect(storedOf(world, 'RFC1')?.state).toBe('pending');
+    expect(await open(world, 'RFC1')).toMatchObject({ state: 'unreadable', why: 'too_large' });
+    expect(world.library.latest(world.entry('RFC1'))).toMatchObject({ error: 'too_large' });
+    expect(world.asked()).toEqual(['read RFC1']);
+    // The fill's own next try does ask.
+    await open(world, 'RFC1', { who: fill(world) });
+    expect(world.asked()).toEqual(['read RFC1', 'read RFC1']);
+  });
+
   it('is asked for each time when only its link is broken', async () => {
     let isBroken = true;
     const world = await openLists(

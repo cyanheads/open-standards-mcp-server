@@ -192,12 +192,16 @@ export interface SourceAdapter {
   readonly parserVersion: number;
   /** Absent on an adapter that only supplies a list, such as webref. */
   read?(request: ReadRequest, io: SourceIo): Promise<ReadResult>;
-  /** The publisher's own changes between two versions. `more` is the address of its whole list when that holds more than is returned. */
+  /** The publisher's own changes between two versions. `more` is the address of its whole list when that holds more than is returned. `limited` is set when a fixed cap cut the list short. */
   statedChanges?(
     older: ParsedDocument,
     newer: ParsedDocument,
     io: SourceIo,
-  ): Promise<{ changes: StatedChange[]; more?: string }>;
+  ): Promise<{
+    changes: StatedChange[];
+    limited?: { count: number; oldest: string };
+    more?: string;
+  }>;
   /** The version in force on a date, for sources whose versions are too many to list. `date` is `YYYY-MM-DD`, and the version is the last one of that day. Undefined: the date is before the first version. */
   versionAt?(entry: CatalogEntry, date: string, io: SourceIo): Promise<DocumentVersion | undefined>;
   /** Newest first. Absent: every entry has one version. */

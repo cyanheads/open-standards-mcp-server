@@ -304,10 +304,8 @@ describe('the list', () => {
     expect(requests.filter((request) => 'ifNoneMatch' in request)).toEqual([]);
   });
 
-  it('is the only one', async () => {
-    const { io, requests } = fakeHosts(usual());
-    await expect(ecmaAdapter.loadList('ecma262', none, io)).rejects.toThrow('"ecma262"');
-    expect(requests).toEqual([]);
+  it('is the only one, read once a day', () => {
+    expect(ecmaAdapter.lists).toEqual([{ id: 'ecma', bodies: ['ecma'], refreshHours: 24 }]);
   });
 });
 

@@ -3,11 +3,11 @@
  * @module src/services/sources/ietf-rfc
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { ParsedSection } from '../../domain/model.js';
 import { nameKey } from '../../domain/text.js';
 import { loadErrata } from './ietf-rfc/errata.js';
 import { loadNeverIssued, loadRfcIndex } from './ietf-rfc/rfc-index.js';
+import { broken } from './shared/broken.js';
 import { documentNotices } from './shared/document-notices.js';
 import { readHtml } from './shared/html-reader.js';
 import { decodeHtml, generatorOf, walkHtml } from './shared/html-walk.js';
@@ -91,19 +91,14 @@ async function read({ entry, have }: ReadRequest, io: SourceIo): Promise<ReadRes
   const expected = id.slice('RFC'.length);
   const { isWhole, number, sections } = readPage(html, expected, { title, url });
   if (number === undefined || Number(number) !== Number(expected)) {
-    throw serviceUnavailable(
+    throw broken(
+      url,
       number === undefined
         ? `The page for ${id} is not that RFC.`
         : `The page for ${id} holds RFC ${number}.`,
-      { reason: 'source_unavailable', url },
     );
   }
-  if (!isWhole) {
-    throw serviceUnavailable(`The page of ${id} was cut off.`, {
-      reason: 'source_unavailable',
-      url,
-    });
-  }
+  if (!isWhole) throw broken(url, `The page of ${id} was cut off.`);
   return {
     state: 'read',
     document: {
@@ -124,7 +119,7 @@ async function read({ entry, have }: ReadRequest, io: SourceIo): Promise<ReadRes
  * `ParsedDocument.version` is the date in the index, which is less precise while the XML index stands in for the JSON one. It says nothing about whether a stored copy is current.
  */
 export const ietfRfcAdapter: SourceAdapter = {
-  parserVersion: 1,
+  parserVersion: 2,
   lists: [
     { id: 'ietf-rfc', bodies: ['ietf'], ids: /^(?:RFC|BCP|STD|FYI)\d+$/i, refreshHours: 24 },
     {

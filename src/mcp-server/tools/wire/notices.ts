@@ -117,6 +117,8 @@ function pagesOf(blocks: readonly Pick<Block, 'page'>[]): string {
 
 /** U+FFFD, and characters whose meaning is a font's own. */
 const UNREAD_CHARACTER = new RegExp(`[${String.fromCodePoint(0xfffd)}\\p{Co}]`, 'u');
+/** A text that writes about U+FFFD prints it on purpose, as the URL Standard does. */
+const NAMES_THE_CHARACTER = /U\+FFFD|replacement character/i;
 
 const REASONS: ReadonlyMap<string | undefined, string> = new Map<UnreadableReason, string>([
   ['no_text', 'the publisher offers none in a form it reads'],
@@ -156,7 +158,13 @@ const standingRules: readonly Rule[] = [
     const [change, their, them] =
       updatedBy.length === 1 ? ['changes', 'Its', 'it'] : ['change', 'Their', 'them'];
     const name = nameOf(shown);
-    return `${namesOf(updatedBy, shown)} ${change} ${name}. ${their} changes are not in this text. Read ${them} too before relying on ${name}.`;
+    const updaters = listed.format(
+      updatedBy.map(({ document, isCurrent, title }) => {
+        const label = document ?? title;
+        return isCurrent === false ? `${label} (no longer current)` : label;
+      }),
+    );
+    return `${updaters} ${change} ${name}. ${their} changes are not in this text. Read ${them} too before relying on ${name}.`;
   },
   (shown) => {
     const { isCurrent, isDraft, newerInSeries } = shown.currency;
@@ -192,7 +200,9 @@ const textRules: readonly Rule[] = [
     return `The text of ${entry.id} was extracted from a PDF. Check ${pagesOf(paged)} of the file before quoting a table, a formula, or a line break.`;
   },
   ({ blocks = [], entry }) => {
-    const unread = blocks.filter(({ text }) => UNREAD_CHARACTER.test(text));
+    const unread = blocks.filter(
+      ({ text }) => UNREAD_CHARACTER.test(text) && !NAMES_THE_CHARACTER.test(text),
+    );
     if (unread.length === 0) return;
     const where = unread.every(({ page }) => page !== undefined)
       ? `on ${pagesOf(unread)} of ${entry.id}`

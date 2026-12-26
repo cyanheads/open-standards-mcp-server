@@ -14,6 +14,7 @@ import {
   SharedLoads,
   SYSTEM_CLOCK,
   throwIfCancelled,
+  within,
 } from '../catalog/shared-loads.js';
 import type { CallScope, ReadResult } from '../sources/source-adapter.js';
 import { storeFailure } from '../store/database.js';
@@ -96,7 +97,8 @@ interface Kept {
   why?: Unreadable['why'];
 }
 
-const REASONS: ReadonlyMap<string | undefined, Unreadable['why']> = new Map(
+/** Why a document has no text that can be read, as its row in the store has it. Any other error there is a failure that can pass. */
+export const UNREADABLE_REASONS: ReadonlyMap<string | undefined, Unreadable['why']> = new Map(
   (['no_text', 'too_large', 'too_long', 'broken_link'] as const).map((why) => [why, why]),
 );
 
@@ -139,10 +141,10 @@ export class LibraryService {
     const target = this.#target({ entry });
     const stored = target && this.#options.documents.find(target.row);
     if (!stored) return;
-    const { stamp, state, version } = stored;
+    const { error, stamp, state, version } = stored;
     const isListed = stamp
       ? isStillLatest({ stamp, version }, target.entry, this.#clock.now())
-      : state === 'unreadable';
+      : state === 'unreadable' || UNREADABLE_REASONS.has(error);
     return isListed ? stored : undefined;
   }
 
@@ -255,7 +257,10 @@ export class LibraryService {
     if (!stored) return;
     const { stamp, state } = stored;
     const now = this.#clock.now();
-    const why = state === 'unreadable' ? REASONS.get(stored.error) : undefined;
+    // The fill has been told to read it again.
+    const isQueued = priority === 'fill' && state === 'pending';
+    // Between two tries of the fill the document is in its queue, with the reason of the last one.
+    const why = isQueued ? undefined : UNREADABLE_REASONS.get(stored.error);
     // Asking for a broken link again costs one request, and it can have been mended.
     const isNoted =
       why !== undefined &&
@@ -266,8 +271,6 @@ export class LibraryService {
       return isNoted ? { isSound: true, why } : undefined;
     }
     if (isNoted) return { isSound: true, stored, why };
-    // The fill has been told to read it again.
-    const isQueued = priority === 'fill' && state === 'pending';
     const isDue = isCheckDue({ stamp }, entry, { now, refreshMs });
     return { isSound: !isQueued && !isDue && isParsedAlike(stored, adapter), stored };
   }
@@ -308,12 +311,7 @@ export class LibraryService {
       const asked = JSON.stringify(wanted);
       const isMine = this.#reads.startedAt(key) === undefined;
       const isSpare = scope.priority === 'call' && best !== undefined && hasAll(best);
-      const waitUntil = isSpare ? this.#clock.now() + CHECK_WAIT_MS : scope.deadlineAt;
-      const wait: CallScope = {
-        deadlineAt: Math.min(scope.deadlineAt, waitUntil),
-        priority: scope.priority,
-        signal: scope.signal,
-      };
+      const wait = isSpare ? within(scope, CHECK_WAIT_MS, this.#clock) : scope;
       const reading = await this.#join(target, key, wanted, scope, wait);
       if (reading.state === 'failed' && !isMine) {
         const { error } = reading;

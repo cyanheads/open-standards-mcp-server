@@ -118,7 +118,7 @@ function addLines(block: TextBlock, { ids, lastPage, lines }: TextBlock): void {
 }
 
 /** Adds the rows of the next page. The row that the page break divides is one row again. */
-function addRows(table: TableBlock, { ids, lastPage, rows }: TableBlock): void {
+function addRows(table: TableBlock, { ids, lastPage, rows, spans }: TableBlock): void {
   const last = table.rows.at(-1);
   const [first] = rows;
   const isDivided = last !== undefined && first !== undefined && last.index === first.index;
@@ -134,6 +134,7 @@ function addRows(table: TableBlock, { ids, lastPage, rows }: TableBlock): void {
   for (const row of isDivided ? rows.slice(1) : rows) table.rows.push(row);
   table.lastPage = lastPage;
   if (ids) table.ids = [...(table.ids ?? []), ...ids];
+  if (spans && !table.spans) table.spans = spans;
 }
 
 /**

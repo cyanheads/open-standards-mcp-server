@@ -9,7 +9,7 @@ import type { BodyId, CatalogEntry, DocumentVersion } from '../../domain/model.j
 import { normaliseText } from '../../domain/text.js';
 import type { CatalogAnswer, CatalogService } from '../catalog/catalog-service.js';
 import type { UnreadList } from '../catalog/list-loader.js';
-import type { Clock } from '../catalog/shared-loads.js';
+import { type Clock, within } from '../catalog/shared-loads.js';
 import { quotaEndsAt } from '../http/host-client.js';
 import type { LibraryService, Miss, OpenOutcome } from '../library/library-service.js';
 import type { CallScope } from '../sources/source-adapter.js';
@@ -117,13 +117,6 @@ export function given<T extends string>(values: readonly T[] | undefined): T[] |
 export const folded = (values: readonly string[]): string[] =>
   [...new Set(values.map((value) => normaliseText(value).toLowerCase()))].sort();
 
-/** The call's scope, ending `ms` from now at the latest. */
-export const within = (
-  { deadlineAt, priority, signal }: CallScope,
-  clock: Clock,
-  ms: number,
-): CallScope => ({ deadlineAt: Math.min(deadlineAt, clock.now() + ms), priority, signal });
-
 const listed = new Intl.ListFormat('en');
 
 /**
@@ -206,7 +199,7 @@ export class SearchReads {
       missed.push({ at, not: { reason: 'older_version', reference, entry, version } });
       return false;
     });
-    const { outcomes, wasStored } = await this.#openNamed(usable, within(scope, clock, NAMED_MS));
+    const { outcomes, wasStored } = await this.#openNamed(usable, within(scope, NAMED_MS, clock));
 
     const found = new Map<number, NamedDocument>();
     const late: CatalogEntry[] = [];
@@ -251,7 +244,7 @@ export class SearchReads {
     const { catalog, clock, fill, library, search } = this.#options;
     const rowids = search.unread(query, index, { limit: MOST_UNNAMED, now: clock.now() });
     const requests = [...catalog.entries(rowids).values()].map((entry) => ({ entry }));
-    const outcomes = await library.openMany(requests, within(scope, clock, UNNAMED_MS));
+    const outcomes = await library.openMany(requests, within(scope, UNNAMED_MS, clock));
     const notSearched: NotSearched[] = [];
     const late: CatalogEntry[] = [];
     for (const outcome of outcomes) {
@@ -332,7 +325,7 @@ export class SearchReads {
     const { catalog, clock } = this.#options;
     const wanted = new Map<string, Wanted>();
     const missed: Missed[] = [];
-    const time = within(scope, clock, CITATIONS_MS);
+    const time = within(scope, CITATIONS_MS, clock);
     let next = 0;
     while (next < references.length) {
       const room = MOST_NAMED - wanted.size;

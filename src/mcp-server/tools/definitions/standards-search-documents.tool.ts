@@ -63,6 +63,16 @@ const resultSchema = z
       .optional()
       .describe('Its working group, committee, or series. Absent when the publisher names none.'),
     ...standingShape,
+    matched: z
+      .enum(['all_words', 'some_words'])
+      .optional()
+      .describe(
+        'Whether it has every word of query, or is what query is a name of, or has only some of the words. missing_words names the rest. Absent when the call has no query.',
+      ),
+    missing_words: z
+      .array(z.string())
+      .optional()
+      .describe('The words and phrases of query that it does not have. Given for some_words.'),
     superseded_by: z
       .array(z.string())
       .describe(
@@ -79,7 +89,17 @@ const resultSchema = z
 
 const outputSchema = z.object({
   total: z.number().describe('How many documents match, on all pages.'),
-  results: z.array(resultSchema).describe('The documents, in the order that sort asks for.'),
+  total_some_words: z
+    .number()
+    .optional()
+    .describe(
+      'Given when no document has every word of query, so that total is 0 and results are documents with some of them: how many there are, on all pages.',
+    ),
+  results: z
+    .array(resultSchema)
+    .describe(
+      'The documents, in the order that sort asks for. Those with only some of the words are ordered by how many they have, and then as sort asks.',
+    ),
   next_cursor: z
     .string()
     .optional()
@@ -88,7 +108,8 @@ const outputSchema = z.object({
 
 type Row = z.infer<typeof resultSchema>;
 
-function toRow({ entry, text }: DocumentResult): Row {
+function toRow({ entry, missing, text }: DocumentResult, hasQuery: boolean): Row {
+  const matched = missing.length > 0 ? ('some_words' as const) : ('all_words' as const);
   const { body, currency, group, id, published, title, url } = entry;
   return known({
     id,
@@ -97,6 +118,8 @@ function toRow({ entry, text }: DocumentResult): Row {
     published,
     group,
     ...standing(currency),
+    matched: hasQuery ? matched : undefined,
+    missing_words: missing.length > 0 ? missing : undefined,
     superseded_by: currency.supersededBy.map((ref) => ref.document ?? ref.title),
     text,
     url,
@@ -114,10 +137,15 @@ const ARGUMENTS: Readonly<Record<FilterName, string>> = {
   includeDrafts: 'include_drafts',
 };
 
-function emptyNotice({ query, relaxed }: DocumentResults): string {
+function emptyNotice({ backwardsDates, query, relaxed, totalSomeWords }: DocumentResults): string {
   const found = query
-    ? 'No title, abstract, or keyword matches.'
+    ? totalSomeWords === undefined
+      ? 'No title, abstract, or keyword matches.'
+      : 'No document has all of these words in its title, abstract, or keywords. These have some of them, and missing_words names the rest.'
     : 'No document fits these filters.';
+  if (backwardsDates) {
+    return `${found} published_after (${backwardsDates.after}) is later than published_before (${backwardsDates.before}), so no date fits both.`;
+  }
   if (relaxed) {
     const { total, without } = relaxed;
     return `${found} Without ${ARGUMENTS[without]} there ${total === 1 ? 'is' : 'are'} ${total}.`;
@@ -132,10 +160,21 @@ function searchNotices(
   found: DocumentResults,
   bodies: readonly BodyId[] = [],
 ): (string | undefined)[] {
-  const { leftAtEnd, query, total, unknownStatuses, unread, withoutStaleDrafts: stale } = found;
+  const {
+    leftAtEnd,
+    query,
+    total,
+    unknownGroup,
+    unknownStatuses,
+    unread,
+    withoutStaleDrafts: stale,
+  } = found;
   const publishers = either.format(bodies.map((body) => BODIES[body].name));
   return [
     total === 0 ? emptyNotice(found) : undefined,
+    unknownGroup === undefined
+      ? undefined
+      : `No ${unknownGroup.scoped && bodies.length > 0 ? `${publishers} ` : ''}document has the group "${unknownGroup.group}". Groups are known for the IETF (httpbis), OASIS (mqtt), and MCP (Standards Track). For another publisher, give words of a title in query.`,
     ...unknownStatuses.map(
       (status) =>
         `No ${bodies.length > 0 ? `${publishers} ` : ''}document has the status "${status}". standards_list_reference with topic statuses lists them.`,
@@ -162,6 +201,7 @@ const resultLines = (row: Row): string =>
     `${code(row.id)}: ${link(row.title, row.url)}`,
     list([
       line(...standingParts(row), codes('superseded_by', row.superseded_by)),
+      line(fact('matched', row.matched), codes('missing_words', row.missing_words)),
       line(
         fact('body', row.body),
         fact('published', row.published),
@@ -178,14 +218,16 @@ export const standardsSearchDocuments = tool('standards_search_documents', {
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     query: optionalText(
-      'Words from the title, abstract, or keywords. A document has to have all of them. Needed unless bodies, statuses, group, or a date is given.',
+      'Words from the title, abstract, or keywords, or phrases in double quotes. Two words side by side also match as one: web socket finds WebSocket. When no document has all of them, those with some are listed, the most words first. Words such as "the" and "of", and must, shall, should, and may, are not looked for outside a phrase. Needed unless bodies, statuses, group, or a date is given.',
     ),
     bodies: bodiesInput('Only documents of these publishers.'),
     statuses: optionalReferences(
       50,
       "Only documents with one of these statuses, in the publisher's own terms and in any case, such as Proposed Standard. standards_list_reference with topic statuses lists them.",
     ),
-    group: optionalText('Only documents of this working group or committee, such as httpbis.'),
+    group: optionalText(
+      "Only documents of this group: an IETF working group (httpbis) or an OASIS committee (mqtt) by its short name, or the type of an MCP proposal (Standards Track). Other publishers' documents have none.",
+    ),
     published_after: optionalText(
       'Only documents published on this date or later: YYYY, YYYY-MM, or YYYY-MM-DD. A document whose date is less precise matches when any day in it does.',
     ),
@@ -198,7 +240,7 @@ export const standardsSearchDocuments = tool('standards_search_documents', {
     ),
     sort: optionalChoice(
       ['relevance', 'newest'],
-      'relevance unless given, which puts current published documents first and drafts by individuals last. Without a query it is always newest.',
+      'relevance unless given, which puts the documents that query is a name of first (SMTP, TLS 1.3), then current published ones, and drafts by individuals last. Without a query it is always newest.',
     ),
     limit: limitInput(PAGE, 'documents'),
     cursor: cursorInput(),
@@ -266,15 +308,20 @@ export const standardsSearchDocuments = tool('standards_search_documents', {
 
     return {
       total: found.total,
-      results: found.results.map(toRow),
+      ...(found.totalSomeWords !== undefined && { total_some_words: found.totalSomeWords }),
+      results: found.results.map((result) => toRow(result, found.query !== undefined)),
       ...(found.nextCursor !== undefined && { next_cursor: found.nextCursor }),
     };
   },
 
-  format: ({ next_cursor, results, total }) => [
+  format: ({ next_cursor, results, total, total_some_words }) => [
     {
       type: 'text',
-      text: blocks(fact('total', total), ...results.map(resultLines), more(next_cursor)),
+      text: blocks(
+        line(fact('total', total), fact('total_some_words', total_some_words)),
+        ...results.map(resultLines),
+        more(next_cursor),
+      ),
     },
   ],
 });

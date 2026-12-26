@@ -48,6 +48,7 @@ async function catalog(entries: readonly ListedEntry[]): Promise<void> {
     urls: [],
     tier: 1,
     isCurrent: !REPLACED.has(id),
+    isDraft: id === 'new-draft',
   }));
   const prepared = await entryStore.prepareList({
     state: 'loaded',
@@ -138,7 +139,7 @@ describe('the spelling of a term', () => {
     expect(not.map((each) => [each, find(each).total])).toEqual(not.map((each) => [each, 0]));
   });
 
-  it('decides the order: as it was asked for, then the newest document, then the row', async () => {
+  it('decides the order: as it was asked for, then the newest of equal documents, then the row', async () => {
     await putList(
       'webref',
       define('Nonces', { entryId: 'undated', anchor: 'a' }),
@@ -154,6 +155,60 @@ describe('the spelling of a term', () => {
     expect(anchors('Nonces')).toEqual(['c', 'd', 'b', 'a', 'f', 'e']);
     // By date alone: 2026-11-02 twice, 2022-06, 2015-01-01, 2014-06, and none.
     expect(anchors('NONCE')).toEqual(['c', 'd', 'f', 'e', 'b', 'a']);
+  });
+});
+
+describe('the order of definitions spelled the same way', () => {
+  const anchors = (term: string) =>
+    find(term).definitions.map(({ definition }) => definition.anchor);
+
+  it('is given without the colon that a section of terms prints after it, and one that is marked as it is', async () => {
+    const term = (printed: string) => define(printed, { basis: 'terminology_section' });
+    await putDocument('RFC1', 'index', term('JWT access token:'), term('access token :'));
+    await putDocument('fetch', 'index', define('access token'), define('about:'));
+    expect(find('access token').definitions.map(({ definition }) => definition.term)).toEqual([
+      'access token',
+      'access token',
+    ]);
+    expect(find('about').definitions[0]?.definition.term).toBe('about:');
+    expect(store.similar('access token', EVERYWHERE, 5).terms).toEqual(['JWT access token']);
+  });
+
+  it('has a published document before a newer draft', async () => {
+    await catalog([
+      ...ENTRIES,
+      listed('w3c', 'new-draft', { published: '2026-12-23', status: 'Working Draft' }),
+    ]);
+    await putList(
+      'webref',
+      define('origin', { entryId: 'new-draft', anchor: 'draft' }),
+      define('origin', { entryId: 'RFC2', anchor: 'published' }),
+    );
+    expect(anchors('origin')).toEqual(['published', 'draft']);
+  });
+
+  it('has a term that stands by itself before one that belongs to an interface, whatever their dates', async () => {
+    await putList(
+      'webref',
+      define('origin', { entryId: 'fetch', anchor: 'member', definedFor: 'Request' }),
+      define('origin', { entryId: 'RFC1', anchor: 'concept' }),
+    );
+    expect(anchors('origin')).toEqual(['concept', 'member']);
+  });
+
+  it('has a place that only names the term after every place that says what it is', async () => {
+    await putDocument(
+      'fetch',
+      'index',
+      define('origin', { anchor: 'imported', text: 'Origin' }),
+      define('origin', { anchor: 'defined', text: 'origin\nWhere a request is from.' }),
+    );
+    await putDocument(
+      'old-spec',
+      'index',
+      define('origin', { anchor: 'old', text: 'An origin is one of these.' }),
+    );
+    expect(anchors('origin')).toEqual(['defined', 'old', 'imported']);
   });
 });
 
@@ -598,5 +653,55 @@ describe('other terms with the same words', () => {
 
   it.each(['walrus', 'client server', '', '§'])('are none for %j', (term) => {
     expect(similar(term)).toEqual({ terms: [], total: 0 });
+  });
+
+  it('offers joined and spaced spellings before longer terms, in both directions', async () => {
+    await putList(
+      'nist-glossary',
+      define('multifactor authentication', { entryId: 'fetch' }),
+      define('multi-factor authentication', { entryId: 'RFC1' }),
+      define('multi-factor authentication (MFA)', { entryId: 'RFC1' }),
+      define('ciphertext', { entryId: 'fetch' }),
+      define('cipher text', { entryId: 'RFC1' }),
+    );
+    expect(similar('multifactor authentication')).toEqual({
+      terms: ['multi-factor authentication'],
+      total: 1,
+    });
+    expect(similar('multi-factor authentication')).toEqual({
+      terms: ['multifactor authentication', 'multi-factor authentication (MFA)'],
+      total: 2,
+    });
+    expect(similar('ciphertext')).toEqual({ terms: ['cipher text'], total: 1 });
+    expect(similar('cipher text')).toEqual({ terms: ['ciphertext'], total: 1 });
+  });
+
+  it('ranks in_text definitions after marked, glossary, and terminology_section definitions', async () => {
+    await putDocument(
+      'RFC1',
+      'index',
+      define('idempotent', { entryId: 'RFC1', basis: 'in_text', anchor: 'r1', text: 'In text.' }),
+      define('idempotent', {
+        entryId: 'RFC1',
+        basis: 'terminology_section',
+        anchor: 'r2',
+        text: 'In terminology.',
+      }),
+    );
+    await putList(
+      'nist-glossary',
+      define('idempotent', {
+        entryId: 'SP800-63',
+        basis: 'glossary',
+        anchor: 'g1',
+        text: 'Glossary.',
+      }),
+    );
+    const { definitions } = find('idempotent');
+    expect(definitions.map(({ definition: { basis } }) => basis)).toEqual([
+      'glossary',
+      'terminology_section',
+      'in_text',
+    ]);
   });
 });

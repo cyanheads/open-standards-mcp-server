@@ -538,4 +538,112 @@ describe('diffStatements', () => {
       added: [],
     });
   });
+
+  it('pairs unpadded NIST requirement numbers (3.5.3, 3.5.1e) with zero-padded Rev. 3 numbers (03.05.03, 03.05.01E)', () => {
+    const rev2: ComparedDocument = {
+      entry: { body: 'nist', id: 'SP800-171r2', series: 'SP800-171' },
+      document: {
+        entryId: 'SP800-171r2',
+        isLatest: false,
+        partial: false,
+        stamp: { readAt: '2026-12-25T00:00:00Z' },
+        version: '2',
+        sections: [
+          {
+            id: '3.5.3',
+            number: '3.5.3',
+            heading: '',
+            level: 3,
+            role: 'body',
+            informative: false,
+            url: 'https://nist.test/#3.5.3',
+            blocks: [
+              {
+                kind: 'paragraph',
+                text: '3.5.3 Use multifactor authentication.',
+                ids: ['3.5.3'],
+                requirements: [{ id: '3.5.3', text: '3.5.3 Use multifactor authentication.' }],
+              },
+            ],
+          },
+          {
+            id: '3.5.1e',
+            number: '3.5.1e',
+            heading: '',
+            level: 3,
+            role: 'body',
+            informative: false,
+            url: 'https://nist.test/#3.5.1e',
+            blocks: [
+              {
+                kind: 'paragraph',
+                text: '3.5.1e Identify and authenticate.',
+                ids: ['3.5.1e'],
+                requirements: [{ id: '3.5.1e', text: '3.5.1e Identify and authenticate.' }],
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const rev3: ComparedDocument = {
+      entry: { body: 'nist', id: 'SP800-171r3', series: 'SP800-171' },
+      document: {
+        entryId: 'SP800-171r3',
+        isLatest: true,
+        partial: false,
+        stamp: { readAt: '2026-12-25T00:00:00Z' },
+        version: '3',
+        sections: [
+          {
+            id: '03.05.03',
+            number: '03.05.03',
+            heading: 'Multifactor Authentication',
+            level: 2,
+            role: 'body',
+            informative: false,
+            url: 'https://nist.test/#03.05.03',
+            blocks: [
+              {
+                kind: 'paragraph',
+                text: 'Implement multifactor authentication.',
+                ids: ['03.05.03_smt'],
+                requirements: [
+                  { id: '03.05.03_smt', text: 'Implement multifactor authentication.' },
+                ],
+              },
+            ],
+          },
+          {
+            id: '03.05.01E',
+            number: '03.05.01E',
+            heading: 'Enhanced Auth',
+            level: 2,
+            role: 'body',
+            informative: false,
+            url: 'https://nist.test/#03.05.01E',
+            blocks: [
+              {
+                kind: 'paragraph',
+                text: 'Identify and authenticate systems.',
+                ids: ['03.05.01E_smt'],
+                requirements: [{ id: '03.05.01E_smt', text: 'Identify and authenticate systems.' }],
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const rows = pairSections(rev2, [rev3]);
+    expect(
+      rows.map((row) =>
+        row.change === 'paired'
+          ? [row.matchedBy, row.old.section.id, row.new.section.id]
+          : [row.change],
+      ),
+    ).toEqual([
+      ['identifier', '3.5.3', '03.05.03'],
+      ['identifier', '3.5.1e', '03.05.01E'],
+    ]);
+  });
 });

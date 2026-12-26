@@ -14,6 +14,7 @@ import {
   rowsOf,
   type SpecificationRow,
   SUPERSEDING,
+  seriesListUrl,
   specificationPages,
   specificationRow,
   specificationRows,
@@ -56,7 +57,12 @@ describe('the list of specifications', () => {
     // W3C dates each answer with the time of the request, so its validator says nothing.
     const have = { readAt: READ_AT, lastModified: 'Thu, 24 Dec 2026 04:54:15 GMT' };
     const list = await w3cAdapter.loadList('w3c', have, io);
-    expect(requests).toStrictEqual([{ url: listUrl('', 1) }, { url: listUrl('', 2) }]);
+    expect(requests).toStrictEqual([
+      { url: listUrl('', 1) },
+      { url: listUrl('', 2) },
+      { url: seriesListUrl(1) },
+      { url: seriesListUrl(2) },
+    ]);
     expect(list).toStrictEqual({
       state: 'loaded',
       stamp: { readAt: READ_AT },
@@ -116,7 +122,8 @@ describe('the list of specifications', () => {
     const entries = await load();
     const aliases = (id: string) => entry(entries, id).aliases;
     expect(aliases('did-1.0')).toStrictEqual(['did-core']);
-    expect(aliases('png-2')).toStrictEqual(['PNG']);
+    expect(aliases('png-2')).toStrictEqual([]);
+    expect(aliases('png-3')).toStrictEqual(['PNG']);
     expect(aliases('eu-conf')).toStrictEqual(['NOTE-eu-conf']);
     expect(aliases('WCAG20')).toStrictEqual(['WCAG 2.0']);
     expect(aliases('wcag-3.0')).toStrictEqual([]);
@@ -197,14 +204,82 @@ describe('the list of specifications', () => {
       const history = 'https://www.w3.org/standards/history/';
       for (const [id, url] of [
         ['png-1', `${history}png-1/`],
-        ['png-2', `${TR}PNG/`],
+        ['png-2', `${history}png-2/`],
         ['uievents-old', `${history}uievents-old/`],
         ['w3c-uievents', `${TR}uievents/`],
         ['png-3', `${TR}png-3/`],
       ] as const) {
         expect(entry(entries, id)).toMatchObject({ url, textUrl: url });
       }
+      expect(entry(entries, 'png-3').otherUrls).toStrictEqual([`${TR}PNG/`]);
     });
+  });
+
+  it('moves undated /TR/<series>/ addresses when W3C moved them, and leaves newer or current holders alone', async () => {
+    const base = specificationRow('WCAG22');
+    const make = (
+      shortname: string,
+      series: string,
+      shortlink: string,
+      status: string,
+      date: string,
+    ): SpecificationRow => ({
+      ...base,
+      shortname,
+      title: shortname,
+      shortlink,
+      'series-version': null,
+      _links: {
+        'latest-version': {
+          href: `https://api.w3.org/specifications/${shortname}/versions/${date}`,
+          title: status,
+        },
+        series: { href: `https://api.w3.org/specification-series/${series}` },
+      },
+    });
+    const rows = [
+      ...specificationRows(),
+      // Moved to a newer Recommendation
+      make('wai-aria', 'wai-aria', `${TR}wai-aria/`, 'Recommendation', '20140320'),
+      make('wai-aria-1.2', 'wai-aria', `${TR}wai-aria-1.2/`, 'Recommendation', '20230606'),
+      // Retired holder moved to an earlier-dated Recommendation
+      make('json-ld', 'json-ld', `${TR}json-ld/`, 'Retired', '20201103'),
+      make('json-ld11', 'json-ld', `${TR}json-ld11/`, 'Recommendation', '20200716'),
+      // current-specification is a draft -> series default takes the address
+      make('IndexedDB', 'IndexedDB', `${TR}IndexedDB/`, 'Recommendation', '20150108'),
+      make('IndexedDB-2', 'IndexedDB', `${TR}IndexedDB-2/`, 'Recommendation', '20180130'),
+      make('IndexedDB-3', 'IndexedDB', `${TR}IndexedDB-3/`, 'Working Draft', '20261030'),
+      // API names an older entry -> holder keeps its address
+      make('xml-names', 'xml-names', `${TR}xml-names/`, 'Recommendation', '20091208'),
+      make('xml-names11', 'xml-names', `${TR}xml-names11/`, 'Recommendation', '20060816'),
+    ];
+    const entries = await load(rows);
+    const history = 'https://www.w3.org/standards/history/';
+    expect(entry(entries, 'wai-aria')).toMatchObject({
+      url: `${history}wai-aria/`,
+      textUrl: `${history}wai-aria/`,
+    });
+    expect(entry(entries, 'wai-aria-1.2')).toMatchObject({
+      url: `${TR}wai-aria-1.2/`,
+      otherUrls: [`${TR}wai-aria/`],
+      aliases: ['wai-aria'],
+    });
+    expect(entry(entries, 'json-ld')).toMatchObject({ url: `${history}json-ld/` });
+    expect(entry(entries, 'json-ld11')).toMatchObject({
+      url: `${TR}json-ld11/`,
+      otherUrls: [`${TR}json-ld/`],
+      aliases: ['json-ld'],
+    });
+    expect(entry(entries, 'w3c-IndexedDB')).toMatchObject({ url: `${history}IndexedDB/` });
+    expect(entry(entries, 'IndexedDB-2')).toMatchObject({
+      url: `${TR}IndexedDB-2/`,
+      otherUrls: [`${TR}IndexedDB/`],
+      aliases: ['IndexedDB'],
+    });
+    expect(entry(entries, 'IndexedDB-3').otherUrls).toBeUndefined();
+    expect(entry(entries, 'xml-names')).toMatchObject({ url: `${TR}xml-names/` });
+    expect(entry(entries, 'xml-names11').otherUrls).toBeUndefined();
+    expect(entry(entries, 'w3c-xml')).toMatchObject({ url: `${TR}xml/` });
   });
 
   it('knows an address in other capitals for the same', async () => {
@@ -415,6 +490,23 @@ describe('a series whose versions W3C does not all give', () => {
   });
 });
 
+describe('a retired specification that W3C says is carried on by WHATWG', () => {
+  it('names the standard that carries it on, and keeps the status W3C gives', async () => {
+    const retired = { date: '20200602', status: 'Retired' };
+    const entries = await load([
+      record('cors', 'cors', 'Cross-Origin Resource Sharing', retired),
+      record('webstorage', 'webstorage', 'Web Storage (Second Edition)', retired),
+      record('CDR', 'CDR', 'Compound Document by Reference Framework 1.0', retired),
+    ]);
+    expect(entry(entries, 'w3c-cors')).toMatchObject({
+      status: 'Retired',
+      supersededBy: ['whatwg-fetch'],
+    });
+    expect(entry(entries, 'w3c-webstorage').supersededBy).toStrictEqual(['whatwg-html']);
+    expect(entry(entries, 'w3c-CDR')).not.toHaveProperty('supersededBy');
+  });
+});
+
 describe('W3C’s copies of WHATWG’s standards', () => {
   it.each([
     // Its page still calls it a Recommendation, and its address leads to WHATWG.
@@ -447,6 +539,8 @@ describe('the list of superseded specifications', () => {
       [
         listUrl('', 1),
         listUrl('', 2),
+        seriesListUrl(1),
+        seriesListUrl(2),
         ...SUPERSEDING.map((name) => listUrl(`/${name}/supersedes`)),
         listUrl('/replacing-0/supersedes'),
       ].map((url) => ({ url })),
@@ -492,8 +586,8 @@ describe('the list of superseded specifications', () => {
       version: '1.0',
       published: '2001-09-04',
       status: 'Recommendation',
-      url: `${TR}SVG/`,
-      textUrl: `${TR}SVG/`,
+      url: 'https://www.w3.org/standards/history/SVG/',
+      textUrl: 'https://www.w3.org/standards/history/SVG/',
       indexable: true,
       supersededBy: ['SVG11'],
       newerInSeries: ['SVG11', 'SVG2'],
@@ -629,7 +723,15 @@ describe('the standing of a specification', () => {
       'Retired',
       false,
       false,
-      [{ document: 'w3c-dom', title: 'DOM', url: `${TR}dom/`, status: 'Recommendation' }],
+      [
+        {
+          document: 'w3c-dom',
+          title: 'DOM',
+          url: `${TR}dom/`,
+          status: 'Recommendation',
+          isCurrent: false,
+        },
+      ],
       [],
     ],
   ])('%s, which is a %s', async (id, status, isCurrent, isDraft, supersededBy, newerInSeries) => {

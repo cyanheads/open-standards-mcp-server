@@ -3,7 +3,6 @@
  * @module src/services/sources/oasis/list
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import {
   compareStages,
   type OasisFile,
@@ -11,17 +10,17 @@ import {
   stageStatus,
 } from '../../../domain/reference/oasis-files.js';
 import { canonicalUrl } from '../../../domain/reference/urls.js';
-import { compareVersions } from '../../../domain/reference/versions.js';
+import { compareVersions, isLaterVersion } from '../../../domain/reference/versions.js';
+import { nameKey } from '../../../domain/text.js';
+import { broken } from '../shared/broken.js';
 import { type HtmlElement, type HtmlVisitor, walkHtml } from '../shared/html-walk.js';
+import { oneLine } from '../shared/one-line.js';
 import type { ListedEntry, ListLoad, SourceIo } from '../source-adapter.js';
 import { SAML_GROUP, samlEntries } from './saml.js';
 
 const LIST_URL = 'https://www.oasis-open.org/standards/';
 const LEAST_APPROVALS = 400;
 const LEAST_STANDARDS = 180;
-
-const broken = (message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url: LIST_URL });
 
 /** One document as "Cite as" has it. */
 interface Citation {
@@ -57,8 +56,6 @@ const PARTS: readonly (readonly [string, Part])[] = [
 ];
 
 const LATEST = /\blatest\s+(?:version|stage)\W*$/i;
-
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** Without its brackets, of which some are doubled or missing. */
 const labelOf = (citation: Citation | undefined) =>
@@ -165,7 +162,7 @@ function approvedOn({ date, title }: Approval): string {
   const [, day, month = '', year] = /\b(\d{1,2}) ([A-Z][a-z]{2})[a-z]* (\d{4})\b/.exec(date) ?? [];
   const at = MONTHS.indexOf(month);
   if (day === undefined || at === -1) {
-    throw broken(`OASIS's list has no date for "${title}": "${oneLine(date)}".`);
+    throw broken(LIST_URL, `OASIS's list has no date for "${title}": "${oneLine(date)}".`);
   }
   return `${year}-${String(at / 3 + 1).padStart(2, '0')}-${day.padStart(2, '0')}`;
 }
@@ -231,7 +228,7 @@ function stageOfFile(
   const version =
     merged ?? stage ?? (citedStage || folderStage) ?? (kind === 'standard' ? 'os' : undefined);
   if (version === undefined) {
-    throw broken(`OASIS's list names no stage for "${approval.title}": ${file.url}`);
+    throw broken(LIST_URL, `OASIS's list names no stage for "${approval.title}": ${file.url}`);
   }
   if (isErrata) {
     const number = /-errata-?(\d\d)/i.exec(file.path)?.[1];
@@ -351,7 +348,7 @@ function toLinkOnly(approval: Approval): ListedEntry {
     specification: cited && [cited[1], cited[2]].filter(Boolean).join(' '),
   }[kind];
   const url = links.find((href) => /^https?:/.test(href));
-  if (id === '' || !status) throw broken(`OASIS's list names no stage for "${title}".`);
+  if (id === '' || !status) throw broken(LIST_URL, `OASIS's list names no stage for "${title}".`);
   const version = /\bv(?:ersion )?(\d+(?:\.\d+)*)/i.exec(plain)?.[1];
   const abstract = oneLine(description);
   return {
@@ -369,7 +366,37 @@ function toLinkOnly(approval: Approval): ListedEntry {
   };
 }
 
-/** Adds to each entry what the others of its series say about it. */
+/** The series that a specification goes on in under another name, by the series it was in. PKCS #11 3.1 says that it replaces both. */
+const GOES_ON_IN: ReadonlyMap<string, string> = new Map([
+  ['PKCS11-BASE', 'PKCS11-SPEC'],
+  ['PKCS11-CURR', 'PKCS11-SPEC'],
+]);
+
+/**
+ * What a title calls its specification, and which part of it the document is: `stix` and `part 1 overview` of "STIX(TM) Version 1.2.1. Part 1: Overview".
+ *
+ * An acronym beside the version is a name too: "eXtensible Access Control Markup Language v2.0 (XACML)".
+ */
+function namesIn({ title, version = '' }: ListedEntry): { names: string[]; part: string } {
+  const plain = title.replace(/\(TM\)/gi, '');
+  // The last one counts: "SAML V2.0 Enhanced Client or Proxy Profile Version 2.0" is about that profile.
+  const around = new RegExp(
+    `^(.*)\\b(?:version |v)${version.replaceAll('.', '\\.')}(?!\\d|\\.\\d)(.*)$`,
+    'i',
+  );
+  const [, before = plain, after = ''] = (version && around.exec(plain)) || [];
+  const words = before.replace(/\s+specification\s*$/i, '');
+  const acronym = /\(([\w-]+)\)\s*$/.exec(words)?.[1] ?? /^\s*\(([\w-]+)\)/.exec(after)?.[1];
+  const names = [words.replace(/\([\w-]+\)\s*$/, ''), acronym ?? ''].map(nameKey).filter(Boolean);
+  const part = nameKey(after.replace(/^\s*\([\w-]+\)|\bplus errata \d+\b/gi, ''));
+  return { names, part };
+}
+
+/**
+ * Adds to each entry what the others of its specification say about it.
+ *
+ * OASIS renames files between versions, and then the later ones are in another series: XACML 3.0 has the title of 2.0 and none of its files' names. So the documents with the same title count too, when they are later than all of the entry's own series and of no other part.
+ */
 function inSeries(entries: readonly ListedEntry[]): ListedEntry[] {
   const members = new Map<string, ListedEntry[]>();
   for (const entry of entries) {
@@ -384,18 +411,35 @@ function inSeries(entries: readonly ListedEntry[]): ListedEntry[] {
       return (standards.length > 0 ? standards : series).toSorted(byVersion).at(-1);
     }),
   );
+  const titles = new Map(entries.filter(isText).map((entry) => [entry, namesIn(entry)]));
+  const byName = Map.groupBy(
+    [...titles].flatMap(([entry, { names, part }]) => names.map((name) => ({ entry, name, part }))),
+    ({ name }) => name,
+  );
   return entries.map((entry) => {
-    const { series, version } = entry;
-    const newer = (series === undefined ? [] : (members.get(series) ?? [])).filter(
-      (other) => (compareVersions(other.version ?? '', version ?? '') ?? 0) > 0,
-    );
+    const { series = '', version = '' } = entry;
+    const isLater = (other: ListedEntry, than: string) => isLaterVersion(other.version ?? '', than);
+    const own = (members.get(series) ?? []).filter((other) => isLater(other, version));
+    const { names = [], part = '' } = titles.get(entry) ?? {};
+    const last = own.toSorted(byVersion).at(-1)?.version ?? version;
+    const renamed = names
+      .flatMap((name) => byName.get(name) ?? [])
+      .filter((other) => part === '' || other.part === '' || other.part === part)
+      // Their series can go on under another title.
+      .flatMap((other) => [other.entry, ...(members.get(other.entry.series ?? '') ?? [])]);
+    const further = [...renamed, ...(members.get(GOES_ON_IN.get(series) ?? '') ?? [])];
+    const newer = new Set([...own, ...further.filter((other) => isLater(other, last))]);
     return {
       ...entry,
-      ...(newer.length > 0 && { newerInSeries: newer.map(({ id }) => id) }),
+      ...(newer.size > 0 && { newerInSeries: [...newer].map(({ id }) => id) }),
       ...(usual.has(entry) && { seriesDefault: true }),
     };
   });
 }
+
+/** False for a list of corrections, which can have the title of what it corrects. */
+const isText = ({ id, status }: ListedEntry) =>
+  !ERRATA_ID.test(id) && !status.startsWith('Approved Errata');
 
 const byVersion = (a: ListedEntry, b: ListedEntry) =>
   compareVersions(a.version ?? '', b.version ?? '') ??
@@ -444,6 +488,7 @@ function readApprovals(html: string): ListedEntry[] {
   const standards = approvals.filter((approval) => kindOf(approval) === 'standard').length;
   if (approvals.length < LEAST_APPROVALS || standards < LEAST_STANDARDS) {
     throw broken(
+      LIST_URL,
       `OASIS's list came back with ${approvals.length} approvals, ${standards} of them standards.`,
     );
   }
@@ -470,7 +515,7 @@ function readApprovals(html: string): ListedEntry[] {
 export async function loadOasisList(io: SourceIo): Promise<ListLoad> {
   const answer = await io.http.text({ url: LIST_URL }, io);
   if (canonicalUrl(answer.url) !== canonicalUrl(LIST_URL)) {
-    throw broken(`OASIS's list leads to ${answer.url}.`);
+    throw broken(LIST_URL, `OASIS's list leads to ${answer.url}.`);
   }
   return {
     state: 'loaded',

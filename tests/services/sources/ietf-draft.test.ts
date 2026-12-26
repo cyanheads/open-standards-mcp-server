@@ -345,15 +345,10 @@ describe('the list of drafts', () => {
     await expect(load(page)).rejects.toMatchObject(refused(LIST_URL, message));
   });
 
-  it('is nothing to a caller who has left, and there is no other list', async () => {
+  it('is nothing to a caller who has left', async () => {
     const reason = new DOMException('The caller left.', 'AbortError');
     const { io } = fakeHosts({ [LIST_URL]: {} }, AbortSignal.abort(reason));
     await expect(ietfDraftAdapter.loadList('ietf-draft', undefined, io)).rejects.toBe(reason);
-    const other = fakeHosts({});
-    await expect(ietfDraftAdapter.loadList('ietf-rfc', undefined, other.io)).rejects.toThrow(
-      new Error('The Internet-Draft source has no list "ietf-rfc".'),
-    );
-    expect(other.requests).toEqual([]);
   });
 
   it('can hold every id that starts like a draft’s, and no other', () => {

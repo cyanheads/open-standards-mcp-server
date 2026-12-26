@@ -425,13 +425,26 @@ describe('tables', () => {
       blocksOf(
         '<table><tr><td rowspan=2>a<td colspan=2>b<td>c<tr><td>d<td>e<td>f<tr><td>g<td>h<td>i<td>j</table>',
       ),
-    ).toEqual([table('a\tb\t\tc\n\td\te\tf\ng\th\ti\tj', 0)]);
+    ).toEqual([
+      {
+        ...table('a\tb\t\tc\n\td\te\tf\ng\th\ti\tj', 0),
+        mergedCells: [
+          { row: 1, column: 1, rows: 2, columns: 1 },
+          { row: 1, column: 2, rows: 1, columns: 2 },
+        ],
+      },
+    ]);
   });
 
   it('leave the last places empty too, and count a cell that is wide and high', () => {
     expect(
       blocksOf('<table><tr><td>a<td colspan=2 rowspan=3>b<tr><td>c<tr><td>d<tr><td>e<td>f</table>'),
-    ).toEqual([table('a\tb\t\nc\t\t\nd\t\t\ne\tf', 0)]);
+    ).toEqual([
+      {
+        ...table('a\tb\t\nc\t\t\nd\t\t\ne\tf', 0),
+        mergedCells: [{ row: 1, column: 2, rows: 3, columns: 2 }],
+      },
+    ]);
   });
 
   it('take a height of 0 for all rows that follow, and nonsense for 1', () => {
@@ -439,7 +452,28 @@ describe('tables', () => {
       blocksOf(
         '<table><tr><td rowspan=0>a<td rowspan=x>b<td colspan=-2 rowspan=-1>c<tr><td>d<tr><td>e</table>',
       ),
-    ).toEqual([table('a\tb\tc\n\td\t\n\te\t', 0)]);
+    ).toEqual([
+      {
+        ...table('a\tb\tc\n\td\t\n\te\t', 0),
+        mergedCells: [
+          { row: 1, column: 1, rows: 3, columns: 1 },
+          { row: 1, column: 3, rows: 3, columns: 1 },
+        ],
+      },
+    ]);
+  });
+
+  it('counts merged cells by the kept rows when empty rows are dropped', () => {
+    expect(
+      blocksOf(
+        '<table><tr><td>h1<td>h2<tr><td colspan=2></td></tr><tr><td rowspan=3>a<td>b<tr><td></td></tr><tr><td>c</table>',
+      ),
+    ).toEqual([
+      {
+        ...table('h1\th2\na\tb\n\tc', 0),
+        mergedCells: [{ row: 2, column: 1, rows: 2, columns: 1 }],
+      },
+    ]);
   });
 
   it('follow a width of up to 100 columns', () => {
@@ -631,4 +665,135 @@ describe('fragments', () => {
       paragraph('y', { ids: ['b'] }),
     ]);
   });
+});
+
+describe('text that the publisher struck out', () => {
+  it.each(['del', 's', 'strike'])('stands between two tildes on either side: %s', (tag) => {
+    expect(blocksOf(`<p>A server MUST <${tag}>close</${tag}> <ins>reset</ins> it.</p>`)).toEqual([
+      paragraph('A server MUST ~~close~~ reset it.'),
+    ]);
+  });
+
+  it('keeps the space at its edges outside the marks', () => {
+    expect(blocksOf('<p>a <del> b </del>c</p>')).toEqual([paragraph('a ~~b~~ c')]);
+  });
+
+  it('is one run when pieces of it touch or stand in each other', () => {
+    expect(blocksOf('<p>a <del>b <s>c</s></del><del> <b>d</b></del> e</p>')).toEqual([
+      paragraph('a ~~b c d~~ e'),
+    ]);
+  });
+
+  it('is marked in each block that an element goes over', () => {
+    expect(blocksOf('<del><p>a</p><ul><li>b</li></ul></del><p>c</p>')).toEqual([
+      paragraph('~~a~~'),
+      { kind: 'list_item', text: '~~b~~', depth: 1 },
+      paragraph('c'),
+    ]);
+  });
+
+  it('is marked in each cell of a table', () => {
+    const [table] = blocksOf('<table><del><tr><td>a<td>b</tr></del><tr><td>c<td><s>d</s></table>');
+    expect(table?.text).toBe('~~a~~\t~~b~~\nc\t~~d~~');
+  });
+
+  it('is marked in a program', () => {
+    expect(blocksOf('<pre>a;\n<del>b;\n</del>c;</pre>')).toEqual([
+      { kind: 'code', text: 'a;\n~~b;~~\nc;' },
+    ]);
+  });
+
+  it('is marked in a heading', () => {
+    const { sections } = readHtml(
+      [{ html: '<h2>1 <del>Old</del> New</h2><p>a', url: 'https://www.example.org/' }],
+      profile,
+    );
+    expect(sections[0]?.heading).toBe('~~Old~~ New');
+  });
+
+  it('leaves a heading that is struck out whole its number and its role', () => {
+    const { sections } = readHtml(
+      [{ html: '<h2><del>A.1 References</del></h2><p>a', url: 'https://www.example.org/' }],
+      profile,
+    );
+    expect(sections[0]).toMatchObject({
+      heading: '~~References~~',
+      number: 'A.1',
+      role: 'references',
+    });
+  });
+
+  it('is no part of a term or a keyword', () => {
+    const [block] = blocksOf(
+      '<p><dfn><del>Peer</del><ins>Agent</ins></dfn> <del><em class="keyword">MAY</em></del> <em class="keyword">MUST</em> wait.</p>',
+    );
+    expect(block).toEqual(
+      paragraph('~~Peer~~Agent ~~MAY~~ MUST wait.', {
+        defines: [{ term: 'Agent' }],
+        keywords: ['MAY', 'MUST'],
+      }),
+    );
+  });
+});
+
+it('defines no term that the publisher struck out', () => {
+  expect(blocksOf('<p>An <del><dfn>agent</dfn></del> waits.</p>')).toEqual([
+    paragraph('An ~~agent~~ waits.'),
+  ]);
+});
+
+describe('a term that is a link to another document', () => {
+  const definesOf = (html: string) =>
+    blocksOf(html).flatMap(({ defines = [] }) => defines.map(({ term }) => term));
+  const link = '<a href="https://fetch.example.org/#origin">origin</a>';
+
+  it.each([
+    ['its name alone', `<ul><li><dfn id="o">${link}</dfn></ul>`],
+    [
+      'what kind of thing it is',
+      `<ul><li>The <dfn id="o"><code>${link}</code></dfn> property</ul>`,
+    ],
+    [
+      'where it is defined',
+      `<p>The term <dfn id="o">${link}</dfn> is defined in Fetch. [FETCH]</p>`,
+    ],
+  ])('is not defined here when the text says no more than %s', (_, html) => {
+    expect(definesOf(html)).toEqual([]);
+    expect(blocksOf(html)[0]?.ids).toEqual(['o']);
+  });
+
+  it.each([
+    ['a sentence says what it is', `<p>An <dfn>${link}</dfn> is a scheme, a host, and a port.</p>`],
+    [
+      'one sentence says what it is and another where its parts are defined',
+      `<p>An <dfn>${link}</dfn> has a host. A host is defined in URL.</p>`,
+    ],
+    ['the link is to this document', '<li><dfn><a href="#origin">origin</a></dfn>'],
+    ['the link is to a page beside this one', '<li><dfn><a href="b.html#origin">origin</a></dfn>'],
+    [
+      'the link has the whole address of a page beside this one',
+      '<li><dfn><a href="https://www.example.org/b#origin">origin</a></dfn>',
+    ],
+    [
+      'the link is a part of it',
+      '<li><dfn>opaque origin <a href="https://a.example/">[A]</a></dfn>',
+    ],
+  ])('is defined here when %s', (_, html) => {
+    expect(definesOf(html)).toHaveLength(1);
+  });
+});
+
+it('keeps an id at the end of a page with that page', () => {
+  const page = (name: string, html: string) => ({ html, url: `https://www.example.org/${name}` });
+  const { sections } = readHtml(
+    [
+      page('a', '<h2 id="a">1 A</h2><p>a</p><a id="end"></a>'),
+      page('b', '<h2 id="b">2 B</h2><p>b'),
+    ],
+    profile,
+  );
+  expect(sections.map(({ blocks, ids }) => [ids, blocks[0]?.ids])).toEqual([
+    [['a'], ['end']],
+    [['b'], undefined],
+  ]);
 });

@@ -11,6 +11,7 @@ import {
   sectionRole,
   statedInformative,
 } from '../../../../src/services/sources/shared/section-roles.js';
+import { expectCostRatio } from '../../../helpers/cpu-cost.js';
 
 describe('sectionRole', () => {
   it.each<[SectionRole, string[]]>([
@@ -376,4 +377,14 @@ describe('isConformance', () => {
   ])('"%s": %s', (heading, expected) => {
     expect(isConformance(heading)).toBe(expected);
   });
+});
+
+it('looks for the mark of a heading in time proportional to its length', () => {
+  const [small, large] = [1000, 8000].map((length) => '1'.repeat(length));
+  expect(markedInformative(`${large} Non-normative text`)).toBe(true);
+  expectCostRatio(
+    28,
+    () => markedInformative(small ?? ''),
+    () => markedInformative(large ?? ''),
+  );
 });

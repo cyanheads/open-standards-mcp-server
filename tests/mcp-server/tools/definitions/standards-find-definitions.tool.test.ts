@@ -437,11 +437,49 @@ describe('notices', () => {
 
     expect(s.similar_terms).toEqual(['CORS-preflight request']);
     expect(notice).toEqual([
-      'No definition of "preflight" is marked in what was searched. Terminology sections were read in 0 of 2 documents. Other terms contain it: call again with one of similar_terms. For uses of the phrase, search it in quotes with standards_search_sections.',
+      'No definition of "preflight" is marked in what was searched. Terminology sections were read in 0 of 2 documents. Other spellings or related terms exist: call again with one of similar_terms. For uses of the phrase, search it in quotes with standards_search_sections.',
     ]);
     expect((await find({ term: s.similar_terms?.[0] ?? '' })).s.total).toBe(1);
     const uses = await call(standardsSearchSections, { query: '"preflight"', bodies: ['whatwg'] });
     expect(uses.s.total).toBe(1);
+  });
+
+  it('leads to the sections that have the term for a heading when nothing defines it', async () => {
+    await startTools({
+      ietf: {
+        bodies: ['ietf'],
+        entries: [listed('ietf', 'RFC6749', 'The OAuth 2.0 Authorization Framework')],
+        texts: {
+          RFC6749: textOf('RFC6749', [
+            section('1.4', 'Access *Token*', [{ text: 'Credentials used to access a resource.' }]),
+          ]),
+        },
+      },
+    });
+    await stock('RFC6749');
+
+    const { notice, parts, s } = await find({ term: 'access tokens' });
+
+    expect(s.sections_with_heading).toEqual([
+      {
+        document: 'RFC6749',
+        section: '1.4',
+        heading: 'Access *Token*',
+        url: 'https://text.test/#section-1.4',
+        is_current: true,
+        is_draft: false,
+        status: 'Proposed Standard',
+      },
+    ]);
+    expect(parts.find(({ head }) => head === 'sections_with_heading')?.items).toEqual([
+      `‹RFC6749› § ‹1.4›: [Access *Token*](${href('https://text.test/#section-1.4')}) · status: Proposed Standard · is_current: true · is_draft: false`,
+    ]);
+    expect(notice).toEqual([
+      'No definition of "access tokens" is marked in what was searched. Terminology sections were read in 1 of 1 documents. Sections with this heading are in sections_with_heading: read them with standards_get_sections. For uses of the phrase, search it in quotes with standards_search_sections.',
+    ]);
+    const { section: address = '', document = '' } = s.sections_with_heading?.[0] ?? {};
+    const read = await call(standardsGetSections, { document, sections: [address] });
+    expect(read.s.sections.map(({ heading }) => heading)).toEqual(['Access *Token*']);
   });
 
   it.each([1, 2])('counts what is left out because it is no longer current: %i', async (count) => {

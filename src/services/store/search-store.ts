@@ -8,8 +8,15 @@ import { DatabaseSync, type SQLInputValue, type SQLOutputValue } from 'node:sqli
 import { z } from 'zod';
 import type { Walk } from '../../domain/cursor.js';
 import type { BodyId, ParsedSection } from '../../domain/model.js';
-import { MAX_QUERY_WORDS, type QueryTerm, queryTerms } from '../../domain/text.js';
+import {
+  hasAsWritten,
+  MAX_QUERY_WORDS,
+  type QueryTerm,
+  queryTerms,
+  termKey,
+} from '../../domain/text.js';
 import { type Database, readRow } from './database.js';
+import type { DefinitionScope } from './definition-store.js';
 import { BLOCK_GAP } from './document-store.js';
 import { SCHEMA_SQL } from './schema.js';
 
@@ -21,6 +28,8 @@ export interface SearchTerm extends QueryTerm {
 
 /** A caller's words as the index can look for them. Made by `SearchStore.query()`. */
 export interface SearchQuery {
+  /** Those of the words that stood in quotes by themselves. `matching()` holds a text to them, and a search over the index can't. */
+  asWritten: readonly string[];
   /** Words past the limit, as written. */
   leftOut: readonly string[];
   /** No two have the same stems. Empty when nothing in the query can be searched for, and then nothing is found. */
@@ -86,10 +95,12 @@ export interface DocumentFilter {
   /** A working group, committee, or series, in any case. */
   group?: string | undefined;
   includeDrafts: boolean;
+  /** Row numbers of the documents that `query` is a name of. They match it whatever words they have, and `relevance` puts them first, in this order. */
+  named?: readonly number[] | undefined;
   /** `YYYY`, `YYYY-MM`, or `YYYY-MM-DD`, that day, month, or year included. An entry whose date is less precise matches when any day in it does, and one with no date doesn't. */
   publishedAfter?: string | undefined;
   publishedBefore?: string | undefined;
-  /** Every term has to be in the entry. Absent: all entries that fit the rest. */
+  /** Every term has to be in the entry, unless it is among `named`. Absent: all entries that fit the rest. */
   query?: SearchQuery | undefined;
   /** `relevance` puts current published documents first, then drafts a working group adopted, then documents no longer current, then other drafts, and ranks within each. Without a query there is nothing to rank by, and the order is `newest`. */
   sort: 'relevance' | 'newest';
@@ -111,6 +122,12 @@ export interface DocumentPage {
   withoutStaleDrafts: number;
 }
 
+/** One page of the entries with some of the terms, which `standards_search_documents` shows when none has them all. */
+export interface PartialDocumentPage extends DocumentPage {
+  /** The terms that each of `entries` lacks, by position in `SearchQuery.terms`. */
+  missing: ReadonlyMap<number, readonly number[]>;
+}
+
 const Counts = z.object({
   /** Matches that `isWanted` turns down. */
   leftOut: z.number(),
@@ -119,6 +136,7 @@ const Counts = z.object({
   rowSum: z.number(),
   total: z.number(),
 });
+const HeadedRow = z.object({ id: z.number(), heading: z.string(), number: z.string().nullable() });
 const MarkedRow = z.object({
   rowid: z.number(),
   heading: z.string(),
@@ -170,6 +188,13 @@ const SECTIONS_OF_DOCUMENTS = listSql('f.rowid', {
   order: BEST_SECTIONS,
 });
 
+/** A heading such as Security Considerations is in thousands of documents. Only so many of them, the current and then the newest, are looked at. */
+const MOST_HEADINGS = 2000;
+/** What a heading can have beside a term: its number, and another ending. */
+const LONGEST_REST = 20;
+/** `sections.heading` begins with the number. The length keeps the text of long headings unread. */
+const HEADED_SECTIONS = `SELECT t.rowid AS id, t.heading, t.json ->> 'number' AS number FROM (SELECT f.rowid AS id, e.tier, e.published FROM sections_fts f CROSS JOIN section_document s ON s.section = f.rowid CROSS JOIN documents d ON d.rowid = s.document CROSS JOIN entries e ON e.rowid = d.entry WHERE f.sections_fts MATCH :match AND d.latest = 1 AND iif(:entries IS NOT NULL, d.entry IN (SELECT value FROM json_each(:entries)), d.scope = 'index' AND ${IN_BODIES} AND ${IS_CURRENT}) ORDER BY e.tier, e.published DESC, f.rowid LIMIT ${MOST_HEADINGS}) h CROSS JOIN sections t ON t.rowid = h.id WHERE length(t.heading) <= length(:term) + ${LONGEST_REST} ORDER BY h.tier, h.published DESC, h.id`;
+
 /**
  * `+rowid` keeps the match itself one pass: SQLite would otherwise start it again for each row number.
  *
@@ -192,12 +217,25 @@ const MATCHING_ENTRIES =
   'entries_fts f CROSS JOIN entries e ON e.rowid = f.rowid WHERE f.entries_fts MATCH :match';
 /** Later rows first among equal dates, since lists name their documents in the order they appeared. */
 const BY_DATE = 'e.published DESC, e.rowid DESC';
+/** `bm25()` works only where the matches are read, and `LIMIT` keeps it there. */
+const FOUND_ENTRIES = `(SELECT f.rowid AS id, ${ENTRY_SCORE} AS score FROM entries_fts f WHERE f.entries_fts MATCH :match UNION ALL SELECT value, 0 FROM json_each(:named) WHERE value NOT IN (SELECT rowid FROM entries_fts WHERE entries_fts MATCH :match) LIMIT -1) h CROSS JOIN entries e ON e.rowid = h.id LEFT JOIN json_each(:named) n ON n.value = e.rowid WHERE 1`;
 const DOCUMENTS = {
-  relevance: documentsSql(MATCHING_ENTRIES, `e.tier, ${ENTRY_SCORE}, e.rowid`),
-  newest: documentsSql(MATCHING_ENTRIES, BY_DATE),
+  relevance: documentsSql(FOUND_ENTRIES, 'n.key IS NULL, n.key, e.tier, h.score, e.rowid'),
+  newest: documentsSql(FOUND_ENTRIES, BY_DATE),
   /** With no words to match, it reads the whole table. */
   all: documentsSql('entries e WHERE 1', BY_DATE),
 };
+
+/** The entries that each of some terms is in, term by term. */
+const TERM_MATCHES =
+  'json_each(:terms) t CROSS JOIN entries_fts f WHERE f.entries_fts MATCH t.value';
+/** The sums are made around the scores, as in `FOUND_ENTRIES`. */
+const PARTIAL_ENTRIES = `(SELECT id, count(*) AS terms, sum(score) AS score FROM (SELECT f.rowid AS id, ${ENTRY_SCORE} AS score FROM ${TERM_MATCHES} LIMIT -1) GROUP BY id) h CROSS JOIN entries e ON e.rowid = h.id WHERE 1`;
+const PARTIAL_DOCUMENTS = {
+  relevance: documentsSql(PARTIAL_ENTRIES, 'h.terms DESC, e.tier, h.score, e.rowid'),
+  newest: documentsSql(PARTIAL_ENTRIES, `h.terms DESC, ${BY_DATE}`),
+};
+const TERMS_OF_ENTRIES = `SELECT f.rowid AS id, t.key AS term FROM ${TERM_MATCHES} AND f.rowid IN (SELECT value FROM json_each(:rows))`;
 
 const IS_UNREAD = `e.indexable = 1 AND ${IN_BODIES} AND ${IS_CURRENT} AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.entry = e.rowid AND d.latest = 1 AND (d.state = 'unreadable' OR d.next_try_at > :now OR (d.hash IS NOT NULL AND d.json ->> 'partial' = 0)))`;
 const UNREAD_REST = `SELECT e.rowid FROM entries e WHERE ${IS_UNREAD} ORDER BY e.tier, ${BY_DATE} LIMIT :limit`;
@@ -206,6 +244,21 @@ const UNREAD_ENTRIES = `SELECT e.rowid FROM ${MATCHING_ENTRIES} AND ${IS_UNREAD}
 /** The terms as an FTS5 expression. Each is a quoted string of letters and digits, which FTS5 only ever reads as words. */
 function matchOf(terms: readonly SearchTerm[], operator: 'AND' | 'OR'): string {
   return terms.map(({ words }) => `"${words.join(' ')}"`).join(` ${operator} `);
+}
+
+/** Each term of a search for documents, as an FTS5 expression. A word is found too where it stands as one with its neighbour in the query, since names are written that way: `web socket` finds WebSocket, and `rate limiting` RateLimit. A word in quotes is left as it is. */
+function expressionsOf({ asWritten, terms }: SearchQuery): string[] {
+  const free = terms.map(({ text, words }) =>
+    words.length === 1 && !asWritten.includes(text) ? words[0] : undefined,
+  );
+  const joined = free.map((word, i) => {
+    const next = free[i + 1];
+    return word !== undefined && next !== undefined ? `"${word}${next}"` : undefined;
+  });
+  return terms.map((term, i) => {
+    const forms = [matchOf([term], 'AND'), joined[i - 1], joined[i]];
+    return `(${forms.filter((form) => form !== undefined).join(' OR ')})`;
+  });
 }
 
 const list = (values: readonly unknown[] | undefined) =>
@@ -287,9 +340,11 @@ export class SearchStore {
    * Prepares what a caller typed. Nothing in it can act as a search operator.
    *
    * Two spellings that the index reads alike are one term: `client`, `Clients`. At most `MAX_QUERY_WORDS` words are used, counting a word each time a phrase has it, because each one is a list to go through. A phrase that runs past the limit keeps the words before it.
+   *
+   * @param isQuestion Whether it is what somebody wants to know, and not words that a text has to have. Then `must`, `shall`, `should`, and `may` are dropped, as `queryTerms()` says.
    */
-  query(text: string): SearchQuery {
-    const { terms: written, leftOut } = queryTerms(text);
+  query(text: string, { isQuestion = false } = {}): SearchQuery {
+    const { asWritten, terms: written, leftOut } = queryTerms(text, isQuestion);
     const stems = this.#tokenizer.stems(written.flatMap(({ words }) => words)).values();
     const terms = new Map<string, SearchTerm>();
     const unsearchable: string[] = [];
@@ -317,7 +372,13 @@ export class SearchStore {
         stems: kept.flatMap((each) => each.stems),
       });
     }
-    return { terms: [...terms.values()], unsearchable, leftOut: [...cut, ...leftOut] };
+    const unused = new Set([...unsearchable, ...cut, ...leftOut]);
+    return {
+      asWritten: asWritten.filter((word) => !unused.has(word)),
+      terms: [...terms.values()],
+      unsearchable,
+      leftOut: [...cut, ...leftOut],
+    };
   }
 
   /**
@@ -366,18 +427,54 @@ export class SearchStore {
     });
   }
 
-  /** Entries of the catalog that fit a filter. */
-  documents(filter: DocumentFilter, { after, limit }: PageRequest): DocumentPage {
+  /** Entries of the catalog that fit a filter. `named` counts only beside a query. */
+  documents(filter: DocumentFilter, request: PageRequest): DocumentPage {
     const { query, sort } = filter;
     if (query?.terms.length === 0)
       return { entries: [], rowSum: 0, total: 0, withoutStaleDrafts: 0 };
+    return query === undefined
+      ? this.#documents(DOCUMENTS.all, filter, {}, request)
+      : this.#documents(
+          DOCUMENTS[sort],
+          filter,
+          { match: expressionsOf(query).join(' AND '), named: JSON.stringify(filter.named ?? []) },
+          request,
+        );
+  }
+
+  /** Entries that fit a filter but for its terms, of which they have at least one. Those with the most terms come first, and `sort` orders those with as many. */
+  documentsWithSome(
+    { query, ...filter }: DocumentFilter & { query: SearchQuery },
+    request: PageRequest,
+  ): PartialDocumentPage {
+    const terms = list(expressionsOf(query));
+    return this.#database.read(() => {
+      const page = this.#documents(PARTIAL_DOCUMENTS[filter.sort], filter, { terms }, request);
+      const found = this.#database
+        .prepare(TERMS_OF_ENTRIES)
+        .all({ terms, rows: list(page.entries) });
+      const has = Map.groupBy(found, ({ id }) => Number(id));
+      const missing = page.entries.map((id) => {
+        const own = new Set(has.get(id)?.map(({ term }) => Number(term)));
+        return [id, [...query.terms.keys()].filter((i) => !own.has(i))] as const;
+      });
+      return { ...page, missing: new Map(missing) };
+    });
+  }
+
+  #documents(
+    sql: ListSql,
+    filter: Omit<DocumentFilter, 'named' | 'query'>,
+    words: Readonly<Record<string, SQLInputValue>>,
+    { after, limit }: PageRequest,
+  ): DocumentPage {
     return this.#database.read(() => {
       const watermark = after?.watermark ?? this.#highestRow('entries');
       const returned = after?.returned ?? [];
       const { total, leftOut, remaining, rowSum, rows } = this.#list(
-        DOCUMENTS[query === undefined ? 'all' : sort],
+        sql,
         {
-          ...(query !== undefined && { match: matchOf(query.terms, 'AND') }),
+          ...words,
           bodies: list(filter.bodies),
           statuses: list(filter.statuses),
           group: filter.group ?? null,
@@ -399,6 +496,33 @@ export class SearchStore {
   }
 
   /**
+   * Sections whose heading is the term, whatever its case and the number of its last word: those of current documents first, and then the newest.
+   *
+   * @returns Row numbers, for `DocumentStore.sections()`.
+   */
+  headed(term: string, scope: DefinitionScope, limit: number): number[] {
+    const key = termKey(term);
+    const isNamed = 'entries' in scope;
+    const rows = this.#database.read(() =>
+      this.#database.prepare(HEADED_SECTIONS).all({
+        match: `heading : "${term.replaceAll('"', ' ')}"`,
+        term,
+        entries: list(isNamed ? scope.entries : undefined),
+        bodies: list(isNamed ? undefined : scope.bodies),
+        includeSuperseded: Number(isNamed || scope.includeSuperseded),
+      }),
+    );
+    return rows
+      .map((row) => readRow(HeadedRow, row))
+      .filter(({ heading, number }) => {
+        const printed = number === null ? heading : heading.slice(number.length + 1);
+        return termKey(printed) === key;
+      })
+      .slice(0, limit)
+      .map(({ id }) => id);
+  }
+
+  /**
    * Entries that belong in the index and have no whole text there yet, the likeliest to answer first: those with every term, then those with some. Of publishers that are named and have few such entries, the rest follow, newest first: a title says little of what one long document defines.
    *
    * Left out are documents nothing could be read from, and those that failed and are to be left alone until later than `now`, in epoch milliseconds.
@@ -406,17 +530,18 @@ export class SearchStore {
    * @returns Row numbers.
    */
   unread(
-    { terms }: SearchQuery,
+    query: SearchQuery,
     { bodies, includeSuperseded }: IndexScope,
     { limit, now }: { limit: number; now: number },
   ): number[] {
-    if (terms.length === 0) return [];
+    if (query.terms.length === 0) return [];
+    const expressions = expressionsOf(query);
     const filter = { bodies: list(bodies), includeSuperseded: Number(includeSuperseded), now };
     const rowids = (rows: Record<string, SQLOutputValue>[]) =>
       rows.map(({ rowid }) => Number(rowid));
     return this.#database.read(() => {
-      const match = matchOf(terms, 'OR');
-      const every = matchOf(terms, 'AND');
+      const match = expressions.join(' OR ');
+      const every = expressions.join(' AND ');
       const likely = rowids(
         this.#database.prepare(UNREAD_ENTRIES).all({ ...filter, match, every, limit }),
       );
@@ -429,9 +554,12 @@ export class SearchStore {
     });
   }
 
-  /** Which of some texts have every term, in the word forms a search finds. By position, in order. */
-  matching({ terms }: SearchQuery, texts: readonly string[]): number[] {
-    return terms.length === 0 ? [] : this.#tokenizer.matching(texts, matchOf(terms, 'AND'));
+  /** Which of some texts have every term, in the word forms a search finds, and each word of `asWritten` as it is. By position, in order. */
+  matching({ asWritten, terms }: SearchQuery, texts: readonly string[]): number[] {
+    if (terms.length === 0) return [];
+    return this.#tokenizer
+      .matching(texts, matchOf(terms, 'AND'))
+      .filter((i) => asWritten.every((word) => hasAsWritten(texts[i] ?? '', word)));
   }
 
   /** `rows` are the best `limit` of what no earlier page held. */

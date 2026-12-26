@@ -564,7 +564,7 @@ describe('versions of one document', () => {
       expect(await refuse(input)).toMatchObject({
         code: JsonRpcErrorCode.NotFound,
         reason: 'document_not_found',
-        message: `Nothing matches "${none}". There is no version cs09.`,
+        message: `Nothing matches "${none}". This server lists no version cs09.`,
         hint: 'Pass one of these: MQTT-5.0@os, MQTT-5.0@cs02.',
       });
     }
@@ -613,7 +613,7 @@ describe('versions of one document', () => {
     expect(await refuse({ old: 'SP 800-53 Rev. 5.1.1', new: 'SP 800-53' })).toEqual(
       refused(
         'document_not_found',
-        'Nothing matches "SP 800-53 Rev. 5.1.1". There is no version 5.1.1.',
+        'Nothing matches "SP 800-53 Rev. 5.1.1". This server lists no version 5.1.1.',
         'Pass one of these: SP800-53r5@5.2.0.',
       ),
     );
@@ -758,6 +758,22 @@ describe('a WHATWG standard', () => {
     expect(got.notice).toEqual([`whatwg-url@${MAY} is not the edition in force. whatwg-url is.`]);
     expect(world.asked).toEqual(
       expect.arrayContaining([`read whatwg-url@${MAY}`, `changes ${MAY} ${NOW_ON}`]),
+    );
+  });
+
+  it('adds a notice when stated_changes was cut at a limit, and not otherwise', async () => {
+    await startTools(
+      url({
+        statedChanges: async () => ({
+          changes: COMMITS,
+          limited: { count: 100, oldest: '2026-11-17' },
+          more: 'https://github.test/compare/old...new',
+        }),
+      }),
+    );
+    const got = await compare({ old: 'URL Standard as of 2026-06-01', sections: ['1'] });
+    expect(got.notice).toContain(
+      'stated_changes has only the newest 100 commits, back to 2026-11-17. The earlier ones are at stated_changes_url.',
     );
   });
 

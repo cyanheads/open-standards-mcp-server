@@ -20,7 +20,7 @@ function tierOf({ adopted, body }: ListedEntry, isCurrent?: boolean, isDraft?: b
 export function entryFacts(entry: ListedEntry): EntryFacts {
   // An entry's own relations settle its standing, so nothing has to be looked up.
   const { isCurrent, isDraft } = currencyOf(entry, () => undefined, '');
-  const urls = [entry.url, entry.textUrl].flatMap((url) =>
+  const urls = [entry.url, entry.textUrl, ...(entry.otherUrls ?? [])].flatMap((url) =>
     url === undefined ? [] : (canonicalUrl(url) ?? []),
   );
   return {

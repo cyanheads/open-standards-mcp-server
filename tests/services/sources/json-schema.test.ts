@@ -1,5 +1,5 @@
 /**
- * @fileoverview The source for JSON Schema: the documents of each release and which of them is in force, a list that can't be trusted, and the text of a document from each of the three kinds of page, the printings that a corrected one replaced included.
+ * @fileoverview The source for JSON Schema: the documents of each release and which of them is in force, a list that can't be trusted, and the text of a document from each of the three kinds of page, from a PDF, and from a text file, the printings that a corrected one replaced included.
  * @module tests/services/sources/json-schema
  */
 
@@ -9,7 +9,7 @@ import type { DocumentVersion, ParsedDocument } from '../../../src/domain/model.
 import { extractStatements } from '../../../src/domain/statements.js';
 import { jsonSchemaAdapter } from '../../../src/services/sources/json-schema.js';
 import { type FakePage, fakeHosts, READ_AT, unreachable } from '../../helpers/fake-hosts.js';
-import { fixtureText } from '../../helpers/fixtures.js';
+import { fixtureBytes, fixtureText } from '../../helpers/fixtures.js';
 import { catalogEntries, entryIn, listedIn } from '../../helpers/listed-entries.js';
 import { replaced } from '../../helpers/nist-site.js';
 import { documentWords, pageWords } from '../../helpers/page-words.js';
@@ -70,7 +70,7 @@ async function printing(entry: Entry, name: string): Promise<DocumentVersion> {
 }
 
 describe('the list', () => {
-  it('is one, read once a day, that has every id of JSON Schema', async () => {
+  it('is one, read once a day, that has every id of JSON Schema', () => {
     const [spec, ...others] = jsonSchemaAdapter.lists;
     expect(others).toEqual([]);
     expect(spec).toMatchObject({ id: 'json-schema', bodies: ['json-schema'], refreshHours: 24 });
@@ -78,14 +78,9 @@ describe('the list', () => {
       expect([id, spec?.ids?.test(id)]).toEqual([id, true]);
     }
     expect(spec?.ids?.test('JSONSCHEMAS-CORE')).toBe(false);
-    const { io, requests } = fakeHosts({});
-    await expect(jsonSchemaAdapter.loadList('schema', undefined, io)).rejects.toThrow(
-      'no list "schema"',
-    );
-    expect(requests).toEqual([]);
   });
 
-  it('has an entry for each document of a release, with its page when it has one', () => {
+  it('has an entry for each document of a release, whose text is at its address', () => {
     const rows = [...entries.values()].map(({ currency, id, indexable, textUrl, title, url }) => [
       id,
       title,
@@ -101,12 +96,12 @@ describe('the list', () => {
     const seven = 'draft-07/draft-handrews-json-schema';
     const six = 'draft-06/draft-wright-json-schema';
     const five = 'draft-05/draft-wright-json-schema';
-    const row = (id: string, title: string, release: string, path: string, isPage = true) => [
+    const row = (id: string, title: string, release: string, path: string) => [
       `JSONSCHEMA-${id}`,
       `${title} ${release}`,
       `Draft ${release}`,
       path,
-      isPage,
+      true,
     ];
     expect(rows).toEqual([
       row('CORE-2020-12', core, '2020-12', `${bhutton}-01`),
@@ -120,17 +115,17 @@ describe('the list', () => {
       row('CORE-draft-06', core, '6', `${six}-01`),
       row('VALIDATION-draft-06', validation, '6', `${six}-validation-01`),
       row('HYPERSCHEMA-draft-06', hyper, '6', `${six}-hyperschema-01`),
-      row('CORE-draft-05', core, '5', `${five}-00.pdf`, false),
-      row('VALIDATION-draft-05', validation, '5', `${five}-validation-00.pdf`, false),
-      row('HYPERSCHEMA-draft-05', hyper, '5', `${five}-hyperschema-00.pdf`, false),
+      row('CORE-draft-05', core, '5', `${five}-00.pdf`),
+      row('VALIDATION-draft-05', validation, '5', `${five}-validation-00.pdf`),
+      row('HYPERSCHEMA-draft-05', hyper, '5', `${five}-hyperschema-00.pdf`),
       row('CORE-draft-04', core, '4', 'draft-04/draft-zyp-json-schema-04'),
       row('VALIDATION-draft-04', validation, '4', 'draft-04/draft-fge-json-schema-validation-00'),
       // "hyper-schema" in its file name.
       row('HYPERSCHEMA-draft-04', hyper, '4', 'draft-04/draft-luff-json-hyper-schema-00'),
-      row('CORE-draft-03', core, '3', 'draft-03/draft-zyp-json-schema-03.pdf', false),
-      row('CORE-draft-02', core, '2', 'draft-02/draft-zyp-json-schema-02.txt', false),
+      row('CORE-draft-03', core, '3', 'draft-03/draft-zyp-json-schema-03.pdf'),
+      row('CORE-draft-02', core, '2', 'draft-02/draft-zyp-json-schema-02.txt'),
       row('CORE-draft-01', core, '1', 'draft-01/draft-zyp-json-schema-01'),
-      row('CORE-draft-00', core, '0', 'draft-00/draft-zyp-json-schema-00.txt', false),
+      row('CORE-draft-00', core, '0', 'draft-00/draft-zyp-json-schema-00.txt'),
     ]);
     // Beside them the page links schemas, another specification, and places inside these documents, one by an address that lacks its first slash.
     for (const href of [
@@ -195,7 +190,8 @@ describe('the list', () => {
       version: 'draft-05',
       status: 'Draft 5',
       url: `${SITE}draft-05/draft-wright-json-schema-00.pdf`,
-      indexable: false,
+      textUrl: `${SITE}draft-05/draft-wright-json-schema-00.pdf`,
+      indexable: true,
       editionInForce: 'JSONSCHEMA-CORE-2020-12',
       newerInSeries: ['JSONSCHEMA-CORE-2020-12'],
     });
@@ -396,12 +392,14 @@ describe('the versions of a document', () => {
     expect(await names(CORE_1)).toEqual(['draft-01']);
   });
 
-  it('have no text when they are a PDF', async () => {
+  it('can be a PDF', async () => {
+    const url = `${SITE}draft-07/draft-handrews-json-schema-00.pdf`;
     expect(await printing(CORE_7, 'draft-handrews-json-schema-00')).toEqual({
       version: 'draft-handrews-json-schema-00',
       isLatest: false,
       status: 'Obsolete',
-      url: `${SITE}draft-07/draft-handrews-json-schema-00.pdf`,
+      url,
+      textUrl: url,
     });
   });
 
@@ -571,20 +569,138 @@ describe('the text of a document', () => {
     expect(requests).toEqual([{ url, ifNoneMatch: '"5c0e"' }]);
   });
 
-  it('is not there for a PDF or a text file, which are not asked for', async () => {
-    const { io, requests } = fakeHosts({});
-    const none = { state: 'unreadable', why: 'no_text' };
-    expect(await jsonSchemaAdapter.read?.({ entry: CORE_5 }, io)).toEqual(none);
-    const version = await printing(CORE_7, 'draft-handrews-json-schema-00');
-    expect(await jsonSchemaAdapter.read?.({ entry: CORE_7, version }, io)).toEqual(none);
-    expect(requests).toEqual([]);
-  });
-
   it('is a broken link when the page is not there', async () => {
     expect(await reading(CORE, missing).result).toEqual({
       state: 'unreadable',
       why: 'broken_link',
     });
+  });
+});
+
+describe('a PDF or a text file', () => {
+  const CORE_3 = entryIn(entries, 'JSONSCHEMA-CORE-draft-03');
+  const CORE_0 = entryIn(entries, 'JSONSCHEMA-CORE-draft-00');
+  const file = (name: string, more: Partial<FakePage> = {}): FakePage => ({
+    body: fixtureBytes(`jsonschema/${name}`),
+    contentType: name.endsWith('.pdf') ? 'application/pdf' : 'text/plain; charset=utf-8',
+    ...more,
+  });
+  const ABOUT = 'JSON (JavaScript Object Notation) Schema defines the media type';
+  const FILES = [
+    [CORE_5, 'core-draft-05.pdf', 'Draft 5', '2016-10-13', 'JSON Schema defines the media type'],
+    [CORE_3, 'core-draft-03.pdf', 'Draft 3', '2010-11-22', ABOUT],
+    [CORE_0, 'core-draft-00.txt', 'Draft 0', '2009-12-05', ABOUT],
+  ] as const;
+
+  async function sectionsOf(entry: Entry, name: string) {
+    const answer = await reading(entry, file(name)).result;
+    if (answer?.state !== 'read') throw new Error(`The text is ${answer?.state}.`);
+    return answer.document.sections;
+  }
+  const said = (sections: readonly ParsedDocument['sections'][number][], id: string) =>
+    sections.find((section) => section.id === id)?.blocks.map(({ text }) => text);
+
+  it.each(FILES)('is read as %o from %s', async (entry, name, release, date, abstract) => {
+    const { requests, result } = reading(entry, file(name, { etag: '"1"' }));
+    expect(await result).toMatchObject({
+      state: 'read',
+      document: {
+        entryId: entry.id,
+        isLatest: true,
+        statusText: `${release}, ${date}`,
+        stamp: { etag: '"1"', readAt: READ_AT },
+        copyright: expect.stringContaining(`Copyright (c) ${date.slice(0, 4)} IETF Trust`),
+      },
+    });
+    expect(requests).toEqual([{ url: entry.textUrl }]);
+    const { io } = fakeHosts({ [entry.textUrl ?? '']: file(name) });
+    const detail = await jsonSchemaAdapter.detail?.({ entry }, io);
+    expect(detail).toMatchObject({
+      title:
+        entry === CORE_5
+          ? 'JSON Schema: A Media Type for Describing JSON Documents'
+          : 'A JSON Media Type for Describing the Structure and Meaning of JSON Documents',
+      published: date,
+      status: release,
+      abstract: expect.stringMatching(new RegExp(`^${abstract.replace(/[()]/g, '\\$&')}`)),
+    });
+    expect(detail?.abstract).not.toContain('Status of This Memo');
+  });
+
+  it('has the sections that it numbers, with their terms and without the feet of its pages', async () => {
+    const sections = await sectionsOf(CORE_5, 'core-draft-05.pdf');
+    expect(sections.filter(({ parent }) => parent === '4').map(({ id }) => id)).toEqual([
+      ...['4.1', '4.2', '4.3', '4.4'],
+    ]);
+    expect(sections.find(({ id }) => id === '4.2')?.blocks[0]).toMatchObject({
+      kind: 'definition',
+      terms: ['instance'],
+      text: expect.stringContaining('called an "instance"'),
+    });
+    // "Wright Expires April 16, 2017 [Page 4]" stands between these two.
+    expect(said(sections, '4.2')?.slice(6, 8)).toEqual([
+      'number An arbitrary-precision, base-10 decimal number value, from the JSON "number" production',
+      'string A string of Unicode code points, from the JSON "string" production',
+    ]);
+  });
+
+  it('has neither the links to the contents nor the repeated headings of draft-03', async () => {
+    const sections = await sectionsOf(CORE_3, 'core-draft-03.pdf');
+    const outline = sections.map(({ heading, id, parent }) => [id, heading, parent]);
+    expect(outline.slice(0, 7)).toEqual([
+      ['front', 'Front matter', undefined],
+      ['abstract', 'Abstract', undefined],
+      ['status-of-this-memo', 'Status of This Memo', undefined],
+      ['copyright-notice', 'Copyright Notice', undefined],
+      ['table-of-contents', 'Table of Contents', undefined],
+      ['3.1', 'Terminology', undefined],
+      ['3.2', 'Design Considerations', undefined],
+    ]);
+    expect(said(sections, 'front')?.at(-1)).toBe(
+      'A JSON Media Type for Describing the Structure and Meaning of JSON Documents\ndraft-zyp-json-schema-03',
+    );
+    expect(said(sections, '3.1')).toEqual([
+      'For this specification, schema will be used to denote a JSON Schema definition, and an instance refers to a JSON value that the schema will be describing and validating.',
+    ]);
+    // The title page has one in the line of its first column.
+    const texts = sections.slice(1).flatMap(({ blocks }) => blocks.map(({ text }) => text));
+    expect(texts.filter((text) => /\bTOC$/.test(text))).toEqual([]);
+  });
+
+  it('keeps the lines of its examples in a text file', async () => {
+    const sections = await sectionsOf(CORE_0, 'core-draft-00.txt');
+    const [example] = sections.flatMap(({ blocks, id }) =>
+      id === '3' ? blocks.filter(({ kind }) => kind === 'code') : [],
+    );
+    expect(example?.text).toMatch(/^\{\n {2}"name":"Product",\n {2}"properties":\{\n/);
+  });
+
+  it.each([
+    ['of another release', CORE_5, file('core-draft-03.pdf'), 'is not that document'],
+    [
+      'another text file',
+      CORE_0,
+      file('core-draft-00.txt', { body: 'Hello.' }),
+      'is not that document',
+    ],
+    ['a page of the website', CORE_0, html(page('error-404')), 'is not that document'],
+    ['a page in place of a PDF', CORE_5, html(page('error-404')), 'could not be read as a PDF'],
+  ])('is an error when it is %s', async (_, entry, answer, message) => {
+    await expect(reading(entry, answer).result).rejects.toMatchObject({
+      ...UNAVAILABLE,
+      message: expect.stringContaining(message),
+    });
+  });
+
+  it('is unchanged, or a broken link, as its host says', async () => {
+    const have = { etag: '"1"', readAt: READ_AT };
+    for (const [entry, name] of FILES) {
+      const url = entry.textUrl ?? '';
+      const { io } = fakeHosts({ [url]: file(name, { etag: '"1"' }) });
+      expect(await jsonSchemaAdapter.read?.({ entry, have }, io)).toEqual({ state: 'unchanged' });
+      const gone = { state: 'unreadable', why: 'broken_link' };
+      expect(await reading(entry, missing).result).toEqual(gone);
+    }
   });
 });
 
@@ -694,10 +810,9 @@ describe('the details of an entry', () => {
     });
   });
 
-  it('are none for a page that is not there, a PDF, or an id that is not on the list', async () => {
+  it('are none for a page that is not there, or an id that is not on the list', async () => {
     expect(await detailOf(CORE, missing)).toBeUndefined();
     const { io, requests } = fakeHosts({});
-    expect(await jsonSchemaAdapter.detail?.({ entry: CORE_5 }, io)).toBeUndefined();
     const id = 'JSONSCHEMA-CORE-draft-08';
     expect(await jsonSchemaAdapter.detail?.({ id }, io)).toBeUndefined();
     expect(requests).toEqual([]);

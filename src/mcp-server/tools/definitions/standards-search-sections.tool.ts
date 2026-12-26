@@ -56,8 +56,14 @@ const listed = new Intl.ListFormat('en');
 
 const passageSchema = z
   .object({
-    ...blockSchema.pick({ kind: true, label: true, informative: true, anchor: true, page: true })
-      .shape,
+    ...blockSchema.pick({
+      kind: true,
+      label: true,
+      informative: true,
+      anchor: true,
+      page: true,
+      merged_cells: true,
+    }).shape,
     text: z
       .string()
       .describe(
@@ -116,7 +122,7 @@ const outputSchema = z.object({
   searched_for: z
     .array(z.string())
     .describe(
-      'The words and phrases that were searched for. Words such as "the" and "of" are left out while others remain.',
+      'The words and phrases that were searched for. Words such as "the" and "of", and must, shall, should, and may, are left out while others remain.',
     ),
   total: z.number().describe('Sections with every word, on all pages.'),
   total_some_words: z
@@ -169,8 +175,17 @@ function toPassage(
   { block, text, whole }: NonNullable<SectionResult['passage']>,
   section: SectionResult['section'],
 ): NonNullable<Row['passage']> {
-  const { anchor, informative, kind, label, page } = wireBlock(block, section);
-  return known({ kind, label, informative, anchor, page, text, whole });
+  const { anchor, informative, kind, label, merged_cells, page } = wireBlock(block, section);
+  return known({
+    kind,
+    label,
+    informative,
+    anchor,
+    page,
+    merged_cells: whole ? merged_cells : undefined,
+    text,
+    whole,
+  });
 }
 
 /** What one publisher's row of `coverage` leaves open, for a row that isn't complete. */
@@ -304,7 +319,7 @@ export const standardsSearchSections = tool('standards_search_sections', {
     query: z
       .string()
       .describe(
-        `Words, or phrases in double quotes. Word forms match (retry, retries). The first ${MAX_QUERY_WORDS} words count, after words such as "the" and "of".`,
+        `Words, or phrases in double quotes. Word forms match (retry, retries), in quotes too. Words such as "the" and "of", and must, shall, should, and may, are not looked for outside a phrase, since the clause that answers a question can word its rule otherwise. The first ${MAX_QUERY_WORDS} of the others count.`,
       ),
     bodies: bodiesInput('Search only these publishers. Not used when documents is given.'),
     documents: optionalReferences(

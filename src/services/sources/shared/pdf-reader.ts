@@ -4,10 +4,10 @@
  */
 
 import { setImmediate as nextTurn } from 'node:timers/promises';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { getDocumentProxy } from 'unpdf';
 import type { PDFDocumentProxy, PDFPageProxy } from 'unpdf/pdfjs';
 import type { ParsedSection } from '../../../domain/model.js';
+import { broken } from './broken.js';
 import { settleContents } from './pdf/contents.js';
 import { type PageText, placeArtifacts } from './pdf/furniture.js';
 import { findHeadings } from './pdf/headings.js';
@@ -207,11 +207,7 @@ export async function readPdf(file: PdfFile): Promise<PdfReading> {
     }
   } catch (cause) {
     if (!isDamage(cause)) throw cause;
-    throw serviceUnavailable(
-      "The publisher's file could not be read as a PDF.",
-      { reason: 'source_unavailable', url: file.url },
-      { cause },
-    );
+    throw broken(file.url, "The publisher's file could not be read as a PDF.", cause);
   } finally {
     endTurn();
   }

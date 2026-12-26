@@ -60,12 +60,23 @@ describe('passageOf', () => {
         );
         const counts = blocks.map(({ text }) => countIn(text, [0, text.length]));
         const most = Math.max(...counts);
-        const wanted =
-          most > 0
-            ? blocks[counts.indexOf(most)]
-            : blocks.find(({ text }) => /[\p{L}\p{N}]/u.test(text));
-        expect(passage?.block).toBe(wanted);
+        if (most === 0) {
+          expect(passage?.block).toBe(blocks.find(({ text }) => /[\p{L}\p{N}]/u.test(text)));
+        }
         if (!passage) return;
+        const held = blocks.map(
+          ({ text }) => new Set(matchesIn(text).flatMap(({ terms }) => terms)),
+        );
+        /** In how many blocks each term of a block is, the rarest first, as text that sorts the same way. */
+        const rarity = held.map((terms) =>
+          Array.from(terms, (term) => held.filter((other) => other.has(term)).length)
+            .sort((x, y) => x - y)
+            .join(','),
+        );
+        const rivals = blocks.flatMap((_, i) => (counts[i] === most && most > 0 ? i : []));
+        const rarest = rivals.map((i) => rarity[i] ?? '').sort()[0];
+        const wanted = rivals.find((i) => rarity[i] === rarest);
+        if (wanted !== undefined) expect(passage.block).toBe(blocks[wanted]);
 
         const { kind, text } = passage.block;
         if (passage.whole) expect(passage.text).toBe(text);

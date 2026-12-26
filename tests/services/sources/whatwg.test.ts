@@ -163,9 +163,8 @@ describe('the list', () => {
     await expect(load(listPage(index)).list).rejects.toMatchObject(UNAVAILABLE);
   });
 
-  it('is the only one', async () => {
-    const { io } = fakeHosts({});
-    await expect(whatwgAdapter.loadList('w3c', undefined, io)).rejects.toThrow('no list "w3c"');
+  it('is the only one, read once a day', () => {
+    expect(whatwgAdapter.lists).toEqual([{ id: 'whatwg', bodies: ['whatwg'], refreshHours: 24 }]);
   });
 });
 
@@ -402,12 +401,26 @@ describe('the HTML Standard', () => {
   });
 });
 
-/** The page of a commit. None was captured, since WHATWG asks crawlers to leave them alone, so it is the living page with the commit and the line of the title page changed. */
-const snapshot = (sha: string, date: string) =>
+/** The page of a commit, matching the real Bikeshed snapshot heading and title format. */
+const snapshot = (sha: string, date: string, withCommitHeading = true) =>
   htmlPage(
     replaced(
       replaced(
-        replaced(urlPage, NOW, sha),
+        replaced(
+          withCommitHeading
+            ? replaced(
+                replaced(
+                  urlPage,
+                  '<title>URL Standard</title>',
+                  `<title>URL Standard Commit ${sha} Snapshot</title>`,
+                ),
+                '<h1 class="allcaps no-ref p-name" id="title">URL</h1>',
+                `<h1 class="allcaps no-ref p-name" id="title">URL <small>(<a href="https://github.com/whatwg/url/commit/${sha}">Commit ${sha}</a>)</small></h1>`,
+              )
+            : urlPage,
+          NOW,
+          sha,
+        ),
         'Living Standard — Last Updated',
         'Commit Snapshot — Last Updated',
       ),
@@ -432,6 +445,27 @@ describe('an older text', () => {
       statusText: 'Commit Snapshot — Last Updated 10 September 2026',
     });
     expect(requests).toEqual([{ url: snapshotUrl(SEPTEMBER) }]);
+  });
+
+  it('still reads an older snapshot headed with the plain name, and refuses another standard', async () => {
+    const plain = snapshot(SEPTEMBER, '10 September 2026', false);
+    const { result } = read({ [snapshotUrl(SEPTEMBER)]: plain }, { version: older(SEPTEMBER) });
+    expect(documentOf(await result).version).toBe(SEPTEMBER);
+
+    const other = htmlPage(
+      replaced(
+        replaced(
+          replaced(urlPage, NOW, SEPTEMBER),
+          '<title>URL Standard</title>',
+          `<title>Fetch Standard Commit ${SEPTEMBER} Snapshot</title>`,
+        ),
+        '<h1 class="allcaps no-ref p-name" id="title">URL</h1>',
+        `<h1 class="allcaps no-ref p-name" id="title">Fetch <small>(<a href="https://github.com/whatwg/fetch/commit/${SEPTEMBER}">Commit ${SEPTEMBER}</a>)</small></h1>`,
+      ),
+    );
+    await expect(
+      read({ [snapshotUrl(SEPTEMBER)]: other }, { version: older(SEPTEMBER) }).result,
+    ).rejects.toMatchObject(UNAVAILABLE);
   });
 
   it('is found by the first digits of its commit', async () => {
@@ -638,18 +672,20 @@ describe('the changes between two texts', () => {
   /** So many commits, none of them the older text. */
   const many = (count: number) => Array.from({ length: count }, (_, i) => commitRows()[i % 7]);
 
-  it('name the whole list when there are 100, and not when there are 99', async () => {
+  it('name the whole list and report the cut when there are 100, and not when there are 99', async () => {
     const query = `${SINCE}&sha=${NOW}`;
     const full = await changes(september, living, query, many(100)).stated;
     expect(full?.changes).toHaveLength(100);
     expect(full?.more).toBe(`https://github.com/whatwg/url/compare/${SEPTEMBER}...${NOW}`);
+    expect(full?.limited).toEqual({ count: 100, oldest: '2026-11-19' });
     const short = await changes(september, living, query, many(99)).stated;
     expect(short?.changes).toHaveLength(99);
     expect(short?.more).toBeUndefined();
+    expect(short?.limited).toBeUndefined();
     const draft = { ...september, version: '2026-09' };
-    expect((await changes(draft, living, query, many(100)).stated)?.more).toBe(
-      'https://github.com/whatwg/url/commits/main/?since=2026-09-09',
-    );
+    const draftFull = await changes(draft, living, query, many(100)).stated;
+    expect(draftFull?.more).toBe('https://github.com/whatwg/url/commits/main/?since=2026-09-09');
+    expect(draftFull?.limited).toEqual({ count: 100, oldest: '2026-11-19' });
   });
 
   it('are none for a text without a date', async () => {

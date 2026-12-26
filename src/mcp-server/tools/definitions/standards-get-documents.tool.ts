@@ -138,7 +138,7 @@ const referenceSchema = z
       .array(z.string())
       .optional()
       .describe(
-        'Ids of other documents with this name, set aside because they are no longer current. Absent when there are none.',
+        'Ids of other documents with this name, set aside because they are no longer current or are earlier versions. Absent when there are none.',
       ),
     guidance: z.string().optional().describe('What to do next. Absent when nothing is open.'),
   })

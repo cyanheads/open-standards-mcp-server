@@ -38,6 +38,14 @@ const draft = ([, name = '', revision]: RegExpExecArray): ReferenceTarget => ({
 
 const VERSION = '(\\d+(?:\\.\\d+){0,2})';
 
+/** A framework of NIST's that the catalog has in one version. Another one is asked for by its number, so that it is missed and not read as a section. */
+const framework = (id: string, only: string, printed?: string): ReferenceTarget => ({
+  kind: 'id',
+  body: 'nist',
+  id: `${id}${only}`,
+  ...(printed !== undefined && !only.startsWith(printed) && { version: printed }),
+});
+
 /** What a draft of a NIST publication is called: initial, final, or numbered, and public, preliminary, or working. */
 const NIST_STAGE = '(ipd|iprd|iwd|fpd|\\dpr?d)';
 
@@ -136,12 +144,38 @@ export const REFERENCE_PATTERNS: readonly ReferencePattern[] = [
     examples: ['I-D.ietf-oauth-v2-1'],
   },
   {
+    body: 'ietf',
+    form: 'RFC, BCP, STD, or FYI as an IETF URN (RFC 2648)',
+    pattern: /^urn:ietf:(rfc|bcp|std|fyi):0*(\d{1,5})$/i,
+    build: ([, kind = '', number = '']) => {
+      const upper = kind.toUpperCase();
+      if (upper === 'RFC') return { kind: 'id', body: 'ietf', id: `RFC${number}` };
+      return number.length <= 3 ? { kind: 'group', id: `${upper}${number}` } : undefined;
+    },
+    examples: ['urn:ietf:rfc:9110', 'urn:ietf:bcp:14', 'urn:ietf:std:97', 'urn:ietf:fyi:36'],
+  },
+  {
+    body: 'ietf',
+    form: 'Internet-Draft as an IETF URN (RFC 2648)',
+    pattern: /^urn:ietf:id:([a-z0-9][a-z0-9.+_-]*?)(?:-(\d{2}))?$/i,
+    build: ([, name = '', revision]) =>
+      name.toLowerCase().startsWith('draft-')
+        ? undefined
+        : {
+            kind: 'id',
+            body: 'ietf',
+            id: `draft-${name.toLowerCase()}`,
+            ...(revision !== undefined && { version: revision }),
+          },
+    examples: ['urn:ietf:id:ietf-httpapi-idempotency-key-header-07'],
+  },
+  {
     body: 'w3c',
-    form: 'WCAG by version',
-    pattern: /^(?:w3c )?wcag(?: ?(?:version |v)?(\d)\.?(\d))?$/i,
+    form: 'WCAG by version, with or without a conformance level',
+    pattern: /^(?:w3c )?wcag(?: ?(?:version |v)?(\d)\.?(\d)(?: (?:level )?a{1,3})?)?$/i,
     build: ([, major, minor]) =>
       inSeries('w3c', 'wcag', major === undefined ? undefined : `${major}.${minor}`),
-    examples: ['WCAG 2.2', 'WCAG22', 'W3C WCAG 2.1'],
+    examples: ['WCAG 2.2', 'WCAG22', 'W3C WCAG 2.1', 'WCAG 2.1 AA'],
   },
   {
     body: 'w3c',
@@ -186,16 +220,16 @@ export const REFERENCE_PATTERNS: readonly ReferencePattern[] = [
     body: 'nist',
     form: 'Cybersecurity Framework',
     pattern:
-      /^(?:nist[ .]?)?(?:csf|cybersecurity framework(?: \(csf\))?|cswp[ .]?29)(?: ?(?:version |v)?2(?:\.0)?)?$/i,
-    build: () => ({ kind: 'id', body: 'nist', id: 'CSF2.0' }),
+      /^(?:nist[ .]?)?(?:csf|cybersecurity framework(?: \(csf\))?|cswp[ .]?29)(?: ?(?:version |v)?(\d(?:\.\d)?))?$/i,
+    build: ([, version]) => framework('CSF', '2.0', version),
     examples: ['NIST CSF 2.0'],
   },
   {
     body: 'nist',
     form: 'AI Risk Management Framework',
     pattern:
-      /^(?:nist[ .]?)?(?:ai rmf|ai risk management framework(?: \(ai rmf\))?|ai[ .]?100-1)(?: ?(?:version |v)?1(?:\.0)?)?$/i,
-    build: () => ({ kind: 'id', body: 'nist', id: 'AIRMF1.0' }),
+      /^(?:nist[ .]?)?(?:ai rmf|ai risk management framework(?: \(ai rmf\))?|ai[ .]?100-1)(?: ?(?:version |v)?(\d(?:\.\d)?))?$/i,
+    build: ([, version]) => framework('AIRMF', '1.0', version),
     examples: ['NIST AI RMF 1.0'],
   },
   {
@@ -219,6 +253,13 @@ export const REFERENCE_PATTERNS: readonly ReferencePattern[] = [
     pattern: /^(?:ecmascript|javascript)(?: language)?$/i,
     build: () => inSeries('ecma', 'ECMA262'),
     examples: ['ECMAScript'],
+  },
+  {
+    body: 'ecma',
+    form: 'ECMA-402 by its title',
+    pattern: /^ecmascript internationali[sz]ation api$/i,
+    build: () => inSeries('ecma', 'ECMA402'),
+    examples: ['ECMAScript Internationalization API'],
   },
   {
     body: 'openapi',

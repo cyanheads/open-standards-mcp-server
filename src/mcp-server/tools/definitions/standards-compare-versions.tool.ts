@@ -176,12 +176,14 @@ const outputSchema = z.object({
   stated_changes: z
     .array(statedChangeSchema)
     .describe(
-      "The publisher's own account of what changed, on the first page only. It can cover more versions than these two. Empty when the publisher gives none.",
+      "The publisher's own account of what changed, on the first page only. It can cover more versions than these two, and more than the sections a call names. Accounts of changes since other documents are left out, and so are rows of a table that name none of the call's sections. stated_changes_url then leads to the rest. Empty when nothing is left, or when the publisher gives none.",
     ),
   stated_changes_url: z
     .string()
     .optional()
-    .describe('Where the publisher lists more changes than are here. Absent when it does not.'),
+    .describe(
+      'Where the publisher says more about the changes than stated_changes has. Absent when it says no more.',
+    ),
   counts: z
     .object({
       added: z.number().describe('Sections that only the newer side has.'),
@@ -199,7 +201,7 @@ const outputSchema = z.object({
   rows: z
     .array(rowSchema)
     .describe(
-      'Sections that differ, in the order of the newer text, contents and notices included.',
+      'Sections that differ, those of the specification itself first, and then its title page, contents, references, and notices. Each group is in the order of the newer text. When detail is statements and the call has no sections, only those with a requirement sentence that one side alone has.',
     ),
   not_found: z
     .array(sectionMissSchema)
@@ -327,19 +329,32 @@ function rowNotices(
   ];
 }
 
+const hasStatement = (
+  { new: to, old: from }: ComparedRow,
+  statements: ReadonlyMap<ParsedSection, readonly Statement[]>,
+) => [from, to].some((place) => place && statements.has(place.section));
+
+/** Which sections have no row because no requirement sentence differs in them. */
+function withoutRowNotice(left: readonly ComparedRow[]): string | undefined {
+  if (left.length === 0) return;
+  const count = (change: ComparedRow['change']) =>
+    left.filter((row) => row.change === change).length;
+  const kinds = CHANGES.flatMap((change) =>
+    count(change) > 0 ? `${count(change)} ${change}` : [],
+  );
+  const [differ, have, them] =
+    left.length === 1 ? ['section differs', 'has', 'it'] : ['sections differ', 'have', 'them'];
+  return `${left.length} more ${differ} (${listed.format(kinds)}) and ${have} no row here, since no requirement sentence of ${them} is on one side only. Steps of algorithms, code, and other text without a keyword can differ there: detail sections lists ${them}.`;
+}
+
 /** Where the requirement sentences say less than the change does. */
-function statementNotice(
-  page: readonly ComparedRow[],
-  { hasText, statements }: Detail,
-): string | undefined {
+function statementNotice(page: readonly ComparedRow[], { statements }: Detail): string | undefined {
   if (!statements) return;
   const silent = page.filter(
-    ({ change, new: to, old: from }) =>
-      change === 'changed' &&
-      [from, to].every((place) => !place || !statements.get(place.section)?.length),
+    (row) => row.change === 'changed' && !hasStatement(row, statements),
   ).length;
   if (silent === 0) return;
-  return `${silent} changed ${silent === 1 ? 'section on this page has' : 'sections on this page have'} no requirement sentence that only one side has. Steps of algorithms, code, and other text without a keyword can still differ there: ${hasText ? 'compare the two texts' : 'pass sections to read both texts'}.`;
+  return `${silent} changed ${silent === 1 ? 'section on this page has' : 'sections on this page have'} no requirement sentence that only one side has. Steps of algorithms, code, and other text without a keyword can still differ there: compare the two texts.`;
 }
 
 function versionsNote(list: VersionList): string {
@@ -498,7 +513,7 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
     detail: choice(
       ['sections', 'statements'],
       'sections',
-      'sections: which sections differ. statements: also the requirement sentences that only one side has.',
+      'sections: which sections differ. statements: only sections with a requirement sentence that one side alone has, and those sentences. Sections that the call names always have a row.',
     ),
     changes: optionalChoices(
       CHANGES,
@@ -609,14 +624,17 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
     }));
     if (walk) confirmTexts(walk.texts, marks);
 
-    const rows = compared.rows.filter(({ change }) => !changes || changes.includes(change));
+    const statements = detail === 'statements' ? changedStatements(compared) : undefined;
+    const hasText = compared.asked.length > 0;
+    const wanted = compared.rows.filter(({ change }) => !changes || changes.includes(change));
+    // A section that the call names has its row in any case, with both texts.
+    const { rows = [], left = [] } = Object.groupBy(wanted, (row) =>
+      !statements || hasText || hasStatement(row, statements) ? 'rows' : 'left',
+    );
     const offset = walk?.offset ?? 0;
     const page = rows.slice(offset, offset + limit);
     const next = offset + limit < rows.length ? offset + limit : undefined;
-    const shows: Detail = {
-      hasText: compared.asked.length > 0,
-      statements: detail === 'statements' ? changedStatements(compared) : undefined,
-    };
+    const shows: Detail = { hasText, statements };
     const stated = walk
       ? undefined
       : await readStatedChanges(compared, services, {
@@ -638,11 +656,12 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
       };
     };
     const shown = texts.map(toShown);
-    const refTo = (text: ComparedText) =>
+    const cards = shown.map(documentCard);
+    const refTo = (text: ComparedText, published: string | undefined) =>
       known({
         document: text.entry.id,
         version: text.document.version,
-        published: documentCard(toShown(text)).published,
+        published,
       });
 
     const notices = new Notices();
@@ -652,12 +671,16 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
           `The earliest version available is ${taken}. That one was compared: ${id}.`,
       ),
       ...unreadListNotices(compared.unreadLists),
-      ...rowNotices(compared, rows.length, changes),
+      ...rowNotices(compared, wanted.length, changes),
+      withoutRowNotice(left),
       statementNotice(page, shows),
       stated?.isUnread
         ? stated.changes.length > 0
           ? "One of the publisher's lists of changes could not be read, so stated_changes has only the others."
           : "The publisher's list of changes could not be read, so stated_changes is empty."
+        : undefined,
+      stated?.limited
+        ? `stated_changes has only the newest ${stated.limited.count} commits, back to ${stated.limited.oldest}. The earlier ones are at stated_changes_url.`
         : undefined,
       ...documentNotices(shown, { lists: catalog.lists(), showsStanding: false }),
       ...texts.flatMap((text) => (text.miss ? uncheckedText(text) : [])),
@@ -666,8 +689,8 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
     notices.send(ctx);
 
     return known({
-      old: refTo(compared.old),
-      new: compared.newer.map(refTo),
+      old: refTo(compared.old, cards[0]?.published),
+      new: compared.newer.map((text, i) => refTo(text, cards[i + 1]?.published)),
       relation: compared.relation,
       stated_changes: stated?.changes ?? [],
       stated_changes_url: stated?.more,
@@ -679,7 +702,7 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
         .map(({ given, isUnread, nearest }) =>
           sectionMiss(given, isUnread ? 'not_read' : 'not_in_document', nearest),
         ),
-      documents: shown.map(documentCard),
+      documents: cards,
       next_cursor:
         next === undefined
           ? undefined

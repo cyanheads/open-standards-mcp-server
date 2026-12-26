@@ -103,6 +103,11 @@ export const BLOCK_GAP = '\n\n';
 /** A failed document is tried again after an hour, a day, and a week. */
 const RETRY_AFTER_MS = [3_600_000, 86_400_000, 604_800_000];
 
+/** Twice what the whole index needs. Past this, texts that calls named make room for one another. */
+const MOST_BYTES = 4_000_000_000;
+/** The same for a database in memory, where the texts of the index have to make room as well. */
+const MOST_BYTES_IN_MEMORY = 500_000_000;
+
 const KINDS = ['paragraph', 'list_item', 'note', 'code', 'table', 'definition'] as const;
 
 const text = z.string().exactOptional();
@@ -122,6 +127,16 @@ const BlockExtras = z.strictObject({
   label: z.enum(['example', 'counter-example', 'issue', 'warning']).exactOptional(),
   language: text,
   marker: text,
+  mergedCells: z
+    .array(
+      z.strictObject({
+        column: z.number(),
+        columns: z.number(),
+        row: z.number(),
+        rows: z.number(),
+      }),
+    )
+    .exactOptional(),
   page: z.number().exactOptional(),
   requirements: z.array(z.strictObject({ id: z.string(), text: z.string() })).exactOptional(),
   terms: texts,
@@ -473,6 +488,8 @@ export class DocumentStore {
    *
    * `parser` is the adapter's `parserVersion`.
    *
+   * Once the database has reached its size, documents outside the index are deleted for it, those first that nobody has used for the longest time.
+   *
    * @returns The stored document, or undefined when its entry has left the catalog. Then nothing was stored.
    */
   put(
@@ -524,6 +541,7 @@ export class DocumentStore {
       rowid,
       sections.map((section, i) => ({ ...section, context: contexts[i] ?? '' })),
     );
+    this.#makeRoom(rowid);
     return this.find(entryRowid, version);
   }
 
@@ -595,11 +613,11 @@ export class DocumentStore {
   }
 
   /**
-   * Puts the latest text of these entries in the queue, 0 first. Text that is already stored stays in use until it is replaced, and earlier failures no longer count. Call it inside `write()`.
+   * Puts the latest text of these entries in the queue, 0 first, as a part of the index. Text that is already stored stays in use until it is replaced, and earlier failures no longer count. Call it inside `write()`.
    */
   enqueue(items: readonly { entry: number; priority: number }[]): void {
     const update = this.#database.prepare(
-      "UPDATE documents SET state = 'pending', priority = ?, attempts = 0, next_try_at = NULL, error = NULL, failed_parser = NULL WHERE entry = ? AND latest = 1",
+      "UPDATE documents SET scope = 'index', state = 'pending', priority = ?, attempts = 0, next_try_at = NULL, error = NULL, failed_parser = NULL WHERE entry = ? AND latest = 1",
     );
     const missing = items.filter(
       ({ entry, priority }) => Number(update.run(priority, entry).changes) === 0,
@@ -613,20 +631,15 @@ export class DocumentStore {
     }
   }
 
-  /**
-   * The next documents to read, by priority, then publisher, then newest first. It sorts the whole queue, so take several at a time.
-   *
-   * @param now Epoch milliseconds. Documents waiting for a later try are left out.
-   * @param bodies The publishers whose hosts are free.
-   */
-  queue(now: number, bodies: readonly BodyId[], limit: number): StoredDocument[] {
+  /** Documents in the queue that a search wanted, which have the priority 0, `limit` at most. Those waiting for a later try are left out. `now` is in epoch milliseconds. */
+  wanted(now: number, limit: number): StoredDocument[] {
     return this.#database
       .read(() =>
         this.#database
           .prepare(
-            `SELECT ${DOCUMENT_COLUMNS} FROM documents d CROSS JOIN entries e ON e.rowid = d.entry WHERE d.state = 'pending' AND coalesce(d.next_try_at, 0) <= ? AND e.body IN (SELECT value FROM json_each(?)) ORDER BY d.priority, e.body, e.published DESC, d.rowid LIMIT ?`,
+            `SELECT ${DOCUMENT_COLUMNS} FROM documents d WHERE d.state = 'pending' AND d.priority = 0 AND coalesce(d.next_try_at, 0) <= ? ORDER BY d.rowid LIMIT ?`,
           )
-          .all(now, JSON.stringify(bodies), limit),
+          .all(now, limit),
       )
       .map(decodeDocument);
   }
@@ -667,6 +680,22 @@ export class DocumentStore {
         "INSERT INTO documents (rowid, entry, version, latest, scope, state, attempts, error, failed_parser, used_at) VALUES (?, ?, '', 1, ?, 'unreadable', 0, ?, ?, ?)",
       )
       .run(this.#database.takeRowids('documents', 1), entry, scope, why, parser, at);
+  }
+
+  /** Keeps the database within its size, whoever asks for one document after another. The one with the row number `kept` stays. */
+  #makeRoom(kept: number): void {
+    const isInMemory = this.#database.problem !== undefined;
+    const most = isInMemory ? MOST_BYTES_IN_MEMORY : MOST_BYTES;
+    if (this.#database.usedBytes() <= most) return;
+    const unused = this.#database
+      .prepare(
+        "SELECT rowid FROM documents WHERE hash IS NOT NULL AND rowid <> ? AND (? OR scope = 'named') ORDER BY used_at, rowid",
+      )
+      .all(kept, Number(isInMemory));
+    for (const { rowid } of unused) {
+      this.remove(Number(rowid));
+      if (this.#database.usedBytes() <= most) return;
+    }
   }
 
   /** Makes the stored sections of a document these, writing only what differs. Ids are unique in a document. */

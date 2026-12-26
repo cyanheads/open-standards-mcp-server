@@ -6,7 +6,7 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { JsonRpcErrorCode, type McpError } from '@cyanheads/mcp-ts-core/errors';
+import { JsonRpcErrorCode, type McpError, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import type { CatalogEntry } from '../../../src/domain/model.js';
 import type { ReadResult } from '../../../src/services/sources/source-adapter.js';
@@ -294,6 +294,27 @@ describe('the lease', () => {
     expect(other.holder()).not.toBe('other');
   });
 
+  it('is asked for every 30 seconds again once the store can be written, however often it was busy', async () => {
+    watchLog();
+    const folder = newFolder();
+    await (await fillWorld({ folder, isStarted: false, lists: rfcs(2) })).close();
+    const other = otherProcess(folder);
+    other.takeLease(60_000);
+    const world = await fillWorld({ folder, lists: rfcs(2) });
+    const { write } = world.database;
+    for (let i = 0; i < 4; i += 1) {
+      world.database.write = () =>
+        Promise.reject(serviceUnavailable('The local database is busy.', { reason: 'store_busy' }));
+      await world.pass(30_000);
+      world.database.write = write;
+      if (i < 3) await world.pass(5 * MINUTE);
+    }
+    expect(world.reads).toEqual([]);
+    other.takeLease(-1);
+    await world.pass(MINUTE);
+    expect(world.stored()).toHaveLength(2);
+  });
+
   /** One document of each publisher is being read when another process takes the lease. */
   async function takenWhileReading() {
     const gate = new Gate();
@@ -478,6 +499,35 @@ describe('what a search wanted', () => {
     await world.pass(HOUR - MINUTE);
     expect(idsOf(world.reads)).toEqual(['RFC1', 'RFC2', 'RFC3']);
     expect(world.row('RFC2')?.attempts).toBe(1);
+  });
+});
+
+describe('a document that comes into the index', () => {
+  it('is checked once when a call has read its text before', async () => {
+    let indexable = false;
+    let isRead = false;
+    const world = await fillWorld({
+      lists: {
+        w3c: { bodies: ['w3c'], entries: () => [listed('w3c', 'w3c-a', { indexable })] },
+      },
+      read() {
+        if (isRead) return { state: 'unchanged' };
+        isRead = true;
+        return;
+      },
+    });
+    const { signal } = new AbortController();
+    await world.library.open(
+      { entry: world.entry('w3c-a') },
+      { deadlineAt: world.clock.now() + MINUTE, priority: 'call', signal },
+    );
+    expect(world.row('w3c-a')?.scope).toBe('named');
+    indexable = true;
+    await world.leap(DAY);
+    await world.pass(5 * HOUR);
+    expect(world.reads.map(({ lane }) => lane)).toEqual(['call', 'fill']);
+    expect(world.row('w3c-a')).toMatchObject({ scope: 'index', state: 'stored' });
+    expect(world.fill.state('w3c')).toBe('complete');
   });
 });
 

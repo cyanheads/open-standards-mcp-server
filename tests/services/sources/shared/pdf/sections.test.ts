@@ -149,4 +149,27 @@ describe('blocks', () => {
   it('are all there is of a document without a heading', () => {
     expect(heads(text('A letter.'))).toEqual(['# Front matter (front, body) p1']);
   });
+
+  it('maps merged cell spans onto 1-based rows of a PDF table', () => {
+    const [section] = build({
+      ...table(
+        [
+          ['a', 'b', ''],
+          ['', 'c', 'd'],
+        ],
+        { headerRows: 1 },
+      ),
+      spans: [
+        { startIndex: 0, endIndex: 2, column: 1, columns: 1 },
+        { startIndex: 0, endIndex: 1, column: 2, columns: 2 },
+      ],
+    });
+    expect(section?.blocks[0]).toMatchObject({
+      kind: 'table',
+      mergedCells: [
+        { row: 1, column: 1, rows: 2, columns: 1 },
+        { row: 1, column: 2, rows: 1, columns: 2 },
+      ],
+    });
+  });
 });

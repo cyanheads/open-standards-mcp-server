@@ -140,7 +140,7 @@ class PlainText {
   #write(text: string): void {
     if (this.#isSpaced && this.#last !== '' && this.#last !== '\n') this.#parts.push(' ');
     this.#parts.push(text);
-    this.#last = text.slice(-2);
+    this.#last = text.slice(-9);
     this.#isSpaced = false;
   }
 

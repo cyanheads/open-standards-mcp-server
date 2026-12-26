@@ -450,6 +450,27 @@ describe('findAddress', () => {
       expect(found('Section Headings', 'Headings', 'Headings', 'Sections')).toEqual(['s0']);
       expect(found('Section Headings', 'Headings', 'Sections')).toEqual([]);
     });
+
+    // RFC 7519 § 4.1.4 is headed: "exp" (Expiration Time) Claim.
+    it('is named by what it alone puts in quotation marks', () => {
+      const claims = finder([
+        numbered('4.1.2', '"sub" (Subject) Claim'),
+        numbered('4.1.4', '“exp” (Expiration Time) Claim'),
+        numbered('5.1', '"typ" (Type) Header Parameter'),
+        numbered('6', 'Use of the "typ" and "Client ID" Values'),
+        numbered('7', 'exports'),
+      ]);
+      expect(claims('exp')).toEqual(['4.1.4']);
+      expect(claims('client id')).toEqual(['6']);
+      // Two headings have it, and neither is the one that was meant.
+      expect(claims('typ')).toEqual([]);
+      expect(claims('Expiration Time')).toEqual([]);
+    });
+
+    it('is taken whole before a name in quotation marks', () => {
+      const both = finder([numbered('1', 'The "exp" Claim'), numbered('2', 'exp')]);
+      expect(both('exp')).toEqual(['2']);
+    });
   });
 });
 

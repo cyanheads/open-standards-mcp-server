@@ -6,6 +6,7 @@
 import { decodeEscapes } from '../../../domain/reference/urls.js';
 import type { Profile } from '../shared/html-reader.js';
 import { generatorOf, type HtmlElement, walkHtml } from '../shared/html-walk.js';
+import { oneLine } from '../shared/one-line.js';
 import { bikeshed } from '../shared/profiles/bikeshed.js';
 import { respec } from '../shared/profiles/respec.js';
 import { xmlspec } from '../shared/profiles/xmlspec.js';
@@ -193,7 +194,7 @@ export function surveyPage(html: string, url: string): PageSurvey {
       const { attributes, tag } = element;
       if (!isPageBox(tag)) open--;
       if (heading && HEADING.test(tag)) {
-        const words = heading.text.replace(/\s+/g, ' ').trim();
+        const words = oneLine(heading.text);
         // Inside a marked box, the box says where the contents end. InkML has "Contents" above what each element holds, as an `h6`.
         const isAbove = heading.level < 4 && /\bcontents:?$/i.test(words);
         if (isAbove && boxes === 0) contentsLevel ??= heading.level;
@@ -211,7 +212,7 @@ export function surveyPage(html: string, url: string): PageSurvey {
           const counted = isFirstInItem ? countIn(lists) : undefined;
           contents.push({
             url: target.href,
-            ...splitLine(line.replace(/\s+/g, ' ').trim(), beforeLink),
+            ...splitLine(oneLine(line), beforeLink),
             ...(counted !== undefined && { counted }),
             ...(fragment !== '' && { fragment }),
           });

@@ -180,14 +180,6 @@ describe('the list of versions', () => {
   ])('is no list when the page is one %s', async (_, body) => {
     await expect(entriesOf(htmlPage(body))).rejects.toMatchObject(UNAVAILABLE);
   });
-
-  it('has no other list', async () => {
-    const { io, requests } = fakeHosts({});
-    await expect(commonmarkAdapter.loadList('commonmark/0.31.2', undefined, io)).rejects.toThrow(
-      'has no list "commonmark/0.31.2"',
-    );
-    expect(requests).toEqual([]);
-  });
 });
 
 type Version = '0.31.2' | '0.21' | '0.14' | '0.5';

@@ -5,7 +5,12 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Block, ParsedSection } from '../../../../src/domain/model.js';
-import { aroundControls, readPublicationText } from '../../../../src/services/sources/nist/pdf.js';
+import {
+  aroundControls,
+  readPublicationText,
+  withFipsAnnouncement,
+  withSecurityRequirements,
+} from '../../../../src/services/sources/nist/pdf.js';
 import { type FakePage, fakeHosts, READ_AT, unreachable } from '../../../helpers/fake-hosts.js';
 import { fixtureBytes } from '../../../helpers/fixtures.js';
 import { type SmallText, smallPdf } from '../../../helpers/small-pdf.js';
@@ -399,5 +404,156 @@ describe('aroundControls', () => {
     expect(ids(placed)).toEqual(['list-of-tables', 'A', 'GV', 'GV.OC', 'GV.OC-01', 'B']);
     expect(placed[0]).toEqual(lists);
     expect(placed[1]?.blocks).toEqual(kept);
+  });
+});
+
+describe('withFipsAnnouncement', () => {
+  const sec = (
+    id: string,
+    heading: string,
+    role: ParsedSection['role'],
+    texts: string[],
+    extra: Partial<ParsedSection> = {},
+  ): ParsedSection => ({
+    id,
+    heading,
+    role,
+    level: 1,
+    informative: false,
+    url: `${URL}#page=1`,
+    blocks: texts.map((text) => ({ kind: 'paragraph', page: 1, text })),
+    ...extra,
+  });
+
+  it('splits an announcement out of front or Keywords into its own body section', () => {
+    const fromFront = withFipsAnnouncement(
+      [
+        sec('front', 'Front matter', 'front', [
+          'Title',
+          'Announcing the SHA',
+          'This standard shall be used.',
+        ]),
+        sec('table-of-contents', 'Table of Contents', 'toc', ['1 Intro']),
+      ],
+      URL,
+    );
+    expect(fromFront.map(({ id, role, blocks }) => [id, role, blocks.length])).toEqual([
+      ['front', 'front', 1],
+      ['announcement', 'body', 2],
+      ['table-of-contents', 'toc', 1],
+    ]);
+
+    const fromKeywords = withFipsAnnouncement(
+      [
+        sec('front', 'Front matter', 'front', ['Title']),
+        sec('keywords', 'Keywords', 'front', [
+          'AES; cryptography',
+          'Announcing the AES',
+          'Effective immediately.',
+        ]),
+        sec('table-of-contents', 'Table of Contents', 'toc', ['1 Intro']),
+      ],
+      URL,
+    );
+    expect(fromKeywords.map(({ id, role, blocks }) => [id, role, blocks.length])).toEqual([
+      ['front', 'front', 1],
+      ['keywords', 'front', 1],
+      ['announcement', 'body', 2],
+      ['table-of-contents', 'toc', 1],
+    ]);
+  });
+
+  it('promotes existing announcement sections and numbered sub-items to body, and leaves FIPS without one alone', () => {
+    const fips140 = withFipsAnnouncement(
+      [
+        sec('front', 'Front matter', 'front', ['Cover']),
+        sec('announcement-section', 'Announcement Section', 'front', [
+          'Announcing the Standard for',
+          'FIPS 140-3',
+        ]),
+        sec('6', 'Applicability', 'front', ['Shall be used.'], { number: '6' }),
+        sec('table-of-contents', 'Table of Contents', 'toc', ['1 Intro']),
+      ],
+      URL,
+    );
+    expect(fips140.map(({ id, role }) => [id, role])).toEqual([
+      ['front', 'front'],
+      ['announcement-section', 'body'],
+      ['6', 'body'],
+      ['table-of-contents', 'toc'],
+    ]);
+
+    const fips199 = withFipsAnnouncement(
+      [
+        sec('front', 'Front matter', 'front', ['Cover only']),
+        sec('1', 'Purpose', 'body', ['Text'], { number: '1' }),
+      ],
+      URL,
+    );
+    expect(fips199.map(({ id, role }) => [id, role])).toEqual([
+      ['front', 'front'],
+      ['1', 'body'],
+    ]);
+  });
+});
+
+describe('withSecurityRequirements', () => {
+  const family = (number: string, heading: string, texts: string[]): ParsedSection => ({
+    id: number,
+    number,
+    heading,
+    role: 'body',
+    level: 2,
+    informative: false,
+    url: `${URL}#page=1`,
+    blocks: texts.map((text) => ({ kind: 'paragraph', page: 37, text })),
+  });
+
+  it('splits 3.x.y and 3.x.ye requirements into addressable sections and stops at category and mapping labels', () => {
+    const result = withSecurityRequirements(
+      [
+        family('2.2', 'Examples', [
+          'Basic Security Requirements',
+          '3.5.3 Example repeated in 2.2.',
+        ]),
+        family('3.5', 'IDENTIFICATION AND AUTHENTICATION', [
+          'Basic Security Requirements',
+          '3.5.1 Identify system users.',
+          'DISCUSSION',
+          'Device identifiers include MAC addresses.',
+          'Derived Security Requirements',
+          '3.5.3 Use multifactor authentication.',
+          'Mapping identification and authentication requirements to controls',
+          'NARA, SECURITY REQUIREMENTS, AND THE FAR CLAUSE',
+        ]),
+        family('3.1', 'ACCESS CONTROL', [
+          'Enhanced Security Requirements',
+          '3.1.1e Use dual authorization.',
+          'PROTECTION STRATEGY',
+          'Penetration-Resistant Architecture.',
+        ]),
+      ],
+      URL,
+    );
+    expect(result.map(({ id, parent, blocks }) => [id, parent ?? '-', blocks.length])).toEqual([
+      ['2.2', '-', 2],
+      ['3.5', '-', 4],
+      ['3.5.1', '3.5', 3],
+      ['3.5.3', '3.5', 1],
+      ['3.1', '-', 1],
+      ['3.1.1e', '3.1', 3],
+    ]);
+    const req351 = result.find(({ id }) => id === '3.5.1');
+    expect(req351?.blocks[0]).toMatchObject({
+      ids: ['3.5.1'],
+      requirements: [{ id: '3.5.1', text: '3.5.1 Identify system users.' }],
+    });
+    expect(req351?.blocks[1]?.informative).toBe(true);
+    expect(req351?.blocks[2]?.informative).toBe(true);
+    const req311e = result.find(({ id }) => id === '3.1.1e');
+    expect(req311e?.blocks[0]).toMatchObject({
+      ids: ['3.1.1e'],
+      requirements: [{ id: '3.1.1e', text: '3.1.1e Use dual authorization.' }],
+    });
   });
 });

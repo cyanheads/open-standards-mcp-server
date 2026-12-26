@@ -10,7 +10,7 @@ import {
   serviceUnavailable,
 } from '@cyanheads/mcp-ts-core/errors';
 import { logger, requestContextService } from '@cyanheads/mcp-ts-core/utils';
-import type { CallScope } from '../sources/source-adapter.js';
+import type { CallScope, HostClient, SourceIo } from '../sources/source-adapter.js';
 
 /** What a timer can count to. */
 const LONGEST_TIMER_MS = 2 ** 31 - 1;
@@ -30,6 +30,23 @@ export const SYSTEM_CLOCK: Clock = {
     return () => clearTimeout(timer);
   },
 };
+
+/** The scope of a step that may take `ms` of its caller's time. */
+export const within = (scope: CallScope, ms: number, clock = SYSTEM_CLOCK): CallScope => ({
+  deadlineAt: Math.min(scope.deadlineAt, clock.now() + ms),
+  priority: scope.priority,
+  signal: scope.signal,
+});
+
+/** What an adapter works with. The priority is that of the scope at the time of each request, since a call can join what the fill began. */
+export const sourceIo = (scope: CallScope, http: HostClient): SourceIo => ({
+  deadlineAt: scope.deadlineAt,
+  http,
+  signal: scope.signal,
+  get priority() {
+    return scope.priority;
+  },
+});
 
 const isTimeout = (reason: unknown): boolean =>
   typeof reason === 'object' &&

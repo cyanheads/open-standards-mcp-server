@@ -4,6 +4,7 @@
  */
 
 import type { Block } from '../../../domain/model.js';
+import { oneLine } from './one-line.js';
 import { indentOf } from './printed-lines.js';
 
 const BULLET = /^(\s*)(o|\*|-|\+|•|\d{1,3}[.)]|\(?[a-z0-9]{1,3}\)|\[[\w.-]+\])(\s+)(?=\S)/i;
@@ -31,7 +32,7 @@ function joinLines(lines: readonly string[]): string {
   let text = '';
   let last = '';
   for (const line of lines) {
-    const next = line.replace(/\s+/g, ' ').trim();
+    const next = oneLine(line);
     if (next === '') continue;
     const isSplit =
       /[\p{L}\p{N}]-$/u.test(last.slice(-4)) &&

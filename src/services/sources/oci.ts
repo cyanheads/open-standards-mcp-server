@@ -3,9 +3,9 @@
  * @module src/services/sources/oci
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { ParsedDocument, SourceStamp } from '../../domain/model.js';
-import { compareVersions, isLaterVersion } from '../../domain/reference/versions.js';
+import { compareVersions, isAfterUpTo } from '../../domain/reference/versions.js';
+import { broken } from './shared/broken.js';
 import { blobUrl, headCommit, rawUrl } from './shared/github.js';
 import {
   type LinkedPage,
@@ -25,9 +25,6 @@ import type {
   SourceIo,
   StatedChange,
 } from './source-adapter.js';
-
-const broken = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
 
 /** One of the three specifications, each with a repository and releases of its own. */
 interface Specification {
@@ -86,11 +83,10 @@ interface Repository {
 
 async function readRepository(specification: Specification, io: SourceIo): Promise<Repository> {
   const repo = repositoryOf(specification);
-  const [releases, head] = await Promise.all([
+  const [releases, { commit, stamp }] = await Promise.all([
     releasesOf(repo, io),
     headCommit({ repo }, undefined, io),
   ]);
-  if ('state' in head) throw new Error(`Nothing was compared with ${repo}.`);
   const versioned = versionedReleases(releases);
   if (versioned.length < specification.leastReleases) {
     throw broken(
@@ -98,7 +94,7 @@ async function readRepository(specification: Specification, io: SourceIo): Promi
       `GitHub lists only ${versioned.length} releases of ${repo}.`,
     );
   }
-  return { specification, releases: versioned, commit: head.commit, readAt: head.stamp.readAt };
+  return { specification, releases: versioned, commit, readAt: stamp.readAt };
 }
 
 /** `1.1` of `1.1.1`. */
@@ -180,10 +176,7 @@ async function statedChanges(
   const repo = repositoryOf(to.specification);
   const releases = versionedReleases(await releasesOf(repo, io));
   const changes = releases
-    .filter(
-      ({ version }) =>
-        isLaterVersion(version, from.version) && !isLaterVersion(version, to.version),
-    )
+    .filter(({ version }) => isAfterUpTo(version, from.version, to.version))
     .toReversed()
     .map(({ notes, tag }) => {
       const url = `https://github.com/${repo}/releases/tag/${tag}`;
@@ -196,11 +189,7 @@ async function statedChanges(
 export const ociAdapter: SourceAdapter = {
   parserVersion: 1,
   lists: [{ id: 'oci', bodies: ['oci'], refreshHours: 24 }],
-  loadList(id, have, io) {
-    return id === 'oci'
-      ? loadSpecifications(have, io)
-      : Promise.reject(new Error(`The OCI source has no list "${id}".`));
-  },
+  loadList: (_id, have, io) => loadSpecifications(have, io),
   read(request, io) {
     const { furtherPages = [] } = placeOf(request.entry.id)?.specification ?? {};
     return readRepositoryDocument(request, io, (text, main) => [

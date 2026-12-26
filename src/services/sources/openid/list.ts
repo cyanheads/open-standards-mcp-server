@@ -3,13 +3,14 @@
  * @module src/services/sources/openid/list
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { SourceStamp } from '../../../domain/model.js';
 import { readUrl } from '../../../domain/reference/urls.js';
 import { compareVersions } from '../../../domain/reference/versions.js';
 import { normaliseText } from '../../../domain/text.js';
+import { broken } from '../shared/broken.js';
 import { visibleText } from '../shared/html-reader.js';
 import { walkHtml } from '../shared/html-walk.js';
+import { oneLine } from '../shared/one-line.js';
 import type { ListedEntry, ListLoad, SourceIo } from '../source-adapter.js';
 
 const LIST = 'https://openid.net/developers/specs/';
@@ -56,9 +57,6 @@ export interface ListedPage {
   url: string;
 }
 
-export const broken = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
-
 /** What an address says of the page there. Undefined for one that isn't a specification's. */
 export function pageAt(href: string): Pick<ListedPage, 'id' | 'suffix' | 'url'> | undefined {
   const address = URL.parse(href, LIST);
@@ -72,8 +70,6 @@ export function pageAt(href: string): Pick<ListedPage, 'id' | 'suffix' | 'url'> 
   const { id, version: suffix } = target;
   return { id, url, ...(suffix !== undefined && { suffix }) };
 }
-
-const wordsOf = (text: string) => visibleText(text).replace(/\s+/g, ' ').trim();
 
 const isOnlyStage = (words: string) => /^implementer's draft$/i.test(normaliseText(words));
 
@@ -111,9 +107,9 @@ function pagesIn(html: string): ListedPage[] {
       return;
     },
     close({ tag }) {
-      if (/^h[1-6]$/.test(tag)) heading = wordsOf(text);
+      if (/^h[1-6]$/.test(tag)) heading = oneLine(visibleText(text));
       if (tag !== 'a' || listing === undefined) return;
-      const words = wordsOf(text);
+      const words = oneLine(visibleText(text));
       if (words !== '' && !isOnlyStage(words)) title = words;
       listing.titles.push(title);
       listing = undefined;

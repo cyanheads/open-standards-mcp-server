@@ -50,6 +50,10 @@ const documentRefShape = {
     .string()
     .optional()
     .describe('Its own status, given when it is a draft or no longer current itself.'),
+  is_current: z
+    .boolean()
+    .optional()
+    .describe('False when it is itself no longer current. Absent otherwise.'),
   is_draft: z.boolean().optional().describe('True when it is a draft. Absent otherwise.'),
   via: z
     .array(z.string())
@@ -163,6 +167,7 @@ const documentRef = (ref: DocumentRef) =>
     url: ref.url,
     version: ref.version,
     status: ref.status,
+    is_current: ref.isCurrent,
     is_draft: ref.isDraft,
     via: ref.via,
     in_force: ref.inForce,
@@ -224,6 +229,10 @@ const candidateShape = {
   id: z.string().describe('Its id. Pass it in place of the reference.'),
   title: z.string().describe('Its title.'),
   status: z.string().describe("Its status in its publisher's own words."),
+  is_current: z
+    .boolean()
+    .optional()
+    .describe('False when it is no longer current. Absent otherwise.'),
   url: z.string().describe('Its address.'),
 };
 
@@ -233,9 +242,11 @@ export const candidateSchema = z
   .describe('A document that the reference may mean.');
 
 /** A document that a reference may mean. */
-export const candidate = ({ currency, id, title, url }: CatalogEntry) => ({
-  id,
-  title,
-  status: currency.status,
-  url,
-});
+export const candidate = ({ currency, id, title, url }: CatalogEntry) =>
+  known({
+    id,
+    title,
+    status: currency.status,
+    is_current: currency.isCurrent === false ? false : undefined,
+    url,
+  });

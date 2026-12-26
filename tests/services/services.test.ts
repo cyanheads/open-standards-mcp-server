@@ -37,8 +37,8 @@ import {
 type Module = typeof import('../../src/services/services.js');
 type Core = Parameters<Module['createServices']>[0];
 
-const core = (mcpTransportType: 'http' | 'stdio' = 'stdio') =>
-  ({ config: { mcpServerVersion: '1.0.0', mcpTransportType } }) as Core;
+const core = (mcpTransportType: 'http' | 'stdio' = 'stdio', mcpServerVersion = '1.0.0') =>
+  ({ config: { mcpServerVersion, mcpTransportType } }) as Core;
 const scopeOf = (signal = new AbortController().signal): CallScope => ({
   deadlineAt: Date.now() + MINUTE,
   priority: 'call',
@@ -107,6 +107,20 @@ describe('createServices', () => {
     expect(getServices()).toBe(getServices());
     await closeServices();
     expect(getServices).toThrow('The services are not running');
+  });
+
+  it('has a list read again when an older version stored it', async () => {
+    const own = await services({ lists: rfcs(1) });
+    for (const [version, count] of [
+      ['1.0.0', 1],
+      ['1.0.0', 1],
+      ['1.0.1', 2],
+    ] as const) {
+      await own.createServices(core('stdio', version), { adapters: own.adapters });
+      await entryOf(own, 'RFC1');
+      await vi.waitFor(() => expect(own.loads).toHaveLength(count));
+      await own.closeServices();
+    }
   });
 
   it('refuses to run twice, and runs again after closeServices', async () => {

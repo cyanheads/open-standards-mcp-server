@@ -4,13 +4,16 @@
  */
 
 import { setImmediate as turn } from 'node:timers/promises';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { Locator, ParsedSection } from '../../../domain/model.js';
-import { canonicalUrl, decodeEscapes } from '../../../domain/reference/urls.js';
+import { decodeEscapes } from '../../../domain/reference/urls.js';
 import { nameKey } from '../../../domain/text.js';
 import type { SourceIo } from '../source-adapter.js';
+import { broken } from './broken.js';
+import { requirePage } from './fetch-page.js';
 import { type HtmlDocument, type HtmlPage, type Profile, readHtml } from './html-reader.js';
-import { decodeHtml, type HtmlElement, walkHtml } from './html-walk.js';
+import { type HtmlElement, walkHtml } from './html-walk.js';
+import { oneLine } from './one-line.js';
+import { uniqueIds } from './unique-ids.js';
 
 /** As many as the host has room for. */
 const PAGES_AT_ONCE = 4;
@@ -42,7 +45,7 @@ export function contentsLinks({ html, url }: HtmlPage): ContentsLink[] {
     close(element) {
       if (open?.element !== element) return;
       const address = new URL(open.href, url);
-      const text = open.text.replace(/\s+/g, ' ').trim();
+      const text = oneLine(open.text);
       const [, number, words] = /^(?:annex )?((?:\d+|[A-Z])(?:\.\d+)*) (.+)$/i.exec(text) ?? [];
       const fragment = decodeEscapes(address.hash.slice(1));
       address.hash = '';
@@ -87,9 +90,6 @@ export interface PageSet {
   rewrite?(html: string): string;
 }
 
-const broken = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
-
 /** The pages with every address, or undefined when one can't be placed: then it takes the whole document to say that it isn't there. */
 async function pagesWith(
   addresses: readonly Locator[],
@@ -122,14 +122,6 @@ function checkContents(
   throw broken(url, `The page came back without its section "${missing.text}".`);
 }
 
-async function fetchPage(url: string, io: SourceIo): Promise<HtmlPage> {
-  const answer = await io.http.bytes({ url }, io);
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The page leads to another address, ${answer.url}.`);
-  }
-  return { html: decodeHtml(answer.body, answer.contentType), url };
-}
-
 /** The number of the section around one: `4` of `4.10`. */
 const outerNumber = (number: string | undefined) => /^(.+)\.\d+$/.exec(number ?? '')?.[1];
 
@@ -141,21 +133,21 @@ const outerNumber = (number: string | undefined) => /^(.+)\.\d+$/.exec(number ??
 function joinPages(documents: readonly HtmlDocument[]): ParsedSection[] {
   const joined: ParsedSection[] = [];
   const byNumber = new Map<string, ParsedSection>();
-  const times = new Map<string, number>();
+  const uniqueId = uniqueIds();
   for (const [at, { sections }] of documents.entries()) {
     /** This page's sections by the id they had on it. */
     const own = new Map<string, ParsedSection>();
     for (const section of sections) {
       if (at > 0 && section.role === 'front') continue;
-      const count = (times.get(section.id) ?? 0) + 1;
-      times.set(section.id, count);
+      // The page counted its own repeats by themselves.
+      const id = uniqueId(section.id.replace(/~\d+$/, ''));
       const around =
         section.parent === undefined
           ? byNumber.get(outerNumber(section.number) ?? '')
           : own.get(section.parent);
       const placed: ParsedSection = {
         ...section,
-        id: count === 1 ? section.id : `${section.id}~${count}`,
+        id,
         ...(around && {
           parent: around.id,
           level: around.level + 1,
@@ -191,7 +183,7 @@ export async function readPageSet(
   const documents = [read(first)];
   for (let i = 0; i < wanted.length; i += PAGES_AT_ONCE) {
     const next = wanted.slice(i, i + PAGES_AT_ONCE);
-    for (const page of await Promise.all(next.map((url) => fetchPage(url, io)))) {
+    for (const page of await Promise.all(next.map((url) => requirePage(url, io)))) {
       await turn(undefined, { signal: io.signal });
       const document = read(page);
       checkContents(page, document, contents);

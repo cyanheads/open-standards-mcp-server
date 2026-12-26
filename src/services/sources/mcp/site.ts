@@ -4,9 +4,9 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { DocumentPage, SourceStamp } from '../../../domain/model.js';
 import { isoDate } from '../../../domain/reference/versions.js';
+import { broken } from '../shared/broken.js';
 import {
   filesAtCommit,
   type GitHubFile,
@@ -23,9 +23,6 @@ export const SITE = 'https://modelcontextprotocol.io';
 
 const LEAST_VERSIONS = 6;
 const LEAST_PROPOSALS = 46;
-
-const broken = (file: GitHubFile, message: string, cause?: unknown) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url: rawUrl(file) }, { cause });
 
 /** A page, or a group of them. */
 type NavigationNode = string | { pages: NavigationNode[] };
@@ -92,11 +89,11 @@ function versionsIn(text: string, file: GitHubFile): SiteVersion[] | undefined {
   try {
     read = JSON.parse(text);
   } catch (cause) {
-    throw broken(file, "The navigation of MCP's site is not JSON.", cause);
+    throw broken(rawUrl(file), "The navigation of MCP's site is not JSON.", cause);
   }
   const navigation = Navigation.safeParse(read);
   if (!navigation.success) {
-    throw broken(file, "The navigation of MCP's site can't be read.", navigation.error);
+    throw broken(rawUrl(file), "The navigation of MCP's site can't be read.", navigation.error);
   }
   const { navigation: menu, redirects = [] } = navigation.data;
   // The tab `Documentation` lists the same version names.
@@ -104,7 +101,7 @@ function versionsIn(text: string, file: GitHubFile): SiteVersion[] | undefined {
   if (tab?.versions === undefined) return undefined;
   const versions = Versions.safeParse(tab.versions);
   if (!versions.success) {
-    throw broken(file, "The versions on MCP's site can't be read.", versions.error);
+    throw broken(rawUrl(file), "The versions on MCP's site can't be read.", versions.error);
   }
   return versions.data.flatMap(({ default: isDefault = false, pages, version }) => {
     const name = /^(?:Version )?(\d{4}-\d\d-\d\d|draft)(?: \(latest\))?$/i
@@ -116,7 +113,7 @@ function versionsIn(text: string, file: GitHubFile): SiteVersion[] | undefined {
     const schema = typesPage(name);
     const listed = pages.flatMap(pathsIn).map((path): DocumentPage => {
       if (!path.startsWith(folder)) {
-        throw broken(file, `MCP's site lists the page ${path} under ${version}.`);
+        throw broken(rawUrl(file), `MCP's site lists the page ${path} under ${version}.`);
       }
       const id = pageId(path.slice(folder.length));
       if (id === schema.id) return schema;
@@ -136,7 +133,9 @@ export async function siteVersions(
   const file = { repo: MCP_REPO, ref: commit, path: 'docs/docs.json' };
   const answer = await readFile(file, io);
   if (answer.state === 'status') return undefined;
-  if (answer.state !== 'ok') throw broken(file, "The navigation of MCP's site is too large.");
+  if (answer.state !== 'ok') {
+    throw broken(rawUrl(file), "The navigation of MCP's site is too large.");
+  }
   return versionsIn(answer.body, file);
 }
 
@@ -223,7 +222,7 @@ function proposalsIn(text: string, file: GitHubFile): ListedEntry[] {
     created: at('Created'),
   };
   if (Object.values(columns).includes(-1)) {
-    throw broken(file, "The index of MCP's proposals has other columns than it had.");
+    throw broken(rawUrl(file), "The index of MCP's proposals has other columns than it had.");
   }
   return rows.map((row): ListedEntry => {
     const link = row[columns.sep]?.links[0];
@@ -236,7 +235,7 @@ function proposalsIn(text: string, file: GitHubFile): ListedEntry[] {
       columns.created,
     ].map((column) => row[column]?.text || undefined);
     if (number === undefined || page === undefined || !title || !status) {
-      throw broken(file, "The index of MCP's proposals has a row that can't be read.");
+      throw broken(rawUrl(file), "The index of MCP's proposals has a row that can't be read.");
     }
     const id = `SEP-${number}`;
     const published = isoDate(created ?? '');
@@ -269,11 +268,14 @@ export async function loadSite(have: SourceStamp | undefined, io: SourceIo): Pro
   const defaults = versions.filter(({ isDefault }) => isDefault).length;
   if (versions.length < LEAST_VERSIONS || defaults !== 1) {
     const file = { ...index, path: 'docs/docs.json' };
-    throw broken(file, `MCP's site lists ${versions.length} versions, ${defaults} as the default.`);
+    throw broken(
+      rawUrl(file),
+      `MCP's site lists ${versions.length} versions, ${defaults} as the default.`,
+    );
   }
   const proposals = proposalsIn(text, index);
   if (proposals.length < LEAST_PROPOSALS) {
-    throw broken(index, `The index of MCP's proposals has only ${proposals.length} rows.`);
+    throw broken(rawUrl(index), `The index of MCP's proposals has only ${proposals.length} rows.`);
   }
   return {
     state: 'loaded',

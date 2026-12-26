@@ -3,6 +3,7 @@
  * @module src/services/sources/shared/page-furniture
  */
 
+import { oneLine } from './one-line.js';
 import { isBlank, type Line, type PrintedPages } from './printed-lines.js';
 
 /** `[Page 12]`, `[page A-3]`. */
@@ -22,7 +23,7 @@ const pageNumberOf = (line: Line | undefined) =>
 
 /** Header lines differ from page to page only in their numbers. Empty for a line without letters, which is no evidence. */
 const withoutDigits = (text: string) =>
-  /\p{L}/u.test(text) ? text.replace(/\d+/g, '#').replace(/\s+/g, ' ').trim() : '';
+  /\p{L}/u.test(text) ? oneLine(text.replace(/\d+/g, '#')) : '';
 
 /** A line as the name of a section or a document, however it is set. */
 const nameKey = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase();

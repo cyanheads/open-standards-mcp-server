@@ -3,10 +3,10 @@
  * @module src/services/sources/shared/typescript-types
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { Block, ParsedSection } from '../../../domain/model.js';
+import { broken } from './broken.js';
 import { anchorsOf } from './markdown/anchors.js';
-import { markdownBlocks, uniqueIds } from './markdown-reader.js';
+import { markdownBlocks, markdownIds } from './markdown-reader.js';
 
 export interface TypesFile {
   /** Whether the publisher has a page of these types at `url`, on which each one that isn't internal has its name in lower case as its anchor. */
@@ -18,9 +18,6 @@ export interface TypesFile {
   /** The page a person opens, without a fragment. */
   url: string;
 }
-
-const cannotRead = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
 
 /** White space, comments, strings, words, `=>`, and any other character by itself. A string without its end quote goes to the end of its line, so that no quote is tried twice. */
 const TOKEN =
@@ -222,7 +219,7 @@ function readDeclarations(source: string, url: string): FileOfTypes {
   let ended: { at: number; declaration?: Declaration } | undefined;
   for (const { 0: token, index } of source.matchAll(TOKEN)) {
     const isOpenEnded = token === '`' || (token === '/' && source[index + 1] === '*');
-    if (isOpenEnded) throw cannotRead(url, 'The file of types was cut off.');
+    if (isOpenEnded) throw broken(url, 'The file of types was cut off.');
     if (!statement) {
       if (/^\s/.test(token)) {
         if (token.includes('\n')) ended = undefined;
@@ -250,7 +247,7 @@ function readDeclarations(source: string, url: string): FileOfTypes {
     }
     const isEnd = statement.add(token, index);
     if (statement.depth > DEEPEST) {
-      throw cannotRead(url, 'The file of types is nested too deeply to be read whole.');
+      throw broken(url, 'The file of types is nested too deeply to be read whole.');
     }
     if (!isEnd) continue;
     const at = index + token.length;
@@ -266,7 +263,7 @@ function readDeclarations(source: string, url: string): FileOfTypes {
     remarks = [];
     statement = undefined;
   }
-  if (statement) throw cannotRead(url, 'The file of types was cut off.');
+  if (statement) throw broken(url, 'The file of types was cut off.');
   return { declarations: found, ...(header !== undefined && { comment: header }) };
 }
 
@@ -349,11 +346,11 @@ function memberBlocks({ comment, path }: Member, url: string): Block[] {
  */
 export function readTypes(
   { hasAnchors, id: pageId, text, title, url }: TypesFile,
-  uniqueId: (id: string) => string = uniqueIds(),
+  uniqueId: (id: string) => string = markdownIds(),
 ): ParsedSection[] {
   const source = text.replace(/\r\n?/g, '\n').replaceAll('\0', '');
   const { comment: header, declarations } = readDeclarations(source, url);
-  if (declarations.length === 0) throw cannotRead(url, 'The file of types has no types in it.');
+  if (declarations.length === 0) throw broken(url, 'The file of types has no types in it.');
   const shared = { role: 'body', informative: false } satisfies Partial<ParsedSection>;
   const linked = (anchor: string | undefined) =>
     anchor !== undefined && hasAnchors ? { anchor, url: `${url}#${encodeURI(anchor)}` } : { url };

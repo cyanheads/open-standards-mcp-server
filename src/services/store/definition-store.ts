@@ -35,7 +35,7 @@ export interface FoundDefinition {
 
 /** Both counts are of the definitions that were there when the walk began. */
 export interface DefinitionPage {
-  /** The term exactly as it was asked for comes first, then its other forms, and among these the newest document. */
+  /** In the order of `byRank()`. */
   definitions: FoundDefinition[];
   /** Set while matches are left. */
   next?: Walk;
@@ -55,8 +55,15 @@ const optionalText = z
   .nullable()
   .transform((value) => value ?? undefined);
 
+const BasisColumn = z.enum(['marked', 'glossary', 'terminology_section', 'in_text']);
+type Basis = z.infer<typeof BasisColumn>;
+
+/** A term without the colon that some sections of terms print after each. One that its author marked can end with a colon of its own. */
+const printedTerm = (term: string, basis: Basis) =>
+  basis === 'terminology_section' ? term.replace(/\s*:$/, '') : term;
+
 /** A definition with what is known of its entry. */
-const DefinitionRow = z.object({
+const DefinitionColumns = z.object({
   rowid: z.number(),
   term: z.string(),
   defined_for: optionalText,
@@ -67,15 +74,22 @@ const DefinitionRow = z.object({
   heading: optionalText,
   anchor: optionalText,
   text: optionalText,
-  basis: z.enum(['marked', 'glossary', 'terminology_section']),
+  basis: BasisColumn,
   url: z.string(),
   origin: z.string(),
   entry_id: optionalText,
   published: optionalText,
   is_wanted: z.number(),
   is_current: z.number(),
+  is_draft: z.number().nullable(),
 });
+const DefinitionRow = DefinitionColumns.transform((row) => ({
+  ...row,
+  term: printedTerm(row.term, row.basis),
+}));
 type DefinitionRow = z.infer<typeof DefinitionRow>;
+
+const TermRow = z.object({ basis: BasisColumn, term: z.string() });
 
 const PlaceRow = z.object({
   entry: z.number(),
@@ -99,8 +113,8 @@ const IS_WANTED =
   "iif(:entries IS NOT NULL, n.entry IN (SELECT value FROM json_each(:entries)), (n.origin <> 'document' OR d.scope IS 'index') AND iif(n.entry IS NULL, :includeUncatalogued, :bodies IS NULL OR e.body IN (SELECT value FROM json_each(:bodies))))";
 const IS_CURRENT = '(e.is_current IS NOT 0 AND n.source_status IS NULL)';
 
-const BY_KEY = `SELECT n.*, e.id AS entry_id, e.published, coalesce(${IS_WANTED}, 0) AS is_wanted, ${IS_CURRENT} AS is_current FROM ${DEFINITIONS} AND n.key = :key ORDER BY n.rowid`;
-const TERMS_BY_KEY = `SELECT n.term, min(n.rowid) FROM json_each(:keys) k CROSS JOIN ${DEFINITIONS} AND n.key = k.value AND ${IS_WANTED} AND (:includeSuperseded OR ${IS_CURRENT}) GROUP BY n.key`;
+const BY_KEY = `SELECT n.*, e.id AS entry_id, e.published, e.is_draft, coalesce(${IS_WANTED}, 0) AS is_wanted, ${IS_CURRENT} AS is_current FROM ${DEFINITIONS} AND n.key = :key ORDER BY n.rowid`;
+const TERMS_BY_KEY = `SELECT n.term, n.basis, min(n.rowid) FROM json_each(:keys) k CROSS JOIN ${DEFINITIONS} AND n.key = k.value AND ${IS_WANTED} AND (:includeSuperseded OR ${IS_CURRENT}) GROUP BY n.key`;
 
 /** The first row of a place comes last, so that it is the one to stay in a map. */
 const SAME_PLACES =
@@ -192,6 +206,9 @@ interface Candidate extends FoundDefinition {
   /** Spelled as the caller spelled it. */
   isAsAsked: boolean;
   isCurrent: boolean;
+  isDraft: boolean;
+  /** Its text is the term and nothing more, as where a document lists the terms it takes from others. */
+  isNameOnly: boolean;
   published: string;
   /** Those the scope lets a search see, in ascending order. */
   rowids: number[];
@@ -216,14 +233,28 @@ function merge(rows: readonly DefinitionRow[], asked: string): Candidate | undef
     ...(row.entry !== null && { entry: row.entry }),
     isAsAsked: rows.some(isAsAsked),
     isCurrent: rows.every((each) => each.is_current === 1),
+    isDraft: row.is_draft === 1,
+    isNameOnly: row.text !== undefined && termKey(row.text) === termKey(row.term),
     published: row.published ?? '',
     rowids,
   };
 }
 
-/** The best answer first. A date that is missing comes last. */
+/** It belongs to an interface or a property. In a glossary the same field has another name of the term. */
+const isOwned = ({ definition: { basis, definedFor } }: Candidate) =>
+  basis !== 'glossary' && definedFor !== undefined;
+
+const isInText = ({ definition: { basis } }: Candidate) => basis === 'in_text';
+
+/**
+ * The best answer first. What says nothing but the term comes last of all, and definitions extracted from running text rank after definitions with any other basis. Among the rest: the term as it was asked for before its other forms, a published document before a draft, a term by itself before one that belongs to an interface or a property, and then the newest document. A date that is missing comes last.
+ */
 const byRank = (a: Candidate, b: Candidate) =>
+  Number(a.isNameOnly) - Number(b.isNameOnly) ||
+  Number(isInText(a)) - Number(isInText(b)) ||
   Number(b.isAsAsked) - Number(a.isAsAsked) ||
+  Number(a.isDraft) - Number(b.isDraft) ||
+  Number(isOwned(a)) - Number(isOwned(b)) ||
   (a.published === b.published ? 0 : a.published > b.published ? -1 : 1) ||
   (a.rowids[0] ?? 0) - (b.rowids[0] ?? 0);
 
@@ -312,12 +343,13 @@ export class DefinitionStore {
   }
 
   /**
-   * Other terms that have every word of `term`, as printed, shortest first, and how many there are.
+   * Other spellings of `term` joined or spaced differently, and then other terms that have every word of `term`, as printed, shortest first, and how many there are.
    *
    * It goes through the keys of all definitions, so ask once for a search and not for each of its pages.
    */
   similar(term: string, scope: DefinitionScope, limit: number): { terms: string[]; total: number } {
     // A key has only its last word in the singular. In front of another word, each has the form it was written in.
+    const askedKey = termKey(term);
     const words = termKey(`${term} x`).split(' ').slice(0, -1);
     if (words.length === 0) return { terms: [], total: 0 };
     const singulars = new Map<string, string>();
@@ -336,22 +368,35 @@ export class DefinitionStore {
     const part = words
       .map((word) => commonStart(word, singular(word)))
       .reduce((a, b) => (b.length > a.length ? b : a));
+    const joined = askedKey.replaceAll(' ', '');
     return this.#database.read(() => {
-      const keys = this.#database
+      const respelledKeys = this.#database
+        .prepare(
+          "SELECT DISTINCT key FROM definitions WHERE replace(key, ' ', '') = ? AND key <> ?",
+        )
+        .all(joined, askedKey)
+        .map(({ key }) => String(key));
+      const respelledSet = new Set(respelledKeys);
+      const containingKeys = this.#database
         .prepare('SELECT DISTINCT key FROM definitions WHERE instr(key, ?) > 0 AND key <> ?')
-        .all(part, termKey(term))
+        .all(part, askedKey)
         .map(({ key }) => String(key))
-        .filter(hasEvery);
+        .filter((key) => !respelledSet.has(key) && hasEvery(key));
       const isNamed = 'entries' in scope;
-      const terms = this.#database
-        .prepare(TERMS_BY_KEY)
-        .all({
-          ...parametersOf(scope),
-          keys: JSON.stringify(keys),
-          includeSuperseded: Number(isNamed || scope.includeSuperseded),
-        })
-        .map((row) => String(row.term))
-        .sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
+      const readTerms = (keys: readonly string[]) =>
+        keys.length === 0
+          ? []
+          : this.#database
+              .prepare(TERMS_BY_KEY)
+              .all({
+                ...parametersOf(scope),
+                keys: JSON.stringify(keys),
+                includeSuperseded: Number(isNamed || scope.includeSuperseded),
+              })
+              .map((row) => readRow(TermRow, row))
+              .map(({ basis, term: other }) => printedTerm(other, basis))
+              .sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
+      const terms = [...readTerms(respelledKeys), ...readTerms(containingKeys)];
       return { terms: terms.slice(0, limit), total: terms.length };
     });
   }

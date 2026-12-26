@@ -60,12 +60,16 @@ async function search(input: Input): Promise<Found> {
     if (row.path.length > 0) expect(part.items).toContain(`path: ${row.path.join(' › ')}`);
     expect(part.fences.map(({ text }) => text)).toEqual(passage ? [passage.text] : []);
     if (!passage) continue;
-    const label = part.fences[0]?.label.split(' · ') ?? [];
+    const [headLine = '', mergedLine] = (part.fences[0]?.label ?? '').split('\n');
+    const label = headLine.split(' · ');
     expect(label[0]).toBe(passage.kind);
     expect(label.includes('informative: not normative')).toBe(passage.informative);
     expect(label.includes('whole: false, part of a longer block')).toBe(!passage.whole);
     expect(label.includes(`page: ${passage.page}`)).toBe(passage.page !== undefined);
     expect(label.includes(`anchor: ‹${passage.anchor}›`)).toBe(passage.anchor !== undefined);
+    expect(mergedLine?.startsWith('merged_cells: ')).toBe(
+      passage.merged_cells !== undefined ? true : undefined,
+    );
   }
   return answer;
 }
@@ -647,7 +651,7 @@ describe('named documents that could not be searched', () => {
       {
         reference: 'WCAG 2.2 @2001-01-01',
         reason: 'not_found',
-        guidance: 'There is no version 2001-01-01. The versions are 2024-12-12, 2023-10-05.',
+        guidance: 'This server lists no version 2001-01-01. It lists 2024-12-12, 2023-10-05.',
         candidates: [
           {
             id: 'WCAG22',
@@ -973,6 +977,36 @@ describe('a walk through all pages', () => {
   });
 });
 
+describe('the words of a requirement', () => {
+  const start = async () => {
+    const RFC1 = textOf('RFC1', [
+      section('1', '503 Service Unavailable', ['A server MAY send a Retry-After header field.']),
+      section('2', 'Other', [
+        'A 503 is an error.',
+        'A server MUST NOT close. It can send Retry-After.',
+      ]),
+    ]);
+    const entries = [listed('ietf', 'RFC1', 'Rules')];
+    await startTools({ ietf: { bodies: ['ietf'], entries, texts: { RFC1 } } });
+    await stock('RFC1');
+  };
+
+  it('are not looked for, since the clause that answers a question can say MAY', async () => {
+    await start();
+    const got = await search({ query: 'must a server send Retry-After with 503' });
+    expect(got.s.searched_for).toEqual(['server', 'send', 'Retry-After', '503']);
+    expect(at(got)).toEqual(['RFC1 1', 'RFC1 2']);
+    expect(got.s.total).toBe(2);
+  });
+
+  it('are looked for in quotes, and when there is nothing else', async () => {
+    await start();
+    expect(at(await search({ query: '"must" send' }))).toEqual(['RFC1 2', 'RFC1 1']);
+    const alone = await search({ query: 'must not' });
+    expect(alone.s).toMatchObject({ searched_for: ['must', 'not'], total: 1 });
+  });
+});
+
 describe('what people paste', () => {
   it.each([
     ['curly quotes', '“status code” 503'],
@@ -1034,5 +1068,35 @@ describe('what people paste', () => {
     });
 
     expect(s).toEqual(plain.s);
+  });
+
+  it('keeps merged_cells on a whole table passage and omits it when a passage is sliced', async () => {
+    const merged = [{ row: 2, column: 2, rows: 2, columns: 1 }];
+    const shortTable = 'Input\tOutput\n0x\t0.0.0.0\n%30\t';
+    const longTable = [
+      'Input\tOutput',
+      '0x\t0.0.0.0',
+      ...Array.from({ length: 120 }, (_, i) => `row-${i}\t${'filler '.repeat(6)}`),
+      'needle\tmatched',
+    ].join('\n');
+    const lists = shelf();
+    Object.assign(lists['ietf-rfc']?.texts ?? {}, {
+      RFC9110: textOf('RFC9110', [
+        section('1', 'Short table', [
+          { kind: 'table', headerRows: 1, mergedCells: merged, text: shortTable },
+        ]),
+        section('2', 'Long table', [
+          { kind: 'table', headerRows: 1, mergedCells: merged, text: longTable },
+        ]),
+      ]),
+    });
+    await startTools(lists);
+    const whole = await search({ query: '0.0.0.0', documents: ['RFC 9110'] });
+    const wholePassage = whole.s.results.find((r) => r.section === '1')?.passage;
+    expect(wholePassage).toMatchObject({ whole: true, merged_cells: merged });
+    const sliced = await search({ query: 'needle', documents: ['RFC 9110'] });
+    const slicedPassage = sliced.s.results.find((r) => r.section === '2')?.passage;
+    expect(slicedPassage?.whole).toBe(false);
+    expect(slicedPassage?.merged_cells).toBeUndefined();
   });
 });

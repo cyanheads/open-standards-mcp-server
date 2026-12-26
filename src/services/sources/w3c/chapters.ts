@@ -3,8 +3,8 @@
  * @module src/services/sources/w3c/chapters
  */
 
-import type { Block, ParsedSection } from '../../../domain/model.js';
-import { statedInformative } from '../shared/section-roles.js';
+import type { ParsedSection } from '../../../domain/model.js';
+import { saysInformative } from '../shared/section-roles.js';
 import type { ContentsLink } from './page-survey.js';
 
 const pageOf = (url: string) => url.replace(/#.*$/s, '');
@@ -40,13 +40,6 @@ function withListedNumbers(
       : section;
   });
 }
-
-/** Whether the first words of a text say that it is information only. */
-const saysInformative = (blocks: readonly Block[]) =>
-  blocks
-    .slice(0, 3)
-    .map(({ text }) => statedInformative(text))
-    .find((each) => each !== undefined);
 
 /**
  * Gives a chapter the text that goes on after its own contents.

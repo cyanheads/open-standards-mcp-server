@@ -19,7 +19,7 @@ import {
   wireBlock,
 } from '../../../../src/mcp-server/tools/wire/section-ref.js';
 
-/** Its number and its anchor differ from its id, so that neither can stand in for it. */
+/** Its anchor differs from its id, so that it can't stand in for it. */
 function section(id: string, heading: string, more: Partial<ParsedSection> = {}): ParsedSection {
   return {
     id,
@@ -29,7 +29,7 @@ function section(id: string, heading: string, more: Partial<ParsedSection> = {})
     ids: [`old-${id}`],
     informative: false,
     level: 2,
-    number: `§${id}`,
+    number: id,
     role: 'body',
     url: `https://x.test/#anchor-${id}`,
     ...more,
@@ -53,6 +53,20 @@ describe('a section', () => {
     const front = sectionName(section('front', ''));
     expect(front).toEqual({ section: 'front', heading: '' });
     expect(sectionNameSchema.strict().parse(front)).toEqual(front);
+  });
+
+  it('has the number people cite it by, where its address is another one', () => {
+    const criterion = sectionName(
+      section('non-text-contrast', 'Non-text Contrast', { number: '1.4.11' }),
+    );
+    expect(criterion).toEqual({
+      section: 'non-text-contrast',
+      heading: 'Non-text Contrast',
+      number: '1.4.11',
+    });
+    expect(sectionNameSchema.strict().parse(criterion)).toEqual(criterion);
+    const control = section('ac-2.3', 'Disable Accounts', { number: 'AC-2(3)' });
+    expect(sectionRef('SP800-53r5', control)).toMatchObject({ number: 'AC-2(3)' });
   });
 
   it('has its document and a link beside the name', () => {
@@ -143,6 +157,7 @@ describe('a block', () => {
         label: 'counter-example',
         language: 'abnf',
         marker: '4.',
+        mergedCells: [{ row: 1, column: 1, rows: 2, columns: 1 }],
         page: 13,
         requirements: [
           { id: 'MQTT-3.1.0-1', text: 'a' },
@@ -169,8 +184,20 @@ describe('a block', () => {
       informative: false,
       algorithm: true,
       header_rows: 1,
+      merged_cells: [{ row: 1, column: 1, rows: 2, columns: 1 }],
       language: 'abnf',
     });
+    // A requirement whose text is the whole block omits `text` on the wire.
+    const wholeReq = wireBlock(
+      {
+        kind: 'list_item',
+        text: 'Assign account managers;',
+        requirements: [{ id: 'ac-2_smt.b', text: 'Assign account managers;' }],
+      },
+      { informative: false },
+    );
+    expect(wholeReq.requirements).toEqual([{ id: 'ac-2_smt.b' }]);
+    expect(blockSchema.strict().parse(wholeReq)).toEqual(wholeReq);
     // A term without an address of its own has no `id` at all.
     expect(row.defines?.map((each) => 'id' in each)).toEqual([true, false]);
     expect(blockSchema.strict().parse(row)).toEqual(row);

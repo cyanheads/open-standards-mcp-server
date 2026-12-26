@@ -4,13 +4,14 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { Unzip, UnzipInflate } from 'fflate';
 import type { Definition, SourceStamp } from '../../../domain/model.js';
 import { matchIdentifier } from '../../../domain/reference/patterns.js';
 import { normaliseText, termKey } from '../../../domain/text.js';
+import { broken } from '../shared/broken.js';
 import { visibleText } from '../shared/html-reader.js';
 import { walkHtml } from '../shared/html-walk.js';
+import { oneLine } from '../shared/one-line.js';
 import { superscript } from '../shared/superscript.js';
 import type { ListLoad, SourceIo } from '../source-adapter.js';
 
@@ -22,9 +23,6 @@ const STEP_BYTES = 8192;
 
 /** Fewer terms are a broken export: there were 9,149 in December 2026. */
 const LEAST_TERMS = 8000;
-
-const broken = (message: string, cause?: Error) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url: EXPORT_URL }, { cause });
 
 const Words = z.string().regex(/\S/);
 
@@ -79,13 +77,15 @@ function unpack(archive: Uint8Array): string {
       unzip.push(archive.subarray(i, i + STEP_BYTES), i + STEP_BYTES >= archive.length);
     }
   } catch (error) {
-    throw broken("NIST's glossary can't be unpacked.", error instanceof Error ? error : undefined);
+    throw broken(EXPORT_URL, "NIST's glossary can't be unpacked.", error);
   }
-  if (size > MOST_BYTES) throw broken(`NIST's glossary is larger than ${MOST_BYTES} bytes.`);
+  if (size > MOST_BYTES) {
+    throw broken(EXPORT_URL, `NIST's glossary is larger than ${MOST_BYTES} bytes.`);
+  }
   if (names.length !== 1) {
-    throw broken(`The archive of NIST's glossary has ${names.length} JSON files.`);
+    throw broken(EXPORT_URL, `The archive of NIST's glossary has ${names.length} JSON files.`);
   }
-  if (!isWhole) throw broken("The archive of NIST's glossary was cut off.");
+  if (!isWhole) throw broken(EXPORT_URL, "The archive of NIST's glossary was cut off.");
   return text;
 }
 
@@ -94,13 +94,16 @@ function parseExport(text: string): z.infer<typeof Export> {
   try {
     body = JSON.parse(text);
   } catch (error) {
-    throw broken("NIST's glossary isn't JSON.", error instanceof Error ? error : undefined);
+    throw broken(EXPORT_URL, "NIST's glossary isn't JSON.", error);
   }
   const parsed = Export.safeParse(body);
-  if (!parsed.success) throw broken("NIST's glossary can't be read.", parsed.error);
+  if (!parsed.success) throw broken(EXPORT_URL, "NIST's glossary can't be read.", parsed.error);
   const { parentTerms, totalRecords } = parsed.data;
   if (parentTerms.length !== totalRecords || totalRecords < LEAST_TERMS) {
-    throw broken(`NIST's glossary came back with ${parentTerms.length} of ${totalRecords} terms.`);
+    throw broken(
+      EXPORT_URL,
+      `NIST's glossary came back with ${parentTerms.length} of ${totalRecords} terms.`,
+    );
   }
   return parsed.data;
 }
@@ -133,11 +136,7 @@ function textOf(html: string): string {
       },
     });
   } else text = html;
-  return visibleText(text)
-    .split('\n')
-    .map((line) => line.replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
-    .join('\n');
+  return visibleText(text).split('\n').map(oneLine).filter(Boolean).join('\n');
 }
 
 /**

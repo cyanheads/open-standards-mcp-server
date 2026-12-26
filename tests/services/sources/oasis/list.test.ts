@@ -518,6 +518,52 @@ describe.each(ORDERS)('a series, %s', (_order, rows) => {
   });
 });
 
+describe.each(ORDERS)('versions whose files have another name, %s', (_order, rows) => {
+  it.each([
+    ['COMMON-ALERTING-PROTOCOL-1.0', ['CAP-1.1', 'CAP-1.2']],
+    ['EXTENSIBLE-ACCESS-CONTROL-MARKUP-LANGUAGE-XACML-1.0', ['XACML-3.0-CORE-SPEC']],
+    ['EML-SCHEMA-DESCRIPTIONS-5.0', ['EML-SPECIFICATION-6.0']],
+    [
+      'OPENDOCUMENT-1.0',
+      ['OPENDOCUMENT-1.4-PART1-INTRODUCTION', 'OPENDOCUMENT-1.4-PART2-PACKAGES'],
+    ],
+  ])('are named by %s, which has the same title', async (id, later) => {
+    const { newerInSeries = [] } = entry(await load(rows), id);
+    expect(newerInSeries.toSorted()).toStrictEqual(later);
+  });
+
+  it('are not named by the newest, by a list of corrections, or beside a later one of the same part', async () => {
+    const entries = await load(rows);
+    const newer = (id: string) => entry(entries, id).newerInSeries;
+    expect(newer('XACML-3.0-CORE-SPEC')).toBeUndefined();
+    expect(newer('CAP-1.1-ERRATA')).toBeUndefined();
+    expect(newer('ODATA-4.0-PART1-PROTOCOL')).toStrictEqual(['ODATA-4.01-PART1-PROTOCOL']);
+  });
+});
+
+it('names no later version of another part of the same specification', async () => {
+  const second = approvalRow('Akoma Ntoso Version 2.0');
+  const first = changed(
+    changed(changed(second, '2.0', '1.0'), 'Part 2: Specifications', 'Part 1: XML Vocabulary'),
+    'part2-specs',
+    'part1-vocabulary',
+  );
+  const entries = await load([first, second]);
+  expect(entry(entries, 'AKN-CORE-2.0-PART2-SPECS').version).toBe('2.0');
+  expect(entry(entries, 'AKN-CORE-1.0-PART1-VOCABULARY').newerInSeries).toBeUndefined();
+});
+
+describe('a specification that went into another one', () => {
+  it('names the later versions of that one', async () => {
+    const [row = ''] = approvalRows('series').filter((each) => each.includes('"MQTT Version 5.0"'));
+    const base = changed(row, 'mqtt', 'pkcs11-base');
+    const whole = changed(changed(row, 'mqtt', 'pkcs11-spec'), '5.0', '5.1');
+    const entries = await load([base, whole]);
+    expect(entry(entries, 'PKCS11-BASE-5.0').newerInSeries).toStrictEqual(['PKCS11-SPEC-5.1']);
+    expect(entry(entries, 'PKCS11-SPEC-5.1').newerInSeries).toBeUndefined();
+  });
+});
+
 describe('a name that ends in -spec', () => {
   it('is in the series of the names that don’t', async () => {
     const row = approvalRow('ebXML Business Process');

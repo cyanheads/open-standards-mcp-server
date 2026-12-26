@@ -27,9 +27,24 @@ const LABELS: Readonly<Record<NonNullable<WireBlock['label']>, string>> = {
   warning: 'warning',
 };
 
+function mergedCellText({
+  column,
+  columns,
+  row,
+  rows,
+}: NonNullable<WireBlock['merged_cells']>[number]): string {
+  const span = [
+    rows > 1 ? `${rows} rows` : undefined,
+    columns > 1 ? `${columns} columns` : undefined,
+  ]
+    .filter(Boolean)
+    .join(' and ');
+  return `row ${row} column ${column} covers ${span}`;
+}
+
 /** What the text of a block is, for the line above it. */
-export const blockLabel = (block: BlockFacts): string =>
-  line(
+export const blockLabel = (block: BlockFacts): string => {
+  const head = line(
     block.kind,
     block.label && LABELS[block.label],
     block.informative && 'informative: not normative',
@@ -43,6 +58,9 @@ export const blockLabel = (block: BlockFacts): string =>
     codes('terms', block.terms),
     field('defines', (block.defines ?? []).map(definedTerm).join(', ')),
   );
+  const merged = (block.merged_cells ?? []).map(mergedCellText);
+  return merged.length === 0 ? head : `${head}\nmerged_cells: ${merged.join('; ')}`;
+};
 
 const definedTerm = ({ id, term }: NonNullable<WireBlock['defines']>[number]) =>
   id === undefined ? code(term) : `${code(term)} at ${code(id)}`;
@@ -52,6 +70,8 @@ export const quotedBlock = (block: WireBlock): string =>
   blocks(
     quote(blockLabel(block), block.text),
     ...(block.requirements ?? []).map(({ id, text }) =>
-      quote(line(`requirement ${code(id)}`, 'part of the text above'), text),
+      text === undefined
+        ? line(`requirement ${code(id)}`, 'the whole text above')
+        : quote(line(`requirement ${code(id)}`, 'part of the text above'), text),
     ),
   );

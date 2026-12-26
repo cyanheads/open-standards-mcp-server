@@ -9,13 +9,13 @@ import type {
   ParsedDocument,
   ParsedSection,
 } from '../../../domain/model.js';
-import { canonicalUrl, decodeEscapes } from '../../../domain/reference/urls.js';
+import { decodeEscapes } from '../../../domain/reference/urls.js';
 import { nameKey } from '../../../domain/text.js';
+import { broken } from '../shared/broken.js';
 import { documentNotices } from '../shared/document-notices.js';
+import { fetchPage, requirePage } from '../shared/fetch-page.js';
 import { type HtmlPage, readHtml } from '../shared/html-reader.js';
-import { decodeHtml } from '../shared/html-walk.js';
 import type { ReadRequest, ReadResult, SourceIo } from '../source-adapter.js';
-import { broken } from './api.js';
 import { settleChapters } from './chapters.js';
 import { type ContentsLink, type PageSurvey, surveyPage } from './page-survey.js';
 
@@ -161,11 +161,7 @@ function withLevel(section: ParsedSection): ParsedSection {
 }
 
 async function readPage(url: string, io: SourceIo): Promise<SurveyedPage> {
-  const { body, contentType, url: landed } = await io.http.bytes({ url }, io);
-  if (canonicalUrl(landed) !== canonicalUrl(url)) {
-    throw broken(url, `The page ${url} leads to ${landed}.`);
-  }
-  const html = decodeHtml(body, contentType);
+  const { html } = await requirePage(url, io);
   return { html, url, survey: surveyPage(html, url) };
 }
 
@@ -212,20 +208,15 @@ export async function readPublicationText(
   { date, isLatest, status, uri }: Publication,
   io: SourceIo,
 ): Promise<ReadResult> {
-  const answer = await io.http.bytes({ url: uri, have, expect: [404] }, io);
-  if (answer.state === 'unchanged') return { state: 'unchanged' };
-  if (answer.state === 'status') {
-    return isLatest ? { state: 'unreadable', why: 'broken_link' } : { state: 'no_such_version' };
-  }
-  if (canonicalUrl(answer.url) !== canonicalUrl(uri)) {
-    throw broken(uri, `The address of ${entry.id} leads to ${answer.url}.`);
-  }
-  if (answer.contentType !== undefined && !/\bx?html\b/i.test(answer.contentType)) {
+  const page = await fetchPage({ name: entry.id, url: uri, have }, io);
+  if (page.state === 'unreadable' && !isLatest) return { state: 'no_such_version' };
+  if (page.state !== 'ok') return page;
+  const { contentType, foundAt, html, stamp } = page;
+  if (contentType !== undefined && !/\bx?html\b/i.test(contentType)) {
     return { state: 'unreadable', why: 'no_text' };
   }
-  const html = decodeHtml(answer.body, answer.contentType);
   // The links of an address without its final slash are read against the one it leads to.
-  const first = { html, url: answer.url, survey: surveyPage(html, answer.url) };
+  const first = { html, url: foundAt, survey: surveyPage(html, foundAt) };
   const { contents } = first.survey;
 
   const all = otherPages(first.survey, first.url);
@@ -263,7 +254,7 @@ export async function readPublicationText(
     isLatest,
     partial: wanted.length < all.length,
     sections,
-    stamp: answer.stamp,
+    stamp,
     statusText: statusLine(sections) ?? `${status}, ${date}`,
     ...notices,
     ...(licence && { licence }),

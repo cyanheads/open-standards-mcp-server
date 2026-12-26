@@ -17,10 +17,17 @@ export type Row = Got['s']['sections'][number];
 export const line = (...pieces: (string | false | undefined)[]) =>
   pieces.filter(Boolean).join(' · ');
 export const codes = (values: readonly string[]) => values.map((value) => `‹${value}›`).join(', ');
-export const placed = (row: { heading: string; section: string; url: string }) =>
-  `§ ‹${row.section}›: [${row.heading || href(row.url)}](${href(row.url)})`;
-export const named = (row: { heading: string; section: string }) =>
-  row.heading === '' ? `§ ‹${row.section}›` : `§ ‹${row.section}›: ${row.heading}`;
+/** The address of a section, with its number where that is another one. */
+const addressed = (row: { number?: string | undefined; section: string }) =>
+  `§ ‹${row.section}›${row.number === undefined ? '' : ` (number ‹${row.number}›)`}`;
+export const placed = (row: {
+  heading: string;
+  number?: string | undefined;
+  section: string;
+  url: string;
+}) => `${addressed(row)}: [${row.heading || href(row.url)}](${href(row.url)})`;
+export const named = (row: { heading: string; number?: string | undefined; section: string }) =>
+  row.heading === '' ? addressed(row) : `${addressed(row)}: ${row.heading}`;
 
 /** The lines that say where a text is now. */
 export const placesNow = (current: Row['current_sections']) =>
@@ -57,61 +64,74 @@ const LABELS = {
   warning: 'warning',
 };
 
-const quoted = (block: Row['blocks'][number]) => [
-  {
-    text: block.text,
-    label: line(
-      block.kind,
-      block.label && LABELS[block.label],
-      block.informative && 'informative: not normative',
-      block.marker !== undefined && `marker: ‹${block.marker}›`,
-      block.anchor !== undefined && `anchor: ‹${block.anchor}›`,
-      block.page !== undefined && `page: ${block.page}`,
-      block.depth !== undefined && `depth: ${block.depth}`,
-      block.algorithm && 'algorithm step',
-      block.header_rows !== undefined && `header_rows: ${block.header_rows}`,
-      block.language !== undefined && `language: ${block.language}`,
-      block.terms && `terms: ${codes(block.terms)}`,
-      block.defines &&
-        `defines: ${block.defines
-          .map(({ id, term }) => (id === undefined ? `‹${term}›` : `‹${term}› at ‹${id}›`))
-          .join(', ')}`,
-    ),
-  },
-  ...(block.requirements ?? []).map(({ id, text }) => ({
-    text,
-    label: `requirement ‹${id}› · part of the text above`,
-  })),
-];
+const quotedFence = (block: Row['blocks'][number]) => ({
+  text: block.text,
+  label: line(
+    block.kind,
+    block.label && LABELS[block.label],
+    block.informative && 'informative: not normative',
+    block.marker !== undefined && `marker: ‹${block.marker}›`,
+    block.anchor !== undefined && `anchor: ‹${block.anchor}›`,
+    block.page !== undefined && `page: ${block.page}`,
+    block.depth !== undefined && `depth: ${block.depth}`,
+    block.algorithm && 'algorithm step',
+    block.header_rows !== undefined && `header_rows: ${block.header_rows}`,
+    block.language !== undefined && `language: ${block.language}`,
+    block.terms && `terms: ${codes(block.terms)}`,
+    block.defines &&
+      `defines: ${block.defines
+        .map(({ id, term }) => (id === undefined ? `‹${term}›` : `‹${term}› at ‹${id}›`))
+        .join(', ')}`,
+  ),
+});
 
-/** What a row has to look like in `content[]`: the section, and each erratum and the counts after it. */
+/** What a row has to look like in `content[]`: the section, any whole-block requirements that break its fences, and each erratum and the counts after it. */
 function partsOf(row: Row): Part[] {
   const { current_sections: current, errata = [], errata_not_shown: hidden } = row;
+  const first: Part = {
+    head: placed(row),
+    items: [
+      ...(row.path.length > 0 ? [`path: ${row.path.join(' › ')}`] : []),
+      line(
+        `role: ${row.role}`,
+        `informative: ${row.informative}`,
+        `withdrawn: ${row.withdrawn}`,
+        row.level && `level: ${row.level}`,
+        row.profiles && `profiles: ${codes(row.profiles)}`,
+      ),
+      `first_block: ${row.first_block} · block_count: ${row.block_count}`,
+      ...(row.block_count > 0
+        ? []
+        : [
+            row.subsections.length > 0
+              ? 'This is a heading. Its text is in the subsections named below.'
+              : 'The document has no text here.',
+          ]),
+      ...placesNow(current),
+      ...row.subsections.map((below) => `subsection: ${named(below)}`),
+    ],
+    fences: [],
+  };
+  const sectionParts: Part[] = [first];
+  for (const block of row.blocks) {
+    sectionParts.at(-1)?.fences.push(quotedFence(block));
+    for (const { id, text } of block.requirements ?? []) {
+      if (text === undefined) {
+        sectionParts.push({
+          head: `requirement ‹${id}› · the whole text above`,
+          items: [],
+          fences: [],
+        });
+      } else {
+        sectionParts.at(-1)?.fences.push({
+          text,
+          label: `requirement ‹${id}› · part of the text above`,
+        });
+      }
+    }
+  }
   return [
-    {
-      head: placed(row),
-      items: [
-        ...(row.path.length > 0 ? [`path: ${row.path.join(' › ')}`] : []),
-        line(
-          `role: ${row.role}`,
-          `informative: ${row.informative}`,
-          `withdrawn: ${row.withdrawn}`,
-          row.level && `level: ${row.level}`,
-          row.profiles && `profiles: ${codes(row.profiles)}`,
-        ),
-        `first_block: ${row.first_block} · block_count: ${row.block_count}`,
-        ...(row.block_count > 0
-          ? []
-          : [
-              row.subsections.length > 0
-                ? 'This is a heading. Its text is in the subsections named below.'
-                : 'The document has no text here.',
-            ]),
-        ...placesNow(current),
-        ...row.subsections.map((below) => `subsection: ${named(below)}`),
-      ],
-      fences: row.blocks.flatMap(quoted),
-    },
+    ...sectionParts,
     ...errata.map(erratumPart),
     ...(hidden ? [{ head: `errata_not_shown: ${counted(hidden)}`, items: [], fences: [] }] : []),
   ];

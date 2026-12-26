@@ -6,20 +6,16 @@
 import { validationError } from '@cyanheads/mcp-ts-core/errors';
 import { BODY_IDS } from '../../domain/bodies.js';
 import type { BodyId, CatalogEntry } from '../../domain/model.js';
-import { isoDate } from '../../domain/reference/versions.js';
+import { isoDate, lastDay } from '../../domain/reference/versions.js';
 import { statusRule } from '../../domain/statuses.js';
 import { nameKey, normaliseText } from '../../domain/text.js';
 import type { UnreadList } from '../catalog/list-loader.js';
 import { throwIfCancelled } from '../catalog/shared-loads.js';
+import { UNREADABLE_REASONS } from '../library/library-service.js';
 import type { CallScope } from '../sources/source-adapter.js';
 import type { StoredEntry } from '../store/catalog-store.js';
 import type { StoredDocument } from '../store/document-store.js';
-import type {
-  DocumentFilter,
-  DocumentPage,
-  PageRequest,
-  SearchQuery,
-} from '../store/search-store.js';
+import type { DocumentFilter, SearchQuery } from '../store/search-store.js';
 import { folded, given, nothingSearched } from './search-reads.js';
 import type { SearchServiceOptions } from './search-service.js';
 import { confirmCounts, decodeWalk, encodeWalk } from './walk-cursor.js';
@@ -46,6 +42,8 @@ export type TextAccess = 'indexed' | 'live' | 'link_only';
 
 export interface DocumentResult {
   entry: CatalogEntry;
+  /** The words and phrases of the query that nothing the catalog says of it has, as the caller wrote them. */
+  missing: string[];
   text: TextAccess;
 }
 
@@ -61,6 +59,8 @@ export type FilterName =
 
 /** One page of a search over documents. */
 export interface DocumentResults {
+  /** Set when `publishedAfter` starts after `publishedBefore` ends, so no date can fit both. */
+  backwardsDates?: { after: string; before: string };
   /** Set when the walk ends here with results left, because a cursor can't name more rows: how many are left. */
   leftAtEnd?: number;
   nextCursor?: string;
@@ -69,8 +69,12 @@ export interface DocumentResults {
   /** When nothing matched: the argument without which the most documents do, and how many. Absent when none helps, or only one was given. */
   relaxed?: { total: number; without: FilterName };
   results: DocumentResult[];
-  /** On all pages. */
+  /** Those with every word, on all pages. */
   total: number;
+  /** Those with some of the words, on all pages. They are looked for, and are the results, only when no document has every word. */
+  totalSomeWords?: number;
+  /** The call's `group` when every relevant group-bearing entry list has been read and no document in scope has it. `scoped`: checked only against the requested `bodies` because other group-bearing lists are unread. */
+  unknownGroup?: { group: string; scoped: boolean };
   /** Those of the call's statuses that no document in scope has and no publisher in scope is known to use. */
   unknownStatuses: string[];
   /** Lists in scope that have never been read, so that their documents are missing here. Only on the first page. */
@@ -80,15 +84,17 @@ export interface DocumentResults {
 }
 
 const TOOL = 'standards_search_documents';
+const GROUP_BODIES: readonly BodyId[] = ['ietf', 'oasis', 'mcp'];
 
 /** Whether an entry's text is searched, can be read, or is only linked. `hasPage`: its publisher has a page of its own for each document, which can hold the address of the text. */
 export function textAccess(
   entry: Pick<CatalogEntry, 'detailReadAt' | 'textUrl'>,
-  stored: Pick<StoredDocument, 'hash' | 'scope' | 'state'> | undefined,
+  stored: Pick<StoredDocument, 'error' | 'hash' | 'scope' | 'state'> | undefined,
   hasPage: boolean,
 ): TextAccess {
   if (stored?.hash !== undefined) return stored.scope === 'index' ? 'indexed' : 'live';
-  if (stored?.state === 'unreadable') return 'link_only';
+  // Between two tries of the background fill the document is in its queue, with the reason of the last one.
+  if (stored?.state === 'unreadable' || UNREADABLE_REASONS.has(stored?.error)) return 'link_only';
   const canHaveText = entry.textUrl !== undefined || (hasPage && entry.detailReadAt === undefined);
   return canHaveText ? 'live' : 'link_only';
 }
@@ -111,7 +117,9 @@ export class DocumentSearch {
   /**
    * Finds entries. The first page waits for the lists it needs that have never been read, and answers from the others when some can't be.
    *
-   * With words and the order `relevance`, a document whose title or short name is just what was asked for comes first. An Internet-Draft that no working group has taken on doesn't: anyone can give one any title.
+   * When none has every word, the results are those with some of them, the most words first.
+   *
+   * A document that the words are a name of is found whether it has them or not, and comes first in the order `relevance`: `SHA-256` is FIPS 180-4.
    *
    * Rejects with `source_unavailable` when no list in scope has ever been read, with `invalid_input`, with `invalid_cursor`, and for the caller's cancellation.
    */
@@ -140,29 +148,47 @@ export class DocumentSearch {
     }
 
     return database.read(() => {
-      const page = this.#ranked(filter, { limit, after: begun?.walk }, request.query);
-      const { entries, next, rowSum, total, withoutStaleDrafts } = page;
-      const counts = [total, rowSum];
+      const page = { limit, after: begun?.walk };
+      const named = query && this.#named(request.query);
+      const every = this.#options.search.documents({ ...filter, named }, page);
+      const some =
+        query && query.terms.length > 1 && every.total === 0
+          ? this.#options.search.documentsWithSome({ ...filter, query }, page)
+          : undefined;
+      const { entries, next } = some ?? every;
+      const counts = [every.total, every.rowSum, ...(some ? [some.total, some.rowSum] : [])];
       if (begun) confirmCounts(begun.start, counts);
-      const relaxed = total === 0 ? this.#relaxed(filter) : undefined;
+      const hasSome = some !== undefined && some.total > 0;
+      const backwardsDates = isBackwardsDates(filter);
+      const unknownGroup = this.#unknownGroup(filter);
+      const relaxed =
+        every.total === 0 && !backwardsDates ? this.#relaxed(filter, hasSome) : undefined;
       const nextCursor = next && encodeWalk(TOOL, args, database.indexId, { counts }, next);
+      const left = (some ?? every).total - (next?.returned.length ?? 0);
       return {
-        results: this.#results(entries),
-        total,
+        results: this.#results(entries).map(({ rowid, ...result }) => ({
+          ...result,
+          missing: (some?.missing.get(rowid) ?? []).flatMap((i) => query?.terms[i]?.text ?? []),
+        })),
+        total: every.total,
         unknownStatuses: this.#unknownStatuses(filter),
         unread,
-        withoutStaleDrafts,
+        withoutStaleDrafts: every.withoutStaleDrafts,
+        ...(backwardsDates && { backwardsDates }),
+        ...(unknownGroup !== undefined && { unknownGroup }),
+        ...(hasSome && { totalSomeWords: some.total }),
         ...(query && { query }),
         ...(relaxed && { relaxed }),
         ...(nextCursor !== undefined && { nextCursor }),
-        ...(next && nextCursor === undefined && { leftAtEnd: total - next.returned.length }),
+        ...(next && nextCursor === undefined && { leftAtEnd: left }),
       };
     });
   }
 
   #filter(request: DocumentRequest): DocumentFilter {
     const words = request.query?.trim() || undefined;
-    const query = words === undefined ? undefined : this.#options.search.query(words);
+    const { search } = this.#options;
+    const query = words === undefined ? undefined : search.query(words, { isQuestion: true });
     if (query?.terms.length === 0) {
       throw validationError(`There is no word to search for in "${words}".`, {
         reason: 'invalid_input',
@@ -193,51 +219,28 @@ export class DocumentSearch {
       .some(({ gives, readAt }) => gives.includes('entries') && readAt !== undefined);
   }
 
-  /** A page in the store's order, with the documents that the words name exactly in front of the rest of the walk. */
-  #ranked(filter: DocumentFilter, request: PageRequest, words: string | undefined): DocumentPage {
-    const { search } = this.#options;
-    const page = search.documents(filter, request);
-    if (!filter.query || filter.sort !== 'relevance' || page.entries.length === 0) return page;
-    const { after, limit } = request;
-    const watermark = (after ?? page.next)?.watermark;
-    const returned = new Set(after?.returned);
-    const named = this.#options.entries
-      .byKey(nameKey(words ?? ''))
-      .filter(({ entry, isDraft, rowid }) => {
-        const isAnyones = isDraft === true && entry.body === 'ietf' && entry.adopted !== true;
-        return !isAnyones && !returned.has(rowid);
-      })
-      .filter(
-        (entry) =>
-          page.entries.includes(entry.rowid) ||
-          (watermark !== undefined && this.#isMatch(entry, filter, watermark)),
-      )
-      .sort(byStanding)
-      .slice(0, limit)
-      .map(({ rowid }) => rowid);
-    if (named.length === 0) return page;
-    if (!page.next || watermark === undefined) {
-      const others = page.entries.filter((rowid) => !named.includes(rowid));
-      return { ...page, entries: [...named, ...others] };
-    }
-    const rest = search.documents(filter, {
-      after: { returned: [...returned, ...named], watermark },
-      limit: limit - named.length,
-    });
-    return { ...rest, entries: [...named, ...rest.entries] };
+  /**
+   * Row numbers of the documents that the words are a name of: what they mean as a citation, and then those with just that title or short name.
+   *
+   * An Internet-Draft that no working group has taken on is none of them: anyone can give one any title.
+   */
+  #named(words: string | undefined): number[] {
+    if (words === undefined) return [];
+    const { catalog, entries } = this.#options;
+    const cited = catalog.named(words).map(({ id }) => id);
+    const meant = [...entries.byIds(cited).values()];
+    const titled = entries.byKey(nameKey(words)).sort(byStanding);
+    // Of several with that very title a citation prefers none.
+    const isTitled = new Set(titled.map(({ rowid }) => rowid));
+    const first = meant.length > 1 ? meant.filter(({ rowid }) => !isTitled.has(rowid)) : meant;
+    const named = [...first, ...titled].filter(
+      ({ entry, isDraft }) =>
+        !(isDraft === true && entry.body === 'ietf' && entry.adopted !== true),
+    );
+    return [...new Set(named.map(({ rowid }) => rowid))];
   }
 
-  /** Whether a filter lets one entry through. Its id is among the words that are indexed for it, and few others have that. */
-  #isMatch({ entry, rowid }: StoredEntry, filter: DocumentFilter, watermark: number): boolean {
-    const { search } = this.#options;
-    if (!filter.query) return false;
-    const { terms } = search.query(`"${entry.id}"`);
-    const query = { ...filter.query, terms: [...filter.query.terms, ...terms] };
-    const after = { returned: [], watermark };
-    return search.documents({ ...filter, query }, { after, limit: 100 }).entries.includes(rowid);
-  }
-
-  #results(rowids: readonly number[]): DocumentResult[] {
+  #results(rowids: readonly number[]): (Omit<DocumentResult, 'missing'> & { rowid: number })[] {
     const { catalog, documents } = this.#options;
     const entries = catalog.entries(rowids);
     return rowids.flatMap((rowid) => {
@@ -245,13 +248,13 @@ export class DocumentSearch {
       if (!entry) return [];
       const hasPage =
         entry.textUrl === undefined && catalog.sourceOf(entry.id)?.adapter.detail !== undefined;
-      return [{ entry, text: textAccess(entry, documents.find(rowid), hasPage) }];
+      return [{ rowid, entry, text: textAccess(entry, documents.find(rowid), hasPage) }];
     });
   }
 
-  /** What a search that found nothing finds without one of its arguments. */
-  #relaxed(filter: DocumentFilter): DocumentResults['relaxed'] {
-    const { catalog, search } = this.#options;
+  /** What a search that found nothing finds without one of its arguments. With documents to show for some of the words, leaving out all of them is no advice. */
+  #relaxed(filter: DocumentFilter, hasSome: boolean): DocumentResults['relaxed'] {
+    const { search } = this.#options;
     const wider: [FilterName, DocumentFilter][] = [];
     const without = (name: FilterName, isGiven: boolean, rest: Partial<DocumentFilter>) => {
       if (isGiven) wider.push([name, { ...filter, ...rest }]);
@@ -267,17 +270,54 @@ export class DocumentSearch {
     without('includeDrafts', !filter.includeDrafts, { includeDrafts: true });
     if (wider.length < 2) return;
     // Publishers whose lists haven't been read would make the number too small.
-    const isAllListed = catalog
-      .lists()
-      .every(({ gives, readAt }) => !gives.includes('entries') || readAt !== undefined);
+    const isAllListed = this.#isAllListed();
     return wider
-      .filter(([name]) => name !== 'bodies' || isAllListed)
+      .filter(([name]) => (name === 'bodies' ? isAllListed : name !== 'query' || !hasSome))
       .map(([name, each]) => ({ without: name, total: search.documents(each, { limit: 0 }).total }))
       .filter(({ total }) => total > 0)
       .reduce<DocumentResults['relaxed']>(
         (most, next) => (most && most.total >= next.total ? most : next),
         undefined,
       );
+  }
+
+  /** Whether every entry list in the catalog has been read. */
+  #isAllListed(): boolean {
+    return this.#options.catalog
+      .lists()
+      .every(({ gives, readAt }) => !gives.includes('entries') || readAt !== undefined);
+  }
+
+  /** Whether every entry list for the given publishers has been read. */
+  #isListed(bodies: readonly BodyId[]): boolean {
+    const wanted = new Set(bodies);
+    return this.#options.catalog
+      .lists()
+      .every(
+        ({ bodies: listBodies, gives, readAt }) =>
+          !gives.includes('entries') ||
+          !listBodies.some((body) => wanted.has(body)) ||
+          readAt !== undefined,
+      );
+  }
+
+  #unknownGroup({ bodies, group }: DocumentFilter): DocumentResults['unknownGroup'] {
+    if (group === undefined) return undefined;
+    if (this.#isListed(GROUP_BODIES)) {
+      const { total } = this.#options.search.documents(
+        { includeDrafts: true, sort: 'newest', group },
+        { limit: 0 },
+      );
+      return total === 0 ? { group, scoped: false } : undefined;
+    }
+    if (bodies === undefined) return undefined;
+    const inScope = bodies.filter((body) => GROUP_BODIES.includes(body));
+    if (inScope.length === 0 || !this.#isListed(inScope)) return undefined;
+    const { total } = this.#options.search.documents(
+      { bodies, includeDrafts: true, sort: 'newest', group },
+      { limit: 0 },
+    );
+    return total === 0 ? { group, scoped: true } : undefined;
   }
 
   #unknownStatuses({ bodies, statuses = [] }: DocumentFilter): string[] {
@@ -298,6 +338,22 @@ const nameOf = (text: string): string =>
   normaliseText(text)
     .replace(/^(["'])(.+)\1$/, '$2')
     .trim();
+
+/** The first day of a partial ISO date: `2026` → `2026-01-01`, `2026-06` → `2026-06-01`. */
+function firstDay(date: string): string {
+  if (date.length === 4) return `${date}-01-01`;
+  return date.length === 7 ? `${date}-01` : date;
+}
+
+function isBackwardsDates({
+  publishedAfter: after,
+  publishedBefore: before,
+}: Pick<DocumentFilter, 'publishedAfter' | 'publishedBefore'>):
+  | { after: string; before: string }
+  | undefined {
+  if (after === undefined || before === undefined) return undefined;
+  return firstDay(after) > lastDay(before) ? { after, before } : undefined;
+}
 
 /** @throws McpError `invalid_input` for text that isn't a date, or a day that doesn't exist. */
 function dateOf(text: string | undefined): string | undefined {

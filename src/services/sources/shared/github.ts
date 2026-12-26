@@ -4,9 +4,9 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { CatalogEntry, DocumentVersion, SourceStamp } from '../../../domain/model.js';
 import type { HttpResult, SourceIo } from '../source-adapter.js';
+import { broken } from './broken.js';
 
 const API = 'https://api.github.com/repos';
 /** No specification comes near it. */
@@ -40,9 +40,6 @@ export function fileAt(url: string): GitHubFile | undefined {
   return { repo, ref: decodeURI(ref), path: decodeURI(path) };
 }
 
-const broken = (url: string, message: string, cause?: unknown) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url }, { cause });
-
 /** The text of a file. `status` is 404 when it isn't there at that ref, and `too_large` stands for more than 2 MB. */
 export const readFile = (
   file: GitHubFile,
@@ -61,12 +58,30 @@ export async function requireFile(
   return { text: answer.body, stamp: answer.stamp };
 }
 
-/** The commit a branch is at. One API request. */
-export async function headCommit(
-  { ref = 'main', repo }: { ref?: string; repo: string },
+/** A branch. */
+interface Branch {
+  /** Absent: `main`. */
+  ref?: string;
+  repo: string;
+}
+
+interface Head {
+  commit: string;
+  stamp: SourceStamp;
+}
+
+/** The commit a branch is at. Without the stamp of an earlier answer there is nothing it can be unchanged from. One API request. */
+export function headCommit(branch: Branch, have: undefined, io: SourceIo): Promise<Head>;
+export function headCommit(
+  branch: Branch,
   have: SourceStamp | undefined,
   io: SourceIo,
-): Promise<{ state: 'unchanged'; stamp: SourceStamp } | { commit: string; stamp: SourceStamp }> {
+): Promise<Head | { state: 'unchanged'; stamp: SourceStamp }>;
+export async function headCommit(
+  { ref = 'main', repo }: Branch,
+  have: SourceStamp | undefined,
+  io: SourceIo,
+): Promise<Head | { state: 'unchanged'; stamp: SourceStamp }> {
   const url = `${API}/${repo}/commits/${ref}`;
   const answer = await io.http.text({ url, accept: 'application/vnd.github.sha', have }, io);
   if (answer.state === 'unchanged') return answer;

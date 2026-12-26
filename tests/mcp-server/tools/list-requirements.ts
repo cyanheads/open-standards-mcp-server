@@ -78,6 +78,7 @@ export async function list(input: Input, options?: Options): Promise<Got> {
         line(
           `not_listed: ${row.reason}`,
           `count: ${row.count ?? 'unknown'}`,
+          row.count_with_words !== undefined && `count_with_words: ${row.count_with_words}`,
           row.note,
           row.sections !== undefined && `sections: ${codes(row.sections)}`,
         ),

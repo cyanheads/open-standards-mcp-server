@@ -4,7 +4,6 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type {
   CatalogEntry,
   DocumentVersion,
@@ -12,9 +11,11 @@ import type {
   SourceStamp,
 } from '../../domain/model.js';
 import { isoDate } from '../../domain/reference/versions.js';
+import { broken } from './shared/broken.js';
 import { documentNotices } from './shared/document-notices.js';
 import { readHtml } from './shared/html-reader.js';
 import { decodeHtml, generatorOf } from './shared/html-walk.js';
+import { oneLine } from './shared/one-line.js';
 import { readPagedText } from './shared/page-text.js';
 import { xml2rfc } from './shared/profiles/xml2rfc.js';
 import type {
@@ -40,11 +41,6 @@ const pageOf = (name: string) => `https://datatracker.ietf.org/doc/${encodeURI(n
 /** Without its extension. */
 const archived = (name: string, revision: string) =>
   `https://www.ietf.org/archive/id/${encodeURI(name)}-${revision}`;
-
-const broken = (url: string, message: string, cause?: unknown) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url }, { cause });
-
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** The names in `Jane Doe <jane@example.com>, John Roe <john@example.com>`. Somebody with two addresses stands there twice. */
 const namesIn = (column: string) => {
@@ -337,14 +333,11 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
 
 /** Internet-Drafts, whose versions are their two-digit revisions. A revision never changes once it is out. */
 export const ietfDraftAdapter: SourceAdapter = {
-  parserVersion: 1,
+  parserVersion: 2,
   lists: [
     { id: 'ietf-draft', bodies: ['ietf'], ids: /^draft-/i, isNamed: false, refreshHours: 24 },
   ],
-  loadList: (id, have, io) =>
-    id === 'ietf-draft'
-      ? loadDrafts(have, io)
-      : Promise.reject(new Error(`The Internet-Draft source has no list "${id}".`)),
+  loadList: (_id, have, io) => loadDrafts(have, io),
   detail,
   versions,
   read,

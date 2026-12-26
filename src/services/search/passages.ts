@@ -101,8 +101,12 @@ function cut(block: Block, matches: readonly TextMatch[]): Passage {
   return isAll ? whole : { block, text: text.slice(start, end), whole: false };
 }
 
+/** Below 0 when the first number that differs is lower in `a`. Both have the same length. */
+const firstDifference = (a: readonly number[], b: readonly number[]) =>
+  a.map((count, i) => count - (b[i] ?? 0)).find((difference) => difference !== 0) ?? 0;
+
 /**
- * The passage for a hit: the block with the most of the query's terms, the first of several. When the terms are only in the heading or in the names around it, the first block with a word in it.
+ * The passage for a hit: the block with the most of the query's terms. Of several with as many, it is the one whose terms fewer blocks of the section have, since a word that every block has tells none of them apart, and then the first. When the terms are only in the heading or in the names around it, the first block with a word in it.
  *
  * `matches` are places in the text of the section, as `SectionHit` has them. Undefined when the section has no text of its own.
  */
@@ -110,13 +114,23 @@ export function passageOf(
   section: Pick<ParsedSection, 'blocks'>,
   matches: readonly TextMatch[],
 ): Passage | undefined {
-  let best: { block: Block; matches: TextMatch[]; terms: number } | undefined;
   const inBlocks = blockMatches(section, matches);
-  for (const [i, block] of section.blocks.entries()) {
+  const found = section.blocks.flatMap((block, i) => {
     const own = inBlocks[i] ?? [];
-    const terms = new Set(own.flatMap((match) => match.terms)).size;
-    if (terms > (best?.terms ?? 0)) best = { block, matches: own, terms };
+    const terms = new Set(own.flatMap((match) => match.terms));
+    return terms.size === 0 ? [] : [{ block, matches: own, terms }];
+  });
+  /** How many blocks have each term. */
+  const counts = new Map<number, number>();
+  for (const { terms } of found) {
+    for (const term of terms) counts.set(term, (counts.get(term) ?? 0) + 1);
   }
+  const [best] = found
+    .map((each) => ({
+      ...each,
+      rarity: Array.from(each.terms, (term) => counts.get(term) ?? 0).sort((a, b) => a - b),
+    }))
+    .sort((a, b) => b.terms.size - a.terms.size || firstDifference(a.rarity, b.rarity));
   if (best) return cut(best.block, best.matches);
   const readable = section.blocks.find(({ text }) => /[\p{L}\p{N}]/u.test(text));
   return readable && cut(readable, []);

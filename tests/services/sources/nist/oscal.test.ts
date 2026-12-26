@@ -781,6 +781,10 @@ describe('data that can not be printed', () => {
       'has no controls',
       { body: '{"profile":{"imports":[{"include-controls":[{"with-ids":[]}]}]}}' },
     ],
+    [
+      'names no control of the catalog',
+      { body: '{"profile":{"imports":[{"include-controls":[{"with-ids":["AC-01"]}]}]}}' },
+    ],
   ])('fails when a baseline %s', async (_, page) => {
     const source = sourceOf('SP800-53r5');
     const url = source.baselines[1]?.url ?? '';

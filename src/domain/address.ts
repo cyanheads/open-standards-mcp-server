@@ -96,6 +96,8 @@ export interface AddressIndex {
   readonly pages: () => ReadonlyMap<string, readonly string[]>;
   /** The parts of each section's number or control id: `['15', '6', '4']`, `['ac', '2', '3']`. */
   readonly parts: () => { parts: string[]; section: ParsedSection }[];
+  /** What headings put in quotation marks: `exp` of "exp" (Expiration Time) Claim. */
+  readonly quotedNames: () => Places;
   readonly requirements: () => Places;
   readonly sectionIds: () => { exact: Places; folded: Places };
   readonly sections: readonly ParsedSection[];
@@ -217,6 +219,15 @@ export function indexAddresses(
         }
       }
       return { exact, keys };
+    }),
+    quotedNames: once(() => {
+      const found: Places = new Map();
+      for (const section of sections) {
+        for (const [, name] of fold(section.heading).matchAll(/["`]([^"`]+)["`]/g)) {
+          add(found, name?.trim(), { section });
+        }
+      }
+      return found;
     }),
     headingWords: once(() =>
       sections.map((section) => ({ section, words: new Set(contentWords(section.heading)) })),
@@ -351,7 +362,12 @@ function findText(index: AddressIndex, value: string): Place[] {
   const folded = fold(value);
   const number = numberKey(value);
   const control = controlId(value);
-  const { sectionIds, blockIds, requirements, numbers, headings } = index;
+  const { sectionIds, blockIds, requirements, numbers, headings, quotedNames } = index;
+  const quoted = () => {
+    const places = quotedNames().get(folded);
+    // Of two headings that quote a name, nothing says which one is meant.
+    return places?.length === 1 ? places : undefined;
+  };
   return (
     sectionIds().exact.get(value) ??
     sectionIds().folded.get(folded) ??
@@ -364,6 +380,7 @@ function findText(index: AddressIndex, value: string): Place[] {
       : (sectionIds().folded.get(control) ?? blockIds().folded.get(control))) ??
     headings().exact.get(folded) ??
     headings().keys.get(nameKey(value)) ??
+    quoted() ??
     []
   );
 }

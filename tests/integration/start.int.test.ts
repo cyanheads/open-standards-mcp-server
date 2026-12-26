@@ -201,6 +201,7 @@ const FOUND = {
   published: '2024-01-28',
   is_current: true,
   is_draft: false,
+  matched: 'all_words',
   status: 'Latest version',
   superseded_by: [],
   text: 'live',
@@ -208,7 +209,7 @@ const FOUND = {
 };
 const FOUND_TEXT = {
   type: 'text',
-  text: 'total: 1\n\n`COMMONMARK-0.31.2`: [CommonMark Spec 0.31.2](<https://spec.commonmark.org/0.31.2/>)\n\n- status: Latest version · is_current: true · is_draft: false\n- body: commonmark · published: 2024-01-28 · text: live',
+  text: 'total: 1\n\n`COMMONMARK-0.31.2`: [CommonMark Spec 0.31.2](<https://spec.commonmark.org/0.31.2/>)\n\n- status: Latest version · is_current: true · is_draft: false\n- matched: all_words\n- body: commonmark · published: 2024-01-28 · text: live',
 };
 const LOWERED = 'limit 1001 was lowered to 1000, the most one call returns.';
 const lowered = {

@@ -11,7 +11,9 @@ import {
   Gate,
   HOUR,
   list,
+  listed,
   MINUTE,
+  numbered,
   refusal,
   waitsOf,
   watchLog,
@@ -135,6 +137,37 @@ describe('the refresh', () => {
     expect(world.loads.filter(({ id }) => id === 'nist')).toHaveLength(1);
     await world.pass(MINUTE);
     expect(world.loads.filter(({ id }) => id === 'nist')).toHaveLength(2);
+  });
+
+  it('of a list whose new copy was refused holds up no other', async () => {
+    watchLog();
+    let count = 10;
+    let isDown = true;
+    const world = await fillWorld({
+      lists: {
+        rfc: {
+          bodies: ['ietf'],
+          entries: () => numbered('RFC', count).map((id) => listed('ietf', id)),
+        },
+        w3c: list('w3c', ['w3c-1'], {
+          load() {
+            if (isDown) throw refusal('w3c.test', 500);
+          },
+        }),
+      },
+    });
+    await world.pass(40 * MINUTE);
+    isDown = false;
+    // Tried again after 1, 5, 30, and 120 minutes.
+    await world.pass(2 * HOUR);
+    const first = world.loads.findLast(({ id }) => id === 'w3c')?.at ?? 0;
+    count = 5;
+    await world.leap(DAY - world.now());
+    await world.pass(3 * HOUR);
+    expect(world.loads.filter(({ id }) => id === 'rfc')).toHaveLength(2);
+    const second = world.loads.findLast(({ id }) => id === 'w3c')?.at ?? 0;
+    expect(second - first).toBeGreaterThanOrEqual(DAY);
+    expect(second - first).toBeLessThan(DAY + 2 * MINUTE);
   });
 
   it('that keeps failing is tried again after as long as it has been failing, from 1 to 6 hours', async () => {

@@ -3,7 +3,7 @@
  * @module src/services/sources/mcp/extensions
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
+import { broken } from '../shared/broken.js';
 import {
   blobUrl,
   type GitHubFile,
@@ -28,9 +28,6 @@ const IDENTIFIERS: ReadonlyMap<string, string> = new Map([
   ['oauth-client-credentials', 'oauth-client-credentials'],
   ['enterprise-managed-authorization', 'enterprise-managed-authorization'],
 ]);
-
-const broken = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
 
 /** A row of the publisher's tables of stages. */
 interface StageRow {

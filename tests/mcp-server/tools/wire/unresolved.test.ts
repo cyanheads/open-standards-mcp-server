@@ -101,11 +101,11 @@ describe('a reference that nothing matches', () => {
       versions: [version('2024-12-12'), version('2023-10-05')],
     });
     expect(guidanceFor('WCAG 2.2 @2001', answer)).toBe(
-      'There is no version 2001. The versions are 2024-12-12, 2023-10-05.',
+      'This server lists no version 2001. It lists 2024-12-12, 2023-10-05.',
     );
     expect(unresolvedFailure('WCAG 2.2 @2001', answer)).toEqual({
       reason: 'document_not_found',
-      message: 'Nothing matches "WCAG 2.2 @2001". There is no version 2001.',
+      message: 'Nothing matches "WCAG 2.2 @2001". This server lists no version 2001.',
       data: { recovery: { hint: 'Pass one of these: WCAG22@2024-12-12, WCAG22@2023-10-05.' } },
       options: { literals: ['2024-12-12', '2023-10-05'] },
     });

@@ -44,9 +44,17 @@ export interface NotListed {
   sections: string[];
 }
 
+/** One thing that a count of `NotListed` stands for. */
+export interface LeftOut {
+  reason: NotListedReason;
+  sectionId: string;
+  /** Its words, with what introduces it. A sentence with two lowercase keywords is there for each. */
+  text: string;
+}
+
 export interface DocumentStatements {
-  /** Every counted keyword of the sections that were read is in a statement or in one of these. */
-  notListed: NotListed[];
+  /** Every counted keyword of the sections that were read is in a statement or in one of these. `countLeftOut()` counts them. */
+  leftOut: LeftOut[];
   /** Document order. */
   statements: Statement[];
 }
@@ -115,6 +123,10 @@ const describesANoun = (sentence: string, keyword: KeywordMatch) =>
   /(?:^|\s)(?:an?|the|its|any|each|some|all|this|that|these|other)\s$/i.test(
     sentence.slice(Math.max(0, keyword.start - 8), keyword.start),
   );
+
+/** What a section says, under its heading: in some of its blocks, or in all of them. */
+const textOf = ({ blocks, heading }: ParsedSection, some: readonly Block[] = blocks) =>
+  [heading, ...some.map(({ text }) => text)].join('\n');
 
 const sentencesOf = (text: string, offset: number, context: string[]): Unit[] =>
   splitSentences(text).map(([start, end]) => ({
@@ -249,9 +261,10 @@ function coverOf(ranges: readonly Range[]): (offset: number) => boolean {
   };
 }
 
-/** Reads the sections of one document, and keeps the counts. */
+/** Reads the sections of one document, and keeps what it can't list. */
 class Extraction {
-  readonly #counts = new Map<NotListedReason, { count: number; sections: Set<string> }>();
+  /** What gives no statement, in the order it is read. */
+  readonly leftOut: LeftOut[] = [];
   readonly #document: ParsedDocument;
   readonly #sections: ReadonlyMap<string, ParsedSection>;
   readonly #isCounted: (keyword: KeywordMatch) => boolean;
@@ -269,17 +282,9 @@ class Extraction {
 
   readonly #find: KeywordFinder = (text) => findKeywords(text).filter(this.#isCounted);
 
-  notListed(): NotListed[] {
-    return [...this.#counts].map(([reason, { count, sections }]) => ({
-      reason,
-      count,
-      sections: [...sections],
-    }));
-  }
-
   read(section: ParsedSection): Statement[] {
     if (section.withdrawn) {
-      this.#count('withdrawn', section, 1);
+      this.#leaveOut('withdrawn', section, [textOf(section)]);
       return [];
     }
     if (section.conformanceLevel !== undefined) return this.#criterion(section);
@@ -290,12 +295,8 @@ class Extraction {
     return this.#statements(section);
   }
 
-  #count(reason: NotListedReason, section: ParsedSection, count: number): void {
-    if (count === 0) return;
-    const kept = this.#counts.get(reason) ?? { count: 0, sections: new Set<string>() };
-    kept.count += count;
-    kept.sections.add(section.id);
-    this.#counts.set(reason, kept);
+  #leaveOut(reason: NotListedReason, { id }: ParsedSection, texts: readonly string[]): void {
+    for (const text of texts) this.leftOut.push({ reason, sectionId: id, text });
   }
 
   /** Why a block gives no statement. */
@@ -308,19 +309,21 @@ class Extraction {
     return block.kind === 'code' ? 'code_blocks' : undefined;
   }
 
-  /** Counts the keyword sentences of a block that gives none. */
-  #countBlock(reason: NotListedReason, section: ParsedSection, block: Block): void {
+  /** Leaves out the keyword sentences of a block that gives no statement. */
+  #leaveOutBlock(reason: NotListedReason, section: ParsedSection, block: Block): void {
     if (block.kind === 'code') {
-      this.#count(reason, section, this.#find(block.text).length > 0 ? 1 : 0);
+      if (this.#find(block.text).length > 0) this.#leaveOut(reason, section, [block.text]);
       return;
     }
     const hasKeyword = ({ start, end, given }: Unit) =>
       given !== undefined || this.#find(block.text.slice(start, end)).length > 0;
     const units = unitsOf(block, this.#find).filter(hasKeyword);
     const range = units.length > 0 && conventionRange(block, this.#document.convention?.quote);
-    const about = range ? units.filter(({ start }) => isIn(start, range)).length : 0;
-    this.#count('surrounding_text', section, about);
-    this.#count(reason, section, units.length - about);
+    for (const { context, end, start } of units) {
+      const isAbout = range && isIn(start, range);
+      const text = [...context, block.text.slice(start, end)].join('\n');
+      this.#leaveOut(isAbout ? 'surrounding_text' : reason, section, [text]);
+    }
   }
 
   /** WCAG: the whole normative text of a success criterion. */
@@ -329,7 +332,7 @@ class Extraction {
     for (const block of section.blocks) {
       const reason = this.#unlisted(section, block);
       if (reason === undefined) text.push(block.text);
-      else this.#countBlock(reason, section, block);
+      else this.#leaveOutBlock(reason, section, block);
     }
     return [
       {
@@ -352,14 +355,17 @@ class Extraction {
     for (const block of section.blocks) {
       const reason = this.#unlisted(section, block);
       if (reason === undefined) listed.push(block);
-      else this.#countBlock(reason, section, block);
+      else this.#leaveOutBlock(reason, section, block);
     }
     if (isRules(this.#sections.get(section.parent ?? ''))) {
-      this.#count('conformance_rules', section, 1);
+      this.#leaveOut('conformance_rules', section, [textOf(section, listed)]);
     } else if (isRules(section)) {
-      const numbered = listed.filter(({ text, depth }) => !depth && /^\d+\.\s/.test(text));
-      this.#count('conformance_rules', section, numbered.length);
-    } else for (const block of listed) this.#countBlock('conformance_rules', section, block);
+      const starts = listed.flatMap(({ text, depth }, i) =>
+        !depth && /^\d+\.\s/.test(text) ? i : [],
+      );
+      const rules = starts.map((start, k) => textOf(section, listed.slice(start, starts[k + 1])));
+      this.#leaveOut('conformance_rules', section, rules);
+    } else for (const block of listed) this.#leaveOutBlock('conformance_rules', section, block);
   }
 
   #statements(section: ParsedSection): Statement[] {
@@ -367,7 +373,7 @@ class Extraction {
     const levels: Level[] = [];
     for (const block of section.blocks) {
       const reason = this.#unlisted(section, block);
-      if (reason !== undefined) this.#countBlock(reason, section, block);
+      if (reason !== undefined) this.#leaveOutBlock(reason, section, block);
       // What stands beside the text doesn't come between an introduction and its list.
       if (block.kind === 'note' && reason !== undefined) continue;
 
@@ -419,10 +425,10 @@ class Extraction {
     let lastKeywords: (KeywordMatch & Keyword)[] = [];
     let lastDraft: Draft | undefined;
     let ownDrafts = 0;
-    let lowercase = 0;
     let convention: ReturnType<typeof conventionRange> | null = null;
     for (const [i, unit] of units.entries()) {
       const sentence = text.slice(unit.start, unit.end);
+      const whole = () => [...context, ...unit.context, sentence].join('\n');
       const found = unit.given === undefined ? findKeywords(sentence) : [unit.given];
       const keywords: (KeywordMatch & Keyword)[] = [];
       for (const match of found) {
@@ -430,17 +436,17 @@ class Extraction {
         if (tag !== undefined) tags.set(tag, (tags.get(tag) ?? 0) - 1);
         if (tag !== undefined || this.#isCounted(match))
           keywords.push({ ...match, tagged: tag !== undefined });
-        else lowercase++;
+        else this.#leaveOut('lowercase_keywords', section, [whole()]);
       }
       if (keywords.length > 0 && convention === null) {
         convention = conventionRange(block, this.#document.convention?.quote);
       }
       if (keywords.length > 0 && convention && isIn(unit.start, convention)) {
-        this.#count('surrounding_text', section, 1);
+        this.#leaveOut('surrounding_text', section, [whole()]);
         continue;
       }
       const standing = keywords.filter(({ start }) => !isStruck(unit.start + start));
-      if (standing.length < keywords.length) this.#count('withdrawn', section, 1);
+      if (standing.length < keywords.length) this.#leaveOut('withdrawn', section, [whole()]);
       const own = standing.filter(({ start }) => !isNumbered(unit.start + start));
       if (keywords.length === 0 && leading === i) leading++;
       const strength = strictest(own.map((keyword) => keyword.strength));
@@ -461,8 +467,9 @@ class Extraction {
         lastDraft = draft;
       }
     }
-    this.#count('lowercase_keywords', section, lowercase);
-    if (block.algorithm && ownDrafts === 0) this.#count('algorithm_steps', section, 1);
+    if (block.algorithm && ownDrafts === 0) {
+      this.#leaveOut('algorithm_steps', section, [[...context, text].join('\n')]);
+    }
 
     const inherited =
       block.algorithm || block.requirements !== undefined || leading === 0
@@ -568,31 +575,88 @@ class Extraction {
 }
 
 /**
- * Every requirement the given sections state, and counts of what this method can't list. The sections default to the whole document. An introduction and its list are always in one section, so a selection gives the same statements as the whole.
+ * Every requirement a document states, and what this method can't list. An introduction and its list are always in one section, so what is said of a section doesn't depend on the others that are read.
  *
  * Headings are not read for keywords.
  */
-export function extractStatements(
-  document: ParsedDocument,
-  sections: readonly ParsedSection[] = document.sections,
-): DocumentStatements {
+export function extractStatements(document: ParsedDocument): DocumentStatements {
   const extraction = new Extraction(document);
-  const statements = sections.flatMap((section) => extraction.read(section));
-  return { statements, notListed: extraction.notListed() };
+  const statements = document.sections.flatMap((section) => extraction.read(section));
+  return { statements, leftOut: extraction.leftOut };
+}
+
+/** Counts what isn't listed, by reason, in the order each first occurs. */
+export function countLeftOut(leftOut: readonly LeftOut[]): NotListed[] {
+  return [...Map.groupBy(leftOut, ({ reason }) => reason)].map(([reason, own]) => ({
+    reason,
+    count: own.length,
+    sections: [...new Set(own.map(({ sectionId }) => sectionId))],
+  }));
 }
 
 /** A heading over the terms a document defines. "Header Field Definitions" and "RR Definitions" stand over something else, and their definition lists hold fields and parameters. */
 export const TERMINOLOGY =
   /\b(?:terminology|glossary|terms|term definitions)\b|^(?:(?:[\w-]+,? and|basic|common|general|key) )?definitions(?:$|[,:(]| and | for )/i;
 
+const RFC2119_KEYWORD =
+  /^(?:MUST|MUST NOT|REQUIRED|SHALL|SHALL NOT|SHOULD|SHOULD NOT|RECOMMENDED|NOT RECOMMENDED|MAY|OPTIONAL)$/;
+const NON_TERM_PREFIX =
+  /\b(?:notation|syntax|string|value|flag|header|parameter|field|status code|option|key ?word|character|expression|symbol|token|literal|phrase|message|error)\s+(?:of\s+)?$/i;
+const SKIPPED_SENTENCE =
+  /^(?:for example|e\.g\.|for instance|as an example)\b|\b(?:for example|e\.g\.|as defined in|in accordance with|defined in rfc|defined by \[|per \[|from \[)\b/i;
+const BAD_TERM_CHAR = /[={}<>;:\\\n\t]|^[^a-zA-Z0-9]|[^a-zA-Z0-9)]$/;
+const DEFINED_AFTER =
+  /(?:"([^"\n]{2,60})"|“([^”\n]{2,60})”)(?:\s+\([A-Z][A-Za-z0-9-]{1,15}\))?\s+(?:(?:is|are)\s+(?:hereby\s+|also\s+)?defined\s+(?:as|to\s+be|here\s+as)|(?:specifically\s+)?means\b|refers\s+to\b)/gi;
+const CONSIDERED_TERM =
+  /\b(?:is|are)\s+considered\s+(?:to\s+be\s+)?(?:"([^"\n]{2,60})"|“([^”\n]{2,60})”)\s+(?:if|when)\b/gi;
+
+/** Terms an RFC defines in running prose: `"term" is defined as / means / refers to`, or `is/are considered "term" if/when`. Excludes examples, quotations, formulas, and RFC 2119 keywords. */
+export function extractInTextDefinitions(text: string): string[] {
+  const found: string[] = [];
+  const seen = new Set<string>();
+  for (const [start, end] of splitSentences(text)) {
+    const sentence = text.slice(start, end).trim();
+    if (sentence.length === 0) continue;
+    if (
+      (sentence.startsWith('"') && sentence.endsWith('"')) ||
+      (sentence.startsWith('“') && sentence.endsWith('”'))
+    ) {
+      continue;
+    }
+    if (SKIPPED_SENTENCE.test(sentence)) continue;
+    for (const pattern of [DEFINED_AFTER, CONSIDERED_TERM]) {
+      for (const match of sentence.matchAll(pattern)) {
+        const term = (match[1] ?? match[2] ?? '').trim();
+        if (term.length < 2) continue;
+        if (term.split(/\s+/).length > 6) continue;
+        if (RFC2119_KEYWORD.test(term) || BAD_TERM_CHAR.test(term) || !/\p{L}/u.test(term)) {
+          continue;
+        }
+        const before = sentence.slice(0, match.index);
+        if (pattern === DEFINED_AFTER) {
+          if (NON_TERM_PREFIX.test(before)) continue;
+          const after = sentence.slice(match.index + match[0].length).trimStart();
+          if (/^["“]/.test(after) && !/\bterm\s+$/i.test(before)) continue;
+        }
+        const key = termKey(term);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        found.push(term);
+      }
+    }
+  }
+  return found;
+}
+
 /**
- * What a document defines, for the `definitions` table: each term its author marked, in any section, and each term described in a definition list under a terminology heading. Terms that share a description each get a row.
+ * What a document defines, for the `definitions` table: each term its author marked, in any section, each term described in a definition list under a terminology heading, and terms an RFC defines in running text. Terms that share a description each get a row.
  *
  * A term that is both marked and listed in one block is one row, `marked`. Contents, references, legal notices, and indexes define nothing.
  */
 export function documentDefinitions(document: ParsedDocument): Definition[] {
   const definitions: Definition[] = [];
   const terminology = new Set<string>();
+  const isRfc = /^(?:RFC\d+|draft-)/i.test(document.entryId);
   for (const section of document.sections) {
     const isTerminology =
       TERMINOLOGY.test(section.heading) ||
@@ -614,14 +678,34 @@ export function documentDefinitions(document: ParsedDocument): Definition[] {
           ...(anchor !== undefined && { anchor }),
         });
       };
-      const marked = new Set<string>();
+      const seen = new Set<string>();
       for (const { term, id } of block.defines ?? []) {
-        marked.add(termKey(term));
+        seen.add(termKey(term));
         add(term, id, 'marked');
       }
-      if (!isTerminology) continue;
-      for (const term of block.terms ?? []) {
-        if (!marked.has(termKey(term))) add(term, undefined, 'terminology_section');
+      if (isTerminology) {
+        for (const term of block.terms ?? []) {
+          const key = termKey(term);
+          if (!seen.has(key)) {
+            seen.add(key);
+            add(term, undefined, 'terminology_section');
+          }
+        }
+      }
+      if (
+        isRfc &&
+        section.role === 'body' &&
+        (block.kind === 'paragraph' || block.kind === 'list_item') &&
+        !block.informative &&
+        block.label === undefined
+      ) {
+        for (const term of extractInTextDefinitions(block.text)) {
+          const key = termKey(term);
+          if (!seen.has(key)) {
+            seen.add(key);
+            add(term, undefined, 'in_text');
+          }
+        }
       }
     }
   }

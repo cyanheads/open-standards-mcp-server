@@ -134,7 +134,13 @@ describe('the chain of replacements', () => {
     const draft = doc('draft-a', [], { status: 'Active', version: '03' });
     const first = doc('RFC1', ['RFC2', 'draft-a']);
     expect(currencyOf(first, lookUpIn([first, historic, draft]), CHECKED_AT).supersededBy).toEqual([
-      { document: 'RFC2', title: historic.title, url: historic.url, status: 'Historic' },
+      {
+        document: 'RFC2',
+        title: historic.title,
+        url: historic.url,
+        status: 'Historic',
+        isCurrent: false,
+      },
       { document: 'draft-a', title: draft.title, url: draft.url, status: 'Active', isDraft: true },
     ]);
   });
@@ -242,7 +248,13 @@ describe('newerInSeries', () => {
     const currency = currencyOf(first, lookUpIn([first, update]), CHECKED_AT);
     expect(currency).toMatchObject({ isCurrent: true, supersededBy: [] });
     expect(currency.updatedBy).toEqual([
-      { document: 'RFC2', title: update.title, url: update.url, status: 'Proposed Standard' },
+      {
+        document: 'RFC2',
+        title: update.title,
+        url: update.url,
+        status: 'Proposed Standard',
+        isCurrent: false,
+      },
     ]);
   });
 });
@@ -314,6 +326,7 @@ describe('currencyFor', () => {
         url: expired.url,
         version: '01',
         status: 'Expired',
+        isCurrent: false,
         isDraft: true,
       },
     ]);

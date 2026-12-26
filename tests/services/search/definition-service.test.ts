@@ -118,7 +118,7 @@ describe('whose definitions there are', () => {
     };
     const standing = { isCurrent: true, isDraft: false, stepsFollow: false };
     expect(page.definitions.map(brief)).toEqual([
-      // SP1 is of 2011, css of 2002, and RFC1 of 1981. What has no date comes after them.
+      // SP1 is of 2011 and RFC1 of 1981. What has no date comes after them, and then the one that belongs to something.
       {
         ...standing,
         of: 'SP1',
@@ -126,16 +126,6 @@ describe('whose definitions there are', () => {
         status: 'Final',
         term: 'zebra',
         text: 'From a note.',
-      },
-      {
-        ...standing,
-        of: 'css',
-        basis: 'marked',
-        // The list says what it belongs to, and the document has the words.
-        definedFor: 'animal',
-        status: 'Recommendation',
-        term: 'zebra',
-        text: 'A zebra is a box.',
       },
       {
         ...standing,
@@ -152,6 +142,16 @@ describe('whose definitions there are', () => {
         term: 'zebra',
         text: 'From a book.',
       },
+      {
+        ...standing,
+        of: 'css',
+        basis: 'marked',
+        // The list says what it belongs to, and the document has the words.
+        definedFor: 'animal',
+        status: 'Recommendation',
+        term: 'zebra',
+        text: 'A zebra is a box.',
+      },
       // The same word in another form comes after every one that is as it was asked for.
       {
         ...standing,
@@ -164,7 +164,7 @@ describe('whose definitions there are', () => {
     ]);
     // The withdrawn book. The draft is nobody's but its own caller's.
     expect(page).toMatchObject({ total: 5, supersededMatches: 1, similarTerms: [] });
-    expect(page.documents.map(({ entry }) => entry.id)).toEqual(['SP1', 'css', 'RFC1', 'dom']);
+    expect(page.documents.map(({ entry }) => entry.id)).toEqual(['SP1', 'RFC1', 'css', 'dom']);
     expect(world.asked).toEqual([]);
   });
 
@@ -174,9 +174,9 @@ describe('whose definitions there are', () => {
     expect(definitions.map(({ document }) => document?.entry.id)).toEqual([
       'dom',
       'SP1',
-      'css',
       'RFC1',
       undefined,
+      'css',
     ]);
   });
 
@@ -190,8 +190,8 @@ describe('whose definitions there are', () => {
     ]);
     const others = await world.define({ term: 'zebra', bodies: ['w3c', 'ietf'], ...old });
     expect(rowsOf(others)).toEqual([
-      'css: A zebra is a box.',
       'RFC1: zebra\nFrom an RFC.',
+      'css: A zebra is a box.',
       'dom: Zebras are nodes.',
     ]);
   });
@@ -603,5 +603,69 @@ describe('what was searched', () => {
     for (const field of ['coverage', 'marked']) expect(next).not.toHaveProperty(field);
     const one = await world.define({ term: 'zebra', documents: ['RFC 1'] });
     expect(one.similarTerms).toEqual(['plains zebra', 'zebra crossing sign']);
+  });
+});
+
+describe('a term that nothing defines', () => {
+  const words = [{ text: 'Credentials to reach a resource.' }];
+  const headed = ({ headed: found }: DefinitionResults) =>
+    found.map(({ document, section: { id } }) => `${document.entry.id} ${id}`);
+  const start = async () => {
+    const world = await searchWorld({
+      ietf: {
+        bodies: ['ietf'],
+        entries: [
+          listed('ietf', 'RFC1', { published: '2012-10-01' }),
+          listed('ietf', 'RFC2', { published: '2015-05-01' }),
+          listed('ietf', 'RFC3', { published: '2020-01-01', supersededBy: ['RFC2'] }),
+          listed('ietf', 'RFC4', { published: '2021-01-01' }),
+          listed('ietf', 'draft-x', { indexable: false, published: '2026-01-01' }),
+        ],
+      },
+    });
+    await world.list();
+    await world.store('RFC1', [
+      section('1.4', 'Access Token', words),
+      section('5', 'Access Token Response', words),
+    ]);
+    await world.store('RFC2', [section('2', 'The access tokens', words)]);
+    await world.store('RFC3', [section('7', 'Access Token', words)]);
+    const { number: _, ...unnumbered } = section('a', 'OAuth Access Token', words);
+    await world.store('RFC4', [
+      unnumbered,
+      section('9', 'Refresh Token', [
+        { kind: 'definition', terms: ['refresh token'], text: 'refresh token\nThe other one.' },
+      ]),
+    ]);
+    await world.store('draft-x', [section('3', 'Access Token', words)], { scope: 'named' });
+    return world;
+  };
+
+  it('comes with the sections it is the heading of, the newest of the current documents first', async () => {
+    const world = await start();
+    const found = await world.define({ term: 'access token' });
+    expect(found.total).toBe(0);
+    expect(headed(found)).toEqual(['RFC2 2', 'RFC1 1.4']);
+    expect(headed(await world.define({ term: 'Access  "Token"' }))).toEqual(headed(found));
+    const all = await world.define({ term: 'access token', includeSuperseded: true });
+    expect(headed(all)).toEqual(['RFC2 2', 'RFC1 1.4', 'RFC3 7']);
+    expect(headed(await world.define({ term: 'access token', bodies: ['w3c'] }))).toEqual([]);
+    expect(headed(await world.define({ term: 'token' }))).toEqual([]);
+    expect(headed(await world.define({ term: '→' }))).toEqual([]);
+  });
+
+  it('comes with those of the documents that the call names alone', async () => {
+    const world = await start();
+    const documents = ['draft-x', 'RFC 3'];
+    const found = await world.define({ term: 'access token', documents });
+    expect(headed(found)).toEqual(['draft-x 3', 'RFC3 7']);
+  });
+
+  it('has no such list when something defines it', async () => {
+    const world = await start();
+    const found = await world.define({ term: 'refresh token' });
+    expect([found.total, headed(found)]).toEqual([0, ['RFC4 9']]);
+    await world.store('RFC2', [terminology('A horse.')]);
+    expect(await world.define({ term: 'zebra' })).toMatchObject({ total: 1, headed: [] });
   });
 });

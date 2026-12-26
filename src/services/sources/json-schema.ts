@@ -1,23 +1,26 @@
 /**
- * @fileoverview The source for JSON Schema: the Core, Validation, and Hyper-Schema documents of each release, and the text of one from its page.
+ * @fileoverview The source for JSON Schema: the Core, Validation, and Hyper-Schema documents of each release, and the text of one from its page, or from the PDF or text file that a few have in place of one.
  * @module src/services/sources/json-schema
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type {
+  Block,
   CatalogEntry,
   DocumentVersion,
   ParsedSection,
   SourceStamp,
 } from '../../domain/model.js';
-import { canonicalUrl } from '../../domain/reference/urls.js';
 import { isoDate, versionName } from '../../domain/reference/versions.js';
+import { broken } from './shared/broken.js';
 import { documentNotices } from './shared/document-notices.js';
+import { type FetchedPage, fetchPage } from './shared/fetch-page.js';
 import { readHtml, visibleText } from './shared/html-reader.js';
-import { decodeHtml, walkHtml } from './shared/html-walk.js';
+import { walkHtml } from './shared/html-walk.js';
+import { oneLine } from './shared/one-line.js';
+import { readPagedText } from './shared/page-text.js';
+import { readPdf } from './shared/pdf-reader.js';
 import { xml2rfcProfile } from './shared/profiles/xml2rfc-legacy.js';
 import type {
-  HttpBody,
   ListedEntry,
   ListLoad,
   ReadRequest,
@@ -26,7 +29,6 @@ import type {
   SourceIo,
 } from './source-adapter.js';
 
-const LIST = 'json-schema';
 const LIST_URL = 'https://json-schema.org/specification-links';
 
 /** Releases are never taken back, so that fewer documents than there were in December 2026 are a broken list. */
@@ -57,13 +59,12 @@ const PARTS: readonly Part[] = [
 interface ListedDocument {
   /** The publisher put a corrected printing in its place. */
   isObsolete: boolean;
-  /** Its text is on a page. The others are a PDF or plain text. */
-  isPage: boolean;
-  /** Its name as an Internet-Draft, which the page prints too: `draft-bhutton-json-schema-01`. */
+  /** Its name as an Internet-Draft, which is on its title page too: `draft-bhutton-json-schema-01`. */
   name: string;
   part: Part;
   /** `2020-12`, `draft-07`. */
   release: string;
+  /** Ends in `.pdf` or `.txt` for a file of that kind, and is a page's otherwise. */
   url: string;
 }
 
@@ -76,29 +77,23 @@ interface Release {
   status: string;
 }
 
-const broken = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
-
-const wordsOf = (text: string) => visibleText(text).replace(/\s+/g, ' ').trim();
-
-const DOCUMENT = /^\/(?:draft\/(\d{4}-\d\d)|(draft-\d\d))\/([^/]+)\.(html|pdf|txt)$/;
+const DOCUMENT = /^\/(?:draft\/(\d{4}-\d\d)|(draft-\d\d))\/([^/]+)\.(?:html|pdf|txt)$/;
 
 /** The document an address leads to. Undefined for a schema, a page about a release, and an address on another host. */
 function documentAt(href: string): Omit<ListedDocument, 'isObsolete'> | undefined {
   const address = URL.parse(href, LIST_URL);
   // A link into a document is one to its list of changes.
   if (address?.hostname !== 'json-schema.org' || address.hash !== '') return undefined;
-  const [, dated, numbered, name = '', format] = DOCUMENT.exec(address.pathname) ?? [];
+  const [, dated, numbered, name = ''] = DOCUMENT.exec(address.pathname) ?? [];
   const release = dated ?? numbered;
   if (release === undefined) return undefined;
   const part = PARTS.find(({ file }) => file.test(name));
   if (part === undefined) {
     throw broken(LIST_URL, `JSON Schema's list has a document of an unknown kind, "${name}".`);
   }
-  const isPage = format === 'html';
   // The host sends an address that ends in `.html` on to the one without it.
   const url = `https://json-schema.org${address.pathname.replace(/\.html$/, '')}`;
-  return { isPage, name, part, release, url };
+  return { name, part, release, url };
 }
 
 /** A release by its heading: `2020-12`, `Draft 2019-09 (formerly known as Draft 8)`, `Draft 7`. */
@@ -135,7 +130,7 @@ function releasesIn(html: string): Release[] {
     },
     close({ tag }) {
       if (!/^h[1-4]$/.test(tag)) return;
-      const words = wordsOf(heading);
+      const words = oneLine(visibleText(heading));
       if (tag === 'h1' || tag === 'h2') isUnderReleases = words === RELEASES;
       if (tag === 'h3' && isUnderReleases) releases.push(releaseNamed(words));
       isObsolete = tag === 'h4' && words.startsWith('Obsolete ');
@@ -169,7 +164,7 @@ function toEntries(releases: readonly Release[]): ListedEntry[] {
   return releases.flatMap(({ documents, name: release, status }) =>
     documents
       .filter(({ isObsolete }) => !isObsolete)
-      .map(({ isPage, name, part, url }): ListedEntry => {
+      .map(({ name, part, url }): ListedEntry => {
         const series = seriesOf(part);
         const id = `${series}-${release}`;
         const newest = inForce.get(series);
@@ -183,8 +178,8 @@ function toEntries(releases: readonly Release[]): ListedEntry[] {
           version: release,
           status,
           url,
-          indexable: isPage,
-          ...(isPage && { textUrl: url }),
+          textUrl: url,
+          indexable: true,
           ...(newest === undefined
             ? { seriesDefault: true }
             : { editionInForce: newest, newerInSeries: [newest] }),
@@ -235,32 +230,128 @@ function markDefinitions(sections: readonly ParsedSection[]): void {
   }
 }
 
-interface DocumentPage {
+/** What the file of a document says, whichever kind it is. */
+interface DocumentText {
+  abstract?: string;
   published?: string;
   sections: ParsedSection[];
   title: string;
 }
 
-/** Reads the answer for a document, whose page must be that document and whole. */
-function pageIn(answer: HttpBody<Uint8Array>, url: string): DocumentPage {
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The address ${url} leads to ${answer.url}.`);
-  }
-  const html = decodeHtml(answer.body, answer.contentType);
+const nameAt = (url: string) => url.replace(/^.*\/|\.(?:pdf|txt)$/g, '');
+
+const frontOf = (sections: readonly ParsedSection[]) =>
+  sections.filter(({ role }) => role === 'front').flatMap(({ blocks }) => blocks);
+
+const joined = (blocks: readonly Block[]) => blocks.map(({ text }) => text).join('\n\n');
+
+/** Reads a page, which must be that document and whole. */
+function readPage(page: FetchedPage): DocumentText {
+  const { html, url } = page;
   const profile = xml2rfcProfile(html);
   if (profile === undefined) throw broken(url, `The page at ${url} is not a specification.`);
-  const { complete, pageTitle = '', sections, title = '' } = readHtml([{ html, url }], profile);
+  const { complete, pageTitle = '', sections, title: heading = '' } = readHtml([page], profile);
   if (!complete) throw broken(url, `The page at ${url} was cut off.`);
-  const name = url.slice(url.lastIndexOf('/') + 1);
-  const front = sections.filter(({ role }) => role === 'front').flatMap(({ blocks }) => blocks);
-  const printed = [title, ...front.map(({ text }) => text)].flatMap((text) => text.split(/\s+/));
-  const windowTitle = wordsOf(pageTitle);
-  if (!printed.includes(name) || windowTitle === '') {
-    throw broken(url, `The page for ${name} is "${windowTitle}", without that name on it.`);
+  const name = nameAt(url);
+  const printed = [heading, ...frontOf(sections).map(({ text }) => text)].flatMap((text) =>
+    text.split(/\s+/),
+  );
+  const title = oneLine(visibleText(pageTitle));
+  if (!printed.includes(name) || title === '') {
+    throw broken(url, `The page for ${name} is "${title}", without that name on it.`);
   }
-  markDefinitions(sections);
+  const abstract = sections.find(({ heading }) => heading === 'Abstract')?.blocks;
   const published = dateOf(sections);
-  return { sections, title: windowTitle, ...(published !== undefined && { published }) };
+  return {
+    sections,
+    title,
+    ...(abstract && { abstract: joined(abstract) }),
+    ...(published !== undefined && { published }),
+  };
+}
+
+/** Reads what a text file or a PDF was printed from. Its title page ends the title with the document's name, and has the date beside or between the lines on when it expires. */
+function readPrinted(sections: ParsedSection[], url: string): DocumentText {
+  const name = nameAt(url);
+  const front = frontOf(sections);
+  const lines = front.map(({ text }) => oneLine(text));
+  const title = lines.find((line) => line.endsWith(` ${name}`))?.slice(0, -name.length - 1);
+  if (title === undefined) throw broken(url, `The file for ${name} is not that document.`);
+  const dates = lines.join(' ').replace(/\bExpires:? [A-Z][a-z]+ \d+, \d{4} ?/g, '');
+  const published = isoDate(/\b[A-Z][a-z]+ \d{1,2}, \d{4}\b/.exec(dates)?.[0] ?? '');
+  // In most of the PDFs it is no heading, but a line of the title page.
+  const start = lines.indexOf('Abstract') + 1;
+  const end = lines.findIndex((line) => /^(?:Note to Readers|Status of This Memo)$/i.test(line));
+  const abstract =
+    sections.find(({ heading }) => heading === 'Abstract')?.blocks ??
+    (start > 0 && end > start ? front.slice(start, end) : undefined);
+  return {
+    sections,
+    title,
+    ...(abstract && { abstract: joined(abstract) }),
+    ...(published !== undefined && { published }),
+  };
+}
+
+/** Leaves out what a PDF repeats: the foot of each page of the Internet-Draft it shows, "Wright Expires April 16, 2017 [Page 4]", and in draft-03 the heading above each section with a link to the contents, "5.1. type TOC". */
+function withoutRepeats(sections: readonly ParsedSection[], name: string): ParsedSection[] {
+  const isRepeat = (text: string, { heading, number }: ParsedSection) =>
+    / Expires [A-Z][a-z]+ \d+, \d{4} \[Page \d+\]$/.test(text) ||
+    ['', heading, `${number}. ${heading}`, `Appendix ${number}. ${heading}`].some(
+      (own) => text === `${own} TOC`.trim(),
+    );
+  const [front, ...others] = sections.map((section) => ({
+    ...section,
+    blocks: section.blocks.filter(({ text }) => !isRepeat(text, section)),
+  }));
+  if (front === undefined) return [];
+  // The title of draft-03 reads as a heading, and runs into the name below it.
+  const title = others.find(({ blocks, heading }) => blocks.length === 0 && heading.endsWith(name));
+  if (title === undefined) return [front, ...others];
+  const text = `${title.heading.slice(0, -name.length)}\n${name}`;
+  front.blocks.push({ kind: 'paragraph', text, page: 1 });
+  return [
+    front,
+    ...others
+      .filter((section) => section !== title)
+      .map(({ parent, ...section }) => ({
+        ...section,
+        ...(parent !== undefined && parent !== title.id && { parent }),
+      })),
+  ];
+}
+
+/** Reads the file of a document. Every other state is what reading the document gives then. */
+async function readFile(
+  {
+    have,
+    id,
+    title,
+    url,
+  }: { have?: SourceStamp | undefined; id: string; title: string; url: string },
+  io: SourceIo,
+): Promise<
+  | (DocumentText & { stamp: SourceStamp; state: 'ok' })
+  | Extract<ReadResult, { state: 'unchanged' | 'unreadable' }>
+> {
+  const done = (text: DocumentText, stamp: SourceStamp) => {
+    markDefinitions(text.sections);
+    return { ...text, stamp, state: 'ok' } as const;
+  };
+  if (url.endsWith('.pdf')) {
+    const answer = await io.http.bytes({ url, have, expect: [404] }, io);
+    if (answer.state === 'unchanged') return { state: 'unchanged' };
+    if (answer.state === 'status') return { state: 'unreadable', why: 'broken_link' };
+    const reading = await readPdf({ bytes: answer.body, signal: io.signal, url });
+    if (reading.state === 'unreadable') return reading;
+    return done(readPrinted(withoutRepeats(reading.sections, nameAt(url)), url), answer.stamp);
+  }
+  const page = await fetchPage({ name: id, url, have }, io);
+  if (page.state !== 'ok') return page;
+  const text = url.endsWith('.txt')
+    ? readPrinted(readPagedText(page.html, { title, url }).sections, url)
+    : readPage(page);
+  return done(text, page.stamp);
 }
 
 /** What a document says of itself that the list leaves out: its title, its date, and its abstract. */
@@ -272,16 +363,15 @@ async function detail(
   const { currency, detailReadAt: _, ...entry } = target.entry;
   const { textUrl: url } = entry;
   if (url === undefined) return undefined;
-  const answer = await io.http.bytes({ url, expect: [404] }, io);
-  if (answer.state === 'status') return undefined;
-  const { published, sections, title } = pageIn(answer, url);
-  const abstract = sections.find(({ heading }) => heading === 'Abstract')?.blocks;
+  const file = await readFile({ id: entry.id, title: entry.title, url }, io);
+  if (file.state !== 'ok') return undefined;
+  const { abstract, published, title } = file;
   return {
     ...entry,
     status: currency.status,
     title,
     ...(published !== undefined && { published }),
-    ...(abstract && { abstract: abstract.map(({ text }) => text).join('\n\n') }),
+    ...(abstract !== undefined && { abstract }),
   };
 }
 
@@ -292,26 +382,25 @@ async function versions(entry: CatalogEntry, io: SourceIo): Promise<DocumentVers
     .flatMap((release) => release.documents)
     .filter(({ part, release }) => entry.id === `${seriesOf(part)}-${release}`)
     .toSorted((a, b) => b.name.localeCompare(a.name, 'en'));
-  return documents.map(({ isObsolete, isPage, name, release, url }) => ({
+  return documents.map(({ isObsolete, name, release, url }) => ({
     version: isObsolete ? name : release,
     isLatest: !isObsolete,
     status: isObsolete ? 'Obsolete' : entry.currency.status,
     url,
-    ...(isPage && { textUrl: url }),
+    textUrl: url,
     ...(!isObsolete && entry.published !== undefined && { published: entry.published }),
   }));
 }
 
 async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promise<ReadResult> {
-  const { currency, id } = entry;
+  const { currency, id, title } = entry;
   const name = version?.version ?? entry.version;
   if (name === undefined) throw new Error(`${id} has no version in the catalog.`);
   const url = version ? version.textUrl : entry.textUrl;
   if (url === undefined) return { state: 'unreadable', why: 'no_text' };
-  const answer = await io.http.bytes({ url, have, expect: [404] }, io);
-  if (answer.state === 'unchanged') return { state: 'unchanged' };
-  if (answer.state === 'status') return { state: 'unreadable', why: 'broken_link' };
-  const { published, sections } = pageIn(answer, url);
+  const file = await readFile({ id, title, url, have }, io);
+  if (file.state !== 'ok') return file;
+  const { published, sections, stamp } = file;
   return {
     state: 'read',
     document: {
@@ -320,7 +409,7 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
       isLatest: url === entry.textUrl,
       partial: false,
       sections,
-      stamp: answer.stamp,
+      stamp,
       statusText: [version?.status ?? currency.status, published].filter(Boolean).join(', '),
       ...documentNotices(sections),
     },
@@ -329,13 +418,11 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
 
 /** The documents of JSON Schema. They are Internet-Drafts in form and published releases in fact, so that none is a draft here. */
 export const jsonSchemaAdapter: SourceAdapter = {
-  parserVersion: 1,
-  lists: [{ id: LIST, bodies: ['json-schema'], ids: /^JSONSCHEMA(?:-|$)/i, refreshHours: 24 }],
-  loadList(id, have, io) {
-    return id === LIST
-      ? loadReleases(have, io)
-      : Promise.reject(new Error(`The JSON Schema source has no list "${id}".`));
-  },
+  parserVersion: 2,
+  lists: [
+    { id: 'json-schema', bodies: ['json-schema'], ids: /^JSONSCHEMA(?:-|$)/i, refreshHours: 24 },
+  ],
+  loadList: (_id, have, io) => loadReleases(have, io),
   detail,
   versions,
   read,

@@ -3,9 +3,9 @@
  * @module src/services/sources/shared/markdown-reader
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { Token } from 'markdown-it';
 import type { Block, ParsedSection, SectionRole } from '../../../domain/model.js';
+import { broken } from './broken.js';
 import { type AnchorStyle, anchorsOf, githubSlug } from './markdown/anchors.js';
 import {
   decodeReferences,
@@ -17,7 +17,8 @@ import {
   type TextOptions,
 } from './markdown/inline-text.js';
 import { DIRECTIVE, tokensOf } from './markdown/parser.js';
-import { markedInformative, sectionRole, statedInformative } from './section-roles.js';
+import { markedInformative, saysInformative, sectionRole } from './section-roles.js';
+import { uniqueIds } from './unique-ids.js';
 
 /** One file of a document. */
 export interface MarkdownFile {
@@ -36,9 +37,6 @@ export interface MarkdownFile {
 
 /** `markdown-it` leaves out what is nested deeper than its limit of 100. */
 const DEEPEST_LEVEL = 99;
-
-const cannotRead = (url: string, message: string, cause?: unknown) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url }, { cause });
 
 /** The boxes a component draws. A box can hold requirements, so its blocks are not marked informative. */
 interface Box {
@@ -144,7 +142,7 @@ function frontMatter(text: string, url: string): { body: string; title?: string 
   try {
     return { body, title: String(JSON.parse(written)) };
   } catch (cause) {
-    throw cannotRead(url, 'The title of the page is not written as expected.', cause);
+    throw broken(url, 'The title of the page is not written as expected.', cause);
   }
 }
 
@@ -356,7 +354,7 @@ function readFile(text: string, isMdx: boolean, url: string): FileContent {
   const { body, title } = frontMatter(plain, url);
   const tokens = tokensOf(body, isMdx);
   if (tokens.some(({ level }) => level >= DEEPEST_LEVEL)) {
-    throw cannotRead(url, 'The page is nested too deeply to be read whole.');
+    throw broken(url, 'The page is nested too deeply to be read whole.');
   }
   return { ...new FileReader(isMdx).read(tokens), ...(title !== undefined && { title }) };
 }
@@ -388,19 +386,8 @@ function isNumbered(events: readonly FileEvent[]): boolean {
   return numbers.length > 1 && numbers.every((number, i) => number === String(i + 1));
 }
 
-/** Gives every section of a document an id of its own. Case makes no difference between two ids. */
-export function uniqueIds(): (id: string) => string {
-  /** By id, the last number given to a repeat of it. */
-  const used = new Map<string, number>();
-  return (id) => {
-    let unique = id;
-    let n = used.get(id.toLowerCase()) ?? 1;
-    while (used.has(unique.toLowerCase())) unique = `${id}~${++n}`;
-    used.set(unique.toLowerCase(), 1);
-    used.set(id.toLowerCase(), n);
-    return unique;
-  };
-}
+/** Ids for the sections of a document in Markdown. Case makes no difference between two of them. */
+export const markdownIds = (): ((id: string) => string) => uniqueIds((id) => id.toLowerCase());
 
 /** Gives the headings of a page their anchors on a site. The one of MCP makes none below its fourth level. */
 function headingAnchors(style: AnchorStyle) {
@@ -424,7 +411,7 @@ function readPage(
   // OCI has a page without a title. A page without any heading is another site's message.
   const title = content.title ?? (isTitle ? first.text : first && pageId);
   if (title === undefined || events.length === 0) {
-    throw cannotRead(url, 'The page came back without its title or its text.');
+    throw broken(url, 'The page came back without its title or its text.');
   }
 
   const nameOf = headingAnchors(style);
@@ -524,12 +511,8 @@ function markInformative(sections: readonly ParsedSection[]): void {
   const marked = new Set<string>();
   for (const section of sections) {
     const { blocks, id, parent } = section;
-    const stated = blocks
-      .slice(0, 3)
-      .map(({ text }) => statedInformative(text))
-      .find((said) => said !== undefined);
     const isUnderOne = parent !== undefined && marked.has(parent);
-    section.informative ||= stated ?? (isWhole || isUnderOne);
+    section.informative ||= saysInformative(blocks) ?? (isWhole || isUnderOne);
     if (section.informative) marked.add(id);
   }
 }
@@ -542,7 +525,7 @@ function markInformative(sections: readonly ParsedSection[]): void {
 export function readMarkdown(
   files: readonly MarkdownFile[],
   style: AnchorStyle,
-  uniqueId: (id: string) => string = uniqueIds(),
+  uniqueId: (id: string) => string = markdownIds(),
 ): ParsedSection[] {
   return files.flatMap((file) => readPage(file, style, uniqueId));
 }

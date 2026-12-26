@@ -495,3 +495,20 @@ describe('close', () => {
     expect(file.prepare('PRAGMA journal_mode = DELETE').get()).toEqual({ journal_mode: 'delete' });
   });
 });
+
+describe('usedBytes()', () => {
+  it('grows and shrinks with the rows, inside a transaction too', async () => {
+    const database = await Database.open(newFolder());
+    onTestFinished(() => database.close());
+    const empty = database.usedBytes();
+    const put = 'INSERT INTO meta (key, value) VALUES (?, ?)';
+    await database.write(() => {
+      database.prepare(put).run('big', 'x'.repeat(1_000_000));
+      expect(database.usedBytes() - empty).toBeGreaterThan(990_000);
+    });
+    const full = database.usedBytes();
+    expect(full - empty).toBeLessThan(1_100_000);
+    await database.write(() => database.prepare('DELETE FROM meta WHERE key = ?').run('big'));
+    expect(full - database.usedBytes()).toBeGreaterThan(990_000);
+  });
+});

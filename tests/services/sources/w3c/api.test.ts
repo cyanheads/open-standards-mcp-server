@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   readPublication,
   readPublications,
+  readSeries,
   readSpecification,
   readSpecifications,
   readSuperseded,
@@ -21,7 +22,12 @@ import {
   listPage,
   listUrl,
   rowsOf,
+  SERIES_API,
+  SERIES_LISTED,
   sent,
+  seriesListUrl,
+  seriesPages,
+  seriesRows,
   specificationPages,
   specificationRow,
   specificationRows,
@@ -175,6 +181,65 @@ describe('the list of specifications', () => {
     const second = fakeHosts(between, caller.signal);
     await expect(w3cAdapter.loadList('w3c', undefined, second.io)).rejects.toBe(reason);
     expect(second.requests).toStrictEqual([{ url: PAGE_1 }, { url: PAGE_2 }]);
+  });
+});
+
+describe('the list of specification series', () => {
+  const SERIES_PAGE_1 = seriesListUrl(1);
+  const SERIES_PAGE_2 = seriesListUrl(2);
+  const rows = seriesRows();
+  const load = (pages: Record<string, FakePage>) =>
+    w3cAdapter.loadList('w3c', undefined, fakeHosts(pages).io);
+
+  it('has the rows of every page, in order', async () => {
+    const { io } = fakeHosts(seriesPages());
+    const list = await readSeries(io);
+    expect(list.readAt).toBe(READ_AT);
+    expect(list.rows).toHaveLength(SERIES_LISTED);
+    expect(list.rows.slice(0, rows.length).map(({ shortname }) => shortname)).toStrictEqual(
+      rows.map(({ shortname }) => shortname),
+    );
+  });
+
+  it.each<[string, string, FakePage]>([
+    ['the first page is missing', SERIES_API, { status: 404 }],
+    ['the host is down', SERIES_PAGE_1, { status: 503 }],
+    ['the host can’t be reached', SERIES_PAGE_1, { fails: unreachable(SERIES_PAGE_1) }],
+    ['the answer is a page about an error', SERIES_PAGE_1, ERROR_PAGE],
+    ['the body is empty', SERIES_PAGE_1, answer('')],
+    ['the second page is missing', SERIES_PAGE_2, { status: 404 }],
+  ])('fails when %s', async (_, url, page) => {
+    const target = url === SERIES_PAGE_2 ? SERIES_PAGE_2 : SERIES_PAGE_1;
+    await expect(load({ ...specificationPages(), [target]: page })).rejects.toMatchObject(
+      unavailable(url),
+    );
+  });
+
+  it('fails for a malformed series row', async () => {
+    const pages = {
+      ...specificationPages(),
+      ...seriesPages([{ shortname: 'bad series', _links: {} }, ...rows.slice(1)]),
+    };
+    await expect(load(pages)).rejects.toMatchObject(
+      unavailable(SERIES_PAGE_1, "W3C's list can't be read."),
+    );
+  });
+
+  it('is whole from 1,000 specification series on', async () => {
+    await expect(
+      load({ ...specificationPages(), ...seriesPages(rows, 1000) }),
+    ).resolves.toMatchObject({ state: 'loaded' });
+    await expect(
+      load({ ...specificationPages(), ...seriesPages(rows, 999) }),
+    ).rejects.toMatchObject(unavailable(SERIES_API));
+  });
+
+  it('stops where the caller cancels on page 1 without fetching page 2', async () => {
+    const reason = new DOMException('The caller left.', 'AbortError');
+    const before = AbortSignal.abort(reason);
+    const first = fakeHosts(seriesPages(), before);
+    await expect(readSeries(first.io)).rejects.toBe(reason);
+    expect(first.requests).toStrictEqual([{ url: SERIES_PAGE_1 }]);
   });
 });
 

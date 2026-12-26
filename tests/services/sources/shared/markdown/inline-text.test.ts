@@ -101,6 +101,7 @@ describe('inlineText', () => {
       // OCI Distribution.
       ['`/v2/` <sup>[end-3](#endpoints)</sup> (for manifests)', '/v2/ end-3 (for manifests)'],
       ['the 1<sup>st</sup> one', 'the 1st one'],
+      ['table T22<sup>see note</sup>', 'table T22see note'],
       ['10 <sup>3</sup>', '10 3'],
       ['a<sup></sup>b', 'ab'],
       ['a<sup/>2', 'a2'],

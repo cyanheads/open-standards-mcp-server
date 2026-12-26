@@ -3,13 +3,12 @@
  * @module src/services/sources/nist/pages
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { Block, ParsedSection, SourceStamp } from '../../../domain/model.js';
-import { canonicalUrl } from '../../../domain/reference/urls.js';
+import { broken } from '../shared/broken.js';
+import { fetchPage } from '../shared/fetch-page.js';
 import { readHtml } from '../shared/html-reader.js';
-import { decodeHtml } from '../shared/html-walk.js';
 import { sp80063 } from '../shared/profiles/sp800-63.js';
-import { statedInformative } from '../shared/section-roles.js';
+import { saysInformative } from '../shared/section-roles.js';
 import type { SourceIo } from '../source-adapter.js';
 
 const SITE = 'https://pages.nist.gov/800-63-4';
@@ -33,9 +32,6 @@ const CHAPTER_KIND =
   /^(?:Section|Appendix) (\d+|[A-Z]) [^.]+\. This (?:section|appendix) is (informative|normative)\b/;
 const REFERENCES_KIND = /^The References section [^.]+\. This section is informative\b/;
 
-const saysItself = ({ blocks }: ParsedSection) =>
-  blocks.slice(0, 3).some(({ text }) => statedInformative(text) !== undefined);
-
 /**
  * Marks the chapters that § 1.2, "Document Structure", calls informative.
  *
@@ -53,7 +49,8 @@ function withKinds(sections: readonly ParsedSection[]): ParsedSection[] {
   return sections.map((section) => {
     if (section.parent === undefined) {
       isInformative =
-        !saysItself(section) && informative.has(section.number ?? section.heading.toLowerCase());
+        saysInformative(section.blocks) === undefined &&
+        informative.has(section.number ?? section.heading.toLowerCase());
     }
     return isInformative ? { ...section, informative: true } : section;
   });
@@ -90,19 +87,12 @@ export async function readPublicationPage(
   have: SourceStamp | undefined,
   io: SourceIo,
 ): Promise<PageText> {
-  const answer = await io.http.bytes({ url, have, expect: [404] }, io);
-  if (answer.state === 'unchanged') return { state: 'unchanged' };
-  if (answer.state === 'status') return { state: 'unreadable', why: 'broken_link' };
-  const broken = (message: string) =>
-    serviceUnavailable(message, { reason: 'source_unavailable', url });
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(`The page of ${id} leads to ${answer.url}.`);
-  }
-  const page = { html: decodeHtml(answer.body, answer.contentType), url };
+  const page = await fetchPage({ name: id, url, have }, io);
+  if (page.state !== 'ok') return page;
   const { complete, pageTitle = '', sections } = readHtml([page], sp80063());
-  if (!complete) throw broken(`The page of ${id} was cut off.`);
+  if (!complete) throw broken(url, `The page of ${id} was cut off.`);
   // "NIST Special Publication 800-63B", and "NIST Special Publication 800-63-4" for the first volume.
   const printed = /^NIST Special Publication (800-63[A-C]?)(?:-4)?$/.exec(pageTitle)?.[1];
-  if (`SP${printed}-4` !== id) throw broken(`The page for ${id} is "${pageTitle}".`);
-  return { state: 'read', sections: withFootnotes(withKinds(sections)), stamp: answer.stamp };
+  if (`SP${printed}-4` !== id) throw broken(url, `The page for ${id} is "${pageTitle}".`);
+  return { state: 'read', sections: withFootnotes(withKinds(sections)), stamp: page.stamp };
 }

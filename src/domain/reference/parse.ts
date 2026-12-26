@@ -141,6 +141,8 @@ function markerAt(text: string, at: number): Marker | undefined {
 }
 
 const REQUIREMENT = /^\[?(mqtt-\d+(?:\.\d+)+-\d+)\]?$/i;
+/** `SC 1.4.11`, which only WCAG has. */
+const CRITERION = /^(?:sc|success criterion) (\d\.\d{1,2}\.\d{1,2})$/i;
 /** `15.6.4`, `B.3`, `A`, `03.01.01`. */
 const NUMBER = /^(?:appendix |annex )?((?:[a-z]|\d+)(?:\.(?:[a-z]|\d+))*)\.?$/i;
 /** The numbers of the Cybersecurity Framework and the Secure Software Development Framework: `GV.OC-01`, `PO.1.1`. */
@@ -482,6 +484,13 @@ function readAlone(text: string): ParsedCitation | undefined {
   const requirement = REQUIREMENT.test(text) ? plainAddress(text) : undefined;
   if (requirement) {
     return { target: { kind: 'series', body: 'oasis', series: 'MQTT' }, locator: requirement };
+  }
+  const criterion = CRITERION.exec(text)?.[1];
+  if (criterion !== undefined) {
+    return {
+      target: { kind: 'series', body: 'w3c', series: 'wcag' },
+      locator: { kind: 'criterion', value: criterion },
+    };
   }
   const control = controlId(text);
   if (control !== undefined) {

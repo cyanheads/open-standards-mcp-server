@@ -210,6 +210,11 @@ describe('a page', () => {
     expect(strings[4]).toStrictEqual({
       kind: 'table',
       headerRows: 1,
+      mergedCells: [
+        { row: 2, column: 2, rows: 1, columns: 8 },
+        { row: 3, column: 2, rows: 1, columns: 8 },
+        { row: 4, column: 2, rows: 1, columns: 8 },
+      ],
       text: [
         'Bit\t7\t6\t5\t4\t3\t2\t1\t0',
         `byte 1\tString length MSB${'\t'.repeat(7)}`,

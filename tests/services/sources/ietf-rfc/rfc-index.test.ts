@@ -159,7 +159,7 @@ describe('an RFC in the JSON index', () => {
       authors: ['G. Deloche'],
       published: '1969-05',
       status: 'Unknown',
-      url: 'https://www.rfc-editor.org/rfc/rfc8.html',
+      url: 'https://www.rfc-editor.org/info/rfc8/',
       indexable: false,
     });
   });

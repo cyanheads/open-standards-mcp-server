@@ -33,7 +33,7 @@ export interface HostRule {
   origin: string;
 }
 
-/** Every host the adapters read, and the only ones a redirect may lead to. The delays and paths are those of each `robots.txt` on 2026-12-23. */
+/** Every host the adapters read, and the only ones a redirect may lead to. The delays and paths are those of each `robots.txt`, but for the delay of `www.w3.org`, whose `robots.txt` gives none: that one is this server's own. */
 const PUBLISHER_HOSTS: readonly HostRule[] = [
   {
     origin: 'https://www.rfc-editor.org',
@@ -41,8 +41,7 @@ const PUBLISHER_HOSTS: readonly HostRule[] = [
   },
   { origin: 'https://www.ietf.org', disallow: ['/admin/', '/search/'] },
   { origin: 'https://datatracker.ietf.org', disallow: ['/doc/pdf/'] },
-  // Its other lines are for blogs, wikis, and services.
-  // It answers two requests a second with 429 after a minute, and publishes no limit.
+  // Its other lines are for blogs, wikis, and services. The delay stays below a limit it doesn't publish: it answers two requests a second with 429 after a minute.
   {
     origin: 'https://www.w3.org',
     crawlDelayMs: 3000,

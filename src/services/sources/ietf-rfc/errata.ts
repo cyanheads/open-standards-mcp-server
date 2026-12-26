@@ -4,8 +4,8 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { Erratum, SourceStamp } from '../../../domain/model.js';
+import { broken } from '../shared/broken.js';
 import type { ListLoad, SourceIo } from '../source-adapter.js';
 
 /** `/errata.json` redirects here, and a conditional request only works without a redirect. */
@@ -113,17 +113,15 @@ function toErratum(record: z.infer<typeof Errata>[number]): Erratum {
 export async function loadErrata(have: SourceStamp | undefined, io: SourceIo): Promise<ListLoad> {
   const answer = await io.http.json({ url: ERRATA_URL, have }, io);
   if (answer.state === 'unchanged') return answer;
-  const failure = { reason: 'source_unavailable', url: ERRATA_URL };
   const parsed = Errata.safeParse(answer.body);
   if (!parsed.success) {
-    throw serviceUnavailable('The list of RFC errata does not have the form it should.', failure, {
-      cause: parsed.error,
-    });
+    const message = 'The list of RFC errata does not have the form it should.';
+    throw broken(ERRATA_URL, message, parsed.error);
   }
   if (parsed.data.length < LEAST_ERRATA) {
-    throw serviceUnavailable(
+    throw broken(
+      ERRATA_URL,
       `The list of RFC errata came back with only ${parsed.data.length} of them.`,
-      failure,
     );
   }
   return {

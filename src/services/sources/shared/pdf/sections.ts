@@ -3,8 +3,9 @@
  * @module src/services/sources/shared/pdf/sections
  */
 
-import type { Block, ParsedSection } from '../../../../domain/model.js';
-import { markedInformative, sectionRole, statedInformative } from '../section-roles.js';
+import type { Block, MergedCell, ParsedSection } from '../../../../domain/model.js';
+import { markedInformative, saysInformative, sectionRole } from '../section-roles.js';
+import { uniqueIds } from '../unique-ids.js';
 import type { FoundHeading } from './headings.js';
 import { hyphenRule } from './hyphens.js';
 import { joinBlocks, LineEnds } from './join-blocks.js';
@@ -145,26 +146,66 @@ function codeText({ lines }: TextBlock): string {
 const SOFT_HYPHEN = String.fromCodePoint(0xad);
 
 /** The rows of a table, each whole: FIPS 197 has a row for every printed line of its glossary, and words go on from one to the next. */
-function wholeRows(rows: TableBlock['rows']): TextLine[][][] {
-  const whole: TextLine[][][] = [];
-  for (const { cells } of rows) {
+function wholeRows(rows: TableBlock['rows']): { cells: TextLine[][]; indices: number[] }[] {
+  const whole: { cells: TextLine[][]; indices: number[] }[] = [];
+  for (const { cells, index } of rows) {
     const above = whole.at(-1);
     const isRest = cells.every(
-      (lines, i) => lines.length === 0 || above?.[i]?.at(-1)?.text.trimEnd().endsWith(SOFT_HYPHEN),
+      (lines, i) =>
+        lines.length === 0 || above?.cells[i]?.at(-1)?.text.trimEnd().endsWith(SOFT_HYPHEN),
     );
-    if (above && isRest) for (const [i, lines] of cells.entries()) above[i]?.push(...lines);
-    else whole.push(cells.map((lines) => [...lines]));
+    if (above && isRest) {
+      for (const [i, lines] of cells.entries()) above.cells[i]?.push(...lines);
+      above.indices.push(index);
+    } else whole.push({ cells: cells.map((lines) => [...lines]), indices: [index] });
   }
   return whole;
+}
+
+/** Maps tree-indexed spans onto 1-based row numbers in the kept table rows. */
+function mergedCellsOf(
+  whole: readonly { indices: readonly number[] }[],
+  spans: TableBlock['spans'],
+): MergedCell[] {
+  if (!spans || spans.length === 0) return [];
+  const rowByIndex = new Map<number, number>();
+  for (const [rowIdx, { indices }] of whole.entries()) {
+    for (const index of indices) rowByIndex.set(index, rowIdx);
+  }
+  const merged: MergedCell[] = [];
+  for (const { column, columns, endIndex, startIndex } of spans) {
+    let first = Number.POSITIVE_INFINITY;
+    let last = -1;
+    for (let index = startIndex; index < endIndex; index++) {
+      const out = rowByIndex.get(index);
+      if (out === undefined) continue;
+      if (out < first) first = out;
+      if (out > last) last = out;
+    }
+    const rows = last >= first ? last - first + 1 : 0;
+    if (rows > 0 && (rows > 1 || columns > 1)) {
+      merged.push({ row: first + 1, column, rows, columns });
+    }
+  }
+  return merged;
 }
 
 function toBlock(block: PageBlock, hyphens: HyphenRule): Block | undefined {
   const { ids, page } = block;
   if (block.kind === 'table') {
-    const text = wholeRows(block.rows)
-      .map((cells) => cells.map((lines) => joinLines(lines, hyphens)).join('\t'))
+    const whole = wholeRows(block.rows);
+    const text = whole
+      .map(({ cells }) => cells.map((lines) => joinLines(lines, hyphens)).join('\t'))
       .join('\n');
-    return { kind: 'table', headerRows: block.headerRows, page, text, ...(ids && { ids }) };
+    const mergedCells = mergedCellsOf(whole, block.spans);
+    return {
+      kind: 'table',
+      headerRows: block.headerRows,
+      page,
+      text,
+      ...(mergedCells.length > 0 && { mergedCells }),
+      ...(ids && { ids }),
+    };
   }
   const text = block.kind === 'code' ? codeText(block) : plainText(block, hyphens);
   const { depth, kind, marker, term } = block;
@@ -193,15 +234,8 @@ function toBlock(block: PageBlock, hyphens: HyphenRule): Block | undefined {
 }
 
 /** What a section says of itself: a word after its heading, or a sentence at its beginning. */
-function isInformative(heading: string, blocks: readonly Block[]): boolean | undefined {
-  const inHeading = markedInformative(heading);
-  if (inHeading !== undefined) return inHeading;
-  for (const { text } of blocks.slice(0, 3)) {
-    const stated = statedInformative(text);
-    if (stated !== undefined) return stated;
-  }
-  return undefined;
-}
+const isInformative = (heading: string, blocks: readonly Block[]) =>
+  markedInformative(heading) ?? saysInformative(blocks);
 
 /** A heading as an id: `executive-summary`. */
 const slug = (heading: string) =>
@@ -213,13 +247,11 @@ const slug = (heading: string) =>
 /** An id for each section. The body has the first claim to a number: a FIPS numbers its announcement from 1, too. */
 function assignIds(drafts: readonly Draft[]): Map<Draft, string> {
   const ids = new Map<Draft, string>();
-  const uses = new Map<string, number>();
+  const uniqueId = uniqueIds();
   const isBody = (draft: Draft) => !draft.isBeforeContents || draft.role !== undefined;
   for (const draft of [...drafts.filter(isBody), ...drafts.filter((each) => !isBody(each))]) {
     const id = draft.role === 'front' ? 'front' : (draft.number ?? slug(draft.heading));
-    const used = (uses.get(id) ?? 0) + 1;
-    uses.set(id, used);
-    ids.set(draft, used === 1 ? id : `${id}~${used}`);
+    ids.set(draft, uniqueId(id));
   }
   return ids;
 }

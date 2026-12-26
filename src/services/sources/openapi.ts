@@ -3,16 +3,16 @@
  * @module src/services/sources/openapi
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { CatalogEntry, ParsedSection, SourceStamp } from '../../domain/model.js';
-import { canonicalUrl } from '../../domain/reference/urls.js';
 import { compareVersions, isoDate } from '../../domain/reference/versions.js';
+import { broken } from './shared/broken.js';
 import { documentNotices } from './shared/document-notices.js';
+import { type FetchedPage, fetchPage } from './shared/fetch-page.js';
 import { readHtml, visibleText } from './shared/html-reader.js';
-import { decodeHtml, walkHtml } from './shared/html-walk.js';
+import { walkHtml } from './shared/html-walk.js';
+import { oneLine } from './shared/one-line.js';
 import { respec } from './shared/profiles/respec.js';
 import type {
-  HttpBody,
   ListedEntry,
   ListLoad,
   ReadRequest,
@@ -44,9 +44,6 @@ const FAMILIES: ReadonlyMap<string, Family> = new Map([
 ]);
 
 const HOST = 'https://spec.openapis.org';
-
-const broken = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
 
 const newestFirst = (a: string, b: string) => compareVersions(b, a) ?? 0;
 
@@ -80,7 +77,7 @@ function releasesIn(html: string, { folder, leastReleases, name }: Family, url: 
       if (isInTitle) title += piece;
     },
   });
-  const printed = visibleText(title).replace(/\s+/g, ' ').trim();
+  const printed = oneLine(visibleText(title));
   if (!isWhole || versions.size < leastReleases || !printed.includes(name)) {
     throw broken(url, `The list of ${name} releases came back with ${versions.size} of them.`);
   }
@@ -161,22 +158,13 @@ function markDefinitions(sections: readonly ParsedSection[]): void {
   }
 }
 
-/** Reads the answer for a release, whose page must be that release and whole. */
+/** Reads the page of a release, which must be that release and whole. */
 function sectionsIn(
-  answer: HttpBody<Uint8Array>,
+  page: FetchedPage,
   { id, series, version }: Omit<CatalogEntry, 'currency'>,
-  url: string,
 ): ParsedSection[] {
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The address of ${id} leads to ${answer.url}.`);
-  }
-  const html = decodeHtml(answer.body, answer.contentType);
-  const {
-    complete,
-    pageTitle = '',
-    sections,
-    title = pageTitle,
-  } = readHtml([{ html, url }], respec);
+  const { url } = page;
+  const { complete, pageTitle = '', sections, title = pageTitle } = readHtml([page], respec);
   if (!complete) throw broken(url, `The page of ${id} was cut off.`);
   const [, name = '', printed] = /^(?:The )?(\w+) Specification v(\d[\d.]*)$/.exec(title) ?? [];
   if (name.toUpperCase() !== series || printed !== version) {
@@ -186,21 +174,23 @@ function sectionsIn(
   return sections;
 }
 
-/** The date of a release, which is on its own page and on no list. */
+/** The date of a release, which is on its own page and on no list. It never changes, so a page that gave it is not asked again. */
 async function detail(
   target: { entry: CatalogEntry } | { id: string },
   io: SourceIo,
 ): Promise<ListedEntry | undefined> {
   if ('id' in target) return undefined;
   const { currency, detailReadAt: _, ...entry } = target.entry;
+  const { status } = currency;
   const { textUrl: url } = entry;
+  if (entry.published !== undefined) return { ...entry, status };
   if (url === undefined) return undefined;
-  const answer = await io.http.bytes({ url, expect: [404] }, io);
-  if (answer.state === 'status') return undefined;
-  const published = dateOf(sectionsIn(answer, entry, url));
+  const page = await fetchPage({ name: entry.id, url }, io);
+  if (page.state !== 'ok') return undefined;
+  const published = dateOf(sectionsIn(page, entry));
   return {
     ...entry,
-    status: currency.status,
+    status,
     ...(published !== undefined && { published }),
   };
 }
@@ -210,10 +200,9 @@ async function read({ entry, have }: ReadRequest, io: SourceIo): Promise<ReadRes
   if (url === undefined || version === undefined) {
     throw new Error(`${id} has no address or no version in the catalog.`);
   }
-  const answer = await io.http.bytes({ url, have, expect: [404] }, io);
-  if (answer.state === 'unchanged') return { state: 'unchanged' };
-  if (answer.state === 'status') return { state: 'unreadable', why: 'broken_link' };
-  const sections = sectionsIn(answer, entry, url);
+  const page = await fetchPage({ name: id, url, have }, io);
+  if (page.state !== 'ok') return page;
+  const sections = sectionsIn(page, entry);
   return {
     state: 'read',
     document: {
@@ -222,7 +211,7 @@ async function read({ entry, have }: ReadRequest, io: SourceIo): Promise<ReadRes
       isLatest: true,
       partial: false,
       sections,
-      stamp: answer.stamp,
+      stamp: page.stamp,
       statusText: [currency.status, dateOf(sections)].filter(Boolean).join(', '),
       ...documentNotices(sections),
     },
@@ -231,7 +220,7 @@ async function read({ entry, have }: ReadRequest, io: SourceIo): Promise<ReadRes
 
 /** The releases of OpenAPI, Arazzo, and Overlay, each of which has one text that never changes. */
 export const openapiAdapter: SourceAdapter = {
-  parserVersion: 1,
+  parserVersion: 2,
   lists: [...FAMILIES].map(([id, { series }]) => ({
     id,
     bodies: ['openapi'],

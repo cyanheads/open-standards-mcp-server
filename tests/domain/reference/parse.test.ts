@@ -126,6 +126,9 @@ describe('the place in a document', () => {
   it('is a requirement of MQTT, whose number says so by itself', () => {
     const mqtt = { kind: 'series', body: 'oasis', series: 'MQTT' };
     expect(split('MQTT-3.1.0-2')).toEqual([mqtt, at('requirement', 'MQTT-3.1.0-2')]);
+    const wcag = { kind: 'series', body: 'w3c', series: 'wcag' };
+    expect(split('SC 1.4.11')).toEqual([wcag, at('criterion', '1.4.11')]);
+    expect(split('Success Criterion 2.5.8')).toEqual([wcag, at('criterion', '2.5.8')]);
     expect(split('MQTT 5.0 [mqtt-3.1.0-2]')).toEqual([
       { ...mqtt, version: '5.0' },
       at('requirement', 'MQTT-3.1.0-2'),

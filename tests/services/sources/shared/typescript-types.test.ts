@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ParsedSection } from '../../../../src/domain/model.js';
-import { uniqueIds } from '../../../../src/services/sources/shared/markdown-reader.js';
+import { markdownIds } from '../../../../src/services/sources/shared/markdown-reader.js';
 import {
   readTypes,
   type TypesFile,
@@ -536,7 +536,7 @@ describe('a declaration', () => {
       'schema#tool~3',
       'schema#x',
     ]);
-    const unique = uniqueIds();
+    const unique = markdownIds();
     unique('schema');
     expect(
       ids(

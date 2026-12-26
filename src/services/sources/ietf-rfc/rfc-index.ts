@@ -4,11 +4,13 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { McpError, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
+import { McpError } from '@cyanheads/mcp-ts-core/errors';
 import { logger, requestContextService } from '@cyanheads/mcp-ts-core/utils';
 import { Parser } from 'htmlparser2';
 import type { SourceStamp } from '../../../domain/model.js';
 import { isoDate } from '../../../domain/reference/versions.js';
+import { broken } from '../shared/broken.js';
+import { oneLine } from '../shared/one-line.js';
 import type { ListedEntry, ListLoad, SourceIo } from '../source-adapter.js';
 
 const JSON_URL = 'https://www.rfc-editor.org/api/v1/rfc-index.json';
@@ -57,11 +59,6 @@ const JsonIndex = z.object({
   ),
 });
 
-const broken = (url: string, message: string, cause?: unknown) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url }, { cause });
-
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
-
 /** `proposed standard` in one index and `PROPOSED STANDARD` in the other are "Proposed Standard". */
 const titleCase = (status: string) =>
   oneLine(status)
@@ -78,7 +75,7 @@ const inOrder = (numbers: readonly number[]) =>
 
 function toEntry(rfc: IndexedRfc): ListedEntry {
   const { group, hasHtml, number, status } = rfc;
-  const url = `https://www.rfc-editor.org/rfc/rfc${number}.html`;
+  const page = `https://www.rfc-editor.org/rfc/rfc${number}.html`;
   const abstract = oneLine(rfc.abstract);
   const authors = rfc.authors.map(oneLine).filter(Boolean);
   // Whoever searches for "STD 97" or "BCP14" means the documents that have the number.
@@ -91,9 +88,10 @@ function toEntry(rfc: IndexedRfc): ListedEntry {
     title: oneLine(rfc.title),
     published: knownDate(rfc.published),
     status: titleCase(status),
-    url,
+    // The page about an RFC links the scan of one that has no text.
+    url: hasHtml ? page : `https://www.rfc-editor.org/info/rfc${number}/`,
     indexable: hasHtml,
-    ...(hasHtml && { textUrl: url }),
+    ...(hasHtml && { textUrl: page }),
     ...(abstract !== '' && { abstract }),
     ...(authors.length > 0 && { authors }),
     ...(keywords.length > 0 && { keywords }),

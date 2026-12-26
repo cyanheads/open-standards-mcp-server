@@ -3,7 +3,6 @@
  * @module src/services/sources/mcp
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type {
   CatalogEntry,
   DocumentVersion,
@@ -19,6 +18,7 @@ import {
   type SiteVersion,
   siteVersions,
 } from './mcp/site.js';
+import { broken } from './shared/broken.js';
 import { documentNotices, keywordConvention } from './shared/document-notices.js';
 import {
   blobUrl,
@@ -35,8 +35,8 @@ import { commitStamp, isOfCommit, pagesHolding, printedText } from './shared/git
 import {
   linkedBlocks,
   type MarkdownFile,
+  markdownIds,
   readMarkdown,
-  uniqueIds,
 } from './shared/markdown-reader.js';
 import { readTypes } from './shared/typescript-types.js';
 import type {
@@ -62,9 +62,6 @@ const LICENCES: ReadonlyMap<string, string> = new Map([
   ['modelcontextprotocol/ext-skills', 'Apache-2.0'],
   ['modelcontextprotocol/ext-events', 'Apache-2.0'],
 ]);
-
-const broken = (file: GitHubFile, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url: rawUrl(file) });
 
 /** `2025-11-25` or `draft` for a version of the protocol, and undefined for an extension or a proposal. */
 const protocolVersion = (entryId: string) =>
@@ -109,13 +106,16 @@ async function readVersion(
     files.map(async ({ file, id }) => ({ id, file, answer: await readFile(file, io) })),
   );
 
-  const uniqueId = uniqueIds();
+  const uniqueId = markdownIds();
   const sections: ParsedSection[] = [];
   let readAt: string | undefined;
   for (const { answer, file, id } of answers) {
     if (answer.state === 'too_large') return { state: 'unreadable', why: 'too_large' };
     if (answer.state !== 'ok') {
-      throw broken(file, `The page ${id} of ${entry.id} is not where MCP's site says it is.`);
+      throw broken(
+        rawUrl(file),
+        `The page ${id} of ${entry.id} is not where MCP's site says it is.`,
+      );
     }
     readAt ??= answer.stamp.readAt;
     const { body: text } = answer;
@@ -170,10 +170,10 @@ async function readSingle(
   }
   // The types were added to some repositories later than the text.
   if (types && second?.state === 'status' && isListed) {
-    throw broken(types, `The types of ${entry.id} are not where they were listed.`);
+    throw broken(rawUrl(types), `The types of ${entry.id} are not where they were listed.`);
   }
 
-  const uniqueId = uniqueIds();
+  const uniqueId = markdownIds();
   const ref = isListed ? 'main' : commit;
   const sections = readMarkdown(
     [pageFile(main, { text: answer.body }, isListed ? entry.url : undefined)],

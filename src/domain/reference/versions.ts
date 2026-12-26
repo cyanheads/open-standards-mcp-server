@@ -77,6 +77,10 @@ export function compareVersions(a: string, b: string): number | undefined {
 export const isLaterVersion = (version: string, other: string): boolean =>
   (compareVersions(version, other) ?? 0) > 0;
 
+/** Whether a released version is one of those after `older`, up to `newer`. */
+export const isAfterUpTo = (version: string, older: string, newer: string): boolean =>
+  isLaterVersion(version, older) && !isLaterVersion(version, newer);
+
 /**
  * The year that names an edition of ECMA-262 or ECMA-402. The sixth edition of the one was June 2015 and the second of the other too, and each has had one a year since. Earlier editions keep their number, and the fifth is read in its corrected form, 5.1.
  */

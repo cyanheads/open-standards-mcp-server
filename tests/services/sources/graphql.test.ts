@@ -51,7 +51,7 @@ async function documentOf(entry: Entry, body: string): Promise<ParsedDocument> {
 }
 
 describe('the list', () => {
-  it('is one, read once a day, that has every id of GraphQL', async () => {
+  it('is one, read once a day, that has every id of GraphQL', () => {
     const [spec, ...others] = graphqlAdapter.lists;
     expect(others).toEqual([]);
     expect(spec).toMatchObject({ id: 'graphql', bodies: ['graphql'], refreshHours: 24 });
@@ -60,11 +60,6 @@ describe('the list', () => {
       expect([id, spec?.ids?.test(id)]).toEqual([id, true]);
     }
     expect(spec?.ids?.test('GRAPHQLS-1')).toBe(false);
-    const { io, requests } = fakeHosts({});
-    await expect(graphqlAdapter.loadList('graphiql', undefined, io)).rejects.toThrow(
-      'no list "graphiql"',
-    );
-    expect(requests).toEqual([]);
   });
 
   it('has the releases, named by their month, and the draft', async () => {

@@ -1,5 +1,5 @@
 /**
- * @fileoverview The search over the catalog: documents whose name is just what was asked for, whether a text can be read, and what to try when nothing matched.
+ * @fileoverview The search over the catalog: documents whose name is just what was asked for, or that people know by it, whether a text can be read, and what to try when nothing matched.
  * @module tests/services/search/document-search
  */
 
@@ -111,6 +111,61 @@ describe('a document whose name is just what was asked for', () => {
   });
 });
 
+describe('a document that people know by another name', () => {
+  const start = async () => {
+    const world = await searchWorld({
+      ietf: {
+        bodies: ['ietf'],
+        entries: [
+          listed('ietf', 'RFC5321', { title: 'Simple Mail Transfer Protocol', published: '2008' }),
+          listed('ietf', 'RFC6455', { title: 'The WebSocket Protocol', published: '2011' }),
+          listed('ietf', 'RFC8307', {
+            title: 'WebSocket WebSocket',
+            abstract: 'A web socket for WebSocket.',
+            published: '2018',
+          }),
+          listed('ietf', 'RFC3885', { title: 'SMTP and SMTP', published: '2004' }),
+          listed('ietf', 'RFC6749', { title: 'An Authorization Framework', published: '2012' }),
+          listed('ietf', 'RFC6750', { title: 'OAuth OAuth', published: '2013' }),
+          listed('ietf', 'RFC9700', { title: 'Best Practice', published: '2025' }),
+        ],
+      },
+    });
+    await world.list();
+    return world;
+  };
+
+  it.each([
+    ['its title has none of it', 'SMTP', ['RFC5321', 'RFC3885']],
+    ['the name is one word and the query two', 'web socket', ['RFC6455', 'RFC8307']],
+    ['the name stands for several, in their order', 'oauth', ['RFC6749', 'RFC6750', 'RFC9700']],
+    ['the query is its number', 'RFC 5321', ['RFC5321']],
+    ['the query only mentions it', 'SMTP after RFC 6455', []],
+  ])('is found, before all others: %s', async (_, query, expected) => {
+    const world = await start();
+    const page = await world.find({ query });
+    expect(idsOf(page).slice(0, page.total)).toEqual(expected);
+    expect(page.total).toBe(expected.length);
+    const first = await world.find({ query, limit: 1 });
+    expect(idsOf(first).slice(0, first.total)).toEqual(expected.slice(0, 1));
+  });
+
+  it('is counted and paged with the others, and filters hold for it', async () => {
+    const world = await start();
+    const { nextCursor } = await world.find({ query: 'smtp', limit: 1 });
+    const rest = await world.find({ query: 'smtp', limit: 1, cursor: nextCursor });
+    expect([idsOf(rest), rest.total, rest.nextCursor]).toEqual([['RFC3885'], 2, undefined]);
+    expect(idsOf(await world.find({ query: 'smtp', publishedBefore: '2005' }))).toEqual([
+      'RFC3885',
+    ]);
+    expect(idsOf(await world.find({ query: 'oauth', sort: 'newest' }))).toEqual([
+      'RFC9700',
+      'RFC6750',
+      'RFC6749',
+    ]);
+  });
+});
+
 describe('the text of a document', () => {
   const text = 'https://w3c.test/css';
   type Stored = Parameters<typeof textAccess>[1];
@@ -124,6 +179,16 @@ describe('the text of a document', () => {
       [{ textUrl: text }, { ...none, hash: 'h', state: 'unreadable' }, false],
     ],
     ['found to be none', 'link_only', [{ textUrl: text }, { ...none, state: 'unreadable' }, true]],
+    [
+      'found to be none, and to be tried again later',
+      'link_only',
+      [{ textUrl: text }, { ...none, state: 'pending', error: 'too_large' }, true],
+    ],
+    [
+      'not read yet, since its publisher failed',
+      'live',
+      [{ textUrl: text }, { ...none, state: 'pending', error: 'HTTP 503' }, true],
+    ],
     ['queued', 'live', [{ textUrl: text }, none, false]],
     ['never asked for', 'live', [{ textUrl: text }, undefined, false]],
     ['without an address', 'link_only', [{}, undefined, false]],

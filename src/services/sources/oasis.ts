@@ -3,7 +3,6 @@
  * @module src/services/sources/oasis
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type {
   CatalogEntry,
   DocumentVersion,
@@ -18,13 +17,12 @@ import { readOasisHtml } from './oasis/html.js';
 import { loadOasisList } from './oasis/list.js';
 import { isPdf, readOasisPdf } from './oasis/pdf.js';
 import { isSamlPart, loadSamlErrata, readSaml } from './oasis/saml.js';
+import { broken } from './shared/broken.js';
 import { documentNotices } from './shared/document-notices.js';
+import { fetchPage } from './shared/fetch-page.js';
 import { type HtmlDocument, type HtmlPage, visibleText } from './shared/html-reader.js';
-import { decodeHtml, type HtmlElement, walkHtml } from './shared/html-walk.js';
+import { type HtmlElement, walkHtml } from './shared/html-walk.js';
 import type { ReadRequest, ReadResult, SourceAdapter, SourceIo } from './source-adapter.js';
-
-const broken = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
 
 /** The stage at the address of a text, and the name of the only version of a text whose address has none. */
 function stageAt(url: string): string {
@@ -310,18 +308,12 @@ async function read(
   const isLatest = url === textUrl;
   if (isSamlPart(entry)) return readSaml({ entry, have }, { url, version: stageAt(url) }, io);
   if (isPdf(url)) return readFile({ entry, have, isLatest, url }, io);
-  const answer = await io.http.bytes({ url, have, expect: [404] }, io);
-  if (answer.state === 'unchanged') return { state: 'unchanged' };
-  if (answer.state === 'status') {
-    return isLatest ? { state: 'unreadable', why: 'broken_link' } : { state: 'no_such_version' };
-  }
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The address of ${entry.id} leads to ${answer.url}.`);
-  }
-  if (answer.contentType !== undefined && !/\bx?html\b/i.test(answer.contentType)) {
+  const page = await fetchPage({ name: entry.id, url, have }, io);
+  if (page.state === 'unreadable' && !isLatest) return { state: 'no_such_version' };
+  if (page.state !== 'ok') return page;
+  if (page.contentType !== undefined && !/\bx?html\b/i.test(page.contentType)) {
     return { state: 'unreadable', why: 'no_text' };
   }
-  const page = { html: decodeHtml(answer.body, answer.contentType), url };
   if (EXCEL.test(page.html.slice(0, 1000))) return { state: 'unreadable', why: 'no_text' };
   const document = readOasisHtml(page);
   const stage = stageAt(url);
@@ -345,7 +337,7 @@ async function read(
       isLatest,
       partial,
       sections,
-      stamp: answer.stamp,
+      stamp: page.stamp,
       statusText: statusLine(sections, status),
       ...documentNotices(sections),
     },
@@ -354,7 +346,7 @@ async function read(
 
 /** OASIS's specifications. A document's versions are its stages: `cs01`, `os`, and `errata01` for a standard with its corrections merged in. */
 export const oasisAdapter: SourceAdapter = {
-  parserVersion: 1,
+  parserVersion: 2,
   lists: [
     { id: 'oasis', bodies: ['oasis'], refreshHours: 168 },
     {

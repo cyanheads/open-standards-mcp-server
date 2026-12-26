@@ -16,7 +16,7 @@ import { SearchService } from './search/search-service.js';
 import { checkAdapters, SOURCE_ADAPTERS } from './sources/registry.js';
 import type { SourceAdapter } from './sources/source-adapter.js';
 import { CatalogStore } from './store/catalog-store.js';
-import { Database } from './store/database.js';
+import { Database, storeFailure } from './store/database.js';
 import { DefinitionStore } from './store/definition-store.js';
 import { DocumentStore } from './store/document-store.js';
 import { SearchStore } from './store/search-store.js';
@@ -70,10 +70,13 @@ export async function createServices(
   const { dataDir, githubToken, index } = getServerConfig();
   if (adapters === SOURCE_ADAPTERS) checkAdapters(adapters);
   const database = await Database.open(dataDir);
+  const entries = new CatalogStore(database, entryFacts);
   try {
+    await noteVersion(entries, config.mcpServerVersion);
     running = build({
       adapters,
       database,
+      entries,
       folder: dataDir,
       http: new PacedHostClient({
         version: config.mcpServerVersion,
@@ -113,20 +116,30 @@ export function closeServices(): Promise<void> {
   return closing ?? Promise.resolve();
 }
 
+/** Lets the lists that an older version stored be read again. While the file can't be written, they stay as they are, and the next start tries again. */
+async function noteVersion(entries: CatalogStore, version: string): Promise<void> {
+  try {
+    await entries.noteVersion(version, new Date().toISOString());
+  } catch (error) {
+    if (storeFailure(error) === undefined) throw error;
+  }
+}
+
 function build({
   adapters,
   database,
+  entries,
   folder,
   http,
   isOn,
 }: {
   adapters: readonly SourceAdapter[];
   database: Database;
+  entries: CatalogStore;
   folder: string;
   http: PacedHostClient;
   isOn: boolean;
 }): Running {
-  const entries = new CatalogStore(database, entryFacts);
   const definitions = new DefinitionStore(database);
   const documents = new DocumentStore(database);
   const search = new SearchStore(database);

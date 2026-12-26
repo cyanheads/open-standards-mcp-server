@@ -49,6 +49,17 @@ export interface TextBlock extends OnPages {
   term?: TextLine[];
 }
 
+/** A cell span in a tagged PDF table, by row indices in the tag tree. */
+export interface TableSpan {
+  /** 1-based column index. */
+  column: number;
+  columns: number;
+  /** Exclusive row index in the tag tree. */
+  endIndex: number;
+  /** Inclusive row index in the tag tree. */
+  startIndex: number;
+}
+
 /** A table, or the rows of one that stand on a page. */
 export interface TableBlock extends OnPages {
   /** Where its columns end, in points from the left, when it has borders. */
@@ -62,6 +73,8 @@ export interface TableBlock extends OnPages {
   }[];
   /** How many rows the whole table has. */
   rowsInTree: number;
+  /** Cells that span more than one row or column in the tag tree. */
+  spans?: TableSpan[];
 }
 
 export type PageBlock = TableBlock | TextBlock;

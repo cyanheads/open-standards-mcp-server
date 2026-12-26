@@ -3,7 +3,7 @@
  * @module tests/services/store/document-store.test
  */
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Block, ParsedDocument, ParsedSection } from '../../../src/domain/model.js';
 import type { ListedEntry } from '../../../src/services/sources/source-adapter.js';
 import { CatalogStore } from '../../../src/services/store/catalog-store.js';
@@ -99,6 +99,7 @@ const fullBlock: Required<Block> = {
   label: 'counter-example',
   language: 'abnf',
   marker: '(iii)',
+  mergedCells: [{ row: 1, column: 1, rows: 2, columns: 1 }],
   page: 12,
   requirements: [{ id: 'MQTT-3.1.0-2', text: 'It MUST be 1.' }],
   terms: ['a', ''],
@@ -526,18 +527,17 @@ describe('the queue', () => {
   /** A failure of the source's second parser. What `put()` stores is of the first. */
   const fail = (rowid: number, now = NOW, why = 'No text.') =>
     database.write(() => store.fail(rowid, why, now, 2));
-  const next = (limit = 10, now = NOW) =>
-    store.queue(now, ['w3c', 'ietf'], limit).map(({ entry }) => entry);
+  const next = (limit = 10, now = NOW) => store.wanted(now, limit).map(({ entry }) => entry);
 
-  it('goes by priority, then publisher, then the newest, for the publishers that are free', async () => {
-    await enqueue([1, 2], [2, 2], [3, 2], [6, 0], [4, 2], [5, 2]);
-    expect(next()).toEqual([3, 4, 2, 5, 1]);
-    expect(next(2)).toEqual([3, 4]);
-    expect(store.queue(NOW, ['ecma'], 10)).toStrictEqual([
+  it('gives those that a search wanted', async () => {
+    await enqueue([1, 2], [2, 2], [3, 0], [6, 0], [4, 0], [5, 2]);
+    expect(next()).toEqual([3, 6, 4]);
+    expect(next(2)).toEqual([3, 6]);
+    expect(store.wanted(NOW, 1)).toStrictEqual([
       {
-        rowid: 4,
+        rowid: 3,
         attempts: 0,
-        entry: 6,
+        entry: 3,
         latest: true,
         partial: false,
         priority: 0,
@@ -548,7 +548,7 @@ describe('the queue', () => {
     ]);
     // Asked for again, a document has the new place and no second row.
     await enqueue([1, 0]);
-    expect(next()).toEqual([1, 3, 4, 2, 5]);
+    expect(next()).toEqual([1, 3, 6, 4]);
     expect(count('documents')).toBe(6);
     expect(store.waiting()).toEqual(
       new Map([
@@ -562,8 +562,8 @@ describe('the queue', () => {
   it('holds a text that is to be read again, which stays in use', async () => {
     const text = textOf([section('1', 'alpha')]);
     const { rowid, hash } = await put(text);
-    await enqueue([2, 1]);
-    expect(store.find(2)).toMatchObject({ rowid, hash, state: 'pending', priority: 1 });
+    await enqueue([2, 0]);
+    expect(store.find(2)).toMatchObject({ rowid, hash, state: 'pending', priority: 0 });
     expect(store.load(rowid)).toStrictEqual(text);
     expect(next()).toEqual([2]);
     const stamp = { readAt: '2026-12-25T00:00:00.000Z', etag: '"2"' };
@@ -590,7 +590,7 @@ describe('the queue', () => {
   });
 
   it('tries a document again after an hour, a day, and a week, and then no more', async () => {
-    await enqueue([2, 1]);
+    await enqueue([2, 0]);
     const DAY = 24 * HOUR;
     let now = NOW;
     for (const [i, wait] of [HOUR, DAY, 7 * DAY].entries()) {
@@ -599,7 +599,7 @@ describe('the queue', () => {
         attempts: i + 1,
         error: `Try ${i + 1}`,
         nextTryAt: now + wait,
-        priority: 1,
+        priority: 0,
         state: 'pending',
       });
       expect([next(10, now + wait - 1), next(10, now + wait)]).toEqual([[], [2]]);
@@ -652,7 +652,7 @@ describe('the queue', () => {
       usedAt: at,
       version: '',
     });
-    await enqueue([2, 1]);
+    await enqueue([2, 0]);
     await fail(2);
     await mark(2, 'index');
     expect(store.find(2)).toMatchObject({
@@ -749,6 +749,55 @@ describe('what is deleted', () => {
     await database.write(() => store.markUsed([2], at('12-01')));
     expect(store.expired(SINCE)).toEqual([3]);
     expect(store.load(3)).toBeUndefined();
+  });
+
+  describe('once the database has reached its size', () => {
+    /** Four texts that calls named and one of the index, the second of them used last. */
+    async function fourNamed() {
+      await list(listed('ietf', 'RFC1'));
+      const rowids: number[] = [];
+      for (const version of ['1', '2', '3', '4']) {
+        const named = text('RFC1', at(`11-0${version}`), { version, isLatest: false });
+        rowids.push((await put(named, 'named')).rowid);
+      }
+      await put(text('RFC1', at('01-01'), { version: '9' }));
+      await database.write(() => store.markUsed([rowids[1] ?? 0], at('11-20')));
+    }
+    /** The size as if each stored text took this much. */
+    const eachTakes = (bytes: number) =>
+      vi.spyOn(database, 'usedBytes').mockImplementation(() => {
+        const row = database.prepare('SELECT count(hash) AS n FROM documents').get();
+        return Number(row?.n) * bytes;
+      });
+    const versions = () =>
+      ['1', '2', '3', '4', '5', '9'].filter((version) => store.find(1, version) !== undefined);
+    const fifth = text('RFC1', at('01-02'), { version: '5', isLatest: false });
+
+    it('is what calls named, the longest unused first, and neither the index nor the new text', async () => {
+      await fourNamed();
+      eachTakes(1_000_000_000);
+      await put(fifth, 'named');
+      expect(versions()).toEqual(['2', '4', '5', '9']);
+      eachTakes(5_000_000_000);
+      await put(fifth, 'named');
+      expect(versions()).toEqual(['5', '9']);
+      checkIndexes(database);
+    });
+
+    it('is nothing before that', async () => {
+      await fourNamed();
+      eachTakes(600_000_000);
+      await put(fifth, 'named');
+      expect(versions()).toEqual(['1', '2', '3', '4', '5', '9']);
+    });
+
+    it('is any text of a database in memory, and much sooner', async () => {
+      await fourNamed();
+      Object.defineProperty(database, 'problem', { value: 'store_failed' });
+      eachTakes(200_000_000);
+      await put(fifth, 'named');
+      expect(versions()).toEqual(['2', '5']);
+    });
   });
 
   it('goes with the definitions that were taken from it, and leaves those of a list', async () => {

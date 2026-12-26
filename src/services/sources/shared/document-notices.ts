@@ -142,19 +142,19 @@ function remarksOf(block: Block): Remarks {
 function passagesIn({ blocks }: ParsedSection): string[][] {
   const passages: string[][] = [];
   const remarks = blocks.map(remarksOf);
-  const defining = blocks.filter(definesKeyword);
+  const defining = new Set(blocks.filter(definesKeyword));
   for (let i = 0; i < blocks.length; i++) {
     const { runs = [], whole } = remarks[i] ?? {};
     let end = i + 1;
     if (whole) while (remarks[end]?.whole) end++;
     const together = blocks.slice(i, end);
     const isPart =
-      together.length < defining.length && together.every((block) => defining.includes(block));
+      together.length < defining.size && together.every((block) => defining.has(block));
     if (together.length === 1) passages.push(...runs.map((run) => [run]));
     else if (!isPart) passages.push(together.map(({ text }) => text));
     i = end - 1;
   }
-  passages.push(defining.map(({ text }) => text));
+  passages.push(Array.from(defining, ({ text }) => text));
   return passages;
 }
 

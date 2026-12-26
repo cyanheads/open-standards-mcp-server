@@ -13,7 +13,7 @@ import type {
   Statement,
 } from '../../domain/model.js';
 import { spansOf } from '../../domain/reading.js';
-import { extractStatements, type NotListed } from '../../domain/statements.js';
+import { countLeftOut, extractStatements, type NotListed } from '../../domain/statements.js';
 import type { SearchQuery, SearchStore } from '../store/search-store.js';
 
 /** A profile of WCAG or of SP 800-53, as sections name it. */
@@ -48,11 +48,19 @@ export interface Remedy {
   words: { count: number; word: string }[];
 }
 
+/** What the method could not list for one reason. */
+export interface Unlisted extends NotListed {
+  /** Those of them that `contains` fits. Absent when the call doesn't have it. */
+  having?: Pick<NotListed, 'count' | 'sections'>;
+}
+
 export interface RequirementList {
   /** Of `statements`. */
   counts: Record<RequirementStrength, number>;
   /** For the sections the call names, or the whole document, whatever its other filters say. */
-  notListed: NotListed[];
+  notListed: Unlisted[];
+  /** How many more statements would fit if a word in quotes stood for its other forms too. */
+  otherForms: number;
   /** Set when nothing fits. */
   remedy?: Remedy;
   /** All that fit, in the order of the document. */
@@ -104,28 +112,27 @@ export function listRequirements(
   words: Pick<SearchStore, 'matching'>,
 ): RequirementList {
   const byId = new Map(document.sections.map((section) => [section.id, section]));
-  const whole = extractStatements(document);
-  const all = whole.statements.map((statement): ListedStatement => {
+  const { leftOut, statements: extracted } = extractStatements(document);
+  const all = extracted.map((statement): ListedStatement => {
     const section = byId.get(statement.sectionId);
     if (!section) throw new Error(`${document.entryId} has no section ${statement.sectionId}.`);
     return { ...statement, section, url: linkTo(section, statement) };
   });
-  const named = filter.sections && sectionsAt(filter.sections, document);
-
-  const having = (query: SearchQuery) => {
-    const texts = all.map(({ context, text }) => [...context, text].join('\n'));
-    const found = new Set(words.matching(query, texts));
-    return new Set(all.filter((_, i) => found.has(i)));
+  const wholeText = ({ context, text }: Statement) => [...context, text].join('\n');
+  const texts = all.map(wholeText);
+  /** Those of some texts that a query fits. */
+  const having = (query: SearchQuery, some: readonly string[]) => {
+    const each = [...new Set(some)];
+    return new Set(words.matching(query, each).map((i) => each[i]));
   };
-  const { contains, profile, strengths } = filter;
+
+  const { contains, profile, sections, strengths } = filter;
+  const named = sections && new Set(sectionsAt(sections, document).map(({ id }) => id));
   const fits = new Map<FilterName, (statement: ListedStatement) => boolean>();
-  if (named) {
-    const wanted = new Set(named);
-    fits.set('sections', ({ section }) => wanted.has(section));
-  }
+  if (named) fits.set('sections', ({ sectionId }) => named.has(sectionId));
   if (contains) {
-    const wanted = having(contains);
-    fits.set('contains', (statement) => wanted.has(statement));
+    const wanted = having(contains, texts);
+    fits.set('contains', (statement) => wanted.has(wholeText(statement)));
   }
   if (strengths) {
     fits.set('strengths', (statement) =>
@@ -141,23 +148,46 @@ export function listRequirements(
     );
 
   const statements = without();
+  const others = contains ? without('contains') : [];
+  /** How many of the statements that fit the rest of the call a query fits. */
+  const countHaving = (query: SearchQuery) => {
+    const wanted = having(query, texts);
+    return others.filter((statement) => wanted.has(wholeText(statement))).length;
+  };
+  const unlisted = named ? leftOut.filter(({ sectionId }) => named.has(sectionId)) : leftOut;
   const list: RequirementList = {
     statements,
     counts: countStrengths(statements),
-    notListed: named ? extractStatements(document, named).notListed : whole.notListed,
+    notListed: countLeftOut(unlisted),
+    otherForms:
+      contains && contains.asWritten.length > 0
+        ? countHaving({ ...contains, asWritten: [] }) - statements.length
+        : 0,
     totalUnfiltered: all.length,
   };
+  if (contains) {
+    const wanted = having(
+      contains,
+      unlisted.map(({ text }) => text),
+    );
+    const some = countLeftOut(unlisted.filter(({ text }) => wanted.has(text)));
+    list.notListed = list.notListed.map((each) => {
+      const { count = 0, sections = [] } = some.find(({ reason }) => reason === each.reason) ?? {};
+      return { ...each, having: { count, sections } };
+    });
+  }
   if (statements.length > 0) return list;
-  const terms = contains && contains.terms.length > 1 ? contains.terms : [];
-  const others = without('contains');
-  const byWord = terms
-    .map((term) => {
-      const wanted = having({ terms: [term], leftOut: [], unsearchable: [] });
-      return {
-        word: term.text,
-        count: others.filter((statement) => wanted.has(statement)).length,
-      };
-    })
+  const { asWritten = [], terms = [] } = contains ?? {};
+  const byWord = (terms.length > 1 ? terms : [])
+    .map((term) => ({
+      word: term.text,
+      count: countHaving({
+        asWritten: asWritten.filter((word) => word === term.text),
+        terms: [term],
+        leftOut: [],
+        unsearchable: [],
+      }),
+    }))
     .filter(({ count }) => count > 0);
   const lessOne = [...fits.keys()]
     .map((name) => ({ filter: name, count: without(name).length }))

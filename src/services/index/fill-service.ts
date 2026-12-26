@@ -7,7 +7,7 @@ import { statfs } from 'node:fs/promises';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { requestCancelled } from '@cyanheads/mcp-ts-core/errors';
 import { logger, requestContextService } from '@cyanheads/mcp-ts-core/utils';
-import { BODIES, BODY_IDS } from '../../domain/bodies.js';
+import { BODIES } from '../../domain/bodies.js';
 import type { BodyId, CatalogEntry } from '../../domain/model.js';
 import type { CatalogService } from '../catalog/catalog-service.js';
 import { type Clock, SYSTEM_CLOCK } from '../catalog/shared-loads.js';
@@ -161,9 +161,7 @@ export class FillService implements SearchFill {
       entries,
       onEnd: (list, startedAt, blame) => this.#onListEnd(list, startedAt, blame),
     });
-    this.#wantedRows = database.remember(() =>
-      documents.queue(clock.now(), BODY_IDS, MOST_WANTED).filter(({ priority }) => priority === 0),
-    );
+    this.#wantedRows = database.remember(() => documents.wanted(clock.now(), MOST_WANTED));
     this.#stopListening = this.#isOn
       ? catalog.onListChange((_list, change) => this.#onListChange(change))
       : undefined;
@@ -234,6 +232,8 @@ export class FillService implements SearchFill {
           this.#isElsewhere = false;
           await this.#fill();
         }
+        // The store has answered, and what this process could not write is the other one's to write now.
+        this.#troubles.succeed();
         this.#isElsewhere = true;
         await this.#pause(LEASE_RECHECK_MS);
       } catch (error) {

@@ -513,10 +513,7 @@ describe('reading the list', () => {
     await expect(cloudeventsAdapter.loadList('cloudevents', undefined, io)).rejects.toBe(gone);
   });
 
-  it('is asked for by one name', async () => {
-    const { io, requests } = fakeHosts({});
-    await expect(cloudeventsAdapter.loadList('ce', undefined, io)).rejects.toThrow('no list "ce"');
-    expect(requests).toEqual([]);
+  it('is asked for by one name', () => {
     expect(cloudeventsAdapter.lists).toEqual([
       { id: 'cloudevents', bodies: ['cloudevents'], refreshHours: 24 },
     ]);

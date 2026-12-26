@@ -84,6 +84,17 @@ describe('aliasKeys', () => {
     expect(keys({ id: 'RFC8949', title: cbor })).toContain('cbor');
   });
 
+  it('takes an acronym with an X for "Ex", and with the version on either side of it', () => {
+    const title = 'Access Control Markup Language';
+    expect(keys({ id: 'A', title: `Extensible ${title} (XACML) v1.0` })).toContain('xacml 1.0');
+    expect(keys({ id: 'B', title: `eXtensible ${title} v2.0 (XACML)` })).toContain('xacml 2.0');
+    expect(
+      keys({ id: 'C', title: `eXtensible ${title} (XACML) Version 3.0 (Second Edition)` }),
+    ).toContain('xacml 3.0');
+    expect(keys({ id: 'D', title: 'Internet Expression Language (IXL)' })).toContain('ixl');
+    expect(keys({ id: 'E', title: 'Internet Message Language (IXL)' })).not.toContain('ixl');
+  });
+
   it('drops a number from the end of a title only where it is a version', () => {
     expect(keys({ id: 'RFC9113', title: 'HTTP/2' })).toEqual(['http', 'http 2', 'rfc 9113']);
     const revision = 'The Internet Standards Process -- Revision 3';
@@ -125,6 +136,11 @@ describe('HAND_NAMES', () => {
     ['mcp apps', 'MCP-APPS'],
     ['mcp auth', 'MCP-AUTH'],
     ['http', 'RFC9110 RFC9111 RFC9112 RFC9113 RFC9114'],
+    ['cors', 'whatwg-fetch'],
+    ['totp', 'RFC6238'],
+    ['tls 1.1', 'RFC4346'],
+    ['ws security', 'WSS-SOAPMESSAGESECURITY'],
+    ['xpath', 'xpath'],
     ['oauth', 'RFC6749 RFC6750 RFC9700 draft-ietf-oauth-v2-1'],
   ])('%s stands for %s', (key, targets) => {
     const named = HAND_NAMES.get(key)?.map((t) => (t.kind === 'series' ? t.series : t.id));

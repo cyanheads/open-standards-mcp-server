@@ -4,8 +4,17 @@
  */
 
 import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
-import type { Block, BlockKind, ParsedSection, SectionRole } from '../../../domain/model.js';
+import type {
+  Block,
+  BlockKind,
+  MergedCell,
+  ParsedSection,
+  SectionRole,
+} from '../../../domain/model.js';
+import { splitSentences } from '../../../domain/sentences.js';
+import { Formula } from './formula.js';
 import { type HtmlElement, type HtmlVisitor, walkHtml } from './html-walk.js';
+import { oneLine } from './one-line.js';
 import {
   isConformance,
   markedInformative,
@@ -13,6 +22,7 @@ import {
   statedInformative,
 } from './section-roles.js';
 import { superscript } from './superscript.js';
+import { uniqueIds } from './unique-ids.js';
 
 /** How an ordered list counts, as in the `type` of an `ol`. */
 export type ListStyle = '1' | 'a' | 'A' | 'i' | 'I';
@@ -184,7 +194,21 @@ const INVISIBLE = new RegExp(
 /** Drops the characters of a publisher's text that show nothing, so that they don't split a word. */
 export const visibleText = (text: string) => text.replace(INVISIBLE, '');
 
-const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+/** Stands on either side of text that the publisher struck out, as in Markdown. Without it, withdrawn text reads as text that stands. */
+const STRUCK = '~~';
+const STRIKES: ReadonlySet<string> = new Set(['del', 's', 'strike']);
+
+const withoutMarks = (text: string) => oneLine(text.replaceAll(STRUCK, ''));
+
+/** The words of a text that stand. */
+const standing = (text: string) => withoutMarks(text.replace(/~~[\s\S]*?~~/g, ''));
+
+/** Whether a text says what a term is, in a sentence, and not only where it is defined or that it is a property. */
+const saysWhatItIs = (text: string) =>
+  splitSentences(text).some(([start, end]) => {
+    const sentence = text.slice(start, end);
+    return sentence.trimEnd().endsWith('.') && !/\b(?:is|are) defined (?:in|by)\b/i.test(sentence);
+  });
 
 /** An id made from words, for a heading that has none: `status-of-this-memo`. */
 export function headingSlug(heading: string): string {
@@ -320,6 +344,9 @@ function meaningInHtml(element: HtmlElement): Meaning {
 /** Text as it comes in, in pieces. No piece is empty. */
 class Run {
   readonly #pieces: string[] = [];
+  #isStruck = false;
+  /** The piece that ended the last struck text. */
+  #strikeEnd: number | undefined;
 
   get length(): number {
     return this.#pieces.length;
@@ -327,6 +354,41 @@ class Run {
 
   add(text: string): void {
     if (text !== '') this.#pieces.push(text);
+  }
+
+  /** Adds text that is struck out. White space before it stands outside the mark, and struck text that follows other struck text goes on with it. */
+  addStruck(text: string): void {
+    if (this.#isStruck || !/\S/.test(text)) {
+      this.add(text);
+      return;
+    }
+    this.#isStruck = true;
+    const last = this.#pieces.findLastIndex((piece) => /\S/.test(piece));
+    if (last !== -1 && last === this.#strikeEnd) {
+      this.#pieces[last] = '';
+      this.add(text);
+      return;
+    }
+    const words = text.trimStart();
+    this.add(text.slice(0, text.length - words.length));
+    this.add(STRUCK);
+    this.add(words);
+  }
+
+  /** Ends the struck text, if some is open, before the white space at its end. */
+  endStrike(): void {
+    if (!this.#isStruck) return;
+    this.#isStruck = false;
+    let space = '';
+    for (let last = this.#pieces.pop(); last !== undefined; last = this.#pieces.pop()) {
+      const words = last.trimEnd();
+      space = last.slice(words.length) + space;
+      this.add(words);
+      if (words !== '') break;
+    }
+    this.#strikeEnd = this.#pieces.length;
+    this.add(STRUCK);
+    this.add(space);
   }
 
   /** The end of the text that stood here before the piece at `start`. */
@@ -361,6 +423,7 @@ class Grid {
   readonly #rows: { cells: string[]; isInHead: boolean; onlyHeaders: boolean }[] = [];
   /** For each column, the first row that no cell above reaches. */
   readonly #coveredUntil: number[] = [];
+  readonly #spans: { column: number; columns: number; endRow: number; startRow: number }[] = [];
 
   startRow(isInHead: boolean): void {
     this.#rows.push({ cells: [], isInHead, onlyHeaders: true });
@@ -378,24 +441,43 @@ class Grid {
     const width = Math.max(1, Math.min(columns, MAX_COLUMNS - first));
     cells.push(text);
     for (let i = 1; i < width; i++) cells.push('');
+    const endRow = rows === 0 ? Number.POSITIVE_INFINITY : at + rows;
+    if (width > 1 || rows !== 1) {
+      this.#spans.push({ startRow: at, endRow, column: first + 1, columns: width });
+    }
     if (rows === 1) return;
     const end = Math.min(first + width, MAX_COLUMNS);
     for (let i = first; i < end; i++) {
-      this.#coveredUntil[i] = rows === 0 ? Number.POSITIVE_INFINITY : at + rows;
+      this.#coveredUntil[i] = endRow;
     }
   }
 
-  /** Rows without text are left out. */
-  read(): { text: string; headerRows: number } {
-    const kept = this.#rows.flatMap(({ cells, isInHead, onlyHeaders }, at) => {
-      if (cells.every((cell) => cell === '')) return [];
+  /** Rows without text are left out, and merged-cell coordinates count from 1 in the rows that stay. */
+  read(): { headerRows: number; mergedCells: MergedCell[]; text: string } {
+    const kept: { isHeader: boolean; text: string }[] = [];
+    const keptBefore = new Int32Array(this.#rows.length + 1);
+    for (const [at, { cells, isInHead, onlyHeaders }] of this.#rows.entries()) {
+      keptBefore[at] = kept.length;
+      if (cells.every((cell) => cell === '')) continue;
       this.#cover(cells, at);
-      return [{ text: cells.join('\t'), isHeader: isInHead || onlyHeaders }];
-    });
+      kept.push({ text: cells.join('\t'), isHeader: isInHead || onlyHeaders });
+    }
+    keptBefore[this.#rows.length] = kept.length;
+    const totalRows = this.#rows.length;
+    const mergedCells: MergedCell[] = [];
+    for (const { column, columns, endRow, startRow } of this.#spans) {
+      const firstKept = keptBefore[startRow] ?? 0;
+      const lastKept = keptBefore[Math.min(endRow, totalRows)] ?? kept.length;
+      const rows = lastKept - firstKept;
+      if (rows > 0 && (rows > 1 || columns > 1)) {
+        mergedCells.push({ row: firstKept + 1, column, rows, columns });
+      }
+    }
     const body = kept.findIndex(({ isHeader }) => !isHeader);
     return {
       text: kept.map(({ text }) => text).join('\n'),
       headerRows: body === -1 ? kept.length : body,
+      mergedCells,
     };
   }
 
@@ -453,7 +535,8 @@ const PAGE: Surroundings = {
 
 /** A block that is still being read. */
 interface OpenBlock {
-  defines: NonNullable<Block['defines']>;
+  /** `isElsewhere`: the term is a link to another document. */
+  defines: { id?: string; isElsewhere: boolean; term: string }[];
   /** Structure inside only separates words: a caption, a term. */
   flat: boolean;
   grid?: Grid;
@@ -518,12 +601,17 @@ interface OpenElement {
 class Reader implements HtmlVisitor {
   readonly #profile: Profile;
   readonly #sections: ParsedSection[] = [];
-  /** How often each id has been asked for. */
-  readonly #usedIds = new Map([['front', 1]]);
+  readonly #uniqueId = uniqueIds();
   readonly #open: OpenElement[] = [];
   readonly #sectionElements: SectionElement[] = [];
   /** Kinds of inline element that are being read. One inside another of its kind adds nothing. */
   readonly #marks = new Set<string>();
+  /** How many elements around the text strike it out. */
+  #struckDepth = 0;
+  /** What is read inside a `math` element. */
+  #formula: Formula | undefined;
+  /** The last text in the open `dfn` that is a link to another document. */
+  #linkedTerm: string | undefined;
   readonly #frontTexts = new Set<string>();
   #surroundings = PAGE;
   #block: OpenBlock | undefined;
@@ -545,6 +633,8 @@ class Reader implements HtmlVisitor {
 
   constructor(profile: Profile) {
     this.#profile = profile;
+    // Kept for what stands before the first heading.
+    this.#uniqueId('front');
   }
 
   /** @returns Whether the page's `</html>` was read. */
@@ -554,6 +644,7 @@ class Reader implements HtmlVisitor {
     this.#isBeforeHeadings = true;
     const isComplete = walkHtml(html, this);
     this.#flush();
+    this.#settleIds();
     this.#isFirstPage = false;
     return isComplete;
   }
@@ -561,13 +652,20 @@ class Reader implements HtmlVisitor {
   finish(): Pick<HtmlDocument, 'pageTitle' | 'sections' | 'title'> {
     const pageTitle = this.#pageTitle;
     if (this.#front) this.#front.heading = this.#title ?? pageTitle ?? '';
-    const last = this.#sections.at(-1)?.blocks.at(-1);
-    if (last && this.#pendingIds.length > 0) last.ids = [...(last.ids ?? []), ...this.#pendingIds];
     return {
       sections: this.#sections,
       ...(this.#title !== undefined && { title: this.#title }),
       ...(pageTitle !== undefined && { pageTitle }),
     };
+  }
+
+  /** Ids at the end of a page belong to the last text on it. */
+  #settleIds(): void {
+    const ids = this.#pendingIds;
+    this.#pendingIds = [];
+    const section = this.#sections.at(-1);
+    const last = section?.blocks.at(-1) ?? section;
+    if (last && ids.length > 0) last.ids = [...(last.ids ?? []), ...ids];
   }
 
   open(element: HtmlElement): 'skip' | undefined {
@@ -582,12 +680,34 @@ class Reader implements HtmlVisitor {
     const outer = this.#surroundings;
     this.#surroundings = this.#inside(outer, meaning);
     const between = 'between' in meaning ? meaning.between : undefined;
-    this.#open.push({ between, end: this.#begin(element, meaning), hasElement: false, outer });
+    const end = this.#begin(element, meaning);
+    const isStrike = STRIKES.has(element.tag);
+    this.#open.push({
+      between,
+      end: isStrike ? this.#strikeOut(end) : end,
+      hasElement: false,
+      outer,
+    });
     return;
+  }
+
+  #strikeOut(end: End): End {
+    this.#struckDepth++;
+    return () => {
+      end?.();
+      this.#struckDepth--;
+      if (this.#struckDepth === 0) (this.#heading ?? this.#block)?.run.endStrike();
+    };
+  }
+
+  #addTo(run: Run, text: string): void {
+    if (this.#struckDepth > 0) run.addStruck(text);
+    else run.add(text);
   }
 
   #begin(element: HtmlElement, meaning: Meaning): End {
     const block = this.#block;
+    if (this.#formula || element.tag === 'math') return this.#readFormula(element);
     if (meaning.as === 'title') return this.#readPageTitle();
     if (this.#heading) return this.#openInHeading(this.#heading, element, meaning);
     if (block?.grid) return this.#openInTable(block, block.grid, element, meaning);
@@ -602,6 +722,10 @@ class Reader implements HtmlVisitor {
   }
 
   text(raw: string): void {
+    if (this.#formula) {
+      this.#formula.text(raw);
+      return;
+    }
     const text = visibleText(raw);
     if (text === '') return;
     if (this.#pageTitleRun) {
@@ -610,7 +734,7 @@ class Reader implements HtmlVisitor {
     }
     if (this.#heading) {
       const spaced = text.replace(/\s+/g, ' ');
-      this.#heading.run.add(spaced);
+      this.#addTo(this.#heading.run, spaced);
       if (this.#heading.numberDepth > 0) this.#heading.number.add(spaced);
       return;
     }
@@ -623,10 +747,11 @@ class Reader implements HtmlVisitor {
     this.#block ??= this.#startText();
     const block = this.#block;
     if (block.stage === 'before_description' && !isBlank) block.stage = undefined;
-    if (block.isCode && !block.isFolded) block.run.add(text);
+    if (block.isCode && !block.isFolded) this.#addTo(block.run, text);
     else {
       const folded = text.replace(/\s+/g, ' ');
-      block.run.add(block.isFolded && block.run.endsWithSpace() ? folded.trimStart() : folded);
+      const isAfterSpace = block.isFolded && block.run.endsWithSpace();
+      this.#addTo(block.run, isAfterSpace ? folded.trimStart() : folded);
     }
   }
 
@@ -653,6 +778,21 @@ class Reader implements HtmlVisitor {
     return () => {
       this.#pageTitleRun = undefined;
       this.#pageTitle ??= oneLine(String(run)) || undefined;
+    };
+  }
+
+  #readFormula(element: HtmlElement): End {
+    this.#keepId(element, (this.#heading ?? this.#block)?.ids ?? this.#pendingIds);
+    if (this.#formula) {
+      const formula = this.#formula;
+      formula.open(element);
+      return () => formula.close();
+    }
+    const formula = new Formula();
+    this.#formula = formula;
+    return () => {
+      this.#formula = undefined;
+      this.text(String(formula));
     };
   }
 
@@ -722,6 +862,7 @@ class Reader implements HtmlVisitor {
     rows: number,
     isCell = false,
   ): void {
+    run.endStrike();
     const text = oneLine(String(run));
     run.replaceSince(0, '');
     if (isCell || text !== '') grid.addCell(text, isHeader, columns, rows);
@@ -807,27 +948,53 @@ class Reader implements HtmlVisitor {
     if (meaning.as === 'inline' || meaning.as === 'spaced') {
       const { after, before, language } = meaning;
       if (this.#block?.isCode) this.#block.language ??= language;
+      if (element.tag === 'a' && this.#marks.has('dfn') && this.#leadsElsewhere(element)) {
+        return this.#readLinkedTerm();
+      }
       if (before !== undefined) this.text(before);
       return after === undefined ? undefined : () => this.text(after);
     }
     if (as !== 'keyword' && as !== 'dfn') return undefined;
     if (this.#marks.has(as)) return undefined;
     this.#marks.add(as);
-    const outer = this.#block;
-    const start = outer?.run.length ?? 0;
+    if (as === 'dfn') this.#linkedTerm = undefined;
+    const read = this.#readSince();
     return () => {
       this.#marks.delete(as);
       const block = this.#block;
       if (block === undefined) return;
-      const text = oneLine(block.run.since(block === outer ? start : 0));
+      const text = read();
       // XSLT 3.0 marks a term with an empty link that names it.
       if (text === '' && !(meaning.as === 'dfn' && meaning.term)) return;
       if (as === 'keyword') block.keywords.push(text);
-      else {
+      else if (this.#struckDepth === 0) {
         const term = (meaning.as === 'dfn' && meaning.term) || text;
-        block.defines.push({ term, ...(element.id !== undefined && { id: element.id }) });
+        const isElsewhere = this.#linkedTerm === text;
+        const { id } = element;
+        block.defines.push({ term, isElsewhere, ...(id !== undefined && { id }) });
       }
     };
+  }
+
+  /** Gives the standing text that comes from now on in the open block, or in the one it opens. */
+  #readSince(): () => string {
+    const outer = this.#block;
+    const start = outer?.run.length ?? 0;
+    return () => standing(this.#block?.run.since(this.#block === outer ? start : 0) ?? '');
+  }
+
+  #readLinkedTerm(): End {
+    const read = this.#readSince();
+    return () => {
+      this.#linkedTerm = read();
+    };
+  }
+
+  /** Whether a link leads out of the document, whose pages are beside each other. */
+  #leadsElsewhere({ attributes }: HtmlElement): boolean {
+    const href = attributes.get('href') ?? '';
+    const folder = this.#url.slice(0, this.#url.lastIndexOf('/') + 1);
+    return /^https?:\/\//i.test(href) && !href.startsWith(folder);
   }
 
   #readPower(run: () => Run | undefined): End {
@@ -991,18 +1158,22 @@ class Reader implements HtmlVisitor {
   }
 
   #endHeading({ element, ids, level, number: marked, region, run }: OpenHeading): void {
-    const text = oneLine(String(run));
+    run.endStrike();
+    const written = oneLine(String(run));
+    const text = withoutMarks(written);
     if (text === '') {
       this.#pendingIds = ids;
       return;
     }
+    const isStruck = standing(written) === '';
     const waiting = this.#sectionElements.at(-1);
     const split =
       marked.length === 0 && this.#profile.numbersAreMarked
-        ? { heading: text }
-        : splitNumber(text, oneLine(String(marked)));
+        ? { heading: isStruck ? text : written }
+        : splitNumber(isStruck ? text : written, oneLine(String(marked)));
     const printed: PrintedHeading = {
       ...split,
+      ...(isStruck && { heading: STRUCK + split.heading + STRUCK }),
       element,
       ids,
       level,
@@ -1057,7 +1228,10 @@ class Reader implements HtmlVisitor {
     // "Appendices" is a list of them, and also a heading over them.
     const inherited = parent?.role === 'toc' ? 'body' : parent?.role;
     const role =
-      meaning.role ?? sectionRole(heading, { number, parent: inherited }) ?? inherited ?? 'body';
+      meaning.role ??
+      sectionRole(withoutMarks(heading), { number, parent: inherited }) ??
+      inherited ??
+      'body';
     const inheritsMark = !(role === 'body' && isConformance(heading));
     const section: ParsedSection = {
       id: this.#uniqueId(meaning.id || headingSlug(heading) || 'section'),
@@ -1087,12 +1261,6 @@ class Reader implements HtmlVisitor {
   #link(anchor: string | undefined, around: ParsedSection | undefined): string {
     if (anchor) return `${this.#url}#${encodeURI(anchor)}`;
     return around?.url.startsWith(`${this.#url}#`) ? around.url : this.#url;
-  }
-
-  #uniqueId(id: string): string {
-    const times = (this.#usedIds.get(id) ?? 0) + 1;
-    this.#usedIds.set(id, times);
-    return times === 1 ? id : `${id}~${times}`;
   }
 
   #keepId({ id }: HtmlElement, ids: string[]): void {
@@ -1149,6 +1317,7 @@ class Reader implements HtmlVisitor {
     if (open === undefined) return;
     this.#block = undefined;
     const { grid, ids, item, surroundings } = open;
+    open.run.endStrike();
     if (grid) this.#endCell(open, grid, false, 1, 1);
     const table = grid?.read();
     const text = table?.text ?? (open.isCode ? codeText(open.run) : proseText(open.run));
@@ -1156,6 +1325,13 @@ class Reader implements HtmlVisitor {
       this.#pendingIds.push(...ids);
       return;
     }
+    const isDescribed =
+      open.kind === 'definition' ||
+      (open.defines.some(({ isElsewhere }) => isElsewhere) && saysWhatItIs(text));
+    // A list of the terms that a document takes from others defines none of them.
+    const defines = open.defines.flatMap(({ isElsewhere, ...term }) =>
+      isElsewhere && !isDescribed ? [] : [term],
+    );
     const anchor = this.#profile.blockAnchor ? this.#profile.blockAnchor(ids) : ids[0];
     const block: Block = {
       kind: open.kind,
@@ -1167,11 +1343,12 @@ class Reader implements HtmlVisitor {
       ...(surroundings.depth > 0 && { depth: surroundings.depth }),
       ...(surroundings.informative && { informative: true }),
       ...(surroundings.label && { label: surroundings.label }),
-      ...(open.defines.length > 0 && { defines: open.defines }),
+      ...(defines.length > 0 && { defines }),
       ...(open.keywords.length > 0 && { keywords: open.keywords }),
       ...(open.kind === 'definition' && open.terms.length > 0 && { terms: open.terms }),
       ...(open.language !== undefined && { language: open.language }),
       ...(table && { headerRows: table.headerRows }),
+      ...(table && table.mergedCells.length > 0 && { mergedCells: table.mergedCells }),
     };
     if (open.opens && !open.opens.opened) {
       open.opens.opening.push(block);

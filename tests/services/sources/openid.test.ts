@@ -61,11 +61,8 @@ async function documentOf(entry: Entry, body: string): Promise<ParsedDocument> {
 }
 
 describe('the list', () => {
-  it('is one, read once a day, and there is no other', async () => {
+  it('is one, read once a day, and there is no other', () => {
     expect(openidAdapter.lists).toEqual([{ id: 'openid', bodies: ['openid'], refreshHours: 24 }]);
-    const { io, requests } = fakeHosts({});
-    await expect(openidAdapter.loadList('oidc', undefined, io)).rejects.toThrow('no list "oidc"');
-    expect(requests).toEqual([]);
   });
 });
 

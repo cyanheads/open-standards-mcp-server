@@ -191,6 +191,73 @@ describe('a comparison', () => {
 
 type Lists = typeof rfcs;
 
+describe('rows', () => {
+  it('begin with the sections of the specification itself', async () => {
+    const text = (word: string) => [
+      section('front', word, [word], { role: 'front' }),
+      section('toc', 'Contents', [word], { role: 'toc' }),
+      section('1', 'First', [word]),
+      section('8', 'References', [word], { role: 'references' }),
+      section('9', 'Last', [word]),
+    ];
+    await startTools(rfcs(text('Old'), text('New')));
+    const got = await compare({ old: 'RFC 1' });
+    expect(got.s.rows.map((row) => (row.new ?? row.old)?.section)).toEqual([
+      '1',
+      '9',
+      'front',
+      'front',
+      'toc',
+      '8',
+    ]);
+    expect(got.s.counts).toMatchObject({ changed: 4, added: 1, removed: 1 });
+  });
+});
+
+describe('the account of the publisher', () => {
+  const changesIn = (id: string, heading: string, blocks: Parameters<typeof section>[2]) =>
+    section(id, heading, blocks, { role: 'changes' });
+  const titles = (got: Got) => got.s.stated_changes.map(({ title }) => title);
+
+  it('leaves out changes since other documents, and says where they are', async () => {
+    const newer = [
+      ...NEW(),
+      changesIn('B', 'Changes from Previous RFCs', []),
+      changesIn('B.1', 'Changes from RFC 7', ['Of seven.']),
+      changesIn('B.1.1', 'Details', ['Of seven too.']),
+      changesIn('B.2', 'Changes from RFC 1', ['Of one.']),
+      changesIn('B.2.1', 'Details', ['Of one too.']),
+      changesIn('C', 'Change Log', ['Of all.']),
+    ];
+    await startTools(rfcs(OLD(), newer));
+    const got = await compare({ old: 'RFC 1' });
+    expect(titles(got)).toEqual(['B.2 Changes from RFC 1', 'B.2.1 Details', 'C Change Log']);
+    expect(got.s.stated_changes_url).toBe('https://text.test/#section-B');
+  });
+
+  it('is whole when no heading names the older document', async () => {
+    const newer = [...NEW(), changesIn('B', 'Changes from RFC 7', ['Of seven.'])];
+    await startTools(rfcs(OLD(), newer));
+    const got = await compare({ old: 'RFC 1' });
+    expect(titles(got)).toEqual(['B Changes from RFC 7']);
+    expect(got.s).not.toHaveProperty('stated_changes_url');
+  });
+
+  it('has of a table only the rows that name the sections of a call', async () => {
+    const text = 'WHAT\tPAGE\nSection 3: a word\t1\nSection 3.1: a word\t2\nSection 13: a word\t3';
+    const table = { kind: 'table' as const, text, headerRows: 1 };
+    await startTools(rfcs(OLD(), [...NEW(), changesIn('B', 'Errata', ['A list.', table])]));
+    const whole = await compare({ old: 'RFC 1' });
+    expect(whole.s.stated_changes[0]?.text).toBe(`A list.\n\n${text}`);
+    const one = await compare({ old: 'RFC 1', sections: ['RFC 2 §3'] });
+    expect(one.s.stated_changes[0]?.text).toBe('A list.\n\nWHAT\tPAGE\nSection 3: a word\t1');
+    expect(one.s.stated_changes_url).toBe('https://text.test/#section-B');
+    const none = await compare({ old: 'RFC 1', sections: ['RFC 2 §4.1'] });
+    expect(none.s.stated_changes).toEqual([]);
+    expect(none.s.stated_changes_url).toBe('https://text.test/#section-B');
+  });
+});
+
 describe('two sections', () => {
   const ANCHORAGE = section('0', 'Anchorage', ['Same.']);
   /** Two texts that share one section and have some of their own. */
@@ -522,24 +589,24 @@ describe('statements', () => {
       row.statements_removed?.map(({ text }) => text),
       row.statements_added?.map(({ text }) => text),
     ]);
-  const SILENT = (count: string, next: string) =>
-    `${count} no requirement sentence that only one side has. Steps of algorithms, code, and other text without a keyword can still differ there: ${next}.`;
+  const SILENT = (count: string) =>
+    `${count} no requirement sentence that only one side has. Steps of algorithms, code, and other text without a keyword can still differ there: compare the two texts.`;
 
   it('are those that only one of the two texts has, wherever in the other one they could be', async () => {
     await startTools(rfcs(FIRST(), SECOND()));
     const got = await compare({ old: 'RFC 1', detail: 'statements' });
     expect(sentences(got)).toEqual([
       ['1', ['A client MUST send one.'], ['A client MUST send two.']],
-      ['2', [], []],
-      ['3', [], []],
       ['4', ['A server MAY leave.'], undefined],
       ['5', undefined, ['It MAY sing.']],
     ]);
     expect(got.s.rows[0]?.statements_removed).toEqual([
       { text: 'A client MUST send one.', context: [], strength: 'must', keywords: ['MUST'] },
     ]);
+    // Two differ in other words. They are counted, and have no row.
+    expect(got.s).toMatchObject({ total: 3, counts: { changed: 3, removed: 1, added: 1 } });
     expect(got.notice).toContain(
-      SILENT('2 changed sections on this page have', 'pass sections to read both texts'),
+      '2 more sections differ (2 changed) and have no row here, since no requirement sentence of them is on one side only. Steps of algorithms, code, and other text without a keyword can differ there: detail sections lists them.',
     );
     // Each is a requirement of its text.
     const listed = await call(standardsListRequirements, { document: 'RFC 2', contains: 'sing' });
@@ -552,41 +619,20 @@ describe('statements', () => {
     await startTools(rfcs(FIRST(), SECOND()));
     const got = await compare({ old: 'RFC 1', sections: ['2'], detail: 'statements' });
     expect(sentences(got)).toEqual([['2', [], []]]);
-    expect(got.notice).toContain(
-      SILENT('1 changed section on this page has', 'compare the two texts'),
-    );
+    expect(got.notice).toContain(SILENT('1 changed section on this page has'));
   });
 
-  it('are said to be missing for the rows of a page, and for changed ones only', async () => {
-    await startTools(rfcs(FIRST(), SECOND()));
-    const first = await compare({ old: 'RFC 1', detail: 'statements', limit: 1 });
-    expect(first.notice.join()).not.toContain('no requirement sentence');
-    const cursor = first.s.next_cursor;
-    const second = await compare({ old: 'RFC 1', detail: 'statements', limit: 1, cursor });
-    expect(second.notice).toContain(
-      SILENT('1 changed section on this page has', 'pass sections to read both texts'),
-    );
-    const lost = await compare({
-      old: 'RFC 1',
-      detail: 'statements',
-      changes: ['removed', 'added'],
-    });
-    expect(lost.notice.join()).not.toContain('no requirement sentence');
-  });
-
-  it('are not said to be missing where one side has some, or where a section is on one side only', async () => {
+  it('decide which sections have a row, and the notice counts the others', async () => {
     await startTools(rfcs(OLD(), NEW()));
-    // Status and Trailers have none, and are no changed sections.
+    // Status and Trailers have none, and are on one side only.
     const alone = await compare({
       old: 'RFC 1',
       detail: 'statements',
       changes: ['added', 'removed'],
     });
-    expect(sentences(alone)).toEqual([
-      ['1', undefined, []],
-      ['3', [], undefined],
-    ]);
-    expect(alone.notice.join()).not.toContain('no requirement sentence');
+    expect(alone.s).toMatchObject({ rows: [], total: 0, counts: { added: 1, removed: 1 } });
+    expect(alone.notice.join()).toContain('2 more sections differ (1 added and 1 removed)');
+    expect(alone.notice.join()).not.toContain('No row is');
     await stopTools();
     const rule = (words: string) => [section('1', 'Rules', [words])];
     await startTools(rfcs(rule('You MUST go.'), rule('You go.')));

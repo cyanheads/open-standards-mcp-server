@@ -29,8 +29,14 @@ const MORE_EXAMPLES: readonly (Omit<CitationExample, 'resolvesTo'> & { id?: stri
     id: 'RFC9110',
   },
   { body: 'w3c', form: 'Success criterion', example: 'WCAG 2.2 SC 1.4.11' },
+  { body: 'w3c', form: 'Success criterion by itself, of WCAG', example: 'SC 1.4.11' },
   { body: 'w3c', form: 'Title', example: 'CSS Grid Layout Module Level 2', id: 'css-grid-2' },
   { body: 'w3c', form: 'Address', example: 'https://www.w3.org/TR/css-grid-2/', id: 'css-grid-2' },
+  {
+    body: 'w3c',
+    form: 'Address for the newest WCAG 2 Recommendation',
+    example: 'https://www.w3.org/TR/WCAG2/',
+  },
   { body: 'w3c', form: 'Dated version', example: 'WCAG 2.2 @2023-10-05' },
   { body: 'whatwg', form: 'Name', example: 'Fetch Standard', id: 'whatwg-fetch' },
   {

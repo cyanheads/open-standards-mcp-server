@@ -8,6 +8,7 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import { z } from 'zod';
 import { BODIES } from '../../domain/bodies.js';
 import type { BodyId, DocumentPage, Erratum, SourceStamp } from '../../domain/model.js';
+import { isLaterVersion } from '../../domain/reference/versions.js';
 import type { ListedEntry, ListId, ListLoad, RelationTarget } from '../sources/source-adapter.js';
 import { canonicalJson, type Database, jsonColumn, readRow } from './database.js';
 
@@ -102,6 +103,7 @@ const OTHER_FIELDS = {
   editionInForce: z.string().exactOptional(),
   expiresOn: z.string().exactOptional(),
   newerInSeries: z.array(z.string()).exactOptional(),
+  otherUrls: z.array(z.string()).exactOptional(),
   pages: z.array(Page).exactOptional(),
   publisherNote: z.string().exactOptional(),
   supersededBy: Relations.exactOptional(),
@@ -159,6 +161,11 @@ const ListRow = z.object({
   error: optionalText,
   error_at: optionalText,
   is_refusal: z.number(),
+});
+
+/** The newest version of the server that has used the file, and since when. */
+const ServerRow = z.object({
+  value: jsonColumn(z.strictObject({ since: z.string(), version: z.string() })),
 });
 
 const StoredErratum = z.strictObject({
@@ -284,6 +291,8 @@ export class CatalogStore {
   readonly #describe: (entry: ListedEntry) => EntryFacts;
   /** Every list and part that is known, read or not. */
   readonly lists: () => ReadonlyMap<ListId, ListState>;
+  /** The newest version of the server that has used the file, and since when, ISO 8601. */
+  readonly server: () => { since: string; version: string } | undefined;
 
   /** `describe` gives an entry's facts from the entry alone. It runs inside the write that stores the entry. */
   constructor(database: Database, describe: (entry: ListedEntry) => EntryFacts) {
@@ -292,6 +301,27 @@ export class CatalogStore {
     this.lists = database.remember<ReadonlyMap<ListId, ListState>>(() => {
       const rows = database.prepare('SELECT * FROM lists ORDER BY rowid').all();
       return new Map(rows.map((row) => decodeList(row)).map((state) => [state.list, state]));
+    });
+    this.server = database.remember(() => {
+      const row = database.prepare("SELECT value FROM meta WHERE key = 'server'").get();
+      return row === undefined ? undefined : readRow(ServerRow, row).value;
+    });
+  }
+
+  /** Notes the version of the server that uses the file from `since` on, ISO 8601, unless one that is as new has. */
+  async noteVersion(version: string, since: string): Promise<void> {
+    const isNoted = () => {
+      const noted = this.server()?.version;
+      return noted !== undefined && !isLaterVersion(version, noted);
+    };
+    if (isNoted()) return;
+    await this.#database.write(() => {
+      if (isNoted()) return;
+      this.#database
+        .prepare(
+          "INSERT INTO meta (key, value) VALUES ('server', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        )
+        .run(JSON.stringify({ since, version }));
     });
   }
 

@@ -5,8 +5,8 @@ import {
   linkedBlocks,
   type MarkdownFile,
   markdownBlocks,
+  markdownIds,
   readMarkdown,
-  uniqueIds,
 } from '../../../../src/services/sources/shared/markdown-reader.js';
 
 const URL = 'https://example.org/page';
@@ -654,9 +654,9 @@ describe('sections', () => {
   });
 });
 
-describe('uniqueIds', () => {
+describe('markdownIds', () => {
   it('counts the repeats of an id without regard to case, and skips an id that is taken', () => {
-    const unique = uniqueIds();
+    const unique = markdownIds();
     expect(['a', 'A', 'a~3', 'a', 'b', 'a~3'].map(unique)).toEqual([
       'a',
       'A~2',
@@ -668,7 +668,7 @@ describe('uniqueIds', () => {
   });
 
   it('goes on from what the caller has given out', () => {
-    const unique = uniqueIds();
+    const unique = markdownIds();
     unique('page');
     expect(readMarkdown([page('# T\n\na')], 'github', unique)[0]?.id).toBe('page~2');
   });
@@ -714,7 +714,7 @@ describe('roles', () => {
     );
   });
 
-  // The section is SEP-2567's own proposal, and no such heading is in the list of `docs/sources/markdown.md`: its role is `body`.
+  // The section is SEP-2567's own proposal, and no such heading is in the list of `src/services/sources/shared/section-roles.ts`: its role is `body`.
   it('is that of a subject for a summary of what a proposal changes', () => {
     expect(roles('## Specification\n\n### Summary of changes')).toEqual(['body', 'body']);
   });

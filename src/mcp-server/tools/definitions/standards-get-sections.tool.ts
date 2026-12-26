@@ -8,7 +8,6 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { nearestSections } from '../../../domain/address.js';
 import { attributionFor, dueLegalNotice } from '../../../domain/attribution.js';
 import { BODIES } from '../../../domain/bodies.js';
-import { currencyFor } from '../../../domain/currency.js';
 import { confirmText, decodeTextCursor, encodeTextCursor } from '../../../domain/cursor.js';
 import type { Erratum } from '../../../domain/model.js';
 import {
@@ -70,6 +69,7 @@ import {
   uncheckedText,
   unreadListNotices,
 } from '../wire/notices.js';
+import { settledDocument, unreadableDocument } from '../wire/one-text.js';
 import {
   blockSchema,
   currentSection,
@@ -82,7 +82,6 @@ import {
   sectionStateShape,
   wireBlock,
 } from '../wire/section-ref.js';
-import { readFailure, unresolvedFailure } from '../wire/unresolved.js';
 
 const PAGE = { standard: 40, cap: 2000 };
 /** How long the errata, and the documents that came after this one, may take on top of the text. */
@@ -429,6 +428,7 @@ export const standardsGetSections = tool('standards_get_sections', {
       recovery:
         'Wait a minute and call again. The message names the publisher that did not answer.',
       retryable: true,
+      thrownBy: 'service',
     },
   ],
 
@@ -449,37 +449,17 @@ export const standardsGetSections = tool('standards_get_sections', {
     const scope = callScope(ctx);
     const named = await openOneDocument({ reference, sections, version }, services, scope);
     const isCutOff = named.state === 'open' && goingOn(named).length > 0;
-    const opened = isCutOff && subsections ? await readRest(named, services.library, scope) : named;
-    if (opened.state === 'unresolved') {
-      const failure = unresolvedFailure(reference, opened.answer, version);
-      throw ctx.fail(failure.reason, failure.message, failure.data, failure.options);
-    }
-    if (opened.state === 'failed') throw readFailure(opened.error);
+    const opened = settledDocument(
+      isCutOff && subsections ? await readRest(named, services.library, scope) : named,
+      { reference, version },
+      ctx.fail,
+    );
     const { entry } = opened;
-    if (opened.state === 'late') {
-      const { name } = BODIES[entry.body];
-      throw ctx.fail(
-        'source_unavailable',
-        `${entry.id} could not be read from ${name} in time.`,
-        opened.isReading
-          ? { recovery: { hint: 'It is still being read. Call again in a minute.' } }
-          : undefined,
-      );
-    }
-
     const hasPage = catalog.sourceOf(entry.id)?.adapter.detail !== undefined;
     const notices = new Notices();
     const lists = { lists: catalog.lists(), showsStanding: false };
     if (opened.state === 'unreadable') {
-      const { version: named, why } = opened;
-      const shown: ShownDocument = {
-        entry,
-        attribution: attributionFor(entry),
-        currency: currencyFor(entry, named),
-        hasPage,
-        why,
-        ...(named && { version: named }),
-      };
+      const shown = unreadableDocument(opened, hasPage);
       notices.add(
         ...unreadListNotices(opened.unreadLists),
         ...documentNotices([shown], lists),

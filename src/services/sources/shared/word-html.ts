@@ -4,6 +4,7 @@
  */
 
 import { type HtmlElement, type HtmlVisitor, walkHtml } from './html-walk.js';
+import { oneLine } from './one-line.js';
 
 export interface WordOptions {
   /** Whether a paragraph in bold with a left margin opens a passage that stands beside the rules. The passage runs up to a heading or a paragraph without a margin, and becomes a `blockquote`. */
@@ -706,7 +707,7 @@ class Rewriter implements HtmlVisitor {
     this.#paragraph = undefined;
     const { className, line, margin, marker } = paragraph;
     const isNote = className === 'Note';
-    const text = paragraph.text.replace(/\s+/g, ' ').trim();
+    const text = oneLine(paragraph.text);
     const isCode =
       (paragraph.isMono && paragraph.text !== '') || CODE.test(className) || paragraph.isExact;
     if (text === '') {

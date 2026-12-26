@@ -7,10 +7,18 @@ import type { FakePage } from './fake-hosts.js';
 import { fixtureJson, fixtureText } from './fixtures.js';
 
 export const API = 'https://api.w3.org/specifications';
+export const SERIES_API = 'https://api.w3.org/specification-series';
 
 /** What W3C lists: 1,000 specifications to a page, 1,726 in all. */
 const PER_PAGE = 1000;
 export const LISTED = 1726;
+export const SERIES_LISTED = 1498;
+
+/** A specification series as W3C's API gives it. */
+export interface SeriesRow {
+  _links: { 'current-specification'?: { href: string } | null };
+  shortname: string;
+}
 
 /** A specification as W3C's API gives it. */
 export interface SpecificationRow {
@@ -39,6 +47,9 @@ export const sent = (path: string): FakePage => answer(fixtureText(`w3c/lists/${
 /** The address of a page of a list: `/dom/supersedes`, or none for the list of specifications. */
 export const listUrl = (path = '', page = 1): string =>
   `${API}${path}?items=1000&page=${page}&embed=1`;
+
+/** The address of a page of the specification-series list. */
+export const seriesListUrl = (page = 1): string => `${SERIES_API}?items=1000&page=${page}&embed=1`;
 
 /** A page of a list with these rows. One without rows has no `_embedded`, as W3C sends it. */
 export const listPage = (
@@ -91,23 +102,56 @@ export const filler = (count: number, name = 'nothing'): SpecificationRow[] =>
     },
   }));
 
-/** The list of specifications with these rows first, filled up to `total`. */
-export function specificationPages(
-  rows: readonly SpecificationRow[] = specificationRows(),
-  total = LISTED,
+/** The series kept from W3C's API. */
+export const seriesRows = (): SeriesRow[] =>
+  rowsOf<SeriesRow>('specification-series', 'specification-series');
+
+const seriesFiller = (count: number): SeriesRow[] =>
+  Array.from({ length: count }, (_, i) => ({
+    shortname: `nothing-series-${i}`,
+    _links: { 'current-specification': { href: `${API}/nothing-series-${i}` } },
+  }));
+
+/** The pages of `specification-series`. */
+export function seriesPages(
+  rows: readonly SeriesRow[] = seriesRows(),
+  total = SERIES_LISTED,
 ): Record<string, FakePage> {
-  const all = [...rows, ...filler(total - rows.length)];
+  const all = [...rows, ...seriesFiller(Math.max(0, total - rows.length))];
   const pages = Math.ceil(total / PER_PAGE);
   return Object.fromEntries(
     Array.from({ length: pages }, (_, i) => [
-      listUrl('', i + 1),
-      listPage('specifications', all.slice(i * PER_PAGE, (i + 1) * PER_PAGE), {
+      seriesListUrl(i + 1),
+      listPage('specification-series', all.slice(i * PER_PAGE, (i + 1) * PER_PAGE), {
         page: i + 1,
         pages,
         total,
       }),
     ]),
   );
+}
+
+/** The list of specifications with these rows first, filled up to `total`, beside the series list. */
+export function specificationPages(
+  rows: readonly SpecificationRow[] = specificationRows(),
+  total = LISTED,
+  series: readonly SeriesRow[] = seriesRows(),
+): Record<string, FakePage> {
+  const all = [...rows, ...filler(total - rows.length)];
+  const pages = Math.ceil(total / PER_PAGE);
+  return {
+    ...seriesPages(series),
+    ...Object.fromEntries(
+      Array.from({ length: pages }, (_, i) => [
+        listUrl('', i + 1),
+        listPage('specifications', all.slice(i * PER_PAGE, (i + 1) * PER_PAGE), {
+          page: i + 1,
+          pages,
+          total,
+        }),
+      ]),
+    ),
+  };
 }
 
 /** The specifications of the excerpt that supersede others, in W3C's order. */

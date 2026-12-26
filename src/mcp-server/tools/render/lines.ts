@@ -58,15 +58,17 @@ export const standingParts = (row: {
   fact('is_draft', row.is_draft ?? 'unknown'),
 ];
 
-/** A section: its document, its address, and its heading, as a link when the row has one. */
+/** A section: its document, its address, its number where that is another one, and its heading, as a link when the row has one. */
 export function sectionLine(row: {
   document?: string | undefined;
   heading: string;
+  number?: string | undefined;
   section: string;
   url?: string | undefined;
 }): string {
-  const { document, heading, section, url } = row;
-  const place = `${document === undefined ? '' : `${code(document)} `}§ ${code(section)}`;
+  const { document, heading, number, section, url } = row;
+  const cited = number === undefined ? '' : ` (number ${code(number)})`;
+  const place = `${document === undefined ? '' : `${code(document)} `}§ ${code(section)}${cited}`;
   const name = url === undefined ? plain(heading) : link(heading, url);
   return name === '' ? place : `${place}: ${name}`;
 }

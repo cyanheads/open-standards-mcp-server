@@ -21,15 +21,22 @@ type Found = Answer<Awaited<ReturnType<typeof call<typeof standardsSearchDocumen
 async function search(input: Input): Promise<Found> {
   const answer = await call(standardsSearchDocuments, input);
   const { parts, s } = answer;
-  expect(parts[0]?.head).toBe(`total: ${s.total}`);
+  const some = s.total_some_words;
+  expect(parts[0]?.head).toBe(
+    `total: ${s.total}${some === undefined ? '' : ` · total_some_words: ${some}`}`,
+  );
   const rows = parts.slice(1).filter(({ head }) => !head.startsWith('next_cursor'));
   expect(rows).toHaveLength(s.results.length);
   for (const [i, row] of s.results.entries()) {
     const part = rows[i];
     if (!part) throw new Error(`Row ${i} is missing.`);
     expect(part.head).toBe(`‹${row.id}›: [${row.title}](${href(row.url)})`);
-    const { id: _, is_current, is_draft, superseded_by, title: __, url: ___, ...rest } = row;
+    const { id: _, is_current, is_draft, superseded_by, title: __, url: ___, ...others } = row;
+    const { missing_words: missing = [], ...rest } = others;
     expectPieces(part, [
+      ...(missing.length === 0
+        ? []
+        : [`missing_words: ${missing.map((each) => `‹${each}›`).join(', ')}`]),
       `is_current: ${is_current ?? 'unknown'}`,
       `is_draft: ${is_draft ?? 'unknown'}`,
       ...Object.entries(rest).map(([name, value]) => `${name}: ${value}`),
@@ -67,6 +74,7 @@ describe('a result', () => {
           group: 'httpbis',
           is_current: true,
           is_draft: false,
+          matched: 'all_words',
           status: 'Internet Standard',
           superseded_by: [],
           text: 'indexed',
@@ -80,6 +88,7 @@ describe('a result', () => {
           group: 'httpbis',
           is_current: false,
           is_draft: false,
+          matched: 'all_words',
           status: 'Proposed Standard',
           superseded_by: ['RFC9110'],
           text: 'live',
@@ -87,12 +96,13 @@ describe('a result', () => {
         },
       ],
     });
-    expect(text.split('\n').slice(0, 7)).toEqual([
+    expect(text.split('\n').slice(0, 8)).toEqual([
       'total: 2',
       '',
       '`RFC9110`: [HTTP Semantics](<https://www.rfc-editor.org/info/rfc9110>)',
       '',
       '- status: Internet Standard · is_current: true · is_draft: false',
+      '- matched: all_words',
       '- body: ietf · published: 2022-06 · group: httpbis · text: indexed',
       '',
     ]);
@@ -123,6 +133,7 @@ describe('a result', () => {
       title: 'Odd </a> [x](y) `z` *w* & &amp; #',
       body: 'oasis',
       is_current: false,
+      matched: 'all_words',
       status: 'A *new* state',
       superseded_by: ['Elsewhere | `9`'],
       text: 'live',
@@ -130,6 +141,88 @@ describe('a result', () => {
     });
     expect(rows.get('ODD-2.0')).toMatchObject({ text: 'link_only', superseded_by: [] });
     expect(rows.get('ODD-2.0')).not.toHaveProperty('is_current');
+  });
+});
+
+describe('two words side by side', () => {
+  it('match a name that writes them as one, unless they are in quotes', async () => {
+    const entries = [
+      listed('ietf', 'RFC6455', 'The WebSocket Protocol'),
+      listed('ietf', 'RFC2', 'A Socket for the Web'),
+      listed('ietf', 'RFC3', 'Socket Protocol'),
+    ];
+    await startTools({ ietf: { bodies: ['ietf'], entries } });
+    expect(ids(await search({ query: 'web sockets' })).sort()).toEqual(['RFC2', 'RFC6455']);
+    expect(ids(await search({ query: 'web sockets protocol' }))).toEqual(['RFC6455']);
+    expect(ids(await search({ query: '"web" "socket"' }))).toEqual(['RFC2']);
+    // Words that don't stand together are not joined.
+    const apart = await search({ query: 'web protocol socket' });
+    expect(apart.s.total).toBe(0);
+  });
+});
+
+describe('when no document has every word', () => {
+  const lists = (): FakeLists => ({
+    ietf: {
+      bodies: ['ietf'],
+      entries: [
+        listed('ietf', 'RFC1', 'HTTP Status Codes', { published: '2020' }),
+        listed('ietf', 'RFC2', 'HTTP Headers', { published: '2010' }),
+        listed('ietf', 'draft-limits', 'Rate Limits', {
+          status: 'Active',
+          adopted: true,
+          abstract: 'Header fields for HTTP.',
+          published: '2026',
+        }),
+        listed('ietf', 'draft-gone', 'HTTP Rate Header', { status: 'Expired', published: '2015' }),
+      ],
+    },
+  });
+  const query = 'HTTP rate limiting headers "teapot"';
+
+  it('lists those with some of them, the most words first, and names what each lacks', async () => {
+    await startTools(lists());
+    const got = await search({ query });
+    expect(got.s).toMatchObject({ total: 0, total_some_words: 3 });
+    expect(got.s.results.map((row) => [row.id, row.matched, row.missing_words])).toEqual([
+      ['draft-limits', 'some_words', ['teapot']],
+      ['RFC2', 'some_words', ['rate', 'limiting', 'teapot']],
+      ['RFC1', 'some_words', ['rate', 'limiting', 'headers', 'teapot']],
+    ]);
+    expect(got.notice[0]).toBe(
+      'No document has all of these words in its title, abstract, or keywords. These have some of them, and missing_words names the rest. For wording inside a document, use standards_search_sections.',
+    );
+    const newest = await search({ query, sort: 'newest', limit: 2 });
+    expect(ids(newest)).toEqual(['draft-limits', 'RFC2']);
+    const rest = await search({ query, sort: 'newest', cursor: newest.s.next_cursor });
+    expect(ids(rest)).toEqual(['RFC1']);
+    expect(rest.s.total_some_words).toBe(3);
+  });
+
+  it('says which filter hides one that has them all', async () => {
+    await startTools(lists());
+    const got = await search({ query: 'http codes', published_after: '2021' });
+    expect(ids(got)).toEqual(['draft-limits']);
+    expect(got.notice[0]).toContain('Without published_after there is 1.');
+  });
+
+  it('has nothing to add for one word, or when no word is anywhere', async () => {
+    await startTools(lists());
+    for (const none of ['teapot', 'teapot kettle']) {
+      const got = await search({ query: none });
+      expect(got.s).toMatchObject({ total: 0, results: [] });
+      expect(got.s).not.toHaveProperty('total_some_words');
+      expect(got.notice[0]).toContain('No title, abstract, or keyword matches.');
+    }
+  });
+
+  it('does not look for the words of a requirement', async () => {
+    await startTools(lists());
+    const got = await search({ query: 'what headers must HTTP have' });
+    expect(got.s).toMatchObject({ total: 0, total_some_words: 3 });
+    const asked = await search({ query: 'must HTTP headers' });
+    expect(ids(asked)).toEqual(['RFC2', 'draft-limits']);
+    expect(asked.s.total).toBe(2);
   });
 });
 
@@ -251,7 +344,27 @@ describe('notices', () => {
     [
       'a filter alone that nothing has',
       { group: 'zebras' },
-      ['No document fits these filters. Give words of a title in query instead.'],
+      [
+        'No document fits these filters. Give words of a title in query instead.',
+        'No document has the group "zebras". Groups are known for the IETF (httpbis), OASIS (mqtt), and MCP (Standards Track). For another publisher, give words of a title in query.',
+      ],
+    ],
+    [
+      'a known group excluded by other filters gets no unknown-group notice',
+      { group: 'httpbis', bodies: ['w3c'] },
+      ['No document fits these filters. Without group there are 2.'],
+    ],
+    [
+      'a date range written backwards explains why no date fits both',
+      { published_after: '2026-01-01', published_before: '2020-01-01' },
+      [
+        'No document fits these filters. published_after (2026-01-01) is later than published_before (2020-01-01), so no date fits both.',
+      ],
+    ],
+    [
+      'a valid overlapping partial date range (2026-06 with 2026) is not backwards',
+      { published_after: '2026-06', published_before: '2026', bodies: ['nist'] },
+      ['No document fits these filters. Without published_after there is 1.'],
     ],
     [
       'two filters in the way, with the one that helps most',
@@ -396,6 +509,33 @@ describe('notices', () => {
     expect((await search({ query: 'accessibility' })).notice).toEqual([late]);
     expect((await search({ query: 'semantics' })).notice).toEqual([]);
     expect((await search({ bodies: ['w3c'], limit: 1 })).notice).toEqual([late]);
+  });
+
+  it('reports an unknown group for requested bodies on a fresh catalog, and skips it when a group-bearing list is unread', async () => {
+    const lists = shelf();
+    Object.assign(lists.oasis ?? {}, { fails: 'error' });
+    await startTools(lists);
+
+    // Fresh catalog scoped to IETF: only IETF is read, so the notice scopes to IETF.
+    expect((await search({ group: 'zebras', bodies: ['ietf'] })).notice).toEqual([
+      'No document fits these filters. Without group there are 6.',
+      'No IETF document has the group "zebras". Groups are known for the IETF (httpbis), OASIS (mqtt), and MCP (Standards Track). For another publisher, give words of a title in query.',
+    ]);
+
+    // Unscoped search while OASIS (a group-bearing list) failed: suppress the unknown-group claim.
+    const unscoped = (await search({ group: 'zebras' })).notice;
+    expect(unscoped.some((line) => line.includes('No document has the group'))).toBe(false);
+  });
+
+  it('still reports an unscoped unknown group when only a non-group publisher list failed', async () => {
+    const lists = shelf();
+    Object.assign(lists.w3c ?? {}, { fails: 'error' });
+    await startTools(lists);
+
+    const { notice } = await search({ group: 'zebras' });
+    expect(notice).toContain(
+      'No document has the group "zebras". Groups are known for the IETF (httpbis), OASIS (mqtt), and MCP (Standards Track). For another publisher, give words of a title in query.',
+    );
   });
 });
 

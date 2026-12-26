@@ -9,6 +9,7 @@ import { BODIES } from '../../../domain/bodies.js';
 import type {
   DefinitionResult,
   DefinitionResults,
+  HeadedSection,
 } from '../../../services/search/definition-service.js';
 import { getServices } from '../../../services/services.js';
 import { card } from '../render/card.js';
@@ -50,6 +51,7 @@ import {
   noticeTrailer,
   whenToCallAgain,
 } from '../wire/notices.js';
+import { sectionRef, sectionRefShape } from '../wire/section-ref.js';
 
 const PAGE = { standard: 10, cap: 1000 };
 
@@ -57,7 +59,7 @@ const listed = new Intl.ListFormat('en');
 
 const definitionSchema = z
   .object({
-    term: z.string().describe('The term, as printed.'),
+    term: z.string().describe('The term, as printed, without a colon after it.'),
     defined_for: z
       .string()
       .optional()
@@ -103,9 +105,9 @@ const definitionSchema = z
         "The document's status in its publisher's own words, or what the glossary says of its source. Absent when neither says anything.",
       ),
     basis: z
-      .enum(['marked', 'glossary', 'terminology_section'])
+      .enum(['marked', 'glossary', 'terminology_section', 'in_text'])
       .describe(
-        'marked: the author marked it as the definition. glossary: from the NIST glossary. terminology_section: from a section of terms.',
+        'marked: the author marked it as the definition. glossary: from the NIST glossary. terminology_section: from a section of terms. in_text: defined in a sentence of an RFC.',
       ),
     text: z
       .string()
@@ -127,6 +129,10 @@ const definitionSchema = z
   })
   .describe('One place where the term is defined.');
 
+const headedSchema = z
+  .object({ ...sectionRefShape, ...standingShape })
+  .describe('A section whose heading is the term, and the standing of its document.');
+
 const outputSchema = z.object({
   total: z.number().describe('How many definitions were found, on all pages.'),
   superseded_matches: z
@@ -135,18 +141,24 @@ const outputSchema = z.object({
   definitions: z
     .array(definitionSchema)
     .describe(
-      'The term exactly as written first, then its other forms, and the newest document first among these.',
+      'Marked, glossary, and terminology-section definitions come before definitions extracted from running text (in_text). Within each, the term exactly as written comes first, then its other forms; published documents before drafts, a term by itself before one that has defined_for, and then the newest document. A place that only repeats the term comes last.',
     ),
   similar_terms: z
     .array(z.string())
     .optional()
     .describe(
-      'Other terms that contain every word of this one, shortest first, 20 at most. They are not definitions of it: pass one as term to see its own. On the first page only.',
+      'Other spellings of this term, joined or spaced differently, and then other terms that have every word of it, shortest first, 20 at most. They are not definitions of it: pass one as term to see its own. On the first page only.',
     ),
   similar_total: z
     .number()
     .optional()
     .describe('How many such terms there are. On the first page only.'),
+  sections_with_heading: z
+    .array(headedSchema)
+    .optional()
+    .describe(
+      'Only on the first page, and only when no definition was found: sections whose heading is the term, 10 at most, those of current documents first and then the newest. They may explain it. standards_get_sections reads them.',
+    ),
   coverage: z
     .array(coverageSchema)
     .optional()
@@ -163,6 +175,11 @@ const outputSchema = z.object({
 });
 
 type Row = z.infer<typeof definitionSchema>;
+
+const headedRow = ({ document: { currency, entry }, section }: HeadedSection) => ({
+  ...sectionRef(entry.id, section),
+  ...standing(currency),
+});
 
 function toRow(result: DefinitionResult): Row {
   const { definition, document, page, stepsFollow } = result;
@@ -185,7 +202,10 @@ function toRow(result: DefinitionResult): Row {
   });
 }
 
-function emptyNotice({ coverage = [], similarTerms }: DefinitionResults, term: string): string {
+function emptyNotice(
+  { coverage = [], headed, similarTerms }: DefinitionResults,
+  term: string,
+): string {
   const sum = (count: (row: (typeof coverage)[number]) => number) =>
     coverage.reduce((total, row) => total + count(row), 0);
   const read = sum(({ indexed }) => indexed);
@@ -193,9 +213,15 @@ function emptyNotice({ coverage = [], similarTerms }: DefinitionResults, term: s
   const all = coverage.every(({ isListed }) => isListed)
     ? ` of ${sum(({ documents }) => documents)}`
     : '';
+  const sections =
+    headed.length > 0
+      ? ' Sections with this heading are in sections_with_heading: read them with standards_get_sections.'
+      : '';
   const similar =
-    similarTerms.length > 0 ? ' Other terms contain it: call again with one of similar_terms.' : '';
-  return `No definition of "${term}" is marked in what was searched. Terminology sections were read in ${read}${all} documents.${similar} For uses of the phrase, search it in quotes with standards_search_sections.`;
+    similarTerms.length > 0
+      ? ' Other spellings or related terms exist: call again with one of similar_terms.'
+      : '';
+  return `No definition of "${term}" is marked in what was searched. Terminology sections were read in ${read}${all} documents.${sections}${similar} For uses of the phrase, search it in quotes with standards_search_sections.`;
 }
 
 /** What the counts and the gaps of a page mean for its reader. `isReading`: whether marked definitions are being read at this moment. `names`: whether the call names documents. */
@@ -268,7 +294,7 @@ const definitionLines = (row: Row): string =>
 export const standardsFindDefinitions = tool('standards_find_definitions', {
   title: 'Find definitions in standards',
   description:
-    "Find how standards define a term, and compare definitions across specs. Returns the definition's own words with a link. Covers terms their authors marked as definitions, above all in W3C, WHATWG, and ECMAScript specs, the NIST glossary, and terminology sections elsewhere, RFCs included. Case and plurals don't matter. For uses of a word rather than its definition, use standards_search_sections.",
+    "Find how standards define a term, and compare definitions across specs. Returns the definition's own words with a link. Covers terms their authors marked as definitions, above all in W3C, WHATWG, and ECMAScript specs, the NIST glossary, terminology sections elsewhere, and terms RFCs define in running text. Case and plurals don't matter. For uses of a word rather than its definition, use standards_search_sections.",
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
   input: z.object({
     term: z
@@ -356,6 +382,7 @@ export const standardsFindDefinitions = tool('standards_find_definitions', {
       total: found.total,
       superseded_matches: found.supersededMatches,
       definitions: found.definitions.map(toRow),
+      ...(found.headed.length > 0 && { sections_with_heading: found.headed.map(headedRow) }),
       ...(found.coverage && {
         similar_terms: found.similarTerms,
         similar_total: found.similarTotal,
@@ -384,6 +411,15 @@ export const standardsFindDefinitions = tool('standards_find_definitions', {
           ...coverageLines(result.coverage),
           ...notSearchedLines(result.not_searched),
         ]),
+        result.sections_with_heading &&
+          blocks(
+            '**sections_with_heading**',
+            list(
+              result.sections_with_heading.map((row) =>
+                line(sectionLine(row), ...standingParts(row)),
+              ),
+            ),
+          ),
         ...result.documents.map((document) => card(document)),
         more(result.next_cursor),
       ),

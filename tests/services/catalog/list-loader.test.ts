@@ -398,6 +398,63 @@ describe('a refresh', () => {
   });
 });
 
+describe('a list that an older version of the server stored', () => {
+  /** A world whose list was read an hour ago, and what each request for it asked with. */
+  async function anHourOn() {
+    const stamps: unknown[] = [];
+    const world = await openWorld([
+      publisher('ietf-rfc', 'ietf', [], {
+        load: (_, { have }) => {
+          stamps.push(have);
+          const readAt = new Date(world.clock.now()).toISOString();
+          const entries = numbered('ietf', 'RFC', 20);
+          return { state: 'loaded', stamp: { readAt, etag: '"1"' }, entries };
+        },
+      }),
+    ]);
+    await world.entries.noteVersion('1.9.0', at(0));
+    await load(world);
+    world.clock.pass(HOUR);
+    return { stamps, world };
+  }
+  const refreshed = async (world: World) => {
+    await load(world);
+    await world.clock.idle();
+  };
+
+  it('is read again at once and whole, since the publisher would call it unchanged', async () => {
+    const { stamps, world } = await anHourOn();
+    await refreshed(world);
+    expect(stamps).toEqual([undefined]);
+    await world.entries.noteVersion('1.10.0', at(HOUR));
+    await refreshed(world);
+    await refreshed(world);
+    expect(stamps).toEqual([undefined, undefined]);
+    world.clock.pass(DAY);
+    await refreshed(world);
+    expect(stamps[2]).toEqual({ readAt: at(HOUR), etag: '"1"' });
+  });
+
+  it.each(['1.9.0', '1.8.0'])('is kept when %s is started beside 1.9.0', async (version) => {
+    const { stamps, world } = await anHourOn();
+    await world.entries.noteVersion(version, at(HOUR));
+    await refreshed(world);
+    expect(stamps).toHaveLength(1);
+  });
+
+  it('is read once, and not for each call, after the clock was set back', async () => {
+    const { stamps, world } = await anHourOn();
+    await world.entries.noteVersion('1.10.0', at(HOUR));
+    world.clock.set(world.clock.now() - MINUTE);
+    await refreshed(world);
+    expect(stamps).toHaveLength(1);
+    world.clock.pass(MINUTE);
+    await refreshed(world);
+    await refreshed(world);
+    expect(stamps).toHaveLength(2);
+  });
+});
+
 describe('a list that can’t be stored', () => {
   const UNSTORED = {
     message: 'The local database could not be used.',

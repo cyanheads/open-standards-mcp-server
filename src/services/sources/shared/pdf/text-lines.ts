@@ -3,6 +3,7 @@
  * @module src/services/sources/shared/pdf/text-lines
  */
 
+import { oneLine } from '../one-line.js';
 import { superscript } from '../superscript.js';
 
 /** One piece of text as the page draws it. Lengths are in points. */
@@ -440,7 +441,7 @@ export function joinLines(
   const pieces: string[] = [];
   let isTight = false;
   for (const { text, tight = false } of lines) {
-    const next = text.replace(/\s+/g, ' ').trim();
+    const next = oneLine(text);
     if (next === '') continue;
     const last = pieces.pop();
     if (last !== undefined) {

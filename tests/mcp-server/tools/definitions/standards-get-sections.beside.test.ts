@@ -516,7 +516,7 @@ describe('a version', () => {
     expect(await refusal(standardsGetSections, input)).toEqual({
       code: JsonRpcErrorCode.NotFound,
       reason: 'document_not_found',
-      message: 'Nothing matches "WCAG 2.2". There is no version 2022-01-01.',
+      message: 'Nothing matches "WCAG 2.2". This server lists no version 2022-01-01.',
       hint: 'Pass one of these as version: 2024-12-12, 2023-10-05.',
     });
     expect((await read({ ...input, version: '2023-10-05' })).s.version).toBe('2023-10-05');
@@ -548,7 +548,7 @@ describe('a version', () => {
     ).toEqual({
       code: JsonRpcErrorCode.NotFound,
       reason: 'document_not_found',
-      message: 'Nothing matches "SP 800-53". There is no version 5.1.1.',
+      message: 'Nothing matches "SP 800-53". This server lists no version 5.1.1.',
       hint: 'Pass one of these as version: 5.2.0.',
     });
     expect((await read({ document: 'SP 800-53', version: '5.2.0' })).s.version).toBe('5.2.0');
@@ -614,7 +614,7 @@ describe('a version', () => {
     expect(await refusal(standardsGetSections, { document: 'Fetch Standard @d0d0d0d' })).toEqual({
       code: JsonRpcErrorCode.NotFound,
       reason: 'document_not_found',
-      message: 'Nothing matches "Fetch Standard @d0d0d0d". There is no version d0d0d0d.',
+      message: 'Nothing matches "Fetch Standard @d0d0d0d". This server lists no version d0d0d0d.',
       hint: 'Pass one of these ids: whatwg-fetch.',
     });
     expect((await read({ document: 'whatwg-fetch' })).s.document).toBe('whatwg-fetch');

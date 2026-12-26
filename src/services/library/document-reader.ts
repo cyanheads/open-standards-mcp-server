@@ -9,8 +9,14 @@ import { settleReferences } from '../../domain/reference-sections.js';
 import { documentDefinitions } from '../../domain/statements.js';
 import type { CatalogService } from '../catalog/catalog-service.js';
 import { withPublisher } from '../catalog/list-loader.js';
-import { type Clock, isTimeUp, type LoadScope, throwIfCancelled } from '../catalog/shared-loads.js';
-import type { HostClient, ReadResult, SourceAdapter, SourceIo } from '../sources/source-adapter.js';
+import {
+  type Clock,
+  isTimeUp,
+  type LoadScope,
+  sourceIo,
+  throwIfCancelled,
+} from '../catalog/shared-loads.js';
+import type { HostClient, ReadResult, SourceAdapter } from '../sources/source-adapter.js';
 import type { CatalogStore } from '../store/catalog-store.js';
 import { type Database, storeFailure } from '../store/database.js';
 import type { DefinitionStore } from '../store/definition-store.js';
@@ -115,14 +121,6 @@ export class DocumentReader {
     const { clock, documents, http } = this.#options;
     const { adapter, row, version } = target;
     if (!adapter.read) return { state: 'unreadable', why: 'no_text' };
-    const io: SourceIo = {
-      deadlineAt: scope.deadlineAt,
-      http,
-      signal: scope.signal,
-      get priority() {
-        return scope.priority;
-      },
-    };
     let result: ReadResult;
     let have: StoredDocument | undefined;
     let seen: string | undefined;
@@ -146,7 +144,7 @@ export class DocumentReader {
           ...(addresses && { addresses }),
           ...(have?.stamp && { have: have.stamp }),
         },
-        io,
+        sourceIo(scope, http),
       );
     } catch (error) {
       throwIfCancelled(scope);

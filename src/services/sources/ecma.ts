@@ -3,14 +3,13 @@
  * @module src/services/sources/ecma
  */
 
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { CatalogEntry, ParsedSection, SourceStamp } from '../../domain/model.js';
-import { canonicalUrl } from '../../domain/reference/urls.js';
 import { isoDate } from '../../domain/reference/versions.js';
+import { broken } from './shared/broken.js';
 import { documentNotices } from './shared/document-notices.js';
+import { fetchPage } from './shared/fetch-page.js';
 import { contentsLinks, readPageSet } from './shared/html-pages.js';
 import { type HtmlDocument, type HtmlPage, readHtml } from './shared/html-reader.js';
-import { decodeHtml } from './shared/html-walk.js';
 import { ecmarkup } from './shared/profiles/ecmarkup.js';
 import type {
   ListedEntry,
@@ -21,7 +20,6 @@ import type {
   SourceIo,
 } from './source-adapter.js';
 
-const LIST = 'ecma';
 /** The draft of ECMA-262 had 38 pages beside its first in December 2026. */
 const LEAST_PAGES = 30;
 
@@ -89,9 +87,6 @@ const STANDARDS: readonly Standard[] = [
     aliases: (name) => [`ECMAScript ${name} Internationalization API`],
   },
 ];
-
-const broken = (url: string, message: string) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url });
 
 /** `https://262.ecma-international.org/17.0/`, `…/5.1/`. The host alone leads to the latest edition. */
 const editionUrl = ({ editions }: Standard, number: string) =>
@@ -169,12 +164,8 @@ async function findEdition(
   io: SourceIo,
 ): Promise<Edition | undefined> {
   const url = editionUrl(standard, number);
-  const answer = await io.http.bytes({ url, expect: [404] }, io);
-  if (answer.state === 'status') return undefined;
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The address leads to ${answer.url}.`);
-  }
-  const page = { html: decodeHtml(answer.body, answer.contentType), url };
+  const page = await fetchPage({ name: `edition ${number} of ECMA-${standard.number}`, url }, io);
+  if (page.state !== 'ok') return undefined;
   const published = titlePage(readEdition(page, standard, number))?.published;
   if (published === undefined) throw broken(url, 'The edition has no date on its title page.');
   return { number, published, title: standard.titleOf(standard.yearZero + Number(number)) };
@@ -308,12 +299,8 @@ async function readDraft(
   io: SourceIo,
 ): Promise<ReadResult> {
   const url = entry.textUrl ?? entry.url;
-  const answer = await io.http.bytes({ url, expect: [404] }, io);
-  if (answer.state === 'status') return { state: 'unreadable', why: 'broken_link' };
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The address of ${entry.id} leads to ${answer.url}.`);
-  }
-  const first = { html: decodeHtml(answer.body, answer.contentType), url };
+  const first = await fetchPage({ name: entry.id, url }, io);
+  if (first.state !== 'ok') return first;
   const document = readHtml([first], ecmarkup);
   const printed = titlePage(document);
   if (printed?.standard !== number || printed.edition !== undefined) {
@@ -323,7 +310,7 @@ async function readDraft(
   if (version === undefined || !isWhole(first)) {
     throw broken(url, `The page of ${entry.id} was cut off, or has no date.`);
   }
-  const { stamp } = answer;
+  const { stamp } = first;
   if (!new URL(url).pathname.endsWith('/multipage/')) {
     return read(entry, { version, partial: false, stamp, statusText, sections: document.sections });
   }
@@ -356,28 +343,19 @@ async function readPublished(
 ): Promise<ReadResult> {
   const { textUrl: url = entry.url, version } = entry;
   if (version === undefined) throw new Error(`${entry.id} has no edition.`);
-  const answer = await io.http.bytes({ url, have, expect: [404] }, io);
-  if (answer.state === 'unchanged') return { state: 'unchanged' };
-  if (answer.state === 'status') return { state: 'unreadable', why: 'broken_link' };
-  if (canonicalUrl(answer.url) !== canonicalUrl(url)) {
-    throw broken(url, `The address of ${entry.id} leads to ${answer.url}.`);
-  }
-  const page = { html: decodeHtml(answer.body, answer.contentType), url };
+  const page = await fetchPage({ name: entry.id, url, have }, io);
+  if (page.state !== 'ok') return page;
   const document = readEdition(page, standard, version);
   const statusText = titlePage(document)?.text ?? entry.currency.status;
-  const { stamp } = answer;
+  const { stamp } = page;
   return read(entry, { version, partial: false, stamp, statusText, sections: document.sections });
 }
 
 /** ECMA-262 and ECMA-402. Every edition is an entry of its own with one text, and so is each draft, which changes from day to day. */
 export const ecmaAdapter: SourceAdapter = {
-  parserVersion: 1,
-  lists: [{ id: LIST, bodies: ['ecma'], refreshHours: 24 }],
-  loadList(id, _have, io) {
-    return id === LIST
-      ? loadEditions(io)
-      : Promise.reject(new Error(`The Ecma source has no list "${id}".`));
-  },
+  parserVersion: 2,
+  lists: [{ id: 'ecma', bodies: ['ecma'], refreshHours: 24 }],
+  loadList: (_id, _have, io) => loadEditions(io),
   read(request, io) {
     const { entry, version } = request;
     // TC39 keeps no older text of a draft at an address of its own.

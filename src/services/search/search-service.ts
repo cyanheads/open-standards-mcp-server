@@ -233,7 +233,7 @@ export class SearchService {
   }
 
   #query(text: string): SearchQuery {
-    const query = this.#options.search.query(text);
+    const query = this.#options.search.query(text, { isQuestion: true });
     if (query.terms.length === 0) {
       throw validationError(`There is no word to search for in "${text}".`, {
         reason: 'invalid_input',

@@ -22,7 +22,6 @@ import type {
   ListedEntry,
   ListId,
   SourceAdapter,
-  SourceIo,
   StatedChange,
 } from '../sources/source-adapter.js';
 import type { CatalogStore, StoredEntry } from '../store/catalog-store.js';
@@ -38,11 +37,15 @@ import {
   type LoadPolicy,
   SharedLoads,
   SYSTEM_CLOCK,
+  sourceIo,
   throwIfCancelled,
+  within,
 } from './shared-loads.js';
 
 /** How long a call waits for a document's own page when the page only adds to what the list says. */
 const DETAIL_WAIT_MS = 5000;
+/** A longer query isn't looked up with two of its words as one. */
+const MOST_NAME_WORDS = 8;
 /** A page, or a publisher's record of versions, takes a few requests. */
 const PAGE_LIMIT_MS = 120_000;
 
@@ -131,8 +134,13 @@ export type VersionOnDate =
 
 /** What a publisher itself says changed between two texts. */
 export type ChangeList =
-  /** `changes` is empty when it keeps no such list, or has nothing for these two. `more` is the address of its whole list when that holds more than is here. */
-  | { state: 'read'; changes: StatedChange[]; more?: string }
+  /** `changes` is empty when it keeps no such list, or has nothing for these two. `more` is the address of its whole list when that holds more than is here. `limited` is set when a fixed cap cut the list short. */
+  | {
+      state: 'read';
+      changes: StatedChange[];
+      limited?: { count: number; oldest: string };
+      more?: string;
+    }
   /** Without `error` the time ran out. */
   | { state: 'unread'; error?: unknown };
 
@@ -158,7 +166,11 @@ interface PageRead {
 export class CatalogService {
   readonly #clock: Clock;
   readonly #database: Database;
-  readonly #changes: SharedLoads<{ changes: StatedChange[]; more?: string }>;
+  readonly #changes: SharedLoads<{
+    changes: StatedChange[];
+    limited?: { count: number; oldest: string };
+    more?: string;
+  }>;
   readonly #details: SharedLoads<PageRead | undefined>;
   readonly #http: HostClient;
   readonly #loader: ListLoader;
@@ -247,6 +259,29 @@ export class CatalogService {
     });
   }
 
+  /**
+   * The documents that some words are a name of, in the order in which a citation gives them: `SMTP`, `TLS 1.3`, `web socket` for WebSocket. None for words that only mention one. It reads the store and loads nothing.
+   */
+  named(words: string): CatalogEntry[] {
+    const written = words.trim().split(/\s+/);
+    // A name of two words can be written as one by its publisher. Each form is several lookups, and a long query is no name.
+    const pairs = written.length > MOST_NAME_WORDS ? [] : written.slice(1);
+    const joined = pairs.map((word, i) =>
+      written
+        .with(i, `${written[i]}${word}`)
+        .toSpliced(i + 1, 1)
+        .join(' '),
+    );
+    for (const name of [words, ...joined]) {
+      const citation = parseReference(name);
+      if (!citation || (citation.target.kind === 'name' && citation.mentions?.length)) continue;
+      const result = this.#look(citation, new Set());
+      if (result.outcome === 'ambiguous') return [...result.candidates];
+      if (result.outcome === 'found' && !result.locator) return [...result.entries];
+    }
+    return [];
+  }
+
   /** The stored errata of a document, in the order they were reported. `load({ gives: 'errata' })` makes sure of them. */
   errata(id: string): Erratum[] {
     const stored = this.#store.byId(id);
@@ -322,11 +357,7 @@ export class CatalogService {
     if (!planned.adapter.detail || isFresh) {
       return { entry: this.entry(entry.id) ?? entry, isChecked: true };
     }
-    const budget: CallScope = {
-      deadlineAt: Math.min(scope.deadlineAt, this.#clock.now() + waitMs),
-      priority: scope.priority,
-      signal: scope.signal,
-    };
+    const budget = within(scope, waitMs, this.#clock);
     const read = await this.#attempt(scope, () =>
       this.#details.join(entry.id.toLowerCase(), budget, pagePolicy(entry.id), (own) =>
         this.#readPage(planned, stored, own),
@@ -355,7 +386,7 @@ export class CatalogService {
     const read = await this.#attempt(scope, () =>
       this.#versions.join(entry.id, scope, versionPolicy(entry.id), async (own) => {
         try {
-          return (await adapter.versions?.(entry, this.#io(own))) ?? [];
+          return (await adapter.versions?.(entry, sourceIo(own, this.#http))) ?? [];
         } catch (error) {
           throw withPublisher(error, bodies);
         }
@@ -381,7 +412,7 @@ export class CatalogService {
     const read = await this.#attempt(scope, () =>
       this.#onDate.join(`${entry.id} ${date}`, scope, versionPolicy(entry.id), async (own) => {
         try {
-          return await adapter.versionAt?.(entry, date, this.#io(own));
+          return await adapter.versionAt?.(entry, date, sourceIo(own, this.#http));
         } catch (error) {
           throw withPublisher(error, bodies);
         }
@@ -405,7 +436,11 @@ export class CatalogService {
     const read = await this.#attempt(scope, () =>
       this.#changes.join(key, scope, versionPolicy(entry.id), async (own) => {
         try {
-          return (await adapter.statedChanges?.(older, newer, this.#io(own))) ?? { changes: [] };
+          return (
+            (await adapter.statedChanges?.(older, newer, sourceIo(own, this.#http))) ?? {
+              changes: [],
+            }
+          );
         } catch (error) {
           throw withPublisher(error, bodies);
         }
@@ -434,17 +469,6 @@ export class CatalogService {
   #plannedOf({ id }: CatalogEntry): PlannedList | undefined {
     const stored = this.#store.byId(id);
     return stored && this.#plan.list(stored.list);
-  }
-
-  #io(scope: CallScope): SourceIo {
-    return {
-      deadlineAt: scope.deadlineAt,
-      http: this.#http,
-      signal: scope.signal,
-      get priority() {
-        return scope.priority;
-      },
-    };
   }
 
   #look(citation: ParsedCitation, asked: ReadonlySet<ListId>): ResolvedReference {
@@ -523,7 +547,7 @@ export class CatalogService {
         typeof target === 'string'
           ? { id: target }
           : { entry: this.#database.read(() => new CatalogReader(this.#store).toEntry(target)) },
-        this.#io(scope),
+        sourceIo(scope, this.#http),
       );
     } catch (error) {
       throwIfCancelled(scope);

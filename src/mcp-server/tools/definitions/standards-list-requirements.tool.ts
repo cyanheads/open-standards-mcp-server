@@ -7,8 +7,6 @@ import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { nearestSections } from '../../../domain/address.js';
 import { attributionFor } from '../../../domain/attribution.js';
-import { BODIES } from '../../../domain/bodies.js';
-import { currencyFor } from '../../../domain/currency.js';
 import { confirmText, decodeTextCursor, encodeTextCursor } from '../../../domain/cursor.js';
 import { keywordStrength } from '../../../domain/keywords.js';
 import type { ParsedDocument, RequirementStrength, Statement } from '../../../domain/model.js';
@@ -66,6 +64,7 @@ import {
   uncheckedText,
   unreadListNotices,
 } from '../wire/notices.js';
+import { settledDocument, unreadableDocument } from '../wire/one-text.js';
 import {
   sectionMiss,
   sectionMissSchema,
@@ -74,7 +73,6 @@ import {
   sectionStateShape,
 } from '../wire/section-ref.js';
 import { STRENGTHS, statementShape, wireStatement } from '../wire/statement.js';
-import { readFailure, unresolvedFailure } from '../wire/unresolved.js';
 
 const PAGE = { standard: 50, cap: 2000 };
 
@@ -190,12 +188,18 @@ const notListedSchema = z
       .describe(
         'How many there are: steps for algorithm_steps, blocks for code_blocks, words for lowercase_keywords, sections and struck sentences for withdrawn, pages for unread_pages, and sentences for the others. Absent when nobody knows.',
       ),
+    count_with_words: z
+      .number()
+      .optional()
+      .describe(
+        'How many of them have the words of contains, themselves or in what introduces them. Above 0, a rule on it can stand there. Given when the call has contains and count is known.',
+      ),
     note: z.string().describe('What it is, and how to see it.'),
     sections: z
       .array(z.string())
       .optional()
       .describe(
-        'The addresses of the sections it is in, for standards_get_sections. On the first page only.',
+        'The addresses of the sections it is in, for standards_get_sections. When the call has contains, only of those counted in count_with_words, and absent when there are none. On the first page only.',
       ),
   })
   .describe('Something that can hold requirements and is not in statements.');
@@ -229,7 +233,7 @@ const outputSchema = z.object({
   not_listed: z
     .array(notListedSchema)
     .describe(
-      'What this method leaves out and can hold requirements. It covers the sections the call names, or the whole document, whatever contains, keywords, and profile say. Read it before concluding that something is not required.',
+      'What this method leaves out and can hold requirements. Its counts cover the sections the call names, or the whole document, whatever contains, keywords, and profile say, and count_with_words says how much of it has the words of contains. Read it before concluding that something is not required.',
     ),
   convention: conventionSchema
     .optional()
@@ -273,11 +277,20 @@ function notListedRows(
   { document, entry, isReading }: WholeDocument,
   isFirstPage: boolean,
 ): NotListedRow[] {
-  const rows = notListed.flatMap(({ count, reason, sections }): NotListedRow[] =>
-    reason === 'unread_pages'
-      ? []
-      : [{ reason, count, note: NOTES[reason], ...(isFirstPage && { sections }) }],
-  );
+  const rows = notListed.flatMap((row): NotListedRow[] => {
+    const { count, having, reason } = row;
+    if (reason === 'unread_pages') return [];
+    const { sections } = having ?? row;
+    return [
+      known({
+        reason,
+        count,
+        count_with_words: having?.count,
+        note: NOTES[reason],
+        sections: isFirstPage && sections.length > 0 ? sections : undefined,
+      }),
+    ];
+  });
   if (!document.partial) return rows;
   const count = unreadPages(document, entry);
   return [...rows, known({ reason: 'unread_pages' as const, count, note: unreadNote(isReading) })];
@@ -286,6 +299,24 @@ function notListedRows(
 /** A document as `documents` of the searches takes it. */
 const citedAs = ({ entry, version }: Pick<WholeDocument, 'entry' | 'version'>) =>
   version ? `${entry.id}@${version.version}` : entry.id;
+
+/** What `not_listed` holds, and whether that has the words the call asks for. */
+function gapsNote(notListed: RequirementList['notListed'], isPartial: boolean): string {
+  const having = notListed.flatMap(({ having: { count = 0 } = {}, reason }) =>
+    count > 0 ? [{ count, reason }] : [],
+  );
+  const names = 'not_listed names what this list cannot show';
+  if (having.length > 0) {
+    const has = having.length === 1 && having[0]?.count === 1 ? 'has' : 'have';
+    const which = listed.format(having.map(({ count, reason }) => `${count} of its ${reason}`));
+    return `${names}, and ${which} ${has} these words: read the sections it names.`;
+  }
+  // Nobody knows what is on the pages that weren't read.
+  const isSilent = !isPartial && notListed.some((each) => each.having !== undefined);
+  return isSilent
+    ? 'not_listed counts what this list cannot show, and nothing there has these words.'
+    : `${names}.`;
+}
 
 /** What to know about a call that nothing fits: how many there are in all, and what to change to see some of them. */
 function emptyNotices(
@@ -306,7 +337,8 @@ function emptyNotices(
   const { id } = opened.entry;
   const { partial } = opened.document;
   const hasGaps = notListed.length > 0 || partial;
-  const elsewhere = `${hasGaps ? 'not_listed names what this list cannot show. ' : ''}For any mention at all, use standards_search_sections with documents set to ${citedAs(opened)}.`;
+  const gaps = hasGaps ? `${gapsNote(notListed, partial)} ` : '';
+  const elsewhere = `${gaps}For any mention at all, use standards_search_sections with documents set to ${citedAs(opened)}.`;
   const inPages = `In the pages of ${id} that were read,`;
   if (totalUnfiltered === 0) {
     const none = partial ? `${inPages} no sentence` : `No sentence of ${id}`;
@@ -333,6 +365,20 @@ function emptyNotices(
       ? `Leaving out one filter does not help. By itself, ${listed.format(remedy.alone.map(({ count, filter }) => `${names[filter]} finds ${count}`))}.`
       : undefined,
   ];
+}
+
+/** Statements that a word in quotes keeps out, since they have it in another form. */
+function otherFormsNotice(
+  { otherForms }: RequirementList,
+  { asWritten }: SearchQuery,
+): string | undefined {
+  if (otherForms === 0) return;
+  const words = listed.format(asWritten.map((word) => `"${word}"`));
+  const more =
+    otherForms === 1
+      ? '1 more statement that fits this call has'
+      : `${otherForms} more statements that fit this call have`;
+  return `${more} another form of ${words}. Without the quotes ${otherForms === 1 ? 'it is' : 'they are'} listed too.`;
 }
 
 /** Words of `contains` that were not looked for. */
@@ -414,7 +460,7 @@ export const standardsListRequirements = tool('standards_list_requirements', {
       'Addresses to list the requirements of, with everything nested under them: 15.6.4, an anchor, a heading, AC-2(3), 1.4.11. Leave it out for the whole document.',
     ),
     contains: optionalText(
-      'Words the statement, or the sentence that introduces it, must have, every one of them and in any form: cache also finds caching. Put a phrase in double quotes. Words such as "the" and "of" are not looked for outside a phrase.',
+      'Words the statement, or the sentence that introduces it, must have, every one of them and in any form: cache also finds caching. One word in double quotes has to stand there as written, in any case: "origin" does not find original. Put a phrase in double quotes too, and its words match in any form. Words such as "the" and "of" are not looked for outside a phrase.',
     ),
     keywords: optionalChoices(
       Object.values(KEYWORDS),
@@ -473,6 +519,7 @@ export const standardsListRequirements = tool('standards_list_requirements', {
       recovery:
         'Wait a minute and call again. The message names the publisher that did not answer.',
       retryable: true,
+      thrownBy: 'service',
     },
   ],
 
@@ -499,37 +546,17 @@ export const standardsListRequirements = tool('standards_list_requirements', {
     const scope = callScope(ctx);
     const named = await openOneDocument({ reference, sections, version }, services, scope);
     // What is nested in a named section can be on another page, and a count of all requirements needs all of them.
-    const opened = named.state === 'open' ? await readRest(named, services.library, scope) : named;
-    if (opened.state === 'unresolved') {
-      const failure = unresolvedFailure(reference, opened.answer, version);
-      throw ctx.fail(failure.reason, failure.message, failure.data, failure.options);
-    }
-    if (opened.state === 'failed') throw readFailure(opened.error);
+    const opened = settledDocument(
+      named.state === 'open' ? await readRest(named, services.library, scope) : named,
+      { reference, version },
+      ctx.fail,
+    );
     const { entry } = opened;
-    if (opened.state === 'late') {
-      const { name } = BODIES[entry.body];
-      throw ctx.fail(
-        'source_unavailable',
-        `${entry.id} could not be read from ${name} in time.`,
-        opened.isReading
-          ? { recovery: { hint: 'It is still being read. Call again in a minute.' } }
-          : undefined,
-      );
-    }
-
     const hasPage = catalog.sourceOf(entry.id)?.adapter.detail !== undefined;
     const notices = new Notices();
     const lists = { lists: catalog.lists(), showsStanding: false };
     if (opened.state === 'unreadable') {
-      const { version: named, why } = opened;
-      const shown: ShownDocument = {
-        entry,
-        attribution: attributionFor(entry),
-        currency: currencyFor(entry, named),
-        hasPage,
-        why,
-        ...(named && { version: named }),
-      };
+      const shown = unreadableDocument(opened, hasPage);
       notices.add(
         ...unreadListNotices(opened.unreadLists),
         ...documentNotices([shown], lists),
@@ -613,6 +640,7 @@ export const standardsListRequirements = tool('standards_list_requirements', {
       ...unreadListNotices(unreadLists),
       ...missingNotices(opened),
       ...emptyNotices(found, { contains, isAlone, names }, opened),
+      query && otherFormsNotice(found, query),
       ...(query && contains !== undefined ? leftOutNotices(contains, query) : []),
       undeclaredNotice(found.statements, opened),
       ...documentNotices([shown], lists),
@@ -674,6 +702,7 @@ export const standardsListRequirements = tool('standards_list_requirements', {
               line(
                 fact('not_listed', row.reason),
                 fact('count', row.count ?? 'unknown'),
+                fact('count_with_words', row.count_with_words),
                 plain(row.note),
                 codes('sections', row.sections),
               ),

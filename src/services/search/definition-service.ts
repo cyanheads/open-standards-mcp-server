@@ -16,7 +16,7 @@ import type {
 import { normaliseText, termKey } from '../../domain/text.js';
 import type { CatalogService } from '../catalog/catalog-service.js';
 import type { UnreadList } from '../catalog/list-loader.js';
-import { type Clock, SYSTEM_CLOCK, throwIfCancelled } from '../catalog/shared-loads.js';
+import { type Clock, SYSTEM_CLOCK, throwIfCancelled, within } from '../catalog/shared-loads.js';
 import type { LibraryService } from '../library/library-service.js';
 import type { CallScope } from '../sources/source-adapter.js';
 import type { CatalogStore } from '../store/catalog-store.js';
@@ -37,7 +37,6 @@ import {
   nothingSearched,
   readWhole,
   SearchReads,
-  within,
 } from './search-reads.js';
 import type { SearchFill } from './search-service.js';
 import { confirmCounts, decodeWalk, encodeWalk, type WalkStart } from './walk-cursor.js';
@@ -84,14 +83,22 @@ export interface DefinitionResult {
   stepsFollow: boolean;
 }
 
+/** A section whose heading is the term. */
+export interface HeadedSection {
+  document: DescribedDocument;
+  section: ParsedSection;
+}
+
 /** One page of definitions. */
 export interface DefinitionResults {
   /** By publisher, as the search ran. A publisher whose terms come from a list isn't complete before that list is read. Absent after the first page. */
   coverage?: BodyCoverage[];
-  /** The term as it was asked for first, then its other forms, and among these the newest document. */
+  /** In the order of `DefinitionStore.find()`. */
   definitions: DefinitionResult[];
   /** Those that `definitions` are from, in the order they first appear. */
   documents: DescribedDocument[];
+  /** Sections whose heading is the term, at most ten, those of current documents first and then the newest. They are looked for only on the first page, and only when nothing defines the term. */
+  headed: HeadedSection[];
   /** How many specifications' lists of marked terms have been read, of those there are. Absent when no list in scope comes in such parts, or it hasn't been read, and after the first page. */
   marked?: { read: number; total: number };
   nextCursor?: string;
@@ -110,6 +117,7 @@ export interface DefinitionResults {
 
 const TOOL = 'standards_find_definitions';
 const MOST_SIMILAR = 20;
+const MOST_HEADED = 10;
 /** Documents read for the words of the definitions a page shows, and the time for it. */
 const MOST_READ = 5;
 const WORDS_MS = 10_000;
@@ -182,7 +190,14 @@ export class DefinitionService {
       const { start, walk } = decodeWalk(TOOL, args, database.indexId, cursor);
       const scope = start.texts ? { entries: start.texts.map(({ rowid }) => rowid) } : index;
       const page = this.#page(term, scope, { after: walk, limit }, start, args);
-      return { ...page, notSearched: [], similarTerms: [], similarTotal: 0, unread: [] };
+      return {
+        ...page,
+        headed: [],
+        notSearched: [],
+        similarTerms: [],
+        similarTotal: 0,
+        unread: [],
+      };
     }
 
     const prepared = names
@@ -209,6 +224,7 @@ export class DefinitionService {
       return {
         ...page,
         coverage,
+        headed: page.total === 0 ? this.#headed(term, scope) : [],
         notSearched,
         similarTerms: similar.terms,
         similarTotal: similar.total,
@@ -281,7 +297,7 @@ export class DefinitionService {
     const wanted = [...catalog.entries(unread.slice(0, MOST_READ)).values()];
     const outcomes = await library.openMany(
       wanted.map((entry) => ({ entry })),
-      within(call, this.#clock, WORDS_MS),
+      within(call, WORDS_MS, this.#clock),
     );
     const late = outcomes.flatMap((outcome): CatalogEntry[] => {
       const isLate = outcome.state === 'late' || (outcome.state === 'open' && !outcome.stored);
@@ -320,6 +336,16 @@ export class DefinitionService {
         total: page.total,
         ...(nextCursor !== undefined && { nextCursor }),
       };
+    });
+  }
+
+  #headed(term: string, scope: DefinitionScope): HeadedSection[] {
+    const { documents, search } = this.#options;
+    const found = documents.sections(search.headed(term, scope, MOST_HEADED));
+    const described = this.#described.describe(found.map(({ document }) => document));
+    return found.flatMap(({ document: rowid, section }) => {
+      const document = described.get(rowid);
+      return document ? [{ document, section }] : [];
     });
   }
 

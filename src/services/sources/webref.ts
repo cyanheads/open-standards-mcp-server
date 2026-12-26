@@ -4,10 +4,11 @@
  */
 
 import { z } from '@cyanheads/mcp-ts-core';
-import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import type { Definition, SourceStamp } from '../../domain/model.js';
 import { w3cId } from '../../domain/reference/urls.js';
 import { termKey } from '../../domain/text.js';
+import { broken } from './shared/broken.js';
+import { oneLine } from './shared/one-line.js';
 import type { ListId, ListLoad, SourceAdapter, SourceIo } from './source-adapter.js';
 
 const LIST: ListId = 'webref';
@@ -18,9 +19,6 @@ type Edition = 'ed' | 'tr';
 
 /** Fewer files with terms than this are a broken index: there were 403 in December 2026. */
 const LEAST_PARTS = 300;
-
-const broken = (url: string, message: string, cause?: unknown) =>
-  serviceUnavailable(message, { reason: 'source_unavailable', url }, { cause });
 
 /** The entries whose text webref reads for Ecma, by its short name. An edition has no file: these are the drafts. */
 const ECMA: ReadonlyMap<string, string> = new Map([
@@ -122,7 +120,7 @@ function toDefinitions(marked: MarkedTerm, entryId: string): Definition[] {
   const { heading, href: url, id: anchor } = marked;
   const names = new Map<string, string>();
   for (const name of [...marked.linkingText, ...marked.localLinkingText]) {
-    const term = name.replace(/\s+/g, ' ').trim();
+    const term = oneLine(name);
     const key = termKey(term);
     if (term !== '' && !names.has(key)) names.set(key, term);
   }

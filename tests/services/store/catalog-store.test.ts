@@ -110,6 +110,7 @@ describe('an entry', () => {
     indexable: false,
     keywords: ['naïve', 'a, b'],
     newerInSeries: ['w3c-example-2', 'w3c-example-3'],
+    otherUrls: ['https://www.w3.org/TR/example/'],
     pages: [
       { id: 'start', path: 'index.html' },
       { id: 'more', path: 'more/', was: ['old.html', ''] },

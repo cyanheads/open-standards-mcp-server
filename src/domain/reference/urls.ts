@@ -84,6 +84,9 @@ export const w3cId = (shortName: string): string =>
 const DATED_TR = /^[a-z]+-(.+)-(\d{4})(\d{2})(\d{2})$/;
 
 const w3c: Reader = ([root, year, name], address) => {
+  if (root === 'tr' && address.path.length === 2 && year === 'wcag2') {
+    return { kind: 'series', body: 'w3c', series: 'wcag', version: '2' };
+  }
   const [, , y, m, d] =
     (root === 'tr' && /^\d{4}$/.test(year ?? '') && DATED_TR.exec(name ?? '')) || [];
   const version = y === undefined ? undefined : isoDate(`${y}-${m}-${d}`);
@@ -488,10 +491,12 @@ export function urlGuesses({ url }: Extract<ReferenceTarget, { kind: 'url' }>): 
     const name = isDated ? (DATED_TR.exec(third)?.[1] ?? third) : second;
     // Before 2000, an address without a date had a stage too: `/TR/REC-xml`.
     const short = name.replace(/^(?:rec|per|pr|cr|wd)-(?=.)/, '');
-    const own = inW3c(name, true);
+    const own = isDated ? inW3c(name, true) : inW3c(name, true).reverse();
     // A specification's id isn't always the short name in its address: `did-1.0` is at `/TR/did-core/`.
     const address: UrlGuess = { isSame: true, target: { kind: 'url', url: `w3.org/tr/${short}` } };
-    if (short !== name) return [...own, address, ...inW3c(short, true)];
+    if (short !== name) {
+      return [...own, address, ...(isDated ? inW3c(short, true) : inW3c(short, true).reverse())];
+    }
     return isDated ? [...own, address] : own;
   }
   // Pages about WCAG: `/WAI/WCAG22/Understanding/non-text-contrast`.

@@ -7,10 +7,11 @@ import type { ParsedSection } from '../../../domain/model.js';
 import { readUrl } from '../../../domain/reference/urls.js';
 import { isoDate } from '../../../domain/reference/versions.js';
 import { nameKey } from '../../../domain/text.js';
+import { broken } from '../shared/broken.js';
 import { readHtml, visibleText } from '../shared/html-reader.js';
 import { walkHtml } from '../shared/html-walk.js';
 import { xml2rfcProfile } from '../shared/profiles/xml2rfc-legacy.js';
-import { broken, FINAL, OBSOLETE, WITH_ERRATA } from './list.js';
+import { FINAL, OBSOLETE, WITH_ERRATA } from './list.js';
 
 export interface SpecificationPage {
   /** `YYYY-MM-DD` or `YYYY-MM`. Two drafts print no date. */

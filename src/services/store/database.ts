@@ -297,6 +297,14 @@ export class Database {
     return Number(row?.last) - count + 1;
   }
 
+  /** How much of the file, or of the memory in its place, is taken up. Pages that deleted rows have left don't count: new rows go there first, and the file never gets shorter. */
+  usedBytes(): number {
+    const row = this.prepare(
+      'SELECT (page_count - freelist_count) * page_size AS bytes FROM pragma_page_count, pragma_freelist_count, pragma_page_size',
+    ).get();
+    return Number(row?.bytes);
+  }
+
   /**
    * Deletes the files that earlier versions of the server left in the folder. A file stays while its own lease runs or any process has it open. A newer version's file is never touched.
    *

@@ -6,7 +6,7 @@
 import { BODIES } from '../bodies.js';
 import type { BodyId, CatalogEntry, Locator, ReferenceTarget, Resolution } from '../model.js';
 import { nameKey } from '../text.js';
-import { HAND_NAMES } from './names.js';
+import { HAND_NAMES, SHORT_FOR } from './names.js';
 import { type ParsedCitation, parseReference, placeOnPage } from './parse.js';
 import { urlBody, urlGuesses } from './urls.js';
 import { compareVersions, isoDate, lastDay } from './versions.js';
@@ -205,10 +205,23 @@ function versionInSeries(
   usual: CatalogEntry | undefined,
 ): ResolvedReference | undefined {
   const own = members.filter((entry) => isOwnVersion(entry, version));
-  const finished = own.find((entry) => !entry.currency.isDraft) ?? own[0];
+  // `SOAP 1.2` has four parts, and the usual one is the first of them.
+  const finished =
+    own.find(({ id, seriesDefault }) => seriesDefault || id === usual?.id) ??
+    own.find((entry) => !entry.currency.isDraft) ??
+    own[0];
   if (finished) return found([finished]);
 
   const published = members.filter((entry) => !entry.currency.isDraft);
+  // `/TR/WCAG2/` means the newest WCAG 2 Recommendation, never WCAG 3.0.
+  if (version === '2' && members.some((entry) => entry.series === 'wcag')) {
+    const newest = published
+      .filter(
+        (entry) => entry.currency.status === 'Recommendation' && entry.version?.startsWith('2.'),
+      )
+      .toSorted(newestFirst)[0];
+    if (newest) return found([newest]);
+  }
   // A patch only corrects its minor version, and both publishers call `3.1` the newest patch of it.
   if (/^\d+\.\d+$/.test(version)) {
     const patch = published
@@ -265,7 +278,14 @@ const isCorrections = ({ id }: CatalogEntry) => /-ERRATA(?=-|\d|$)/.test(id);
 const isLinkOnly = ({ body, series, textUrl }: CatalogEntry) =>
   body === 'oasis' && series === undefined && textUrl === undefined;
 
-/** Drops what is not in force where something else of the same name is, a list of corrections beside its standard, and an approval without a text beside a series, and keeps one entry of each series. */
+const isStandard = ({ currency }: CatalogEntry) => currency.status.startsWith('OASIS Standard');
+
+/** Whether an entry is an earlier version of another one that has the same name in a series of its own. As within a series, a standard gives way to none that isn't one. */
+const givesWayTo = (entry: CatalogEntry, later: CatalogEntry) =>
+  entry.currency.newerInSeries.some(({ document }) => document === later.id) &&
+  (isStandard(later) || !isStandard(entry));
+
+/** Drops what is not in force where something else of the same name is, a list of corrections beside its standard, an approval without a text beside a series, and an earlier version beside a later one, and keeps one entry of each series. */
 function settle(
   named: readonly CatalogEntry[],
   catalog: CatalogLookup,
@@ -299,21 +319,23 @@ function settle(
   }
 
   const bySeries = Map.groupBy(kept, ({ id, series }) => series ?? id);
-  const entries = [...bySeries.values()].flatMap((members) => {
+  const usual = [...bySeries.values()].flatMap((members) => {
     // A series can hold documents of other names, as W3C's `css` has CSS 2.1 beside the yearly snapshots, so its default answers only when it has this name too.
-    const usual =
+    const one =
       members.find(({ seriesDefault }) => seriesDefault) ??
       members.toSorted(
         (a, b) =>
           Number(a.currency.isDraft ?? false) - Number(b.currency.isDraft ?? false) ||
           newestFirst(a, b),
       )[0];
-    return usual ? [usual] : [];
+    return one ? [one] : [];
   });
-  return { entries, alsoNamed };
+  const entries = usual.filter((entry) => !usual.some((other) => givesWayTo(entry, other)));
+  const older = usual.filter((entry) => !entries.includes(entry));
+  return { entries, alsoNamed: [...alsoNamed, ...older.map(({ id }) => id)] };
 }
 
-/** The last document in an entry's chain of replacements that kept its title: RFC 9846 for RFC 8446. */
+/** The last document in an entry's chain of replacements that kept its title: RFC 9846 for RFC 8446. Another publisher's has the same name already, and `W3C Encoding` doesn't mean it. */
 function sameTitleSuccessor(entry: CatalogEntry, catalog: CatalogLookup): CatalogEntry | undefined {
   const title = nameKey(entry.title);
   const chain = new Set(
@@ -324,7 +346,7 @@ function sameTitleSuccessor(entry: CatalogEntry, catalog: CatalogLookup): Catalo
   );
   return [...chain]
     .map((id) => catalog.entry(id))
-    .findLast((later) => later !== undefined && nameKey(later.title) === title);
+    .findLast((later) => later?.body === entry.body && nameKey(later.title) === title);
 }
 
 function resolveId(
@@ -477,6 +499,9 @@ function lookUpName(key: string, catalog: CatalogLookup): CatalogEntry[] {
   const named = entriesNamed(key, catalog);
   if (named.length > 0) return [...named];
   const words = key.split(' ');
+  const [first = '', ...others] = words;
+  const full = SHORT_FOR.get(first);
+  if (full !== undefined) return lookUpName([full, ...others].join(' '), catalog);
   for (const [word, rest] of [
     [words[0], words.slice(1)],
     [words.at(-1), words.slice(0, -1)],
@@ -489,6 +514,8 @@ function lookUpName(key: string, catalog: CatalogLookup): CatalogEntry[] {
   const other = otherNumber(key);
   return other === undefined ? [] : [...entriesNamed(other, catalog)];
 }
+
+const isSetAside = ({ currency }: CatalogEntry) => currency.isCurrent === false;
 
 function resolveName(
   { key, version }: Extract<ReferenceTarget, { kind: 'name' }>,
@@ -504,22 +531,52 @@ function resolveName(
     return found(named);
   }
   const { entries, alsoNamed } = settle(named, catalog);
-  const [only] = entries;
+  // `OpenDocument 1.2` is one document, whatever parts of it have the same title. Another publisher's is no part.
+  const isOfOne = entries.every(({ body }) => body === entries[0]?.body);
+  const exact = isOfOne ? entries.filter(({ id }) => nameKey(id) === key) : [];
+  const [only] = exact.length === 1 ? exact : entries;
   if (!only) return undefined;
   if (version === undefined) {
-    if (entries.length > 1) return { outcome: 'ambiguous', candidates: entries };
-    return { ...found([only]), alsoNamed } as ResolvedReference;
+    if (entries.length > 1 && exact.length !== 1) {
+      return { outcome: 'ambiguous', candidates: entries };
+    }
+    // What a hand-written name leaves aside is said, as for any other name.
+    const retired = targets ? catalog.named(key).filter(isSetAside) : [];
+    const aside = new Set([...alsoNamed, ...retired.map(({ id }) => id)]);
+    aside.delete(only.id);
+    return { ...found([only]), alsoNamed: [...aside] } as ResolvedReference;
   }
 
   const wanted = version.toLowerCase();
-  const own = named.filter((entry) => isOwnVersion(entry, wanted));
+  // `UDDI 2.0` is what its title calls v2.
+  const isWanted = (entry: CatalogEntry) =>
+    isOwnVersion(entry, wanted) || compareVersions(entry.version ?? '', wanted) === 0;
+  const own = named.filter(isWanted);
   if (own.length === 1) return found(own);
-  if (entries.length > 1) return { outcome: 'ambiguous', candidates: entries };
+  // `ODF 1.3` is in four parts, each in a series of its own.
+  const inSeriesOf = (some: readonly CatalogEntry[]) =>
+    uniqueEntries(
+      some.flatMap(({ series }) =>
+        series === undefined ? [] : catalog.series(series).filter(isWanted),
+      ),
+    );
+  if (entries.length > 1) {
+    const parts = uniqueEntries([...own, ...inSeriesOf(entries)]);
+    if (parts.length === 1) return found(parts);
+    if (parts.length > 1) return { outcome: 'ambiguous', candidates: parts };
+    // `SCIM 2.0` is two RFCs, whose entries say no version. Only where each one says its own is this one missing.
+    return entries.every((entry) => entry.version !== undefined)
+      ? missing(entries, { missingVersion: version })
+      : { outcome: 'ambiguous', candidates: entries };
+  }
   const members = only.series === undefined ? [only] : catalog.series(only.series);
-  return (
-    versionInSeries(members, wanted, only) ??
-    missing(nearVersions(members, wanted), { missingVersion: version })
-  );
+  const at = versionInSeries(members, wanted, only);
+  if (at) return at;
+  const elsewhere = inSeriesOf(named);
+  if (elsewhere.length > 1) return { outcome: 'ambiguous', candidates: elsewhere };
+  return elsewhere.length === 1
+    ? found(elsewhere)
+    : missing(nearVersions(members, wanted), { missingVersion: version });
 }
 
 /** `ARIA 1.2`, `OIDC Core 1.0`: a name that no document has whole, with a version after it. */
@@ -675,7 +732,15 @@ export function resolveReference(
       result = byMentions;
       locator ??= mentioned;
     }
-  } else result = resolveTarget(target, catalog);
+  } else {
+    result = resolveTarget(target, catalog);
+    // OASIS has no parts of `SAML 1.1`, as it has of 2.0, but a document of that name.
+    const isExact =
+      target.kind === 'group' || (target.kind === 'series' && target.version !== undefined);
+    if (result.outcome === 'not_found' && isExact && written !== '') {
+      result = resolveName({ kind: 'name', key: nameKey(written) }, catalog) ?? result;
+    }
+  }
 
   const isNamed =
     target.kind === 'name' && (result.outcome === 'found' || result.outcome === 'ambiguous');

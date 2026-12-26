@@ -723,6 +723,14 @@ describe('the date of a release', () => {
     expect((await detailOf('OPENAPI-2.0')).detail?.published).toBe('2014-09-08');
   });
 
+  it('is asked for once, since a release never changes', async () => {
+    const { detail, entry } = await detailOf('OPENAPI-3.0.3');
+    const { io, requests } = fakeHosts({});
+    const dated = { ...entry, published: detail?.published ?? '' };
+    expect(await openapiAdapter.detail?.({ entry: dated }, io)).toEqual(detail);
+    expect(requests).toEqual([]);
+  });
+
   it('is not one of those in the text, the history, or the references', async () => {
     const text = '<p>A simple object to allow';
     const page = replaced(pageText('OPENAPI-3.0.3'), text, `<p>16 September 2012</p>${text}`);
