@@ -382,7 +382,9 @@ describe('loadList', () => {
       [releasesUrl(SPEC_REPO), releasesUrl(PROTO_REPO), treeUrl(SPEC_TAG)].sort(),
     );
     expect(rawCold.length).toBe(Object.keys(SPEC_FILES).length + 1);
-    expect(cold.requests.some(({ url }) => url.includes('opentelemetry.io'))).toBe(false);
+    expect(cold.requests.some(({ url }) => new URL(url).hostname === 'opentelemetry.io')).toBe(
+      false,
+    );
 
     const refresh = load({}, loaded.stamp.etag);
     const unchanged = await refresh.list;
