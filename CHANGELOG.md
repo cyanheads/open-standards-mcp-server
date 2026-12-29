@@ -2,6 +2,10 @@
 
 All notable changes to this project. Each entry links to its full per-version file in [changelog/](changelog/).
 
+## [0.2.1](changelog/0.2.x/0.2.1.md) — 2026-12-28
+
+OpenTelemetry/OTLP and ECMA-426 sources, errata paging in standards_get_documents, everyday protocol names, out-of-force Internet-Draft exclusion, NIST chain and DOI fixes, and PDF column bounds
+
 ## [0.2.0](changelog/0.2.x/0.2.0.md) — 2026-12-25 · ⚠️ Breaking
 
 RFC in-text definitions, NIST SP 800-171/172 requirements and FIPS announcements, W3C moved /TR/ shortlinks, WHATWG dated snapshots, merged table cells, currency flags on references, and optional requirements[].text

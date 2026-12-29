@@ -1,6 +1,6 @@
 # open-standards-mcp-server - Directory Structure
 
-Generated on: 2026-12-26 00:58:54
+Generated on: 2026-12-29 00:58:25
 
 ```text
 open-standards-mcp-server/
@@ -137,7 +137,6 @@ open-standards-mcp-server/
 │   ├── lint-mcp.ts
 │   ├── lint-packaging.ts
 │   ├── list-skills.ts
-│   ├── prune-musl-packages.ts
 │   ├── release-github.ts
 │   └── tree.ts
 ├── skills/
@@ -351,6 +350,7 @@ open-standards-mcp-server/
 │   │   │   ├── oci.ts
 │   │   │   ├── openapi.ts
 │   │   │   ├── openid.ts
+│   │   │   ├── opentelemetry.ts
 │   │   │   ├── registry.ts
 │   │   │   ├── source-adapter.ts
 │   │   │   ├── w3c.ts
@@ -448,10 +448,12 @@ open-standards-mcp-server/
 │   │   └── tools/
 │   │       ├── definitions/
 │   │       │   ├── input-schemas.test.ts
+│   │       │   ├── opentelemetry.tool.test.ts
 │   │       │   ├── standards-compare-versions.no-clamping.test.ts
 │   │       │   ├── standards-compare-versions.texts.test.ts
 │   │       │   ├── standards-compare-versions.tool.test.ts
 │   │       │   ├── standards-find-definitions.tool.test.ts
+│   │       │   ├── standards-get-documents.no-clamping.test.ts
 │   │       │   ├── standards-get-documents.reads.test.ts
 │   │       │   ├── standards-get-documents.rest.test.ts
 │   │       │   ├── standards-get-documents.tool.test.ts
@@ -639,6 +641,7 @@ open-standards-mcp-server/
 │       │   ├── oci.test.ts
 │       │   ├── openapi.test.ts
 │       │   ├── openid.test.ts
+│       │   ├── opentelemetry.test.ts
 │       │   ├── registry.test.ts
 │       │   ├── w3c.documents.test.ts
 │       │   ├── w3c.test.ts
