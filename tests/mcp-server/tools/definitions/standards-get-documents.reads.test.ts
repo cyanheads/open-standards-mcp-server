@@ -7,6 +7,7 @@ import '../tool-env.js';
 
 import { z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
+import { type Meter, type MeterProvider, metrics } from '@opentelemetry/api';
 import { describe, expect, it, vi } from 'vitest';
 import type { Erratum } from '../../../../src/domain/model.js';
 import { standardsGetDocuments } from '../../../../src/mcp-server/tools/definitions/standards-get-documents.tool.js';
@@ -238,6 +239,26 @@ describe('include', () => {
     expect((await lookUp({ references: ['RFC 1'] })).s.documents[0]).not.toHaveProperty('abstract');
   });
 
+  it('says none were reported when a document has zero errata, and omits errata for a publisher with no list', async () => {
+    await startTools({
+      ...rfcs(1, { errata: { list: [] } }),
+      w3c: shelf().w3c as FakeList,
+    });
+    const { notice, s, text } = await lookUp({
+      references: ['RFC 1', 'WCAG 2.2'],
+      include: ['errata'],
+    });
+    expect(notice).toEqual([]);
+    expect(s.documents[0]).toMatchObject({
+      id: 'RFC1',
+      errata: [],
+      errata_counts: { verified: 0, held: 0, reported: 0, rejected: 0 },
+    });
+    expect(text).toContain('errata: none were reported.');
+    expect(s.documents[1]).not.toHaveProperty('errata');
+    expect(s.documents[1]).not.toHaveProperty('errata_counts');
+  });
+
   it.each([
     [1, ['1', '2']],
     [undefined, ['1', '1.1', '2']],
@@ -344,6 +365,348 @@ describe('include', () => {
     ]);
     const day = await lookUp({ references: ['whatwg-url as of 2026-06-01'] });
     expect(day.s.references[0]).toMatchObject({ outcome: 'found', version: 'b2b2b2b' });
+  });
+});
+
+describe('errata paging', () => {
+  const makeErratum = (
+    entryId: string,
+    id: string,
+    status: Erratum['status'] = 'verified',
+  ): Erratum => ({
+    id,
+    entryId,
+    status,
+    sections: [],
+    url: `https://errata.test/${entryId}/${id}`,
+  });
+
+  const manyErrata = (
+    entryId: string,
+    count: number,
+    from = 1,
+    status: Erratum['status'] = 'verified',
+  ) => Array.from({ length: count }, (_, i) => makeErratum(entryId, `${from + i}`, status));
+
+  it('sorts IETF errata by status priority then numeric id, without mutating store order', async () => {
+    const raw: Erratum[] = [
+      makeErratum('RFC1', '1102', 'rejected'),
+      makeErratum('RFC1', '44', 'verified'),
+      makeErratum('RFC1', '1146', 'held'),
+      makeErratum('RFC1', '20', 'reported'),
+      makeErratum('RFC1', '100', 'reported'),
+      makeErratum('RFC1', '1132', 'held'),
+      makeErratum('RFC1', '9', 'verified'),
+      makeErratum('RFC1', '5', 'rejected'),
+    ];
+    const snapshot = raw.map(({ id }) => id);
+    await startTools(rfcs(1, { errata: { list: raw } }));
+    const { notice, s } = await lookUp({ references: ['RFC 1'], include: ['errata'] });
+    expect(notice).toEqual([]);
+    expect(s.documents[0]?.errata?.map(({ id, status }) => `${id}:${status}`)).toEqual([
+      '9:verified',
+      '44:verified',
+      '1132:held',
+      '1146:held',
+      '20:reported',
+      '100:reported',
+      '5:rejected',
+      '1102:rejected',
+    ]);
+    expect(s.documents[0]).not.toHaveProperty('errata_next_offset');
+    expect(raw.map(({ id }) => id)).toEqual(snapshot);
+  });
+
+  it('sorts OASIS SAML errata numerically across E-numbers and pages past 25', async () => {
+    const ids = [
+      'SAMLCore-E10',
+      'SAMLCore-E2',
+      'SAMLCore-E100',
+      'SAMLCore-E6',
+      'SAMLCore-E0',
+      ...Array.from({ length: 22 }, (_, i) => `SAMLCore-E${i + 11}`),
+    ];
+    await startTools({
+      oasis: {
+        bodies: ['oasis'],
+        entries: [listed('oasis', 'SAML-CORE-2.0', 'Assertions and Protocols for SAML V2.0')],
+        errata: { list: ids.map((id) => makeErratum('SAML-CORE-2.0', id, 'verified')) },
+      },
+    });
+    const page1 = await lookUp({ references: ['SAML-CORE-2.0'], include: ['errata'] });
+    expect(page1.s.documents[0]?.errata?.slice(0, 6).map(({ id }) => id)).toEqual([
+      'SAMLCore-E0',
+      'SAMLCore-E2',
+      'SAMLCore-E6',
+      'SAMLCore-E10',
+      'SAMLCore-E11',
+      'SAMLCore-E12',
+    ]);
+    expect(page1.s.documents[0]?.errata).toHaveLength(25);
+    expect(page1.s.documents[0]?.errata_next_offset).toBe(25);
+    expect(page1.text).toContain('errata_next_offset: 25');
+    expect(page1.notice).toEqual([
+      'SAML-CORE-2.0 has more errata. Pass errata_offset 25 to continue.',
+    ]);
+
+    const page2 = await lookUp({
+      references: ['SAML-CORE-2.0'],
+      include: ['errata'],
+      errata_offset: 25,
+    });
+    expect(page2.s.documents[0]?.errata?.map(({ id }) => id)).toEqual([
+      'SAMLCore-E32',
+      'SAMLCore-E100',
+    ]);
+    expect(page2.s.documents[0]).not.toHaveProperty('errata_next_offset');
+    expect(page2.notice).toEqual([]);
+  });
+
+  it('handles exact page boundary (25), last-item boundary (total - 1), and past-end (total and 0)', async () => {
+    await startTools(
+      rfcs(3, {
+        errata: {
+          list: [
+            ...manyErrata('RFC1', 25, 1),
+            ...manyErrata('RFC2', 26, 101),
+            ...manyErrata('RFC3', 1, 201),
+          ],
+        },
+      }),
+    );
+
+    const exact = await lookUp({ references: ['RFC 1'], include: ['errata'] });
+    expect(exact.s.documents[0]?.errata).toHaveLength(25);
+    expect(exact.s.documents[0]).not.toHaveProperty('errata_next_offset');
+    expect(exact.notice).toEqual([]);
+
+    const lastItem = await lookUp({
+      references: ['RFC 2'],
+      include: ['errata'],
+      errata_offset: 25,
+    });
+    expect(lastItem.s.documents[0]?.errata?.map(({ id }) => id)).toEqual(['126']);
+    expect(lastItem.s.documents[0]).not.toHaveProperty('errata_next_offset');
+    expect(lastItem.notice).toEqual([]);
+
+    const atEnd = await lookUp({
+      references: ['RFC 2'],
+      include: ['errata'],
+      errata_offset: 26,
+    });
+    expect(atEnd.s.documents[0]?.errata).toEqual([]);
+    expect(atEnd.s.documents[0]).not.toHaveProperty('errata_next_offset');
+    expect(atEnd.text).toContain('errata: none at this offset.');
+    expect(atEnd.text).not.toContain('errata: none were reported.');
+    expect(atEnd.notice).toEqual(['RFC2 has 26 errata, so errata_offset 26 is past the end.']);
+
+    const singular = await lookUp({
+      references: ['RFC 3'],
+      include: ['errata'],
+      errata_offset: 1,
+    });
+    expect(singular.s.documents[0]?.errata).toEqual([]);
+    expect(singular.text).toContain('errata: none at this offset.');
+    expect(singular.text).not.toContain('errata: none were reported.');
+    expect(singular.notice).toEqual(['RFC3 has 1 erratum, so errata_offset 1 is past the end.']);
+
+    const huge = await lookUp({
+      references: ['RFC 3'],
+      include: ['errata'],
+      errata_offset: 1e20,
+    });
+    expect(huge.s.documents[0]?.errata).toEqual([]);
+    expect(huge.s.documents[0]).not.toHaveProperty('errata_next_offset');
+    expect(huge.notice).toEqual([
+      'RFC3 has 1 erratum, so errata_offset 100000000000000000000 is past the end.',
+    ]);
+  });
+
+  it('pages multiple documents with mixed counts, outline_depth, and ignores documents past 5 or without lists', async () => {
+    const sections = ['1', '1.1', '2'].map((id) => section(id, `Part ${id}`, []));
+    const lists: FakeLists = {
+      ...rfcs(6, {
+        errata: {
+          list: [
+            ...manyErrata('RFC1', 5, 101),
+            ...manyErrata('RFC2', 4, 201),
+            ...manyErrata('RFC3', 1, 301),
+            // RFC4 has 0 errata
+            ...manyErrata('RFC5', 6, 501),
+            ...manyErrata('RFC6', 30, 601),
+          ],
+        },
+        texts: { RFC1: textOf('RFC1', sections) },
+      }),
+      w3c: shelf().w3c as FakeList,
+    };
+    await startTools(lists);
+
+    const got = await lookUp({
+      references: ['RFC 1', 'RFC 2', 'RFC 3', 'RFC 4', 'RFC 5', 'RFC 6'],
+      include: ['outline', 'errata'],
+      outline_depth: 1,
+      errata_limit: '2' as unknown as number,
+      errata_offset: '2' as unknown as number,
+    });
+
+    expect(got.s.documents[0]?.outline?.map((row) => row.section)).toEqual(['1', '2']);
+    expect(
+      got.s.documents.map(({ errata, errata_next_offset, id }) => [
+        id,
+        errata?.map(({ id: eid }) => eid),
+        errata_next_offset,
+      ]),
+    ).toEqual([
+      ['RFC1', ['103', '104'], 4],
+      ['RFC2', ['203', '204'], undefined],
+      ['RFC3', [], undefined],
+      ['RFC4', [], undefined],
+      ['RFC5', ['503', '504'], 4],
+      ['RFC6', undefined, undefined],
+    ]);
+    expect(got.s.documents[5]?.errata_counts?.verified).toBe(30);
+    expect(got.notice).toEqual([
+      'What include asked for was added to the first 5 documents. Name the others in another call.',
+      'RFC1 and RFC5 have more errata. Pass errata_offset 4 to continue.',
+      'RFC3 has 1 erratum, so errata_offset 2 is past the end.',
+      'RFC4 has 0 errata, so errata_offset 2 is past the end.',
+    ]);
+
+    // Publisher without an errata list emits no past-end notice when errata_offset > 0.
+    const noList = await lookUp({
+      references: ['WCAG 2.2'],
+      include: ['errata'],
+      errata_offset: 5,
+    });
+    expect(noList.notice).toEqual([]);
+    expect(noList.s.documents[0]).not.toHaveProperty('errata');
+  });
+
+  it('emits only the unread notice when errata cannot be read with a nonzero errata_offset', async () => {
+    await startTools(rfcs(1, { errata: { list: [], fails: 'error' } }));
+    const unread = await lookUp({
+      references: ['RFC 1'],
+      include: ['errata'],
+      errata_offset: 5,
+    });
+    expect(unread.notice).toEqual([
+      'The errata of IETF documents could not be read, so none are counted. Call again in a minute.',
+    ]);
+    expect(unread.s.documents[0]).not.toHaveProperty('errata');
+  });
+
+  it('clamps errata_limit over 500 with metric and notice, and ignores errata args without errata in include', async () => {
+    await startTools(rfcs(1, { errata: { list: manyErrata('RFC1', 501) } }));
+
+    const recorded: { name: string; value: number }[] = [];
+    const provider: MeterProvider = {
+      getMeter: () =>
+        ({
+          createCounter: (name: string) => ({
+            add: (value: number) => {
+              recorded.push({ name, value });
+            },
+          }),
+        }) as unknown as Meter,
+    };
+    metrics.setGlobalMeterProvider(provider);
+    try {
+      // Without errata in include: no clamping, no metric increment, no errata notices.
+      const ignored = await lookUp({
+        references: ['RFC 1'],
+        errata_limit: 999,
+        errata_offset: 50,
+      });
+      expect(ignored.notice).toEqual([]);
+      expect(ignored.s.documents[0]).not.toHaveProperty('errata');
+      expect(recorded).toEqual([]);
+
+      // With include: ['outline'] only: still ignored.
+      const outlineOnly = await lookUp({
+        references: ['RFC 1'],
+        include: ['outline'],
+        errata_limit: 600,
+        errata_offset: 1000,
+      });
+      expect(outlineOnly.notice).toEqual([]);
+      expect(recorded).toEqual([]);
+
+      // At exact cap (500): no clamping notice, no metric increment, continuation set.
+      const atCap = await lookUp({
+        references: ['RFC 1'],
+        include: ['errata'],
+        errata_limit: 500,
+      });
+      expect(atCap.s.documents[0]?.errata).toHaveLength(500);
+      expect(atCap.s.documents[0]?.errata_next_offset).toBe(500);
+      expect(atCap.notice).toEqual(['RFC1 has more errata. Pass errata_offset 500 to continue.']);
+      expect(recorded).toEqual([]);
+
+      // Over cap (501): clamped to 500, metric incremented once, notice names errata_limit.
+      const overCap = await lookUp({
+        references: ['RFC 1'],
+        include: ['errata'],
+        errata_limit: 501,
+      });
+      expect(overCap.s.documents[0]?.errata).toHaveLength(500);
+      expect(overCap.s.documents[0]?.errata_next_offset).toBe(500);
+      expect(overCap.notice).toEqual([
+        'errata_limit 501 was lowered to 500, the most one call returns.',
+        'RFC1 has more errata. Pass errata_offset 500 to continue.',
+      ]);
+      expect(recorded).toEqual([{ name: 'standards.limit.clamped', value: 1 }]);
+
+      // Blanks and spaced digits parse per wire/limits.ts.
+      const blanks = await lookUp({
+        references: ['RFC 1'],
+        include: ['errata'],
+        errata_limit: ' \t ' as unknown as number,
+        errata_offset: '' as unknown as number,
+      });
+      expect(blanks.s.documents[0]?.errata).toHaveLength(25);
+      expect(blanks.s.documents[0]?.errata_next_offset).toBe(25);
+
+      const spaced = await lookUp({
+        references: ['RFC 1'],
+        include: ['errata'],
+        errata_limit: ' 3 ' as unknown as number,
+        errata_offset: ' 0 ' as unknown as number,
+      });
+      expect(spaced.s.documents[0]?.errata?.map(({ id }) => id)).toEqual(['1', '2', '3']);
+      expect(spaced.s.documents[0]?.errata_next_offset).toBe(3);
+    } finally {
+      metrics.disable();
+    }
+  });
+
+  it.each<[Record<string, unknown>, string]>([
+    [{ errata_limit: 0 }, 'errata_limit'],
+    [{ errata_limit: -1 }, 'errata_limit'],
+    [{ errata_limit: '-1' }, 'errata_limit'],
+    [{ errata_limit: 2.5 }, 'errata_limit'],
+    [{ errata_limit: '2.5' }, 'errata_limit'],
+    [{ errata_limit: 'ten' }, 'errata_limit'],
+    [{ errata_limit: '0x10' }, 'errata_limit'],
+    [{ errata_limit: '1e3' }, 'errata_limit'],
+    [{ errata_offset: -1 }, 'errata_offset'],
+    [{ errata_offset: '-1' }, 'errata_offset'],
+    [{ errata_offset: '-0' }, 'errata_offset'],
+    [{ errata_offset: 2.5 }, 'errata_offset'],
+    [{ errata_offset: '2.5' }, 'errata_offset'],
+    [{ errata_offset: 'ten' }, 'errata_offset'],
+    [{ errata_offset: '0x10' }, 'errata_offset'],
+    [{ errata_offset: '1e3' }, 'errata_offset'],
+  ])('refuses invalid paging input %j before I/O', async (bad, field) => {
+    const world = await startTools(rfcs(1));
+    const got = await refusal(standardsGetDocuments, {
+      references: ['RFC 1'],
+      include: ['errata'],
+      ...(bad as Partial<Input>),
+    });
+    expect(got.code).toBe(JsonRpcErrorCode.InvalidParams);
+    expect(got.message).toContain(field);
+    expect(world.asked).toEqual([]);
   });
 });
 

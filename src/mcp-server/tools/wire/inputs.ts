@@ -117,11 +117,19 @@ export const flag = (standard: boolean, description: string) =>
     .prefault(standard)
     .describe(description);
 
-/** A whole number from 1 up, however large. JSON Schema calls it a `number`, so the field that uses it says `type: 'integer'` in its `meta()`: `z.int()` would refuse and advertise a maximum. */
-export const wholeNumber = () =>
+/** A blank is a number that wasn't given. Digits sent as text are the number they spell, as they would be if the framework read the field. */
+export function readWholeNumber(value: unknown, standard: number): unknown {
+  if (typeof value !== 'string') return value;
+  const text = value.trim();
+  if (text === '') return standard;
+  return String(Number(text)) === text ? Number(text) : value;
+}
+
+/** A whole number from `minimum` up, however large. JSON Schema calls it a `number`, so the field that uses it says `type: 'integer'` in its `meta()`: `z.int()` would refuse and advertise a maximum. */
+export const wholeNumber = (minimum = 1) =>
   z
     .number()
-    .min(1)
+    .min(minimum)
     .check(({ issues, value }) => {
       if (Number.isInteger(value)) return;
       issues.push({ code: 'custom', input: value, message: 'Send a whole number.' });

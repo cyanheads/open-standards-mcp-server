@@ -133,7 +133,15 @@ function expectRef(part: Part, name: string, ref: Fields): void {
 }
 
 /** What `standards_get_documents` adds to a card. How it is shown is for the tests of that tool. */
-const ADDED = ['authors', 'citation', 'errata', 'errata_counts', 'outline', 'versions'];
+const ADDED = [
+  'authors',
+  'citation',
+  'errata',
+  'errata_counts',
+  'errata_next_offset',
+  'outline',
+  'versions',
+];
 
 /** A card of `documents`. `quoted` is what stands in a fence after it and is no part of it. */
 function expectCard(part: Part, card: Card, quoted: readonly unknown[]): void {

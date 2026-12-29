@@ -83,6 +83,22 @@ describe('limit', () => {
     );
     expect(required).not.toContain('limit');
   });
+
+  it('of standards_get_documents errata paging says its defaults and cap', () => {
+    const { properties, required = [] } = emitted(standardsGetDocuments);
+    expect(properties.errata_limit).toMatchObject({ type: 'integer', minimum: 1, default: 25 });
+    expect(properties.errata_limit?.description).toContain('25 unless given, and 500 at most.');
+    expect(properties.errata_limit).not.toHaveProperty('maximum');
+    expect(properties.errata_offset).toEqual({
+      type: 'integer',
+      minimum: 0,
+      default: 0,
+      description:
+        'How many errata to skip for each document when include has errata. 0 unless given. Pass errata_next_offset from the page before to continue. Ignored unless include has errata.',
+    });
+    expect(required).not.toContain('errata_limit');
+    expect(required).not.toContain('errata_offset');
+  });
 });
 
 /** More documents than any page holds by default, and one with more sections than any page may hold. */
@@ -141,6 +157,28 @@ describe('a page', () => {
       expect(code).toBe(JsonRpcErrorCode.InvalidParams);
       expect(message).toContain('limit');
     }
+    expect(world.asked).toEqual([]);
+  });
+
+  it.each([0, -3, 1.5, Number.NaN])('cannot have %d errata per document', async (errata_limit) => {
+    const world = await startTools({});
+    const { code, message } = await refusal(standardsGetDocuments, {
+      references: ['RFC 1'],
+      errata_limit,
+    });
+    expect(code).toBe(JsonRpcErrorCode.InvalidParams);
+    expect(message).toContain('errata_limit');
+    expect(world.asked).toEqual([]);
+  });
+
+  it.each([-1, 1.5, Number.NaN])('cannot skip %d errata', async (errata_offset) => {
+    const world = await startTools({});
+    const { code, message } = await refusal(standardsGetDocuments, {
+      references: ['RFC 1'],
+      errata_offset,
+    });
+    expect(code).toBe(JsonRpcErrorCode.InvalidParams);
+    expect(message).toContain('errata_offset');
     expect(world.asked).toEqual([]);
   });
 });

@@ -14,6 +14,25 @@ const STATUSES = [
   'rejected',
 ] as const satisfies readonly Erratum['status'][];
 
+const STATUS_RANK: Record<Erratum['status'], number> = {
+  verified: 0,
+  held: 1,
+  reported: 2,
+  rejected: 3,
+};
+
+const ID_ORDER = new Intl.Collator('en', { numeric: true });
+
+/** Accepted errata first (verified, held, reported, rejected), then numeric id order. */
+export function sortErrata(errata: readonly Erratum[]): Erratum[] {
+  return errata.toSorted(
+    (a, b) =>
+      STATUS_RANK[a.status] - STATUS_RANK[b.status] ||
+      ID_ORDER.compare(a.id, b.id) ||
+      (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+  );
+}
+
 const erratumShape = {
   id: z.string().describe("The publisher's number for the erratum."),
   status: z

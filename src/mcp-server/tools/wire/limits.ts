@@ -7,7 +7,7 @@ import { type Context, z } from '@cyanheads/mcp-ts-core';
 import { validationError } from '@cyanheads/mcp-ts-core/errors';
 import { createCounter } from '@cyanheads/mcp-ts-core/utils';
 import { getServerConfig } from '../../../config/server-config.js';
-import { wholeNumber } from './inputs.js';
+import { readWholeNumber, wholeNumber } from './inputs.js';
 
 /** How much a page of one tool holds. */
 export interface PageSize {
@@ -15,14 +15,6 @@ export interface PageSize {
   cap: number;
   /** When the call gives none. */
   standard: number;
-}
-
-/** A blank is a limit that wasn't given. Digits sent as text are the number they spell, as they would be if the framework read the field. */
-function read(value: unknown, standard: number): unknown {
-  if (typeof value !== 'string') return value;
-  const text = value.trim();
-  if (text === '') return standard;
-  return String(Number(text)) === text ? Number(text) : value;
 }
 
 /**
@@ -37,16 +29,21 @@ function isCapEnforced(): boolean {
 }
 
 /**
- * The `limit` field. It takes any whole number from 1 up, however large: `clampLimit()` deals with the cap. `rows` names what a page is counted in.
+ * The `limit` field. It takes any whole number from 1 up, however large: `clampLimit()` deals with the cap. `rows` names what a page is counted in, and `note` adds any further guidance.
  *
  * The cap is advertised as a maximum only where the operator has a larger value refused.
  */
-export const limitInput = ({ cap, standard }: PageSize, rows: string) =>
+export const limitInput = ({ cap, standard }: PageSize, rows: string, note?: string) =>
   z
-    .preprocess((value) => read(value, standard), wholeNumber())
+    .preprocess((value) => readWholeNumber(value, standard), wholeNumber())
     .prefault(standard)
     .meta({
-      description: `The most ${rows} to return. ${standard} unless given, and ${cap} at most.`,
+      description: [
+        `The most ${rows} to return. ${standard} unless given, and ${cap} at most.`,
+        note,
+      ]
+        .filter(Boolean)
+        .join(' '),
       type: 'integer',
       ...(isCapEnforced() && { maximum: cap }),
     });
@@ -66,17 +63,18 @@ export function clampLimit(
   asked: number,
   { cap }: Pick<PageSize, 'cap'>,
   ctx: Pick<Context, 'log'>,
+  name = 'limit',
 ): { limit: number; notice?: string } {
   if (asked <= cap) return { limit: asked };
   if (!getServerConfig().clampLimits) {
-    throw validationError(`limit ${asked} is over ${cap}, the most one call returns.`, {
+    throw validationError(`${name} ${asked} is over ${cap}, the most one call returns.`, {
       reason: 'invalid_input',
     });
   }
-  ctx.log.info('Lowered a limit to the cap', { asked, cap });
+  ctx.log.info('Lowered a limit to the cap', { asked, cap, name });
   clamped.add(1);
   return {
     limit: cap,
-    notice: `limit ${asked} was lowered to ${cap}, the most one call returns.`,
+    notice: `${name} ${asked} was lowered to ${cap}, the most one call returns.`,
   };
 }

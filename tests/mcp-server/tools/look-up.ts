@@ -57,29 +57,49 @@ const referencePart = (row: Row, cards: readonly Card[]): Part => {
 };
 
 /** What the tool adds to a card, as the last items of its list. */
-const addedItems = ({ authors, citation, errata, errata_counts, outline, versions }: Card) => [
-  ...(authors ? [`authors: ${authors.join(', ')}`] : []),
-  `citation: ${citation}`,
-  ...(errata_counts ? [`errata_counts: ${counted(errata_counts)}`] : []),
-  ...(versions ?? []).map((each) =>
-    line(
-      `versions: ‹${each.version}› [${href(each.url)}](${href(each.url)})`,
-      each.published && `published: ${each.published}`,
-      each.status && `status: ${each.status}`,
+const addedItems = ({
+  authors,
+  citation,
+  errata,
+  errata_counts,
+  errata_next_offset,
+  outline,
+  versions,
+}: Card) => {
+  const totalErrata =
+    errata_counts === undefined
+      ? 0
+      : errata_counts.verified +
+        errata_counts.held +
+        errata_counts.reported +
+        errata_counts.rejected;
+  return [
+    ...(authors ? [`authors: ${authors.join(', ')}`] : []),
+    `citation: ${citation}`,
+    ...(errata_counts ? [`errata_counts: ${counted(errata_counts)}`] : []),
+    ...(versions ?? []).map((each) =>
+      line(
+        `versions: ‹${each.version}› [${href(each.url)}](${href(each.url)})`,
+        each.published && `published: ${each.published}`,
+        each.status && `status: ${each.status}`,
+      ),
     ),
-  ),
-  ...(versions?.length === 0 ? ['versions: none are listed.'] : []),
-  ...(outline ?? []).map((row) =>
-    line(
-      `outline: ${named(row)}`,
-      `depth: ${row.depth}`,
-      `role: ${row.role}`,
-      row.level && `level: ${row.level}`,
-      `subsections: ${row.subsections}`,
+    ...(versions?.length === 0 ? ['versions: none are listed.'] : []),
+    ...(outline ?? []).map((row) =>
+      line(
+        `outline: ${named(row)}`,
+        `depth: ${row.depth}`,
+        `role: ${row.role}`,
+        row.level && `level: ${row.level}`,
+        `subsections: ${row.subsections}`,
+      ),
     ),
-  ),
-  ...(errata?.length === 0 ? ['errata: none were reported.'] : []),
-];
+    ...(errata?.length === 0
+      ? [totalErrata > 0 ? 'errata: none at this offset.' : 'errata: none were reported.']
+      : []),
+    ...(errata_next_offset === undefined ? [] : [`errata_next_offset: ${errata_next_offset}`]),
+  ];
+};
 
 /** Calls the tool, and finds in `content[]` exactly what `structuredContent` has, in its order. `call()` compares the cards themselves. */
 export async function lookUp(input: Input, options?: Options): Promise<Got> {

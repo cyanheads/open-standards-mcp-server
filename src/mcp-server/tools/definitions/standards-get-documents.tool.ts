@@ -6,7 +6,7 @@
 import { tool, z } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { BODIES } from '../../../domain/bodies.js';
-import type { Locator } from '../../../domain/model.js';
+import type { Erratum, Locator } from '../../../domain/model.js';
 import { outlineOf } from '../../../domain/reading.js';
 import type { VersionList } from '../../../services/catalog/catalog-service.js';
 import {
@@ -46,9 +46,16 @@ import {
   documentCardSchema,
   standingShape,
 } from '../wire/document-card.js';
-import { errataCounts, errataCountsSchema, erratumSchema, wireErratum } from '../wire/errata.js';
-import { optionalChoices, references, wholeNumber } from '../wire/inputs.js';
+import {
+  errataCounts,
+  errataCountsSchema,
+  erratumSchema,
+  sortErrata,
+  wireErratum,
+} from '../wire/errata.js';
+import { optionalChoices, readWholeNumber, references, wholeNumber } from '../wire/inputs.js';
 import { known } from '../wire/known.js';
+import { clampLimit, limitInput } from '../wire/limits.js';
 import {
   documentNotices,
   Notices,
@@ -75,6 +82,8 @@ const MOST_CHECKED = 100;
 /** How many documents `include` adds to. */
 const MOST_INCLUDED = 5;
 const OUTLINE_DEPTH = 2;
+/** How many errata one call returns for each included document. */
+const ERRATA_PAGE = { standard: 25, cap: 500 };
 
 const listed = new Intl.ListFormat('en');
 
@@ -197,7 +206,15 @@ const documentSchema = documentCardSchema
     errata: z
       .array(erratumSchema)
       .optional()
-      .describe('For include errata: every erratum reported on it, whatever became of it.'),
+      .describe(
+        'For include errata: one page of errata reported on it, accepted first (verified, held, reported, rejected), then by number. Starts at errata_offset, up to errata_limit.',
+      ),
+    errata_next_offset: z
+      .number()
+      .optional()
+      .describe(
+        'For include errata: pass as errata_offset to read the next page of errata. Absent on the last page.',
+      ),
   })
   .describe('A document, whether it still stands, and the credit its text needs.');
 
@@ -220,6 +237,12 @@ interface Extras {
   /** `include` applies to it. */
   isIncluded: boolean;
   versions?: VersionList;
+}
+
+/** Which slice of each included document's sorted errata to return. */
+interface ErrataWindow {
+  limit: number;
+  offset: number;
 }
 
 /** True or false when it is so for all the documents a reference names, or for one of them. */
@@ -340,15 +363,32 @@ function citationOf(
   return [...parts.filter(Boolean).map((part) => `${part.replace(/\.$/, '')}.`), url].join(' ');
 }
 
+function sliceErrata(errata: readonly Erratum[], { limit, offset }: ErrataWindow) {
+  const sorted = sortErrata(errata);
+  const end = offset + limit;
+  return {
+    errata: sorted.slice(offset, end).map(wireErratum),
+    nextOffset: end < sorted.length ? end : undefined,
+  };
+}
+
 function toDocumentRow(
   document: CheckedDocument,
   { errata, isIncluded, versions }: Extras,
-  { depth, include }: { depth: number; include: ReadonlySet<string> },
+  {
+    depth,
+    errataWindow,
+    include,
+  }: { depth: number; errataWindow?: ErrataWindow | undefined; include: ReadonlySet<string> },
 ): DocumentRow {
   const { entry, text } = document;
   const wants = (what: string) => isIncluded && include.has(what);
   const own = shownOf(document);
   const base = documentCard(own);
+  const errataPage =
+    wants('errata') && errata.state === 'read' && errataWindow
+      ? sliceErrata(errata.errata, errataWindow)
+      : undefined;
   return known({
     ...base,
     authors: entry.authors,
@@ -373,7 +413,8 @@ function toDocumentRow(
           )
         : undefined,
     abstract: wants('abstract') ? entry.abstract : undefined,
-    errata: wants('errata') && errata.state === 'read' ? errata.errata.map(wireErratum) : undefined,
+    errata: errataPage?.errata,
+    errata_next_offset: errataPage?.nextOffset,
   });
 }
 
@@ -424,11 +465,43 @@ async function extrasOf(
   };
 }
 
+/** Paging notices for included errata: whether another page exists, and any document where `errata_offset` is past the end. */
+function errataNotices(
+  first: readonly CheckedDocument[],
+  extras: readonly Extras[],
+  window: ErrataWindow | undefined,
+): string[] {
+  if (!window) return [];
+  const nextOffset = window.offset + window.limit;
+  const more = new Set<string>();
+  const pastEnd: string[] = [];
+  for (const [i, { entry }] of first.entries()) {
+    const errata = extras[i]?.errata;
+    if (errata?.state !== 'read') continue;
+    const total = errata.errata.length;
+    if (nextOffset < total) more.add(entry.id);
+    else if (window.offset > 0 && window.offset >= total) {
+      pastEnd.push(
+        `${entry.id} has ${total} ${total === 1 ? 'erratum' : 'errata'}, so errata_offset ${window.offset} is past the end.`,
+      );
+    }
+  }
+  return [
+    ...(more.size > 0
+      ? [
+          `${listed.format([...more])} ${more.size === 1 ? 'has' : 'have'} more errata. Pass errata_offset ${nextOffset} to continue.`,
+        ]
+      : []),
+    ...pastEnd,
+  ];
+}
+
 /** What `include` asked for and the result doesn't have, or has only in part. */
 function includeNotices(
   documents: readonly CheckedDocument[],
   extras: readonly Extras[],
   include: ReadonlySet<string>,
+  errataWindow?: ErrataWindow,
 ): (string | undefined)[] {
   const first = documents.slice(0, MOST_INCLUDED);
   const without = include.has('outline')
@@ -462,6 +535,7 @@ function includeNotices(
         ? `The errata of ${BODIES[entry.body].name} documents could not be read, so none are counted. Call again in a minute.`
         : undefined,
     ),
+    ...errataNotices(first, extras, errataWindow),
   ];
 }
 
@@ -499,7 +573,23 @@ const referenceLines = (row: ReferenceRow, documents: readonly DocumentRow[]): s
 };
 
 const documentLines = (document: DocumentRow): string => {
-  const { abstract, authors, citation, errata, errata_counts, outline, versions } = document;
+  const {
+    abstract,
+    authors,
+    citation,
+    errata,
+    errata_counts,
+    errata_next_offset,
+    outline,
+    versions,
+  } = document;
+  const totalErrata =
+    errata_counts === undefined
+      ? 0
+      : errata_counts.verified +
+        errata_counts.held +
+        errata_counts.reported +
+        errata_counts.rejected;
   const extra: Part[] = [
     field('authors', (authors ?? []).map(plain).join(', ')),
     field('citation', plain(citation)),
@@ -521,7 +611,9 @@ const documentLines = (document: DocumentRow): string => {
         fact('subsections', section.subsections),
       ),
     ),
-    errata?.length === 0 && 'errata: none were reported.',
+    errata?.length === 0 &&
+      (totalErrata > 0 ? 'errata: none at this offset.' : 'errata: none were reported.'),
+    fact('errata_next_offset', errata_next_offset),
   ];
   return blocks(
     card(document, extra),
@@ -554,6 +646,19 @@ export const standardsGetDocuments = tool('standards_get_documents', {
         description: `How many levels of headings the outline has. ${OUTLINE_DEPTH} unless given. A number above the depth of the document returns every section.`,
         type: 'integer',
       }),
+    errata_limit: limitInput(
+      ERRATA_PAGE,
+      'errata per document',
+      'Ignored unless include has errata.',
+    ),
+    errata_offset: z
+      .preprocess((value) => readWholeNumber(value, 0), wholeNumber(0))
+      .prefault(0)
+      .meta({
+        description:
+          'How many errata to skip for each document when include has errata. 0 unless given. Pass errata_next_offset from the page before to continue. Ignored unless include has errata.',
+        type: 'integer',
+      }),
   }),
   output: outputSchema,
   enrichment: noticeEnrichment,
@@ -562,7 +667,7 @@ export const standardsGetDocuments = tool('standards_get_documents', {
     {
       reason: 'invalid_input',
       code: JsonRpcErrorCode.ValidationError,
-      when: 'Every reference is blank',
+      when: 'Every reference is blank, or errata_limit is over the cap where the operator refuses that',
       recovery:
         'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.',
     },
@@ -572,9 +677,14 @@ export const standardsGetDocuments = tool('standards_get_documents', {
     if (input.references.length === 0) {
       throw ctx.fail('invalid_input', 'references holds no citation: each item is blank.');
     }
+    const include = new Set<string>(input.include);
+    const clamped = include.has('errata')
+      ? clampLimit(input.errata_limit, ERRATA_PAGE, ctx, 'errata_limit')
+      : undefined;
+    const errataWindow =
+      clamped === undefined ? undefined : { limit: clamped.limit, offset: input.errata_offset };
     const services = getServices();
     const scope = callScope(ctx);
-    const include = new Set<string>(input.include);
     const deferred = input.references.slice(MOST_CHECKED);
     const checked = await checkCitations(
       input.references.slice(0, MOST_CHECKED),
@@ -591,10 +701,11 @@ export const standardsGetDocuments = tool('standards_get_documents', {
 
     const notices = new Notices();
     notices.add(
+      clamped?.notice,
       deferred.length > 0
         ? `${deferred.length} references were not looked up. Pass deferred as references to continue.`
         : undefined,
-      ...includeNotices(documents, extras, include),
+      ...includeNotices(documents, extras, include, errataWindow),
       ...checked.results.flatMap(({ outcome, unreadLists }) =>
         outcome === 'unresolved' ? [] : unreadListNotices(unreadLists),
       ),
@@ -611,6 +722,7 @@ export const standardsGetDocuments = tool('standards_get_documents', {
       documents: documents.map((document, i) =>
         toDocumentRow(document, extras[i] ?? { errata: { state: 'none' }, isIncluded: false }, {
           depth: input.outline_depth,
+          errataWindow,
           include,
         }),
       ),
