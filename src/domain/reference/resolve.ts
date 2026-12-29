@@ -6,10 +6,10 @@
 import { BODIES } from '../bodies.js';
 import type { BodyId, CatalogEntry, Locator, ReferenceTarget, Resolution } from '../model.js';
 import { nameKey } from '../text.js';
-import { HAND_NAMES, SHORT_FOR } from './names.js';
+import { HAND_NAMES, type NameTarget, SHORT_FOR } from './names.js';
 import { type ParsedCitation, parseReference, placeOnPage } from './parse.js';
 import { urlBody, urlGuesses } from './urls.js';
-import { compareVersions, isoDate, lastDay } from './versions.js';
+import { compareVersions, ECMA_YEARLY, isoDate, lastDay } from './versions.js';
 
 /**
  * What the resolver asks the catalog. Each method is a read by exact key from an index, in memory or on disk, and none waits for a request.
@@ -122,6 +122,7 @@ function versionStyle(entry: CatalogEntry): 'named' | 'revision' | 'commit' | un
     case 'w3c':
     case 'openid':
     case 'oasis':
+    case 'opentelemetry':
       return 'named';
     case 'whatwg':
     case 'mcp':
@@ -179,6 +180,7 @@ function atVersion(entry: CatalogEntry, version: string): ResolvedReference | un
     (entry.body === 'oasis' && /^[a-z]+\d*$/.test(version)) ||
     (entry.body === 'openid' && /^(?:final|id\d+|errata\d+|\d{2})$/.test(version));
   if (isStage) return byName();
+  if (entry.body === 'opentelemetry' && /^\d+(?:\.\d+)+$/.test(version)) return byName();
   // A printing by its file name. The one in force is the entry itself, which has that name as an alias.
   if (entry.body === 'json-schema' && PRINTING.test(version)) {
     return entry.aliases.some((alias) => alias.toLowerCase() === version)
@@ -231,9 +233,10 @@ function versionInSeries(
     if (patch) return found([patch]);
   }
 
-  // A year is the name of an Ecma edition and not a date, and the one after the latest is still a draft.
-  const latest = usual?.body === 'ecma' ? usual.published?.slice(0, 4) : undefined;
-  if (latest !== undefined && /^\d{4}$/.test(version) && version > latest) {
+  // A year is the name of an Ecma edition and not a date, and the one after the latest of a yearly standard is still a draft.
+  if (usual?.body === 'ecma' && /^\d{4}$/.test(version)) {
+    const latest = usual.published?.slice(0, 4);
+    if (!ECMA_YEARLY.has(usual.series ?? '') || latest === undefined) return undefined;
     const draft = members.find((entry) => entry.currency.isDraft);
     return draft && Number(version) === Number(latest) + 1 ? found([draft]) : undefined;
   }
@@ -476,16 +479,40 @@ const PUBLISHER_WORDS: ReadonlyMap<string, BodyId> = new Map<string, BodyId>([
   ['oasis', 'oasis'],
 ]);
 
-/** Every entry with exactly this key, by hand or in the catalog. The hand-written names say which document people mean, so they go first. */
-function entriesNamed(key: string, catalog: CatalogLookup): readonly CatalogEntry[] {
+/** An Internet-Draft that is no longer in force: Expired, Replaced, Withdrawn, or published as an RFC (where `isDraft` is false). */
+const isDeadDraft = ({ body, currency, id }: CatalogEntry) =>
+  body === 'ietf' && id.startsWith('draft-') && currency.isCurrent === false;
+
+interface NameLookup {
+  /** Publisher when narrowed by a leading or trailing publisher word (`W3C Encoding`, `IETF SNMP`). */
+  body?: BodyId;
+  /** Out-of-force Internet-Drafts matching this name, kept aside as fallback candidates when `entries` is empty. */
+  deadDrafts: CatalogEntry[];
+  /** Live or non-dead-draft entries that can answer this name. */
+  entries: CatalogEntry[];
+  /** Set when `entries` came from `HAND_NAMES`. */
+  hand?: { key: string; targets: readonly NameTarget[] };
+}
+
+/** Every entry with exactly this key, by hand or in the catalog. The hand-written names say which document people mean, so they go first. Out-of-force Internet-Drafts from catalog aliases are kept aside so they never answer as live matches or block fallbacks. */
+function entriesNamed(key: string, catalog: CatalogLookup): NameLookup {
   const targets = HAND_NAMES.get(key);
-  if (!targets) return catalog.named(key);
-  return uniqueEntries(
-    targets.flatMap((target) => {
-      const result = resolveTarget(target, catalog);
-      return result.outcome === 'found' ? result.entries : [];
-    }),
-  );
+  if (targets) {
+    const entries = uniqueEntries(
+      targets.flatMap((target) => {
+        const result = resolveTarget(target, catalog);
+        return result.outcome === 'found' ? result.entries : [];
+      }),
+    );
+    return { entries, deadDrafts: [], ...(entries.length > 0 && { hand: { key, targets } }) };
+  }
+  const entries: CatalogEntry[] = [];
+  const deadDrafts: CatalogEntry[] = [];
+  for (const entry of catalog.named(key)) {
+    if (isDeadDraft(entry)) deadDrafts.push(entry);
+    else entries.push(entry);
+  }
+  return { entries, deadDrafts };
 }
 
 /** The key with its last word in the other number: `json web token` for `json web tokens`. Undefined for a short word, since `HTTPS` is no plural. */
@@ -495,24 +522,69 @@ function otherNumber(key: string): string | undefined {
 }
 
 /** Every entry a key names, as it is written, with its publisher beside it, or in the other number. */
-function lookUpName(key: string, catalog: CatalogLookup): CatalogEntry[] {
-  const named = entriesNamed(key, catalog);
-  if (named.length > 0) return [...named];
+function lookUpName(key: string, catalog: CatalogLookup): NameLookup {
+  const exact = entriesNamed(key, catalog);
+  if (exact.entries.length > 0) return exact;
+  const deadDrafts = [...exact.deadDrafts];
+
   const words = key.split(' ');
   const [first = '', ...others] = words;
   const full = SHORT_FOR.get(first);
-  if (full !== undefined) return lookUpName([full, ...others].join(' '), catalog);
+  if (full !== undefined) {
+    const expanded = lookUpName([full, ...others].join(' '), catalog);
+    if (expanded.entries.length > 0) return expanded;
+    deadDrafts.push(...expanded.deadDrafts);
+    return { entries: [], deadDrafts: uniqueEntries(deadDrafts) };
+  }
+
   for (const [word, rest] of [
     [words[0], words.slice(1)],
     [words.at(-1), words.slice(0, -1)],
   ] as const) {
     const body = PUBLISHER_WORDS.get(word ?? '');
     if (body === undefined || rest.length === 0) continue;
-    const own = entriesNamed(rest.join(' '), catalog).filter((entry) => entry.body === body);
-    if (own.length > 0) return own;
+    const sub = entriesNamed(rest.join(' '), catalog);
+    const own = sub.entries.filter((entry) => entry.body === body);
+    if (own.length > 0) {
+      return { entries: own, deadDrafts: [], body, ...(sub.hand && { hand: sub.hand }) };
+    }
+    deadDrafts.push(...sub.deadDrafts.filter((entry) => entry.body === body));
   }
+
   const other = otherNumber(key);
-  return other === undefined ? [] : [...entriesNamed(other, catalog)];
+  if (other !== undefined) {
+    const sub = entriesNamed(other, catalog);
+    if (sub.entries.length > 0) return sub;
+    deadDrafts.push(...sub.deadDrafts);
+  }
+  return { entries: [], deadDrafts: uniqueEntries(deadDrafts) };
+}
+
+/** Candidates for a name carried only by out-of-force Internet-Drafts: deduplicated catalog entries at the end of their `superseded_by` chains first, then the drafts themselves. */
+function deadDraftCandidates(key: string, catalog: CatalogLookup): CatalogEntry[] {
+  if (!/[\p{L}\p{N}]/u.test(key)) return [];
+  const { deadDrafts } = lookUpName(key, catalog);
+  if (deadDrafts.length === 0) return [];
+  const ordered = deadDrafts.toSorted(
+    (a, b) =>
+      Number(a.currency.status !== 'RFC') - Number(b.currency.status !== 'RFC') ||
+      (b.published ?? '').localeCompare(a.published ?? '', 'en') ||
+      a.id.localeCompare(b.id, 'en'),
+  );
+  const successors = uniqueEntries(
+    ordered.flatMap((entry) =>
+      entry.currency.supersededBy.flatMap(({ document }) =>
+        document === undefined ? [] : (catalog.entry(document) ?? []),
+      ),
+    ),
+  ).toSorted(
+    (a, b) =>
+      Number(a.currency.isCurrent === false) - Number(b.currency.isCurrent === false) ||
+      Number(a.currency.isDraft === true) - Number(b.currency.isDraft === true) ||
+      (b.published ?? '').localeCompare(a.published ?? '', 'en') ||
+      a.id.localeCompare(b.id, 'en'),
+  );
+  return uniqueEntries([...successors, ...ordered]);
 }
 
 const isSetAside = ({ currency }: CatalogEntry) => currency.isCurrent === false;
@@ -522,12 +594,11 @@ function resolveName(
   catalog: CatalogLookup,
 ): ResolvedReference | undefined {
   if (!/[\p{L}\p{N}]/u.test(key)) return undefined;
-  const named = lookUpName(key, catalog);
+  const { body, entries: named, hand } = lookUpName(key, catalog);
   if (named.length === 0) return undefined;
 
-  const targets = HAND_NAMES.get(key);
   // A name for a group is found with all of its members.
-  if (targets?.length === 1 && targets[0]?.kind === 'group' && version === undefined) {
+  if (hand?.targets.length === 1 && hand.targets[0]?.kind === 'group' && version === undefined) {
     return found(named);
   }
   const { entries, alsoNamed } = settle(named, catalog);
@@ -540,8 +611,17 @@ function resolveName(
     if (entries.length > 1 && exact.length !== 1) {
       return { outcome: 'ambiguous', candidates: entries };
     }
-    // What a hand-written name leaves aside is said, as for any other name.
-    const retired = targets ? catalog.named(key).filter(isSetAside) : [];
+    // What a hand-written name leaves aside is said, as for any other name, excluding out-of-force Internet-Drafts.
+    const retired = hand
+      ? catalog
+          .named(hand.key)
+          .filter(
+            (entry) =>
+              isSetAside(entry) &&
+              !isDeadDraft(entry) &&
+              (body === undefined || entry.body === body),
+          )
+      : [];
     const aside = new Set([...alsoNamed, ...retired.map(({ id }) => id)]);
     aside.delete(only.id);
     return { ...found([only]), alsoNamed: [...aside] } as ResolvedReference;
@@ -593,8 +673,8 @@ function resolveNumberedName(
 function nearNames(key: string, catalog: CatalogLookup): CatalogEntry[] {
   const words = key.split(' ');
   for (let count = words.length - 1; count >= words.length / 2 && count > 0; count--) {
-    const named = lookUpName(words.slice(0, count).join(' '), catalog);
-    if (named.length > 0) return settle(named, catalog).entries.slice(0, 10);
+    const { entries } = lookUpName(words.slice(0, count).join(' '), catalog);
+    if (entries.length > 0) return settle(entries, catalog).entries.slice(0, 10);
   }
   return [];
 }
@@ -691,7 +771,7 @@ function resolveTarget(target: ReferenceTarget, catalog: CatalogLookup): Resolve
     case 'url':
       return resolveUrl(target, catalog);
     case 'name':
-      return resolveName(target, catalog) ?? missing([]);
+      return resolveName(target, catalog) ?? missing(deadDraftCandidates(target.key, catalog));
     case 'uncovered':
       return { outcome: 'not_covered', body: target.body, near: [] };
     default:
@@ -725,12 +805,26 @@ export function resolveReference(
       result = resolveSeries({ kind: 'series', body: 'mcp', series: 'MCP' }, catalog);
       locator = placeOnPage(citation.page, locator);
     } else {
-      const { mentioned, ...byMentions } = resolveMentions(citation, catalog) ?? {
-        ...missing(nearNames(target.key, catalog)),
-        mentioned: undefined,
+      const dead = () => {
+        const direct = deadDraftCandidates(target.key, catalog);
+        return direct.length > 0
+          ? direct
+          : whole !== undefined
+            ? deadDraftCandidates(whole, catalog)
+            : [];
       };
-      result = byMentions;
-      locator ??= mentioned;
+      const mentions = resolveMentions(citation, catalog);
+      if (mentions) {
+        const { mentioned, ...byMentions } = mentions;
+        result =
+          byMentions.outcome === 'not_found'
+            ? { ...byMentions, near: uniqueEntries([...dead(), ...byMentions.near]) }
+            : byMentions;
+        locator ??= mentioned;
+      } else {
+        const candidates = dead();
+        result = missing(candidates.length > 0 ? candidates : nearNames(target.key, catalog));
+      }
     }
   } else {
     result = resolveTarget(target, catalog);

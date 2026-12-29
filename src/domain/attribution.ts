@@ -25,7 +25,10 @@ function termsAddress(entry: CatalogEntry, document?: Pick<ParsedDocument, 'sect
   );
   if (section) return section.url;
   const url = entry.textUrl ?? entry.url;
-  const { fragment } = licenceInDocument;
+  const fragment =
+    typeof licenceInDocument.fragment === 'function'
+      ? licenceInDocument.fragment(entry)
+      : licenceInDocument.fragment;
   return fragment === undefined ? url : `${url.replace(/#.*$/, '')}#${fragment}`;
 }
 

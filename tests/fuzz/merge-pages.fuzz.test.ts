@@ -3,7 +3,7 @@
  * @module tests/fuzz/merge-pages.fuzz.test
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { ParsedSection } from '../../src/domain/model.js';
 import { mergePages } from '../../src/services/library/merge-pages.js';
@@ -36,12 +36,12 @@ const outline = fc
 const ENTRY = { id: 'X', published: '2020-01-01' };
 
 describe('mergePages()', () => {
-  it('gives back the order of the document, with every section once', () => {
-    fc.assert(
+  it('gives back the order of the document, with every section once', async () => {
+    await fc.assert(
       fc.property(
         outline,
-        fc.infiniteStream(fc.boolean()),
-        fc.infiniteStream(fc.boolean()),
+        fc.iterator(fc.boolean(), { minLength: Number.POSITIVE_INFINITY }),
+        fc.iterator(fc.boolean(), { minLength: Number.POSITIVE_INFINITY }),
         fc.boolean(),
         (numbers, cuts, sides, hasEnds) => {
           const pages: ParsedSection[][] = [];

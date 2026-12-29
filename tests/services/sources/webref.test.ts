@@ -63,15 +63,15 @@ describe('the indexes', () => {
     }));
   const index = (results: readonly Specification[], etag?: string) =>
     file(JSON.stringify({ type: 'crawl', title: 'Reffy crawl', results }), etag);
-  /** The excerpts name 16 files that are read. */
-  const READ = 16;
+  /** The excerpts name 17 files that are read. */
+  const READ = 17;
   const indexes = (total = 300, ed = living, tr = published) => ({
     [ED]: index(ed, ED_ETAG),
     [TR]: index([...tr, ...filler(total - READ)], TR_ETAG),
   });
 
   const WHATWG = ['webref/ed/fetch', 'webref/ed/infra', 'webref/ed/url'];
-  const ECMA = ['webref/ed/ecmascript', 'webref/ed/ecma-402'];
+  const ECMA = ['webref/ed/ecmascript', 'webref/ed/ecma-402', 'webref/ed/ecma-426'];
 
   it('name the files for documents of the catalog, those of finished standards first', async () => {
     const { parts = [], ...list } = await load('webref', indexes());
@@ -124,8 +124,8 @@ describe('the indexes', () => {
   it('leave out a document that no list has, and one that marks no terms', async () => {
     const named = (results: readonly Specification[], name: string) =>
       results.find(({ shortname }) => shortname === name);
-    // Other publishers' documents, a proposal of TC39's beside its two standards, and a draft of a W3C document at its editors'.
-    for (const name of ['av1-avif', 'rfc9110', 'ecma-426', 'gpc']) {
+    // Other publishers' documents, and a draft of a W3C document at its editors'.
+    for (const name of ['av1-avif', 'rfc9110', 'gpc']) {
       expect(named(living, name)?.dfns).toBe(`dfns/${name}.json`);
     }
     expect(named(published, 'rdf11-n-quads')).toMatchObject({
@@ -144,7 +144,6 @@ describe('the indexes', () => {
     for (const part of [
       'webref/ed/av1-avif',
       'webref/ed/rfc9110',
-      'webref/ed/ecma-426',
       'webref/ed/gpc',
       'webref/tr/rdf11-n-quads',
       'webref/tr/av1-spec',
@@ -154,7 +153,7 @@ describe('the indexes', () => {
       expect(parts).not.toContain(part);
     }
     // Those without a status are as useful as the least.
-    expect(parts.slice(14, 18)).toStrictEqual([
+    expect(parts.slice(15, 19)).toStrictEqual([
       'webref/tr/no-release',
       'webref/tr/null-release',
       'webref/tr/css-2022',
@@ -169,7 +168,7 @@ describe('the indexes', () => {
     expect(requests).toStrictEqual([{ url: ED }, { url: TR }]);
   });
 
-  it('are whole from 300 files on, with WHATWG’s and both of Ecma’s', async () => {
+  it('are whole from 300 files on, with WHATWG’s and all three of Ecma’s', async () => {
     const without = (...names: string[]) =>
       living.filter(({ shortname }) => !names.includes(shortname));
     await expect(load('webref', indexes(299))).rejects.toMatchObject(
@@ -178,6 +177,7 @@ describe('the indexes', () => {
     for (const ed of [
       without('fetch', 'infra', 'url'),
       without('ecma-402'),
+      without('ecma-426'),
       without('ecmascript'),
     ]) {
       expect(ed.length).toBeLessThan(living.length);
@@ -360,6 +360,7 @@ describe('the terms of a specification', () => {
     ['webref/ed/fetch', 'whatwg-fetch'],
     ['webref/ed/ecmascript', 'ECMA262-draft'],
     ['webref/ed/ecma-402', 'ECMA402-draft'],
+    ['webref/ed/ecma-426', 'ECMA426-draft'],
     ['webref/tr/json-ld11', 'json-ld11'],
     // The id of a short name that has only letters.
     ['webref/tr/webtransport', 'w3c-webtransport'],

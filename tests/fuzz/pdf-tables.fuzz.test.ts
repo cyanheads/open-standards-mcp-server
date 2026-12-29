@@ -3,7 +3,7 @@
  * @module tests/fuzz/pdf-tables
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { PageRow } from '../../src/services/sources/shared/pdf/page-rows.js';
 import type { Rule } from '../../src/services/sources/shared/pdf/page-rules.js';
@@ -67,8 +67,8 @@ const shuffled = <T>(things: readonly T[], seed: number): T[] =>
     .map(({ thing }) => thing);
 
 describe('a table with borders', () => {
-  it('has every text in the cell it stands in', () => {
-    fc.assert(
+  it('has every text in the cell it stands in', async () => {
+    await fc.assert(
       fc.property(table, ({ drawn, isLined, seed, xs, ys }) => {
         const lined = isLined ? ys : [ys[0] ?? 0, ys.at(-1) ?? 0];
         const rules = {
@@ -151,9 +151,9 @@ const rows = fc
   });
 
 describe('a table without borders', () => {
-  it('has all the text of its rows, and no other', () => {
+  it('has all the text of its rows, and no other', async () => {
     let tables = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(rows, (page) => {
         for (const first of page.keys()) {
           const found = tableAt(page, first, STYLES, 'any');

@@ -175,6 +175,12 @@ describe('pairSections', () => {
       expect(
         pairs(side('graphql:2021/graphql', [...old]), side('graphql:2026/graphql', [...newer])),
       ).toEqual(['anchor: 4.1 → 4.2']);
+      expect(
+        pairs(
+          side('opentelemetry:OTEL-TRACE-SDK', [...old], '1.63.0'),
+          side('opentelemetry:OTEL-TRACE-SDK', [...newer], '1.64.0'),
+        ),
+      ).toEqual(['anchor: 4.1 → 4.2']);
     });
 
     it('does not in another series, without a series, or where an anchor holds a number', () => {

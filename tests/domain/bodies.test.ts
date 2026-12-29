@@ -18,6 +18,9 @@ describe('bodyForInput', () => {
     ['oidc', 'openid'],
     ['FIPS', 'nist'],
     ['JSON-Schema', 'json-schema'],
+    ['opentelemetry', 'opentelemetry'],
+    ['OTel', 'opentelemetry'],
+    ['OTLP', 'opentelemetry'],
   ])('reads %j as %s', (word, body) => {
     expect(bodyForInput(word)).toBe(body);
   });
@@ -50,11 +53,13 @@ describe('canTextChange', () => {
 
   it('is false for a publisher that gives every text its own address', () => {
     // An Internet-Draft's next revision has a new number, so a draft of the IETF doesn't change either.
-    expect([can('ietf', true), can('w3c', true), can('openapi', false)]).toEqual([
-      false,
-      false,
-      false,
-    ]);
+    expect([
+      can('ietf', true),
+      can('w3c', true),
+      can('openapi', false),
+      can('opentelemetry', true),
+      can('opentelemetry', false),
+    ]).toEqual([false, false, false, false, false]);
   });
 
   it('is true for a text edited in place, finished or not', () => {

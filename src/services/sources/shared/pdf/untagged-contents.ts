@@ -101,8 +101,12 @@ export function inOneColumn(rows: readonly PageRow[], styles: FontStyles): reado
   const starts = beside.length > 0 ? beside : betweenOthers(rows);
   if (starts.length === 0) return rows;
   const border = Math.min(...starts) - SAME_COLUMN;
-  const isListed = (row: PageRow) => CONTENTS_LINE.test(lineOf(row).text);
-  const first = rows.findIndex((row) => isListed(row) || TWO_ENTRIES.test(lineOf(row).text));
+  const isListed = (row: PageRow) => {
+    const { text } = lineOf(row);
+    return CONTENTS_LINE.test(text) || TWO_ENTRIES.test(text);
+  };
+  const first = rows.findIndex(isListed);
+  if (first === -1) return rows;
   const last = rows.findLastIndex(isListed);
   const part = (isOwn: (run: TextRun) => boolean) =>
     rows.slice(first, last + 1).flatMap((row) => {

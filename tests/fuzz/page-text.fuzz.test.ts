@@ -3,7 +3,7 @@
  * @module tests/fuzz/page-text
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { readPagedHtml, readPagedText } from '../../src/services/sources/shared/page-text.js';
 import { expectCostRatio } from '../helpers/cpu-cost.js';
@@ -132,10 +132,10 @@ const asHtml = (pages: readonly TypedLine[][]) =>
     .join('\n<hr class="noprint"/>');
 
 describe('a typed document', () => {
-  it('has its sections, paragraphs, and items again, wherever its pages end', () => {
+  it('has its sections, paragraphs, and items again, wherever its pages end', async () => {
     let insideText = 0;
     let withContents = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(part, { minLength: 3, maxLength: 9 }),
         fc.boolean(),
@@ -252,8 +252,8 @@ const line = fc.oneof(
 const plain = (all: readonly string[]) => all.filter((word) => /\p{L}{3}/u.test(word));
 
 describe('lines of any kind', () => {
-  it('lose no word, on one page', () => {
-    fc.assert(
+  it('lose no word, on one page', async () => {
+    await fc.assert(
       fc.property(fc.array(line, { minLength: 1, maxLength: 60 }), (lines) => {
         const text = lines.join('\n');
         fc.pre(/\S/.test(text));
@@ -270,9 +270,9 @@ describe('lines of any kind', () => {
     );
   });
 
-  it('are the same in HTML as in a text file', () => {
+  it('are the same in HTML as in a text file', async () => {
     const escaped = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(line, { minLength: 1, maxLength: 40 }), (lines) => {
         const text = lines.join('\n');
         fc.pre(/\S/.test(text));

@@ -64,6 +64,24 @@ const MORE_EXAMPLES: readonly (Omit<CitationExample, 'resolvesTo'> & { id?: stri
   { body: 'oasis', form: 'Numbered requirement of MQTT', example: 'MQTT-3.1.0-2' },
   { body: 'mcp', form: 'Page', example: 'MCP server/tools', id: 'MCP' },
   { body: 'mcp', form: 'Extension', example: 'MCP Tasks', id: 'MCP-TASKS' },
+  {
+    body: 'opentelemetry',
+    form: 'Name',
+    example: 'OpenTelemetry Trace SDK',
+    id: 'OTEL-TRACE-SDK',
+  },
+  {
+    body: 'opentelemetry',
+    form: 'Short name',
+    example: 'OTel Metrics API',
+    id: 'OTEL-METRICS-API',
+  },
+  {
+    body: 'opentelemetry',
+    form: 'Address',
+    example: 'https://opentelemetry.io/docs/specs/otel/trace/sdk/',
+    id: 'OTEL-TRACE-SDK',
+  },
 ];
 
 const PLACES: Readonly<Record<Locator['kind'], string>> = {

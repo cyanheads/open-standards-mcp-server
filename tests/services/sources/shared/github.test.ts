@@ -201,6 +201,15 @@ describe('the files of a repository', () => {
     expect(requests).toEqual([{ url }]);
   });
 
+  it('can list files at a specific tag ref', async () => {
+    const tagUrl = `https://api.github.com/repos/${repo}/git/trees/v1.64.0?recursive=1`;
+    const { io, requests } = at(tagUrl, json(answer));
+    const result = await repositoryFiles({ repo, ref: 'v1.64.0' }, io);
+    expect(result.commit).toBe(EXTENSIONS['ext-auth']);
+    expect(result.paths).toContain('README.md');
+    expect(requests).toEqual([{ url: tagUrl }]);
+  });
+
   it('are not taken from a list that GitHub cut short', async () => {
     const short = answer.replace('"truncated":false', '"truncated":true');
     expect(short).not.toBe(answer);

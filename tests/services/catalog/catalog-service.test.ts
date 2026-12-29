@@ -4,9 +4,29 @@
  */
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import type { DocumentVersion, Erratum } from '../../../src/domain/model.js';
+import { card } from '../../../src/mcp-server/tools/render/card.js';
+import { documentCard } from '../../../src/mcp-server/tools/wire/document-card.js';
+import { CatalogService } from '../../../src/services/catalog/catalog-service.js';
+import { entryFacts } from '../../../src/services/catalog/entry-facts.js';
+import { checkCitations } from '../../../src/services/library/citation-check.js';
+import { LibraryService } from '../../../src/services/library/library-service.js';
+import { nistAdapter } from '../../../src/services/sources/nist.js';
 import type { ListedEntry } from '../../../src/services/sources/source-adapter.js';
+import { CatalogStore } from '../../../src/services/store/catalog-store.js';
+import { Database } from '../../../src/services/store/database.js';
+import { DefinitionStore } from '../../../src/services/store/definition-store.js';
+import { DocumentStore } from '../../../src/services/store/document-store.js';
+import { type FakePage, fakeHosts } from '../../helpers/fake-hosts.js';
+import {
+  CSRC,
+  csrcPages,
+  htmlPage,
+  pageText,
+  replaced,
+  unreplacedPage,
+} from '../../helpers/nist-site.js';
 import {
   at,
   caller,
@@ -1028,5 +1048,503 @@ describe('what the store has', () => {
       checkedAt: at(DAY),
       supersededBy: [{ document: 'RFC3', title: 'The third', via: ['RFC2'] }],
     });
+  });
+});
+
+describe('NIST withdrawn publication chains', () => {
+  const pub = (path: string) => `${CSRC}/pubs/${path}`;
+
+  /** Real NIST adapter, CatalogService, CatalogStore, and LibraryService over captured pages. */
+  async function openNistWorld(extraPages: Record<string, FakePage> = {}) {
+    const pages: Record<string, FakePage> = {
+      ...csrcPages(),
+      [pub('sp/800/67/final')]: htmlPage(pageText('sp800-67')),
+      [pub('sp/800/67/r1/final')]: htmlPage(pageText('sp800-67r1')),
+      [pub('sp/800/67/r2/final')]: htmlPage(pageText('sp800-67r2')),
+      [pub('sp/800/64/final')]: htmlPage(pageText('sp800-64')),
+      [pub('sp/800/64/r1/final')]: htmlPage(pageText('sp800-64r1')),
+      [pub('sp/800/64/r2/final')]: htmlPage(pageText('sp800-64r2')),
+      [pub('sp/800/21/final')]: htmlPage(pageText('sp800-21')),
+      [pub('sp/800/21/e2/final')]: htmlPage(pageText('sp800-21-e2')),
+      [pub('sp/800/14/final')]: htmlPage(pageText('sp800-14')),
+      [pub('fips/46-3/final')]: htmlPage(pageText('fips46-3')),
+      [pub('sp/800/50/r1/final')]: unreplacedPage('SP 800-50 Rev. 1'),
+      [pub('sp/800/171/r3/final')]: unreplacedPage('SP 800-171 Rev. 3'),
+      [pub('sp/800/175/a/final')]: unreplacedPage('SP 800-175A'),
+      [pub('sp/800/175/b/final')]: htmlPage(
+        replaced(
+          replaced(pageText('fips186-4'), 'FIPS 186-4\r\n', 'NIST SP 800-175B\r\n'),
+          'href="/pubs/fips/186-5/final"',
+          'href="/pubs/sp/800/175/b/r1/final"',
+        ),
+      ),
+      [pub('sp/800/175/b/r1/final')]: unreplacedPage('SP 800-175B Rev. 1'),
+      ...extraPages,
+    };
+    const clock = new FakeClock();
+    const { io, requests } = fakeHosts(pages);
+    const database = await Database.open(newFolder());
+    if (database.problem) throw new Error(`The database is in memory: ${database.problem}.`);
+    const entries = new CatalogStore(database, entryFacts);
+    const definitions = new DefinitionStore(database);
+    const documents = new DocumentStore(database);
+    const catalog = new CatalogService({
+      adapters: [nistAdapter],
+      clock,
+      database,
+      definitions,
+      http: io.http,
+      store: entries,
+    });
+    const library = new LibraryService({
+      catalog,
+      clock,
+      database,
+      definitions,
+      documents,
+      entries,
+      http: io.http,
+    });
+    onTestFinished(async () => {
+      await library.close();
+      await catalog.close();
+      if (database.lease.held) await database.lease.release();
+      database.close();
+    });
+    await catalog.load({ gives: 'entries' }, caller(clock).scope);
+    requests.length = 0;
+    return {
+      catalog,
+      clock,
+      database,
+      entries,
+      library,
+      requests,
+      urls: () => requests.map(({ url }) => url),
+    };
+  }
+
+  it('keeps in-force numbers, single-edition cross-series withdrawn, and unreplaced withdrawn unchanged', async () => {
+    const world = await openNistWorld();
+    const inForce = await checkCitations(
+      ['SP 800-53', 'SP 800-171'],
+      { texts: 0 },
+      world,
+      caller(world.clock).scope,
+    );
+    expect(inForce.results.map((r) => r.documents[0]?.entry.id)).toEqual([
+      'SP800-53r5',
+      'SP800-171r3',
+    ]);
+    // SP 800-53r5 and SP 800-171r3 are listed; checkCitations only checks their pages because standingOnPageOnly is true.
+    world.requests.length = 0;
+
+    const singleCross = await checkCitations(
+      ['SP 800-16'],
+      { texts: 0 },
+      world,
+      caller(world.clock).scope,
+    );
+    expect(world.urls()).toEqual([pub('sp/800/16/final'), pub('sp/800/50/r1/final')]);
+    expect(singleCross.documents[0]).toMatchObject({
+      entry: { id: 'SP800-16' },
+      currency: {
+        isCurrent: false,
+        status: 'Withdrawn',
+        withdrawnOn: '2024-09-12',
+        supersededBy: [
+          {
+            document: 'SP800-50r1',
+            title: 'Building a Cybersecurity and Privacy Learning Program',
+            url: pub('sp/800/50/r1/final'),
+          },
+        ],
+      },
+    });
+    world.requests.length = 0;
+
+    const noSuccessor = await checkCitations(
+      ['SP 800-14', 'FIPS 46-3'],
+      { texts: 0 },
+      world,
+      caller(world.clock).scope,
+    );
+    expect(world.urls()).toEqual([pub('sp/800/14/final'), pub('fips/46-3/final')]);
+    expect(
+      noSuccessor.documents.map(({ entry, currency }) => ({ id: entry.id, currency })),
+    ).toEqual([
+      expect.objectContaining({
+        id: 'SP800-14',
+        currency: expect.objectContaining({
+          isCurrent: false,
+          status: 'Withdrawn',
+          withdrawnOn: '2018-03-16',
+          supersededBy: [],
+        }),
+      }),
+      expect.objectContaining({
+        id: 'FIPS46-3',
+        currency: expect.objectContaining({
+          isCurrent: false,
+          status: 'Withdrawn',
+          withdrawnOn: '2005-05-19',
+          supersededBy: [],
+        }),
+      }),
+    ]);
+  });
+
+  it('returns the newest withdrawn edition for SP 800-67 and SP 800-64 with full superseded_by and zero extra requests', async () => {
+    const world = await openNistWorld();
+    const initialCount = world.catalog.documentCounts().get('nist');
+
+    const first = await checkCitations(
+      ['SP 800-67', 'SP 800-64'],
+      { texts: 0 },
+      world,
+      caller(world.clock).scope,
+    );
+    expect(world.urls()).toHaveLength(6);
+    expect(new Set(world.urls())).toEqual(
+      new Set([
+        pub('sp/800/67/final'),
+        pub('sp/800/67/r1/final'),
+        pub('sp/800/67/r2/final'),
+        pub('sp/800/64/final'),
+        pub('sp/800/64/r1/final'),
+        pub('sp/800/64/r2/final'),
+      ]),
+    );
+    expect(first.results.map((r) => r.documents[0]?.entry.id)).toEqual([
+      'SP800-67r2',
+      'SP800-64r2',
+    ]);
+    expect(first.documents[0]).toMatchObject({
+      entry: { id: 'SP800-67r2', published: '2017-11', url: pub('sp/800/67/r2/final') },
+      currency: {
+        isCurrent: false,
+        status: 'Withdrawn',
+        withdrawnOn: '2024-01-01',
+        supersededBy: [],
+      },
+    });
+    expect(first.documents[1]).toMatchObject({
+      entry: { id: 'SP800-64r2', published: '2008-10', url: pub('sp/800/64/r2/final') },
+      currency: {
+        isCurrent: false,
+        status: 'Withdrawn',
+        withdrawnOn: '2019-05-31',
+        supersededBy: [],
+      },
+    });
+    // Unlisted chain entries do not inflate the listed document count.
+    expect(world.catalog.documentCounts().get('nist')).toBe(initialCount);
+
+    world.requests.length = 0;
+    const followUp = await checkCitations(
+      ['SP 800-67 Rev. 1', 'SP 800-67 Rev. 2', 'SP 800-67', 'SP 800-64 Rev. 1'],
+      { texts: 0 },
+      world,
+      caller(world.clock).scope,
+    );
+    expect(world.urls()).toEqual([]);
+    expect(followUp.results.map((r) => r.documents[0]?.entry.id)).toEqual([
+      'SP800-67r1',
+      'SP800-67r2',
+      'SP800-67r2',
+      'SP800-64r1',
+    ]);
+    const rev1 = followUp.results[0]?.documents[0];
+    expect(rev1?.currency.supersededBy).toEqual([
+      {
+        document: 'SP800-67r2',
+        title: 'Recommendation for the Triple Data Encryption Algorithm (TDEA) Block Cipher',
+        url: pub('sp/800/67/r2/final'),
+        version: '2',
+        status: 'Withdrawn',
+        isCurrent: false,
+      },
+    ]);
+    // Verify both structuredContent wire shape and rendered content[] text carry the full successor.
+    if (!rev1) throw new Error('Expected SP800-67r1.');
+    const wire = documentCard(rev1);
+    expect(wire.currency.superseded_by).toEqual([
+      {
+        document: 'SP800-67r2',
+        title: 'Recommendation for the Triple Data Encryption Algorithm (TDEA) Block Cipher',
+        url: pub('sp/800/67/r2/final'),
+        version: '2',
+        status: 'Withdrawn',
+        is_current: false,
+      },
+    ]);
+    const rendered = card(wire);
+    expect(rendered).toContain(
+      `superseded_by: \`SP800-67r2\` [Recommendation for the Triple Data Encryption Algorithm (TDEA) Block Cipher](<${pub('sp/800/67/r2/final')}>) · version: 2 · status: Withdrawn · is_current: false`,
+    );
+  });
+
+  it('returns SP 800-21 E2 for SP 800-21 without clobbering listed SP 800-175A or SP 800-175B Rev. 1', async () => {
+    const world = await openNistWorld();
+    const before175A = world.entries.byId('SP800-175A');
+    const before175Br1 = world.entries.byId('SP800-175Br1');
+    expect(before175A).toMatchObject({
+      listed: true,
+      entry: { indexable: true, seriesDefault: true, published: '2016-08-22' },
+    });
+    expect(before175Br1).toMatchObject({
+      listed: true,
+      entry: { indexable: true, seriesDefault: true, published: '2020-03-31' },
+    });
+
+    const first = await checkCitations(
+      ['SP 800-21'],
+      { texts: 0 },
+      world,
+      caller(world.clock).scope,
+    );
+    expect(world.urls()).toEqual([
+      pub('sp/800/21/final'),
+      pub('sp/800/21/e2/final'),
+      pub('sp/800/175/a/final'),
+      pub('sp/800/175/b/final'),
+      pub('sp/800/175/b/r1/final'),
+    ]);
+    expect(first.documents[0]).toMatchObject({
+      entry: { id: 'SP800-21-e2', published: '2005-12', url: pub('sp/800/21/e2/final') },
+      currency: {
+        isCurrent: false,
+        status: 'Withdrawn',
+        withdrawnOn: '2016-08-22',
+        supersededBy: [
+          {
+            document: 'SP800-175A',
+            title:
+              'Guideline for Using Cryptographic Standards in the Federal Government: Directives, Mandates and Policies',
+            url: pub('sp/800/175/a/final'),
+          },
+          {
+            document: 'SP800-175Br1',
+            title:
+              'Guideline for Using Cryptographic Standards in the Federal Government: Cryptographic Mechanisms',
+            url: pub('sp/800/175/b/r1/final'),
+          },
+        ],
+      },
+    });
+    // Listed successors stay completely untouched in the store.
+    expect(world.entries.byId('SP800-175A')).toStrictEqual(before175A);
+    expect(world.entries.byId('SP800-175Br1')).toStrictEqual(before175Br1);
+
+    world.requests.length = 0;
+    const again = await checkCitations(
+      ['SP 800-21'],
+      { texts: 0 },
+      world,
+      caller(world.clock).scope,
+    );
+    expect(world.urls()).toEqual([]);
+    expect(again.documents[0]?.entry.id).toBe('SP800-21-e2');
+  });
+
+  it('applies withText() overrides to auxiliary entries returned by nistAdapter.detail()', async () => {
+    const { io } = fakeHosts({
+      ...csrcPages(),
+      [pub('sp/800/63/a/final')]: { status: 404 },
+      [pub('sp/800/63/3/final')]: unreplacedPage('SP 800-63-3'),
+      [pub('sp/800/63/c/final')]: unreplacedPage('SP 800-63C'),
+      [pub('sp/800/63/b/final')]: htmlPage(
+        replaced(
+          replaced(pageText('fips186-4'), 'FIPS 186-4\r\n', 'NIST SP 800-63B\r\n'),
+          'href="/pubs/fips/186-5/final"',
+          'href="/pubs/sp/800/63/b/4/final"',
+        ),
+      ),
+      [pub('sp/800/63/b/4/final')]: unreplacedPage('SP 800-63B-4'),
+    });
+    const rev4 = await nistAdapter.detail?.({ id: 'SP800-53r4' }, io);
+    expect(rev4?.also?.find(({ id }) => id === 'SP800-53r5')?.textUrl).toBe(
+      'https://raw.githubusercontent.com/usnistgov/oscal-content/main/nist.gov/SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json',
+    );
+    const sp63 = await nistAdapter.detail?.({ id: 'SP800-63-2' }, io);
+    expect(sp63?.also?.find(({ id }) => id === 'SP800-63B-4')?.textUrl).toBe(
+      'https://pages.nist.gov/800-63-4/sp800-63b.html',
+    );
+  });
+
+  it('persists auxiliary entries with guards for listed rows, newer detailReadAt, self-id, reportStatuses, and read-only store', async () => {
+    const LISTED_TARGET = listed('nist', 'SP800-175A', {
+      indexable: true,
+      published: '2016-08-22',
+      series: 'SP800-175A',
+      seriesDefault: true,
+      title: 'Listed Title',
+    });
+    const PRIMARY = listed('nist', 'SP800-99', {
+      indexable: false,
+      published: '2001-01',
+      series: 'SP800-99',
+      status: 'Withdrawn',
+      supersededBy: ['SP800-99r1', 'SP800-175A'],
+    });
+    const AUX_NEW = listed('nist', 'SP800-99r1', {
+      indexable: false,
+      published: '2005-05',
+      series: 'SP800-99',
+      status: 'Mysterious Aux Status',
+      version: '1',
+    });
+    const AUX_STALE_LISTED = listed('nist', 'SP800-175A', {
+      indexable: false,
+      published: '2016-08',
+      series: 'SP800-175A',
+      status: 'Final',
+      title: 'Clobbered Title',
+    });
+    const AUX_SELF_CLOBBER = listed('nist', 'sp800-99', {
+      indexable: false,
+      published: '1999-01',
+      series: 'SP800-99',
+      status: 'Withdrawn',
+      title: 'Should Not Clobber Primary',
+    });
+
+    const log = watchLog();
+    const world = await stocked(
+      publisher('nist', 'nist', [LISTED_TARGET], {
+        refreshHours: 168,
+        detail: async () => ({
+          ...PRIMARY,
+          also: [AUX_NEW, AUX_STALE_LISTED, AUX_SELF_CLOBBER],
+        }),
+      }),
+    );
+
+    const resolved = await resolve(world, 'SP 800-99');
+    expect(resolved).toMatchObject({
+      outcome: 'found',
+      entries: [{ id: 'SP800-99r1', detailReadAt: at(0) }],
+    });
+    // Primary was not clobbered by case-insensitive self-id in `also`.
+    expect(world.entry('SP800-99').title).toBe('Title of SP800-99');
+    // Listed row was not overwritten.
+    expect(world.entries.byId('SP800-175A')).toMatchObject({
+      listed: true,
+      entry: {
+        indexable: true,
+        published: '2016-08-22',
+        seriesDefault: true,
+        title: 'Listed Title',
+      },
+    });
+    expect(world.entries.byId('SP800-175A')?.detailReadAt).toBeUndefined();
+    // Unknown status in `also` was reported once.
+    expect(log).toEqual([
+      'error: "Mysterious Aux Status" is not a status this server knows, so documents of NIST that have it are shown without saying whether they are current.',
+    ]);
+    // Subsequent detail() on the auxiliary entry is fresh (0 requests).
+    expect(
+      await world.catalog.detail(world.entry('SP800-99r1'), caller(world.clock).scope),
+    ).toMatchObject({
+      isChecked: true,
+    });
+    expect(world.times('page SP800-99r1')).toBe(0);
+
+    // A newer detailReadAt on an existing unlisted auxiliary row is not overwritten.
+    const [clock, folder] = [new FakeClock(), newFolder()];
+    const slow = new Owed<void>();
+    const slower = await openWorld(
+      [
+        publisher('nist', 'nist', [LISTED_TARGET], {
+          detail: async (_, io) => {
+            await slow.for(io);
+            clock.set(clock.now() - MINUTE);
+            return {
+              ...PRIMARY,
+              also: [{ ...AUX_NEW, status: 'Withdrawn', title: 'Older Aux Read' }],
+            };
+          },
+        }),
+      ],
+      { clock, folder },
+    );
+    const faster = await openWorld(
+      [
+        publisher('nist', 'nist', [LISTED_TARGET], {
+          detail: async () => ({ ...AUX_NEW, status: 'Withdrawn', title: 'Newer Aux Read' }),
+        }),
+      ],
+      { clock, folder },
+    );
+    await slower.catalog.load({ gives: 'entries' }, caller(clock).scope);
+    const pending = resolve(slower, 'SP 800-99');
+    await slow.asked;
+    expect(await resolve(faster, 'SP 800-99 Rev. 1')).toMatchObject({
+      outcome: 'found',
+      entries: [{ id: 'SP800-99r1', title: 'Newer Aux Read' }],
+    });
+    slow.give();
+    await pending;
+    expect(slower.entry('SP800-99r1').title).toBe('Newer Aux Read');
+
+    // Read-only store degrades gracefully for both detail() and resolve() (#findPage).
+    const roLog = watchLog();
+    const roWorld = await stocked(
+      publisher('nist', 'nist', [LISTED_TARGET], {
+        detail: async (target) =>
+          'entry' in target
+            ? { ...LISTED_TARGET, abstract: 'Unstored page.', also: [AUX_NEW] }
+            : { ...PRIMARY, also: [AUX_NEW] },
+      }),
+    );
+    roWorld.database.prepare('PRAGMA query_only = 1').get();
+    const roDetail = await roWorld.catalog.detail(
+      roWorld.entry('SP800-175A'),
+      caller(roWorld.clock).scope,
+    );
+    expect(roDetail).toMatchObject({
+      isChecked: true,
+      entry: { id: 'SP800-175A', abstract: 'Unstored page.' },
+    });
+    expect(roDetail.entry).not.toHaveProperty('also');
+    expect(roLog).toContain(
+      'warning: The page of SP800-175A was read and could not be stored: The local database could not be used.',
+    );
+
+    const roResolve = await resolve(roWorld, 'SP 800-99');
+    expect(roResolve).toMatchObject({
+      outcome: 'unavailable',
+      body: 'NIST',
+      unread: [
+        {
+          what: 'page',
+          body: 'nist',
+          error: { data: { reason: 'store_failed' } },
+        },
+      ],
+    });
+  });
+
+  it('resolves direct short names in named() even when a prefix also parses as a mention, while still skipping mention-only phrases', async () => {
+    const world = await stocked(
+      publisher('opentelemetry', 'opentelemetry', [
+        listed('opentelemetry', 'OTEL', { title: 'OpenTelemetry Specification' }),
+        listed('opentelemetry', 'OTEL-METRICS-API', {
+          title: 'OpenTelemetry Metrics API',
+          aliases: ['OpenTelemetry metrics api'],
+        }),
+        listed('opentelemetry', 'OTEL-TRACE-SDK', {
+          title: 'OpenTelemetry Tracing SDK',
+          aliases: ['OpenTelemetry trace sdk'],
+        }),
+      ]),
+    );
+    expect(world.catalog.named('OTel Metrics API').map(({ id }) => id)).toEqual([
+      'OTEL-METRICS-API',
+    ]);
+    expect(world.catalog.named('OTel Trace SDK').map(({ id }) => id)).toEqual(['OTEL-TRACE-SDK']);
+    // Mention-only prose must still return [] (never fall through to resolveMentions).
+    expect(world.catalog.named('compare OTel and HTTP')).toEqual([]);
+    expect(world.catalog.named('OTel sampling guidance')).toEqual([]);
   });
 });

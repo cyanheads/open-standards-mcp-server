@@ -86,4 +86,9 @@ export const KEYWORD_USAGE: Readonly<Record<BodyId, KeywordUsage>> = {
     lowercaseCounts: 'yes',
     note: 'Its rules are definitions and numbered examples. Its must and may are plain words, given no special meaning.',
   },
+  opentelemetry: {
+    convention: 'BCP 14 (RFC 2119 and RFC 8174)',
+    lowercaseCounts: 'no',
+    note: 'The specification root (OTEL) states the BCP 14 convention once for all specification documents and OTLP, counting keywords in capitals only.',
+  },
 };

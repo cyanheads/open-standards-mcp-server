@@ -9,7 +9,7 @@ import { isoDate } from '../../../domain/reference/versions.js';
 import { broken } from '../shared/broken.js';
 import { decodeHtml, type HtmlElement, walkHtml } from '../shared/html-walk.js';
 import { oneLine } from '../shared/one-line.js';
-import type { ListedEntry, RelationTarget, SourceIo } from '../source-adapter.js';
+import type { DetailEntry, ListedEntry, RelationTarget, SourceIo } from '../source-adapter.js';
 
 const SITE = 'https://csrc.nist.gov';
 
@@ -295,49 +295,114 @@ interface Standing {
   supersededBy: RelationTarget[];
 }
 
+/** What following replacements from one page gave: its own standing, and the standing of any other publication read on the way. */
+interface Followed extends Standing {
+  also: Standing[];
+}
+
+/** The ends of the replacement chain reachable from `start` through the pages already fetched. */
+function supersededFrom(
+  start: PublicationPage,
+  pages: ReadonlyMap<string, PublicationPage>,
+  isKnown: (id: string) => boolean,
+): RelationTarget[] {
+  const own = idAt(start.url);
+  const seen = new Set([start.url]);
+  const others = new Set<string>();
+  const ends = new Map<string, RelationTarget>();
+  const queue: PublicationPage[] = [start];
+  for (const current of queue) {
+    for (const { title, url } of current.replacements) {
+      const id = idAt(url);
+      if (id === undefined) {
+        ends.set(url, { title, url });
+      } else {
+        if (id !== own) others.add(id);
+        if (id !== own && isKnown(id)) {
+          ends.set(id, id);
+        } else if (!seen.has(url)) {
+          const found = pages.get(url);
+          if (found) {
+            queue.push(found);
+            seen.add(found.url);
+          }
+          if (id !== own && !found?.replacements.length) ends.set(id, id);
+        }
+      }
+      seen.add(url);
+    }
+  }
+  // Two publications that replace each other have no end.
+  return ends.size > 0 ? [...ends.values()] : [...others];
+}
+
 /**
  * Follows the pages that replaced `first` to those that nothing replaced.
  *
- * Each update of a publication has a page of its own under the same id and withdraws the one before it, so the last page with the id of `first` is the publication as it stands. A page is read once, and one of a publication that `isKnown` holds isn't read at all: the catalog follows it from there.
+ * Each update of a publication has a page of its own under the same id and withdraws the one before it, so the last page with the id of `first` is the publication as it stands. A page is read once, and one of a publication that `isKnown` holds isn't read at all: the catalog follows it from there. Every other publication whose page was read comes back in `also` at its newest printing, with its own reachable replacements.
  */
 async function follow(
   first: PublicationPage,
   isKnown: (id: string) => boolean,
   io: SourceIo,
-): Promise<Standing> {
+): Promise<Followed> {
   const own = idAt(first.url);
   const seen = new Set([first.url]);
-  const others = new Set<string>();
-  const ends = new Map<string, RelationTarget>();
+  const pages = new Map<string, PublicationPage>([[first.url, first]]);
+  const fetched = new Map<string, PublicationPage[]>();
+  const missingUpdate = new Set<string>();
   let page = first;
   let current = [first];
   while (current.length > 0) {
-    const next: { id: string; url: string }[] = [];
-    for (const { title, url } of current.flatMap(({ replacements }) => replacements)) {
-      const id = idAt(url);
-      if (id === undefined) ends.set(url, { title, url });
-      else {
-        if (id !== own) others.add(id);
-        if (id !== own && isKnown(id)) ends.set(id, id);
-        else if (!seen.has(url)) next.push({ id, url });
+    const next: { fromId: string | undefined; id: string; url: string }[] = [];
+    for (const from of current) {
+      const fromId = idAt(from.url);
+      for (const { url } of from.replacements) {
+        const id = idAt(url);
+        if (id !== undefined && !(id !== own && isKnown(id)) && !seen.has(url)) {
+          next.push({ fromId, id, url });
+        }
+        seen.add(url);
       }
-      seen.add(url);
     }
     const read = await Promise.all(
-      next.map(async ({ id, url }) => ({ id, found: await readPage(url, io) })),
+      next.map(async ({ fromId, id, url }) => ({
+        fromId,
+        id,
+        url,
+        found: await readPage(url, io),
+      })),
     );
     current = [];
-    for (const { found, id } of read) {
-      if (found) current.push(found);
-      if (id !== own) {
-        if (!found?.replacements.length) ends.set(id, id);
-      } else if (found) page = found;
-      // Its last printing alone says when it was withdrawn and what replaced it.
-      else throw broken(first.url, `NIST has no page for the newest printing of ${own}.`);
+    for (const { found, fromId, id, url } of read) {
+      if (found) {
+        pages.set(url, found);
+        pages.set(found.url, found);
+        seen.add(found.url);
+        current.push(found);
+        if (id === own) page = found;
+        else {
+          const list = fetched.get(id);
+          if (list) list.push(found);
+          else fetched.set(id, [found]);
+        }
+      } else if (id === own) {
+        // Its last printing alone says when it was withdrawn and what replaced it.
+        throw broken(first.url, `NIST has no page for the newest printing of ${own}.`);
+      } else if (fromId === id) {
+        missingUpdate.add(id);
+      }
     }
   }
-  // Two publications that replace each other have no end.
-  return { page, supersededBy: ends.size > 0 ? [...ends.values()] : [...others] };
+  const also: Standing[] = [];
+  for (const [id, printings] of fetched) {
+    if (missingUpdate.has(id)) continue;
+    const latest =
+      printings.findLast((each) => !each.replacements.some(({ url }) => idAt(url) === id)) ??
+      printings.at(-1);
+    if (latest) also.push({ page: latest, supersededBy: supersededFrom(latest, pages, isKnown) });
+  }
+  return { page, supersededBy: supersededFrom(first, pages, isKnown), also };
 }
 
 /** What a page says of its publication's standing, as `src/domain/statuses.ts` spells it. Anything else is passed on as it is printed, and then nobody calls the publication current. */
@@ -456,18 +521,24 @@ const asListed = ({
 /**
  * Completes an entry from its publication's page, or finds a publication the lists leave out, as they do every withdrawn one. Undefined: NIST has no page for it.
  *
- * `supersededBy` holds the ends of the chain of replacements, since the catalog has none of the withdrawn publications between.
+ * `supersededBy` holds the ends of the chain of replacements, and `also` holds the other publications whose pages were read along the way.
  */
 export async function readPublication(
   target: { entry: CatalogEntry } | { id: string },
   io: SourceIo,
-): Promise<ListedEntry | undefined> {
+): Promise<DetailEntry | undefined> {
   const entry = 'entry' in target ? asListed(target.entry) : undefined;
   // The AI RMF has no page on NIST's site for publications.
   if (entry && !entry.url.startsWith(`${SITE}/`)) return entry;
   for (const url of 'id' in target ? pagesOf(target.id) : [target.entry.url]) {
     const page = await readPage(url, io);
-    if (page) return complete(entry, await follow(page, () => false, io));
+    if (!page) continue;
+    const { also, ...standing } = await follow(page, () => false, io);
+    const extras = also.map((item) => complete(undefined, item));
+    return {
+      ...complete(entry, standing),
+      ...(extras.length > 0 && { also: extras }),
+    };
   }
   return undefined;
 }

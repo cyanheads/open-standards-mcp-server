@@ -549,6 +549,313 @@ describe('a name', () => {
     expect(resolve('OAuth 2.0 (IETF)')).toEqual(found('RFC6749'));
     expect(resolve('W3C OAuth 2.0')).toMatchObject({ outcome: 'not_found' });
   });
+
+  it('still finds active drafts by title, dead drafts by draft identifier, and standalone retired RFCs', () => {
+    expect(resolve('The Idempotency-Key HTTP Header Field')).toEqual(
+      found('draft-ietf-httpapi-idempotency-key-header'),
+    );
+    expect(resolve('OAuth 2.1')).toEqual(found('draft-ietf-oauth-v2-1'));
+    expect(resolve('draft-ietf-ipsec-ah-hmac-md5')).toEqual(found('draft-ietf-ipsec-ah-hmac-md5'));
+    expect(resolve('I-D.ietf-ipsec-ah-hmac-md5')).toEqual(found('draft-ietf-ipsec-ah-hmac-md5'));
+    expect(resolve('urn:ietf:id:ietf-ipsec-ah-hmac-md5-03')).toEqual(
+      found('draft-ietf-ipsec-ah-hmac-md5'),
+    );
+    const retiredOnly = smallCatalog([
+      {
+        id: 'RFC1098',
+        body: 'ietf',
+        title: 'Simple Historic Protocol (SHP)',
+        status: 'Historic',
+        published: '1989-04',
+        url: 'https://www.rfc-editor.org/rfc/rfc1098.html',
+      },
+    ]);
+    expect(resolve('SHP', retiredOnly)).toEqual(found('RFC1098'));
+  });
+
+  it('never answers a name with out-of-force Internet-Drafts, offering superseded_by ends first', () => {
+    const draftRow = (
+      id: string,
+      title: string,
+      status: string,
+      published: string,
+      more: object = {},
+    ) => ({
+      id,
+      body: 'ietf' as const,
+      title,
+      status,
+      version: '00',
+      published,
+      url: `https://datatracker.ietf.org/doc/${id}/`,
+      ...more,
+    });
+    const rfcRow = (number: number, title: string, status = 'Proposed Standard') => ({
+      id: `RFC${number}`,
+      body: 'ietf' as const,
+      aliases: [`RFC ${number}`],
+      title,
+      status,
+      published: '2024-06-01',
+      url: `https://www.rfc-editor.org/rfc/rfc${number}.html`,
+    });
+
+    const listings = [
+      // Status "RFC" (isDraft: false, isCurrent: false) + Replaced draft both ending at RFC9990.
+      rfcRow(9990, 'Secure Payload: Short Authenticated Cipher'),
+      draftRow('draft-omara-spay', 'Secure Payload (SPay)', 'Replaced', '2020-01-01', {
+        supersededBy: ['draft-ietf-spay-core'],
+      }),
+      draftRow('draft-ietf-spay-core', 'Secure Payload (SPay)', 'RFC', '2024-04-04', {
+        supersededBy: ['RFC9990'],
+      }),
+      // Expired draft without superseded_by.
+      draftRow('draft-acme-zorb', 'Zero-Overhead Relay Binding (ZORB)', 'Expired', '1995-01-18'),
+      // Withdrawn drafts (Submitter and IETF), one with external non-catalog URL supersededBy.
+      draftRow(
+        'draft-acme-wsb',
+        'Widget Submitter Binding (WSB)',
+        'Withdrawn by Submitter',
+        '2018-02-01',
+        { supersededBy: [{ title: 'External replacement', url: 'https://external.example/spec' }] },
+      ),
+      draftRow('draft-acme-wib', 'Widget IETF Binding (WIB)', 'Withdrawn by IETF', '2019-03-01'),
+      // Retired RFC tying with an expired draft resolves alone.
+      rfcRow(2409, 'Key Exchange Legacy (KXL)', 'Historic'),
+      draftRow('draft-ietf-kxl', 'Key Exchange Legacy (KXL)', 'Expired', '1998-05-01'),
+      // Current RFC + dead draft sharing a key: dead draft must stay out of alsoNamed.
+      rfcRow(9991, 'Quantum Transport Protocol (QTP)'),
+      draftRow('draft-old-qtp', 'Quantum Transport Protocol (QTP)', 'Expired', '1999-01-01'),
+      // HAND_NAMES entry (ARP) + dead draft sharing key: dead draft must stay out of alsoNamed.
+      rfcRow(826, 'An Ethernet Address Resolution Protocol', 'Internet Standard'),
+      draftRow(
+        'draft-deforth-arp-reasoning-protocol',
+        'Agent Reasoning Protocol (ARP)',
+        'Expired',
+        '2024-01-01',
+      ),
+      // Exact title of a dead draft whose published RFC has a distinct title.
+      rfcRow(2085, 'HMAC-MD5 IP Authentication: Final Edition'),
+      draftRow(
+        'draft-ietf-ipsec-ah-hmac-md5',
+        'HMAC-MD5 IP Authentication with Replay Prevention',
+        'RFC',
+        '1996-10-31',
+        { supersededBy: ['RFC2085'] },
+      ),
+    ];
+
+    const forward = smallCatalog(listings);
+    const backward = smallCatalog(listings.toReversed());
+    for (const lookup of [forward, backward]) {
+      // status: "RFC" + Replaced both ending at RFC9990 → RFC9990 first, then RFC-status draft, then Replaced draft.
+      expect(resolve('SPay', lookup)).toEqual({
+        outcome: 'not_found',
+        near: ['RFC9990', 'draft-ietf-spay-core', 'draft-omara-spay'],
+      });
+      // Exact dead-draft title also returns not_found with superseded_by first.
+      expect(resolve('HMAC-MD5 IP Authentication with Replay Prevention', lookup)).toEqual({
+        outcome: 'not_found',
+        near: ['RFC2085', 'draft-ietf-ipsec-ah-hmac-md5'],
+      });
+      // Expired, Withdrawn by Submitter (external URL supersededBy skipped), Withdrawn by IETF.
+      expect(resolve('ZORB', lookup)).toEqual({
+        outcome: 'not_found',
+        near: ['draft-acme-zorb'],
+      });
+      expect(resolve('WSB', lookup)).toEqual({
+        outcome: 'not_found',
+        near: ['draft-acme-wsb'],
+      });
+      expect(resolve('WIB', lookup)).toEqual({
+        outcome: 'not_found',
+        near: ['draft-acme-wib'],
+      });
+      // Retired RFC tying with dead draft resolves alone, with no alsoNamed.
+      expect(resolve('KXL', lookup)).toEqual(found('RFC2409'));
+      // Current RFC + dead draft: dead draft excluded from alsoNamed.
+      expect(resolve('QTP', lookup)).toEqual(found('RFC9991'));
+      expect(resolve('ARP', lookup)).toEqual(found('RFC826'));
+      // Dead-draft-only base name never triggers missingVersion or prefix nearNames.
+      expect(resolve('ZORBv4.1', lookup)).toEqual({ outcome: 'not_found' });
+      expect(resolve('ZORB Extended', lookup)).toEqual({ outcome: 'not_found' });
+      // Direct draft identifiers remain unchanged.
+      expect(resolve('draft-ietf-spay-core', lookup)).toEqual(found('draft-ietf-spay-core'));
+      expect(resolve('I-D.acme-zorb', lookup)).toEqual(found('draft-acme-zorb'));
+      expect(resolve('urn:ietf:id:acme-zorb-00', lookup)).toEqual(found('draft-acme-zorb'));
+    }
+  });
+
+  it('does not let dead drafts block otherNumber, SHORT_FOR, PUBLISHER_WORDS, titled, numbered, page, mentions, or isExact fallbacks', () => {
+    const dead = (id: string, title: string, aliases: string[] = []) => ({
+      id,
+      body: 'ietf' as const,
+      aliases,
+      title,
+      status: 'Expired',
+      version: '00',
+      published: '2001-01-01',
+      url: `https://datatracker.ietf.org/doc/${id}/`,
+    });
+    const lookup = smallCatalog([
+      ...LISTINGS,
+      // Singular dead draft must not hide plural current RFC via otherNumber().
+      dead('draft-priv-protocol', 'Privacy Pass Issuance Protocol'),
+      {
+        id: 'RFC9578',
+        body: 'ietf',
+        title: 'Privacy Pass Issuance Protocols',
+        status: 'Proposed Standard',
+        published: '2024-06-01',
+        url: 'https://www.rfc-editor.org/rfc/rfc9578.html',
+      },
+      // Dead draft on `oidc ...` must not block SHORT_FOR → `openid connect ...`.
+      dead('draft-oidc-logout', 'OIDC Back-Channel Logout'),
+      {
+        id: 'openid-connect-backchannel-1_0',
+        body: 'openid',
+        series: 'openid-connect-backchannel',
+        seriesDefault: true,
+        version: '1.0',
+        title: 'OpenID Connect Back-Channel Logout',
+        status: 'Final',
+        published: '2022-05-01',
+        url: 'https://openid.net/specs/openid-connect-backchannel-1_0.html',
+      },
+      // Dead draft on `w3c ...` must not block PUBLISHER_WORDS stripping.
+      dead('draft-w3c-aria-note', 'W3C Linked Data Platform'),
+      // Dead draft matching whole title + locator must not discard RFC 9110 §1.
+      dead('draft-rfc9110-sec1', 'RFC 9110 Section 1'),
+      // Dead draft matching numbered name `aria 1.2` must not block resolveNumberedName().
+      dead('draft-aria-1-2', 'ARIA 1.2'),
+      // Dead draft matching `mcp tools` must not block citation.page fallback.
+      dead('draft-mcp-tools', 'MCP tools'),
+      // Dead draft matching a bibliography text with an RFC mention must not block resolveMentions().
+      dead('draft-bib-9110', 'HTTP Semantics, RFC 9110, June 2022'),
+      // Dead draft matching an unmatched series+version must not overwrite isExact not_found.
+      dead('draft-mqtt-31', 'MQTT 3.1'),
+    ]);
+
+    expect(resolve('Privacy Pass Issuance Protocol', lookup)).toEqual(found('RFC9578'));
+    expect(resolve('OIDC Back-Channel Logout', lookup)).toEqual(
+      found('openid-connect-backchannel-1_0'),
+    );
+    expect(resolve('W3C Linked Data Platform', lookup)).toEqual(found('w3c-ldp'));
+    expect(resolve('RFC 9110 Section 1', lookup)).toEqual({
+      ...found('RFC9110'),
+      locator: { kind: 'number', value: '1' },
+    });
+    expect(resolve('ARIA 1.2', lookup)).toEqual(found('wai-aria-1.2'));
+    expect(resolve('MCP tools', lookup)).toEqual({
+      ...found('MCP-2026-07-28'),
+      locator: { kind: 'text', value: 'tools' },
+    });
+    expect(resolve('HTTP Semantics, RFC 9110, June 2022', lookup)).toEqual(found('RFC9110'));
+    expect(resolve('MQTT 3.1', lookup)).toEqual({
+      outcome: 'not_found',
+      near: ['MQTT-3.1.1', 'MQTT-5.0'],
+      missingVersion: '3.1',
+    });
+  });
+
+  it('resolves publisher-prefixed group hand names to found with all members', () => {
+    const std62 = [3411, 3412, 3413, 3414, 3415, 3416, 3417, 3418].map((n) => ({
+      id: `RFC${n}`,
+      body: 'ietf' as const,
+      aliases: [`RFC ${n}`],
+      title: `SNMP Part ${n}`,
+      status: 'Internet Standard',
+      published: '2002-12',
+      url: `https://www.rfc-editor.org/rfc/rfc${n}.html`,
+    }));
+    const lookup = smallCatalog(std62, { groups: { STD62: std62.map(({ id }) => id) } });
+    const all = std62.map(({ id }) => id);
+    expect(resolve('SNMP', lookup)).toEqual(found(...all));
+    expect(resolve('SNMPv3', lookup)).toEqual(found(...all));
+    expect(resolve('IETF SNMP', lookup)).toEqual(found(...all));
+    expect(resolve('SNMP (IETF)', lookup)).toEqual(found(...all));
+    expect(resolve('IETF SNMPv3', lookup)).toEqual(found(...all));
+    expect(resolve('W3C SNMP', lookup)).toEqual({ outcome: 'not_found' });
+  });
+
+  it('resolves combined citations with everyday protocol names and NIST revisions', () => {
+    const lookup = smallCatalog([
+      ...LISTINGS,
+      {
+        id: 'RFC2131',
+        body: 'ietf',
+        title: 'Dynamic Host Configuration Protocol',
+        status: 'Draft Standard',
+        published: '1997-03',
+        url: 'https://www.rfc-editor.org/rfc/rfc2131.html',
+      },
+      {
+        id: 'RFC8705',
+        body: 'ietf',
+        title: 'OAuth 2.0 Mutual-TLS Client Authentication and Certificate-Bound Access Tokens',
+        status: 'Proposed Standard',
+        published: '2020-02',
+        url: 'https://www.rfc-editor.org/rfc/rfc8705.html',
+      },
+      {
+        id: 'webauthn-3',
+        body: 'w3c',
+        series: 'webauthn',
+        seriesDefault: true,
+        version: '3',
+        title: 'Web Authentication: An API for accessing Public Key Credentials - Level 3',
+        status: 'Recommendation',
+        published: '2026-01-13',
+        url: 'https://www.w3.org/TR/webauthn-3/',
+      },
+      {
+        id: 'SP800-63B',
+        body: 'nist',
+        series: 'SP800-63B',
+        title: 'Digital Identity Guidelines: Authentication and Authenticator Management',
+        status: 'Withdrawn',
+        published: '2017-06',
+        supersededBy: ['SP800-63B-4'],
+        url: 'https://csrc.nist.gov/pubs/sp/800/63/b/final',
+      },
+      {
+        id: 'SP800-171',
+        body: 'nist',
+        series: 'SP800-171',
+        title: 'Protecting Controlled Unclassified Information',
+        status: 'Withdrawn',
+        published: '2015-06',
+        supersededBy: ['SP800-171r3'],
+        url: 'https://csrc.nist.gov/pubs/sp/800/171/final',
+      },
+      {
+        id: 'SP800-171r3',
+        body: 'nist',
+        series: 'SP800-171',
+        seriesDefault: true,
+        version: '3',
+        title: 'Protecting Controlled Unclassified Information',
+        status: 'Final',
+        published: '2024-05-14',
+        url: 'https://csrc.nist.gov/pubs/sp/800/171/r3/final',
+      },
+    ]);
+    expect(resolve('DHCP §3.1', lookup)).toEqual({
+      ...found('RFC2131'),
+      locator: { kind: 'number', value: '3.1' },
+    });
+    expect(resolve('mTLS', lookup)).toEqual({ ambiguous: ['RFC9846', 'RFC8705'] });
+    expect(resolve('WebAuthn L3 §5', lookup)).toEqual({
+      ...found('webauthn-3'),
+      locator: { kind: 'number', value: '5' },
+    });
+    expect(resolve('SP 800-63B-3 §5.1.1', lookup)).toEqual({
+      ...found('SP800-63B'),
+      locator: { kind: 'number', value: '5.1.1' },
+    });
+    expect(resolve('https://doi.org/10.6028/NIST.SP.800-171', lookup)).toEqual(found('SP800-171'));
+    expect(resolve('SP 800-171', lookup)).toEqual(found('SP800-171r3'));
+  });
 });
 
 describe('a text with an identifier in it', () => {
@@ -606,6 +913,161 @@ describe('a version', () => {
       outcome: 'not_found',
       near: ['ECMA262-2026', 'ECMA262-2025', 'ECMA262-2015', 'ECMA262-5.1', 'ECMA262-draft'],
       missingVersion: '2031',
+    });
+  });
+
+  it('names an ECMA-402 edition by its year or number, and the year after the last one the draft', () => {
+    const ecma402 = smallCatalog([
+      {
+        id: 'ECMA402-1',
+        body: 'ecma',
+        series: 'ECMA402',
+        version: '1',
+        published: '2012-12',
+        title: 'ECMAScript Internationalization API Specification',
+        status: 'Ecma Standard',
+        url: 'https://402.ecma-international.org/1.0/',
+        editionInForce: 'ECMA402-2026',
+        newerInSeries: ['ECMA402-2026'],
+      },
+      {
+        id: 'ECMA402-2026',
+        body: 'ecma',
+        series: 'ECMA402',
+        seriesDefault: true,
+        version: '13',
+        published: '2026-06',
+        title: 'ECMAScript® 2026 Internationalization API Specification',
+        status: 'Ecma Standard',
+        url: 'https://402.ecma-international.org/13.0/',
+        newerInSeries: ['ECMA402-draft'],
+      },
+      {
+        id: 'ECMA402-draft',
+        body: 'ecma',
+        series: 'ECMA402',
+        title: 'ECMAScript® 2027 Internationalization API Specification',
+        status: 'Draft',
+        url: 'https://tc39.es/ecma402/',
+      },
+    ]);
+    expect(resolve('ECMA-402', ecma402)).toEqual(found('ECMA402-2026'));
+    expect(resolve('ECMA-402 1st edition', ecma402)).toEqual(found('ECMA402-1'));
+    expect(resolve('ECMA-402 13th edition', ecma402)).toEqual(found('ECMA402-2026'));
+    expect(resolve('ECMA-402 2026', ecma402)).toEqual(found('ECMA402-2026'));
+    expect(resolve('ECMA-402 2027', ecma402)).toEqual(found('ECMA402-draft'));
+    expect(resolve('ECMA-402 draft', ecma402)).toEqual(found('ECMA402-draft'));
+    expect(resolve('ECMA-402 2031', ecma402)).toEqual({
+      outcome: 'not_found',
+      near: ['ECMA402-2026', 'ECMA402-1', 'ECMA402-draft'],
+      missingVersion: '2031',
+    });
+  });
+
+  it('resolves ECMA-426 citations, names, and addresses without applying yearly draft math', () => {
+    const edition2024 = {
+      id: 'ECMA426-2024',
+      body: 'ecma' as const,
+      aliases: ['ECMA-426 1st edition'],
+      series: 'ECMA426',
+      seriesDefault: true,
+      version: '1',
+      published: '2024-12',
+      title: 'Source map format specification',
+      status: 'Ecma Standard',
+      url: 'https://tc39.es/ecma426/2024/',
+      newerInSeries: ['ECMA426-draft'],
+    };
+    const draft426 = {
+      id: 'ECMA426-draft',
+      body: 'ecma' as const,
+      aliases: ['ECMA-426 draft'],
+      series: 'ECMA426',
+      title: 'Source map format specification',
+      status: 'Draft',
+      url: 'https://tc39.es/ecma426/',
+    };
+    const ecma426 = smallCatalog([edition2024, draft426]);
+    for (const ref of [
+      'ECMA-426',
+      'ECMA426',
+      'ECMA-426 1st edition',
+      'ECMA-426 2024',
+      'Source Map',
+      'Source Maps',
+      'Source map format specification',
+      'Ecma Source Map',
+      'https://tc39.es/ecma426/2024/',
+      'https://ecma-international.org/publications-and-standards/standards/ecma-426/',
+      'https://426.ecma-international.org/',
+      'https://426.ecma-international.org/1.0/',
+      'https://426.ecma-international.org/1.0/index.html',
+    ]) {
+      expect(resolve(ref, ecma426), ref).toEqual(found('ECMA426-2024'));
+    }
+    for (const ref of [
+      'ECMA-426 draft',
+      'https://tc39.es/ecma426/',
+      'https://tc39.es/source-map/',
+    ]) {
+      expect(resolve(ref, ecma426), ref).toEqual(found('ECMA426-draft'));
+    }
+    expect(resolve('Source Map §5.1', ecma426)).toEqual({
+      ...found('ECMA426-2024'),
+      locator: { kind: 'number', value: '5.1' },
+    });
+    expect(resolve('https://tc39.es/ecma426/2024/#mappings-structure', ecma426)).toEqual({
+      ...found('ECMA426-2024'),
+      locator: { kind: 'anchor', value: 'mappings-structure' },
+    });
+    // `as of` still finds what was in force on that date.
+    expect(resolve('ECMA-426 as of 2025', ecma426)).toEqual(found('ECMA426-2024'));
+    // Non-yearly: 2025 is neither the draft nor 2024, and edition 6 is not 2015.
+    expect(resolve('ECMA-426 2025', ecma426)).toEqual({
+      outcome: 'not_found',
+      near: ['ECMA426-2024', 'ECMA426-draft'],
+      missingVersion: '2025',
+    });
+    expect(resolve('https://tc39.es/ecma426/2025/', ecma426)).toEqual({
+      outcome: 'not_found',
+      near: ['ECMA426-2024', 'ECMA426-draft'],
+      missingVersion: '2025',
+    });
+    expect(resolve('ECMA-426 6th edition', ecma426)).toEqual({
+      outcome: 'not_found',
+      near: ['ECMA426-2024', 'ECMA426-draft'],
+      missingVersion: '6',
+    });
+
+    // Even after a later edition exists, a missing gap year stays `not_found` rather than falling back to 2024.
+    const with2027 = smallCatalog([
+      {
+        ...edition2024,
+        seriesDefault: false,
+        editionInForce: 'ECMA426-2027',
+        newerInSeries: ['ECMA426-2027'],
+      },
+      {
+        id: 'ECMA426-2027',
+        body: 'ecma',
+        aliases: ['ECMA-426 2nd edition'],
+        series: 'ECMA426',
+        seriesDefault: true,
+        version: '2',
+        published: '2027-12',
+        title: 'Source map format specification',
+        status: 'Ecma Standard',
+        url: 'https://tc39.es/ecma426/2027/',
+        newerInSeries: ['ECMA426-draft'],
+      },
+      draft426,
+    ]);
+    expect(resolve('ECMA-426 2027', with2027)).toEqual(found('ECMA426-2027'));
+    expect(resolve('ECMA-426 2nd edition', with2027)).toEqual(found('ECMA426-2027'));
+    expect(resolve('ECMA-426 2025', with2027)).toEqual({
+      outcome: 'not_found',
+      near: ['ECMA426-2027', 'ECMA426-2024', 'ECMA426-draft'],
+      missingVersion: '2025',
     });
   });
 
@@ -754,14 +1216,190 @@ describe('what a request must still settle', () => {
     expect(resolve('SP 800-53 Rev. 4')).toEqual(
       missing(['SP800-53r5'], ['SP800-53r4', 'SP800-53-4'], '4'),
     );
-    // The series writes its revisions with a hyphen.
-    expect(resolve('SP 800-63B-3')).toEqual(
-      missing(['SP800-63B-4'], ['SP800-63B-3', 'SP800-63Br3'], '3'),
+    // SP 800-63B Rev. 3 was published without a revision suffix.
+    expect(resolve('SP 800-63B-3')).toEqual(missing([], ['SP800-63B']));
+    // A series that writes its revisions with a hyphen tries the dashed id first.
+    const dashedSeries = smallCatalog([
+      {
+        id: 'SP800-63-4',
+        body: 'nist',
+        series: 'SP800-63',
+        version: '4',
+        seriesDefault: true,
+        title: 'Digital Identity Guidelines',
+        status: 'Final',
+        published: '2025-07-31',
+        url: 'https://csrc.nist.gov/pubs/sp/800/63/4/final',
+      },
+    ]);
+    expect(resolve('SP 800-63-3', dashedSeries)).toEqual(
+      missing(['SP800-63-4'], ['SP800-63-3', 'SP800-63r3'], '3'),
     );
     expect(resolve('SP 800-999')).toEqual(missing([], ['SP800-999']));
     expect(resolve('https://csrc.nist.gov/pubs/sp/800/53/r4/upd3/final')).toEqual(
       missing([], ['SP800-53r4']),
     );
+  });
+
+  it('resolves revisionless NIST DOIs, file URLs, legacy detail URLs, and 800-63-3 volumes to the exact edition', () => {
+    const lookup = smallCatalog([
+      ...LISTINGS,
+      {
+        id: 'SP800-171',
+        body: 'nist',
+        series: 'SP800-171',
+        title: 'Protecting Controlled Unclassified Information',
+        status: 'Withdrawn',
+        published: '2015-06',
+        supersededBy: ['SP800-171r3'],
+        url: 'https://csrc.nist.gov/pubs/sp/800/171/final',
+      },
+      {
+        id: 'SP800-171r3',
+        body: 'nist',
+        series: 'SP800-171',
+        version: '3',
+        seriesDefault: true,
+        title: 'Protecting Controlled Unclassified Information',
+        status: 'Final',
+        published: '2024-05-14',
+        url: 'https://csrc.nist.gov/pubs/sp/800/171/r3/final',
+      },
+      {
+        id: 'SP800-161',
+        body: 'nist',
+        series: 'SP800-161',
+        title: 'Supply Chain Risk Management Practices',
+        status: 'Withdrawn',
+        published: '2015-04',
+        supersededBy: ['SP800-161r1'],
+        url: 'https://csrc.nist.gov/pubs/sp/800/161/final',
+      },
+      {
+        id: 'SP800-161r1',
+        body: 'nist',
+        series: 'SP800-161',
+        version: '1',
+        seriesDefault: true,
+        title: 'Cybersecurity Supply Chain Risk Management Practices',
+        status: 'Final',
+        published: '2022-05-05',
+        url: 'https://csrc.nist.gov/pubs/sp/800/161/r1/final',
+      },
+      {
+        id: 'SP800-63-3',
+        body: 'nist',
+        series: 'SP800-63',
+        version: '3',
+        title: 'Digital Identity Guidelines',
+        status: 'Withdrawn',
+        published: '2017-06',
+        supersededBy: ['SP800-63-4'],
+        url: 'https://csrc.nist.gov/pubs/sp/800/63/3/final',
+      },
+      {
+        id: 'SP800-63-4',
+        body: 'nist',
+        series: 'SP800-63',
+        version: '4',
+        seriesDefault: true,
+        title: 'Digital Identity Guidelines',
+        status: 'Final',
+        published: '2025-07-31',
+        url: 'https://csrc.nist.gov/pubs/sp/800/63/4/final',
+      },
+      {
+        id: 'SP800-63B',
+        body: 'nist',
+        series: 'SP800-63B',
+        title: 'Digital Identity Guidelines: Authentication and Authenticator Management',
+        status: 'Withdrawn',
+        published: '2017-06',
+        supersededBy: ['SP800-63B-4'],
+        url: 'https://csrc.nist.gov/pubs/sp/800/63/b/final',
+      },
+      {
+        id: 'FIPS186',
+        body: 'nist',
+        series: 'FIPS186',
+        title: 'Digital Signature Standard (DSS)',
+        status: 'Withdrawn',
+        published: '1994-05-19',
+        supersededBy: ['FIPS186-5'],
+        url: 'https://csrc.nist.gov/pubs/fips/186/final',
+      },
+      {
+        id: 'SP800-126A',
+        body: 'nist',
+        series: 'SP800-126A',
+        title: 'SCAP 1.2 Schematron',
+        status: 'Final',
+        published: '2016-05',
+        url: 'https://csrc.nist.gov/pubs/sp/800/126/a/final',
+      },
+      {
+        id: 'SP800-126Ar4',
+        body: 'nist',
+        series: 'SP800-126A',
+        version: '4',
+        seriesDefault: true,
+        title: 'SCAP 1.3 Schematron',
+        status: 'Final',
+        published: '2023-03',
+        url: 'https://csrc.nist.gov/pubs/sp/800/126/a/r4/final',
+      },
+    ]);
+
+    expect(resolve('https://doi.org/10.6028/NIST.SP.800-171', lookup)).toEqual(found('SP800-171'));
+    expect(resolve('doi:10.6028/NIST.SP.800-171', lookup)).toEqual(found('SP800-171'));
+    expect(resolve('10.6028/NIST.SP.800-171', lookup)).toEqual(found('SP800-171'));
+    expect(resolve('https://csrc.nist.gov/publications/detail/sp/800-171/final', lookup)).toEqual(
+      found('SP800-171'),
+    );
+    expect(
+      resolve('https://csrc.nist.gov/publications/detail/sp/800-171/archive/2016-01-21', lookup),
+    ).toEqual(found('SP800-171'));
+    expect(resolve('SP 800-171', lookup)).toEqual(found('SP800-171r3'));
+    expect(resolve('NIST.SP.800-171', lookup)).toEqual(found('SP800-171r3'));
+
+    expect(
+      resolve('https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-161.pdf', lookup),
+    ).toEqual(found('SP800-161'));
+    expect(resolve('SP 800-161', lookup)).toEqual(found('SP800-161r1'));
+
+    expect(
+      resolve('https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63b.pdf', lookup),
+    ).toEqual(found('SP800-63B'));
+    expect(resolve('https://pages.nist.gov/800-63-3/sp800-63b.html', lookup)).toEqual(
+      found('SP800-63B'),
+    );
+    expect(resolve('SP 800-63B-3', lookup)).toEqual(found('SP800-63B'));
+    expect(resolve('SP 800-63B Rev. 3', lookup)).toEqual(found('SP800-63B'));
+    expect(resolve('SP 800-63B', lookup)).toEqual(found('SP800-63B-4'));
+    expect(resolve('SP 800-63B-4', lookup)).toEqual(found('SP800-63B-4'));
+    expect(resolve('https://pages.nist.gov/800-63-4/sp800-63b.html', lookup)).toEqual(
+      found('SP800-63B-4'),
+    );
+
+    expect(resolve('https://pages.nist.gov/800-63-3/', lookup)).toEqual(found('SP800-63-3'));
+    expect(resolve('https://csrc.nist.gov/publications/detail/sp/800-63/3/final', lookup)).toEqual(
+      found('SP800-63-3'),
+    );
+    expect(resolve('SP 800-63-3', lookup)).toEqual(found('SP800-63-3'));
+
+    expect(resolve('https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub186.pdf', lookup)).toEqual(
+      found('FIPS186'),
+    );
+    expect(resolve('https://doi.org/10.6028/NIST.FIPS.186', lookup)).toEqual(found('FIPS186'));
+    expect(resolve('FIPS 186', lookup)).toEqual(found('FIPS186-5'));
+
+    expect(resolve('https://doi.org/10.6028/NIST.SP.800-126A', lookup)).toEqual(
+      found('SP800-126A'),
+    );
+    expect(resolve('https://doi.org/10.6028/NIST.SP.800-126Ar4', lookup)).toEqual(
+      found('SP800-126Ar4'),
+    );
+    expect(resolve('SP 800-126A', lookup)).toEqual(found('SP800-126Ar4'));
   });
 
   it('is nothing more once the publication has been read', () => {
@@ -826,6 +1464,18 @@ describe('what a request must still settle', () => {
       needsVersion('openid-connect-core-1_0', 'errata2'),
     );
     expect(resolve('MCP 2025-11-25 @fb2bcf7')).toEqual(needsVersion('MCP-2025-11-25', 'fb2bcf7'));
+    expect(resolve('OTEL-TRACE-SDK@1.63.0')).toEqual(needsVersion('OTEL-TRACE-SDK', '1.63.0'));
+    expect(resolve('OTEL-TRACE-SDK@v1.63.0')).toEqual(needsVersion('OTEL-TRACE-SDK', '1.63.0'));
+    expect(resolve('OTEL-TRACE-SDK@1.64.0')).toEqual(found('OTEL-TRACE-SDK'));
+    expect(resolve('OTLP 1.11.1')).toEqual(needsVersion('OTLP', '1.11.1'));
+    expect(resolve('OTLP v1.11.1')).toEqual(needsVersion('OTLP', '1.11.1'));
+    expect(resolve('OTLP@1.11.1')).toEqual(needsVersion('OTLP', '1.11.1'));
+    expect(resolve('OTLP@1.12.0')).toEqual(found('OTLP'));
+    expect(resolve('OTEL-TRACE-SDK@draft')).toEqual({
+      outcome: 'not_found',
+      near: ['OTEL-TRACE-SDK'],
+      missingVersion: 'draft',
+    });
     expect(resolve('whatwg-fetch@0123abc')).toEqual(needsVersion('whatwg-fetch', '0123abc'));
     // The first seven characters of the commit that the list names, and six, which are too few.
     expect(resolve('whatwg-fetch@a6bf604')).toEqual(found('whatwg-fetch'));
@@ -855,6 +1505,39 @@ describe('what a request must still settle', () => {
     // An MCP version is dated by its first day, and its text changes after it.
     expect(resolve('MCP as of 2026-01')).toEqual(needsDate('MCP-2025-11-25', '2026-01-31'));
     expect(resolve('WCAG 2.2 as of 2025')).toEqual(found('WCAG22'));
+    expect(resolve('OTEL-TRACE-SDK as of 2026-12-01')).toEqual(
+      needsDate('OTEL-TRACE-SDK', '2026-12-01'),
+    );
+    expect(resolve('OTEL-TRACE-SDK as of 2026-12-20')).toEqual(found('OTEL-TRACE-SDK'));
+  });
+
+  it('resolves OpenTelemetry names, short names, ids, and URLs unambiguously', () => {
+    expect(resolve('OpenTelemetry Specification')).toEqual(found('OTEL'));
+    expect(resolve('OpenTelemetry')).toEqual(found('OTEL'));
+    expect(resolve('OTEL')).toEqual(found('OTEL'));
+    expect(resolve('OpenTelemetry Trace SDK')).toEqual(found('OTEL-TRACE-SDK'));
+    expect(resolve('OTel Trace SDK')).toEqual(found('OTEL-TRACE-SDK'));
+    expect(resolve('OpenTelemetry Tracing SDK')).toEqual(found('OTEL-TRACE-SDK'));
+    expect(resolve('OTel Tracing SDK')).toEqual(found('OTEL-TRACE-SDK'));
+    expect(resolve('OTel Metrics API')).toEqual(found('OTEL-METRICS-API'));
+    expect(resolve('OpenTelemetry Metrics API')).toEqual(found('OTEL-METRICS-API'));
+    expect(resolve('OpenTelemetry Common')).toEqual(found('OTEL-COMMON'));
+    expect(resolve('OTel Common')).toEqual(found('OTEL-COMMON'));
+    expect(resolve('OTLP')).toEqual(found('OTLP'));
+    expect(resolve('OpenTelemetry Protocol Specification')).toEqual(found('OTLP'));
+    expect(resolve('https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling')).toEqual({
+      ...found('OTEL-TRACE-SDK'),
+      locator: { kind: 'anchor', value: 'sampling' },
+    });
+    expect(resolve('https://opentelemetry.io/docs/specs/otlp/#otlpgrpc')).toEqual({
+      ...found('OTLP'),
+      locator: { kind: 'anchor', value: 'otlpgrpc' },
+    });
+    expect(
+      resolve(
+        'https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/trace/sdk.md',
+      ),
+    ).toEqual(needsVersion('OTEL-TRACE-SDK', '1.63.0'));
   });
 
   it('is an earlier printing of a JSON Schema release, and the one in force is the entry', () => {
@@ -979,6 +1662,9 @@ describe('targetBody', () => {
     ['OCI', 'oci'],
     ['https://www.w3.org/TR/nothing/', 'w3c'],
     ['https://docs.oasis-open.org/nothing', 'oasis'],
+    ['https://opentelemetry.io/docs/specs/otel/trace/sdk/', 'opentelemetry'],
+    ['OTLP', 'opentelemetry'],
+    ['OTEL-TRACE-SDK', 'opentelemetry'],
     ['https://example.com/', undefined],
     ['Encoding', undefined],
     ['ISO 27001', undefined],

@@ -3,7 +3,7 @@
  * @module tests/fuzz/passages
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Block } from '../../src/domain/model.js';
 import { type SentenceSpan, splitSentences } from '../../src/domain/sentences.js';
@@ -50,9 +50,9 @@ const countIn = (text: string, [start, end]: SentenceSpan) =>
   ).size;
 
 describe('passageOf', () => {
-  it('shows the best piece there is, whole sentences or lines, and as much as fits', () => {
+  it('shows the best piece there is, whole sentences or lines, and as much as fits', async () => {
     let cut = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(block, { minLength: 1, maxLength: 4 }), (blocks) => {
         const passage = passageOf(
           { blocks },

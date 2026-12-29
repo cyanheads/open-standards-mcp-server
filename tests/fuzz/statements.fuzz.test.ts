@@ -3,7 +3,7 @@
  * @module tests/fuzz/statements
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { findAddress, indexAddresses, nearestSections } from '../../src/domain/address.js';
 import {
@@ -94,8 +94,8 @@ describe('splitSentences', () => {
     fc.array(piece, { maxLength: 60 }).map((pieces) => pieces.join('')),
   );
 
-  it('covers any text in order, without overlap, and leaves out white space alone', () => {
-    fc.assert(
+  it('covers any text in order, without overlap, and leaves out white space alone', async () => {
+    await fc.assert(
       fc.property(text, (value) => {
         let at = 0;
         for (const [start, end] of splitSentences(value)) {
@@ -110,7 +110,7 @@ describe('splitSentences', () => {
     );
   });
 
-  it('gives back the sentences that a text was joined from', () => {
+  it('gives back the sentences that a text was joined from', async () => {
     const word = fc.constantFrom(
       'client',
       'MUST',
@@ -127,7 +127,7 @@ describe('splitSentences', () => {
           .map((last) => [first, ...rest, last].join(' ')),
       );
     const space = fc.constantFrom(' ', '\n', '  ', '\r\n\t', '\u00A0');
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.tuple(sentence, space), { maxLength: 8 }), (parts) => {
         const joined = parts.flat().join('');
         expect(splitSentences(joined).map(([start, end]) => joined.slice(start, end))).toEqual(
@@ -223,9 +223,9 @@ describe('extractStatements', () => {
     return { document: documentOf(sections), listed, left };
   }
 
-  it('lists each keyword sentence once, or gives its keyword to the items below it, and counts the rest', () => {
+  it('lists each keyword sentence once, or gives its keyword to the items below it, and counts the rest', async () => {
     let passedOn = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(shapes, (plan) => {
         const { document, listed, left } = write(plan);
         const { statements, leftOut } = extractStatements(document);
@@ -301,8 +301,8 @@ describe('comparison', () => {
   const headingOf = ({ heading, parent = '' }: ParsedSection) =>
     `${parent}/${heading.toLowerCase().replace(/[“”]/g, '')}`;
 
-  it('finds nothing between a document and itself, but siblings that share a heading', () => {
-    fc.assert(
+  it('finds nothing between a document and itself, but siblings that share a heading', async () => {
+    await fc.assert(
       fc.property(sections, fc.constantFrom<BodyId>('w3c', 'ietf'), (list, body) => {
         const same = structuredClone(list);
         const rows = pairSections(side(list, body), [side(same, body)]);
@@ -330,8 +330,8 @@ describe('comparison', () => {
     );
   });
 
-  it('has every section of either side in one row, those of the new side in their order', () => {
-    fc.assert(
+  it('has every section of either side in one row, those of the new side in their order', async () => {
+    await fc.assert(
       fc.property(sections, sections, sections, (list, first, second) => {
         const newer = [side(first, 'ietf', 'A'), side(second, 'ietf', 'B')];
         const rows = pairSections(side(list, 'ietf'), newer);
@@ -347,8 +347,8 @@ describe('comparison', () => {
 });
 
 describe('addresses', () => {
-  it('give every section and every block of a document its own place', () => {
-    fc.assert(
+  it('give every section and every block of a document its own place', async () => {
+    await fc.assert(
       fc.property(sections, (list) => {
         const index = indexAddresses(list);
         const find = (value: string, kind: Locator['kind'] = 'text') =>
@@ -368,7 +368,7 @@ describe('addresses', () => {
     );
   });
 
-  it('are places of the document for any text, and candidates are five of its sections at most', () => {
+  it('are places of the document for any text, and candidates are five of its sections at most', async () => {
     const kind = fc.constantFrom<Locator['kind']>(
       ...([
         'number',
@@ -407,7 +407,7 @@ describe('addresses', () => {
         )
         .map((pieces) => pieces.join('')),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(sections, kind, value, (list, k, v) => {
         const index = indexAddresses(list);
         for (const { section: at, blocks } of findAddress(index, { kind: k, value: v })) {

@@ -346,7 +346,7 @@ describe('notices', () => {
       { group: 'zebras' },
       [
         'No document fits these filters. Give words of a title in query instead.',
-        'No document has the group "zebras". Groups are known for the IETF (httpbis), OASIS (mqtt), and MCP (Standards Track). For another publisher, give words of a title in query.',
+        'No document has the group "zebras". Groups are known for the IETF (httpbis), OASIS (mqtt), MCP (Standards Track), and OpenTelemetry (trace). For another publisher, give words of a title in query.',
       ],
     ],
     [
@@ -519,7 +519,7 @@ describe('notices', () => {
     // Fresh catalog scoped to IETF: only IETF is read, so the notice scopes to IETF.
     expect((await search({ group: 'zebras', bodies: ['ietf'] })).notice).toEqual([
       'No document fits these filters. Without group there are 6.',
-      'No IETF document has the group "zebras". Groups are known for the IETF (httpbis), OASIS (mqtt), and MCP (Standards Track). For another publisher, give words of a title in query.',
+      'No IETF document has the group "zebras". Groups are known for the IETF (httpbis), OASIS (mqtt), MCP (Standards Track), and OpenTelemetry (trace). For another publisher, give words of a title in query.',
     ]);
 
     // Unscoped search while OASIS (a group-bearing list) failed: suppress the unknown-group claim.
@@ -534,7 +534,7 @@ describe('notices', () => {
 
     const { notice } = await search({ group: 'zebras' });
     expect(notice).toContain(
-      'No document has the group "zebras". Groups are known for the IETF (httpbis), OASIS (mqtt), and MCP (Standards Track). For another publisher, give words of a title in query.',
+      'No document has the group "zebras". Groups are known for the IETF (httpbis), OASIS (mqtt), MCP (Standards Track), and OpenTelemetry (trace). For another publisher, give words of a title in query.',
     );
   });
 });

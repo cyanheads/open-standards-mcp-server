@@ -1,16 +1,18 @@
 /**
- * @fileoverview ECMA-262 and ECMA-402: the list of their editions, for which Ecma has no page, the text of each edition, and the drafts of the next ones, ECMA-262's in 39 pages. The values are written by hand from the pages. What becomes of the markup is tested beside `shared/profiles/ecmarkup.ts`.
+ * @fileoverview ECMA-262, ECMA-402, and ECMA-426: the list of their editions, for which Ecma has no page, the text of each edition, and the drafts that TC39 keeps, ECMA-262's in 39 pages. The values are written by hand from the pages. What becomes of the markup is tested beside `shared/profiles/ecmarkup.ts` and `shared/profiles/bikeshed.ts`.
  * @module tests/services/sources/ecma
  */
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { attributionFor } from '../../../src/domain/attribution.js';
 import type {
   CatalogEntry,
   DocumentVersion,
   Locator,
   ParsedDocument,
 } from '../../../src/domain/model.js';
+import { documentDefinitions, extractStatements } from '../../../src/domain/statements.js';
 import { ecmaAdapter } from '../../../src/services/sources/ecma.js';
 import type { ReadRequest, ReadResult } from '../../../src/services/sources/source-adapter.js';
 import {
@@ -37,17 +39,46 @@ const UNAVAILABLE = {
   data: { reason: 'source_unavailable' },
 };
 const MISSING: FakePage = { status: 404 };
+const NOW_2026 = Date.parse('2026-12-28T00:00:00Z');
 const NEXT_262 = editionAddress('262-18');
 const NEXT_402 = editionAddress('402-14');
+const EDITION_426_2024 = 'https://tc39.es/ecma426/2024/';
+const PROBE_426_2025 = 'https://tc39.es/ecma426/2025/';
+const PROBE_426_2026 = 'https://tc39.es/ecma426/2026/';
+const PROBE_426_2027 = 'https://tc39.es/ecma426/2027/';
+const PROBE_426_2028 = 'https://tc39.es/ecma426/2028/';
+const DRAFT_426 = 'https://tc39.es/ecma426/';
 /** A page that answers 200 and is something else. */
 const ERROR_PAGE = '<html><head><title>Error</title></head><body><h1>Error</h1></body></html>';
 const none = undefined;
 const ANNEX_B = 'additional-ecmascript-features-for-web-browsers';
 
-/** The sites on a usual day, when neither standard has a new edition, with some pages changed. */
+const edition426 = (
+  body = fixtureText('ecma/426-2024.html'),
+  more: Partial<FakePage> = {},
+): FakePage =>
+  draftPage(body, {
+    etag: 'W/"6b2f752b-442f3"',
+    lastModified: 'Sat, 26 Dec 2026 08:04:59 GMT',
+    ...more,
+  });
+
+const draft426 = (
+  body = fixtureText('ecma/426-draft.html'),
+  more: Partial<FakePage> = {},
+): FakePage =>
+  draftPage(body, {
+    etag: 'W/"6b2f7529-8b2d6"',
+    lastModified: 'Sat, 26 Dec 2026 08:04:57 GMT',
+    ...more,
+  });
+
+/** The sites on a usual day, when no standard has a new edition, with some pages changed. */
 const usual = (changed: Record<string, FakePage> = {}): Record<string, FakePage> => ({
   [NEXT_262]: MISSING,
   [NEXT_402]: MISSING,
+  [PROBE_426_2025]: MISSING,
+  [PROBE_426_2026]: MISSING,
   ...changed,
 });
 
@@ -58,7 +89,14 @@ function load(changed: Record<string, FakePage> = {}, signal?: AbortSignal) {
 
 let entries: ReadonlyMap<string, CatalogEntry>;
 beforeAll(async () => {
+  vi.useFakeTimers({ now: NOW_2026 });
   entries = catalogEntries(listedIn(await load().list));
+});
+afterEach(() => {
+  vi.setSystemTime(NOW_2026);
+});
+afterAll(() => {
+  vi.useRealTimers();
 });
 
 /** The entry of an edition by standard and number: `262-17`. */
@@ -82,9 +120,14 @@ function read(
   return { result, asked: () => requests.map(({ url }) => url), requests };
 }
 
+const editionUrlOf = (name: string) => (name === '426-1' ? EDITION_426_2024 : editionAddress(name));
+
 /** Reads an edition from its own page, or from another. */
-const readEdition = (name: string, page = editionPage(name), request: Partial<ReadRequest> = {}) =>
-  read(entryOf(name), { [editionAddress(name)]: page }, request);
+const readEdition = (
+  name: string,
+  page = name === '426-1' ? edition426() : editionPage(name),
+  request: Partial<ReadRequest> = {},
+) => read(entryOf(name), { [editionUrlOf(name)]: page }, request);
 
 const documentOf = (result: ReadResult): ParsedDocument => {
   if (result.state !== 'read') throw new Error(`The result is ${JSON.stringify(result)}.`);
@@ -98,7 +141,7 @@ const version = (name: string, isLatest: boolean): DocumentVersion => ({
 });
 
 describe('the list', () => {
-  it('has every edition of both standards and the draft of the next one', () => {
+  it('has every edition of all three standards and the draft of the next one', () => {
     const listed = [...entries.values()].map(({ id, published, title, version: edition }) => [
       id,
       edition,
@@ -136,13 +179,17 @@ describe('the list', () => {
       ['ECMA402-2025', '12', '2025-06', api(2025)],
       ['ECMA402-2026', '13', '2026-06', api(2026)],
       ['ECMA402-draft', none, none, api(2027)],
+      ['ECMA426-2024', '1', '2024-12', 'Source map format specification'],
+      ['ECMA426-draft', none, none, 'Source map format specification'],
     ]);
   });
 
   it('says where each is and which one is in force', async () => {
     const listed = listedIn(await load().list);
     const withoutNames = listed
-      .filter(({ id }) => /^ECMA(?:262-(?:5\.1|2026|draft)|402-(?:2015|draft))$/.test(id))
+      .filter(({ id }) =>
+        /^ECMA(?:262-(?:5\.1|2026|draft)|402-(?:2015|draft)|426-(?:2024|draft))$/.test(id),
+      )
       .map(({ aliases: _, title: _title, ...rest }) => rest);
     expect(withoutNames).toEqual([
       {
@@ -202,6 +249,28 @@ describe('the list', () => {
         textUrl: 'https://tc39.es/ecma402/',
         indexable: false,
       },
+      {
+        id: 'ECMA426-2024',
+        body: 'ecma',
+        series: 'ECMA426',
+        seriesDefault: true,
+        version: '1',
+        published: '2024-12',
+        status: 'Ecma Standard',
+        url: 'https://tc39.es/ecma426/2024/',
+        textUrl: 'https://tc39.es/ecma426/2024/',
+        indexable: true,
+        newerInSeries: ['ECMA426-draft'],
+      },
+      {
+        id: 'ECMA426-draft',
+        body: 'ecma',
+        series: 'ECMA426',
+        status: 'Draft',
+        url: 'https://tc39.es/ecma426/',
+        textUrl: 'https://tc39.es/ecma426/',
+        indexable: false,
+      },
     ]);
   });
 
@@ -255,6 +324,8 @@ describe('the list', () => {
         'ECMAScript 2026 Internationalization API',
       ],
     ],
+    ['ECMA426-2024', ['ECMA-426 1st edition']],
+    ['ECMA426-draft', ['ECMA-426 draft']],
   ])('knows the names that people have for %s', (id, names) => {
     expect(entryIn(entries, id).aliases.toSorted()).toEqual(names);
   });
@@ -267,6 +338,8 @@ describe('the list', () => {
       ['ECMA262-draft', true],
       ['ECMA402-2026', false],
       ['ECMA402-draft', true],
+      ['ECMA426-2024', false],
+      ['ECMA426-draft', true],
     ]);
     const older = standing.filter(({ isCurrent }) => isCurrent === false);
     expect(older).toHaveLength(24);
@@ -292,20 +365,23 @@ describe('the list', () => {
     ]);
   });
 
-  it('is asked of nobody but the addresses of the two next editions, each time again', async () => {
+  it('is asked of nobody but the addresses of the next editions, each time again', async () => {
     const { io, requests } = fakeHosts(usual());
     const first = await ecmaAdapter.loadList('ecma', none, io);
     expect(first.state).toBe('loaded');
-    expect(requests).toHaveLength(2);
-    expect(new Set(requests.map(({ url }) => url))).toEqual(new Set([NEXT_262, NEXT_402]));
+    expect(requests).toHaveLength(4);
+    expect(new Set(requests.map(({ url }) => url))).toEqual(
+      new Set([NEXT_262, NEXT_402, PROBE_426_2025, PROBE_426_2026]),
+    );
     const second = await ecmaAdapter.loadList('ecma', { etag: '"1"', readAt: READ_AT }, io);
     expect(listedIn(second)).toEqual(listedIn(first));
-    expect(requests).toHaveLength(4);
+    expect(requests).toHaveLength(8);
     expect(requests.filter((request) => 'ifNoneMatch' in request)).toEqual([]);
   });
 
-  it('is the only one, read once a day', () => {
+  it('is the only one, read once a day, at parserVersion 3', () => {
     expect(ecmaAdapter.lists).toEqual([{ id: 'ecma', bodies: ['ecma'], refreshHours: 24 }]);
+    expect(ecmaAdapter.parserVersion).toBe(3);
   });
 });
 
@@ -318,7 +394,7 @@ describe('an edition that is new', () => {
       [editionAddress('262-19')]: MISSING,
     });
     const listed = listedIn(await list);
-    expect(listed).toHaveLength(29);
+    expect(listed).toHaveLength(31);
     expect(listed.slice(12, 15)).toEqual([
       expect.objectContaining({
         id: 'ECMA262-2026',
@@ -349,11 +425,14 @@ describe('an edition that is new', () => {
     expect(listed.filter(({ seriesDefault }) => seriesDefault).map(({ id }) => id)).toEqual([
       'ECMA262-2027',
       'ECMA402-2026',
+      'ECMA426-2024',
     ]);
     expect(listed.filter(({ editionInForce }) => editionInForce === 'ECMA262-2027')).toHaveLength(
       13,
     );
-    const of262 = requests.map(({ url }) => url).filter((url) => url !== NEXT_402);
+    const of262 = requests
+      .map(({ url }) => url)
+      .filter((url) => url.startsWith('https://262.ecma-international.org/'));
     expect(of262).toEqual([NEXT_262, editionAddress('262-19')]);
   });
 
@@ -370,7 +449,96 @@ describe('an edition that is new', () => {
       'ECMA262-2028',
       'ECMA262-draft',
     ]);
-    expect(requests).toHaveLength(4);
+    expect(requests).toHaveLength(6);
+  });
+
+  it('of ECMA-426 is discovered past 404 years up to the current year', async () => {
+    vi.setSystemTime(Date.parse('2027-12-15T00:00:00Z'));
+    const secondEcmarkup = draft426(
+      replaced(
+        fixtureText('ecma/426-draft.html'),
+        'Draft ECMA-426 / December 14, 2026',
+        'ECMA-426, 2nd edition, December 2027',
+      ),
+    );
+    const { list, requests } = load({ [PROBE_426_2027]: secondEcmarkup });
+    const listed = listedIn(await list);
+    expect(listed.slice(-3)).toEqual([
+      expect.objectContaining({
+        id: 'ECMA426-2024',
+        indexable: false,
+        editionInForce: 'ECMA426-2027',
+        newerInSeries: ['ECMA426-2027'],
+      }),
+      {
+        id: 'ECMA426-2027',
+        body: 'ecma',
+        aliases: ['ECMA-426 2nd edition'],
+        title: 'Source map format specification',
+        series: 'ECMA426',
+        seriesDefault: true,
+        version: '2',
+        published: '2027-12',
+        status: 'Ecma Standard',
+        url: PROBE_426_2027,
+        textUrl: PROBE_426_2027,
+        indexable: true,
+        newerInSeries: ['ECMA426-draft'],
+      },
+      expect.objectContaining({
+        id: 'ECMA426-draft',
+        title: 'Source map format specification',
+      }),
+    ]);
+    const of426 = requests
+      .map(({ url }) => url)
+      .filter((url) => url.startsWith('https://tc39.es/ecma426/'));
+    expect(of426).toEqual([PROBE_426_2025, PROBE_426_2026, PROBE_426_2027]);
+    expect(requests).toHaveLength(5);
+
+    // Bikeshed edition is also discovered, and probing continues past it through 2028 without dropping 2027.
+    vi.setSystemTime(Date.parse('2028-06-01T00:00:00Z'));
+    const secondBikeshed = edition426(
+      replaced(
+        replaced(
+          fixtureText('ecma/426-2024.html'),
+          'Stage 4: Finished, <time class="dt-updated" datetime="2024-12-11">11 December 2024</time>',
+          'Stage 4: Finished, <time class="dt-updated" datetime="2027-12-10">10 December 2027</time>',
+        ),
+        'ECMA-426, 1<sup>st</sup> edition',
+        'ECMA-426, 2<sup>nd</sup> edition',
+      ),
+    );
+    const in2028 = load({ [PROBE_426_2027]: secondBikeshed, [PROBE_426_2028]: MISSING });
+    const listed2028 = listedIn(await in2028.list);
+    expect(listed2028.slice(-3).map(({ id, version }) => [id, version])).toEqual([
+      ['ECMA426-2024', '1'],
+      ['ECMA426-2027', '2'],
+      ['ECMA426-draft', undefined],
+    ]);
+    expect(in2028.requests).toHaveLength(6);
+  });
+
+  const bikeshed2024 = fixtureText('ecma/426-2024.html');
+  it.each<[string, FakePage]>([
+    ['is still the 2024 edition', edition426()],
+    ['is the draft', draft426()],
+    ['leads elsewhere', edition426(bikeshed2024, { finalUrl: EDITION_426_2024 })],
+    [
+      'has another title',
+      edition426(
+        replaced(
+          bikeshed2024,
+          '<title>Source map format specification</title>',
+          '<title>Other specification</title>',
+        ),
+      ),
+    ],
+    ['was cut off', edition426(bikeshed2024.slice(0, bikeshed2024.lastIndexOf('</main>')))],
+    ['fails', { status: 503 }],
+  ])('fails the list when a probed ECMA-426 year page %s', async (_, next) => {
+    vi.setSystemTime(Date.parse('2027-12-15T00:00:00Z'));
+    await expect(load({ [PROBE_426_2027]: next }).list).rejects.toMatchObject(UNAVAILABLE);
   });
 
   const page = EIGHTEENTH.body as string;
@@ -428,6 +596,7 @@ describe('an edition', () => {
     ['402-11', 'ECMA-402, 11th edition, June 2024'],
     ['402-12', 'ECMA-402, 12th edition, June 2025'],
     ['402-13', 'ECMA-402, 13th edition, June 2026'],
+    ['426-1', 'ECMA-426, 1st edition, Stage 4: Finished, 11 December 2024'],
   ];
 
   it('of every kind is known by its title page', () => {
@@ -444,7 +613,7 @@ describe('an edition', () => {
       partial: false,
       statusText: printed,
     });
-    expect(asked()).toEqual([editionAddress(name)]);
+    expect(asked()).toEqual([editionUrlOf(name)]);
   });
 
   it('is whole without the end of its markup, which seven editions leave out', async () => {
@@ -493,14 +662,138 @@ describe('an edition', () => {
   });
 
   // Ecma asks that the notice be shown whole.
-  it('comes with its notice when that is on the title page', async () => {
-    const { copyright, legal } = documentOf(await readEdition('262-6').result);
-    expect(copyright).toBe('© 2015 Ecma International');
-    expect(legal?.split('\n\n').slice(0, 3)).toEqual([
+  it('comes with its notice when that is on the title page, and marks non-alternative licences', async () => {
+    const doc2015 = documentOf(await readEdition('262-6').result);
+    expect(doc2015.copyright).toBe('© 2015 Ecma International');
+    expect(doc2015.legal?.split('\n\n').slice(0, 3)).toEqual([
       'COPYRIGHT NOTICE',
       '© 2015 Ecma International',
       expect.stringMatching(/^This document may be copied, published and distributed to others/),
     ]);
+    expect(doc2015.licence).toEqual({
+      name: 'Ecma copyright notice and disclaimer',
+      url: 'https://262.ecma-international.org/6.0/',
+    });
+    expect(attributionFor(entryOf('262-6'), doc2015)).toMatchObject({
+      licence: 'Ecma copyright notice and disclaimer',
+      licenceUrl: 'https://262.ecma-international.org/6.0/',
+    });
+    expect(documentOf(await readEdition('262-7').result).licence).toEqual({
+      name: 'Ecma copyright notice and disclaimer',
+      url: 'https://262.ecma-international.org/7.0/#sec-copyright-and-software-license',
+    });
+    expect(documentOf(await readEdition('402-13').result).licence).toEqual({
+      name: 'Ecma copyright notice and disclaimer',
+      url: 'https://402.ecma-international.org/13.0/#sec-copyright-and-software-license',
+    });
+    // Editions using Ecma's Alternative Copyright Notice fall back to BODIES.ecma.
+    expect(documentOf(await readEdition('262-17').result).licence).toBeUndefined();
+  });
+
+  it('reads Bikeshed ECMA-426 1st edition with sections, steps, definitions, statements, and licence', async () => {
+    const doc = documentOf(await readEdition('426-1').result);
+    const { legal = '', sections, ...rest } = doc;
+    expect(rest).toEqual({
+      entryId: 'ECMA426-2024',
+      version: '1',
+      isLatest: true,
+      partial: false,
+      copyright: '© 2024 Ecma International',
+      licence: {
+        name: 'Ecma copyright notice and disclaimer',
+        url: 'https://tc39.es/ecma426/2024/#license',
+      },
+      statusText: 'ECMA-426, 1st edition, Stage 4: Finished, 11 December 2024',
+      stamp: {
+        etag: 'W/"6b2f752b-442f3"',
+        lastModified: 'Sat, 26 Dec 2026 08:04:59 GMT',
+        readAt: READ_AT,
+      },
+    });
+    expect(legal).toContain('This document may be copied, published and distributed to others');
+    const body = sections.filter(({ role }) => role === 'body');
+    expect(body.map(({ number, heading }) => [number, heading])).toEqual([
+      [undefined, 'Introduction'],
+      ['1', 'Scope'],
+      ['2', 'Conformance'],
+      ['4', 'Terms and definitions'],
+      ['5', 'Source map format'],
+      ['5.1', 'Mappings structure'],
+    ]);
+    const mappings = sections.find(({ id }) => id === 'mappings-structure');
+    const steps = mappings?.blocks.filter(({ algorithm }) => algorithm) ?? [];
+    expect(steps.length).toBeGreaterThan(20);
+    // Nested algorithm steps past the first level (depth 4 inside decode source map mappings).
+    expect(steps.some(({ depth }) => (depth ?? 0) >= 4)).toBe(true);
+    const defs = documentDefinitions(doc).map(({ term }) => term);
+    expect(defs).toEqual(expect.arrayContaining(['Generated Code', 'Base64 VLQ', 'Column']));
+    expect(extractStatements(doc).statements.length).toBeGreaterThan(0);
+    expect(attributionFor(entryOf('426-1'), doc)).toMatchObject({
+      licence: 'Ecma copyright notice and disclaimer',
+      licenceUrl: 'https://tc39.es/ecma426/2024/#license',
+    });
+
+    // Conditional request returns unchanged.
+    const cached = readEdition('426-1', edition426(), { have: doc.stamp });
+    expect(await cached.result).toEqual({ state: 'unchanged' });
+  });
+
+  const whole426 = fixtureText('ecma/426-2024.html');
+  it.each<[string, FakePage]>([
+    [
+      'was cut off before its last TOC section',
+      edition426(whole426.slice(0, whole426.indexOf('id="license①"'))),
+    ],
+    [
+      'was cut off inside its last section before </main>',
+      edition426(whole426.slice(0, whole426.lastIndexOf('</main>'))),
+    ],
+    ['was cut off mid-script', edition426(whole426.slice(0, whole426.lastIndexOf('</script>')))],
+    [
+      'has another <title>',
+      edition426(
+        replaced(
+          whole426,
+          '<title>Source map format specification</title>',
+          '<title>Wrong</title>',
+        ),
+      ),
+    ],
+    [
+      'has another <h1>',
+      edition426(
+        replaced(
+          whole426,
+          'id="title">Source map format specification</h1>',
+          'id="title">Wrong</h1>',
+        ),
+      ),
+    ],
+    [
+      'has no stage date',
+      edition426(
+        replaced(
+          whole426,
+          'Stage 4: Finished, <time class="dt-updated" datetime="2024-12-11">11 December 2024</time>',
+          'Draft',
+        ),
+      ),
+    ],
+    [
+      'names another edition',
+      edition426(
+        replaced(whole426, 'ECMA-426, 1<sup>st</sup> edition', 'ECMA-426, 2<sup>nd</sup> edition'),
+      ),
+    ],
+    [
+      'names another standard',
+      edition426(
+        replaced(whole426, 'ECMA-426, 1<sup>st</sup> edition', 'ECMA-262, 1<sup>st</sup> edition'),
+      ),
+    ],
+    ['is the draft', draft426()],
+  ])('fails ECMA-426 1st edition when its Bikeshed page %s', async (_, page) => {
+    await expect(readEdition('426-1', page).result).rejects.toMatchObject(UNAVAILABLE);
   });
 
   it('isn’t parsed again when it is the one that is stored', async () => {
@@ -533,6 +826,14 @@ describe('an edition', () => {
       '262-17',
       editionPage('262-17', whole.slice(0, whole.indexOf('<emu-annex id="sec-colophon"'))),
     ],
+    [
+      'omits </body> even when ending with </main><script></script>',
+      '262-17',
+      editionPage(
+        '262-17',
+        `${whole.slice(0, whole.lastIndexOf('</body>'))}</main><script></script>`,
+      ),
+    ],
     ['is an error page', '262-17', editionPage('262-17', ERROR_PAGE)],
     ['is empty', '262-17', editionPage('262-17', '')],
     ['fails', '262-17', { status: 500 }],
@@ -555,7 +856,7 @@ describe('an edition', () => {
     expect(asked()).toEqual([]);
   });
 
-  it('is of one of the two standards', async () => {
+  it('is of one of the three standards', async () => {
     const other = { ...entryOf('262-17'), id: 'ECMA404-2', series: 'ECMA404' };
     await expect(read(other, {}).result).rejects.toThrow('ECMA404-2');
   });
@@ -569,7 +870,7 @@ describe('an edition', () => {
 });
 
 describe('a draft', () => {
-  const draft = (standard: 262 | 402) => entryIn(entries, `ECMA${standard}-draft`);
+  const draft = (standard: 262 | 402 | 426) => entryIn(entries, `ECMA${standard}-draft`);
 
   it('of ECMA-402 is read from one page, with its day as its version', async () => {
     const { requests, result } = read(draft(402), { [DRAFT_402]: draft402() });
@@ -580,12 +881,59 @@ describe('a draft', () => {
       isLatest: true,
       partial: false,
       copyright: '© 2026 Ecma International',
+      licence: {
+        name: 'Ecma copyright notice and disclaimer',
+        url: 'https://tc39.es/ecma402/#sec-copyright-and-software-license',
+      },
       statusText: 'Draft ECMA-402 / December 23, 2026',
       stamp: { etag: 'W/"6b2be39f-115bdc"', readAt: READ_AT },
     });
     expect(legal).toMatch(/^Ecma International\n\n/);
     expect(sections.map(({ number }) => number)).toContain('1');
     expect(requests).toEqual([{ url: DRAFT_402 }]);
+  });
+
+  it('of ECMA-426 is read with ecmarkup and keeps BODIES.ecma for its Alternative Copyright Notice', async () => {
+    const { requests, result } = read(draft(426), { [DRAFT_426]: draft426() });
+    const doc = documentOf(await result);
+    const { legal = '', sections, ...rest } = doc;
+    expect(rest).toEqual({
+      entryId: 'ECMA426-draft',
+      version: '2026-12-14',
+      isLatest: true,
+      partial: false,
+      copyright: '© 2026 Ecma International',
+      statusText: 'Draft ECMA-426 / December 14, 2026',
+      stamp: {
+        etag: 'W/"6b2f7529-8b2d6"',
+        lastModified: 'Sat, 26 Dec 2026 08:04:57 GMT',
+        readAt: READ_AT,
+      },
+    });
+    expect(legal).toContain('ALTERNATIVE COPYRIGHT NOTICE AND COPYRIGHT LICENSE');
+    expect(doc.licence).toBeUndefined();
+    expect(attributionFor(draft(426), doc)).toMatchObject({
+      licence: 'Ecma copyright notice and licence',
+      licenceUrl: 'https://tc39.es/ecma426/#sec-copyright-and-software-license',
+    });
+    const decodeMappings = sections.find(({ id }) => id === 'sec-DecodeMappings');
+    const decodeIndex = sections.find(({ id }) => id === 'sec-DecodeIndexSourceMap');
+    expect(decodeMappings).toMatchObject({
+      number: '9.2.2',
+      heading: 'DecodeMappings ( rawMappings, names, sources )',
+    });
+    expect(decodeMappings?.blocks.filter(({ algorithm }) => algorithm).length).toBe(8);
+    expect(decodeIndex).toMatchObject({
+      number: '10.1',
+      heading: 'DecodeIndexSourceMap ( json, baseURL )',
+    });
+    expect(decodeIndex?.blocks.filter(({ algorithm }) => algorithm).length).toBe(48);
+    expect(requests).toEqual([{ url: DRAFT_426 }]);
+
+    // Draft is always read in full without conditional validators.
+    const second = read(draft(426), { [DRAFT_426]: draft426() }, { have: doc.stamp });
+    expect(documentOf(await second.result).version).toBe('2026-12-14');
+    expect(second.requests).toEqual([{ url: DRAFT_426 }]);
   });
 
   it.each([
@@ -661,6 +1009,19 @@ describe('a draft', () => {
     await expect(result).rejects.toMatchObject(UNAVAILABLE);
   });
 
+  const draft426Html = fixtureText('ecma/426-draft.html');
+  it.each<[string, FakePage]>([
+    ['is the Bikeshed 2024 edition', edition426()],
+    ['is ECMA-402 draft', draft402()],
+    [
+      'was cut off before </body>',
+      draft426(`${draft426Html.slice(0, draft426Html.lastIndexOf('</body>'))}<script></script>`),
+    ],
+  ])('of ECMA-426 fails when its page %s', async (_, page) => {
+    const { result } = read(draft(426), { [DRAFT_426]: page });
+    await expect(result).rejects.toMatchObject(UNAVAILABLE);
+  });
+
   describe('in 39 pages', () => {
     const menu = menuOf(index);
     const others = [...new Set(menu.map(({ page }) => page))].slice(1);
@@ -731,6 +1092,7 @@ describe('a draft', () => {
       });
       expect(document.copyright).toBe('© 2026 Ecma International');
       expect(document.legal).toContain('By obtaining and/or copying this work, you (the licensee)');
+      expect(document.licence).toBeUndefined();
     });
 
     it.each<[string, Locator, string]>([
@@ -765,7 +1127,10 @@ describe('a draft', () => {
 
     it('is read from the first page alone for a section on it', async () => {
       const { asked, result } = read(draft(262), draft262(), addressed(anchor('sec-intro')));
-      expect(documentOf(await result).partial).toBe(true);
+      const doc = documentOf(await result);
+      expect(doc.partial).toBe(true);
+      // Partial read omits the copyright page, so it must not falsely override BODIES.ecma.
+      expect(doc.licence).toBeUndefined();
       expect(asked()).toEqual([DRAFT_262]);
     });
 

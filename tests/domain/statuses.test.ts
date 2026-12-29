@@ -120,6 +120,12 @@ const PRINTED: Record<BodyId, Record<'stands' | 'draft' | 'gone' | 'goneDraft', 
   },
   oci: { stands: ['Release'], draft: ['Draft'], gone: [], goneDraft: [] },
   commonmark: { stands: ['Latest version'], draft: [], gone: ['Version'], goneDraft: [] },
+  opentelemetry: {
+    stands: ['Stable', 'Mixed', 'Release Candidate', 'Not stated'],
+    draft: ['Development', 'Alpha'],
+    gone: ['Deprecated'],
+    goneDraft: [],
+  },
 };
 
 describe('statusRule', () => {
@@ -155,6 +161,8 @@ describe('statusRule', () => {
     ['whatwg', 'Retired'],
     ['json-schema', 'Draft next'],
     ['ietf', 'constructor'],
+    ['opentelemetry', 'Feature-freeze'],
+    ['opentelemetry', 'Experimental'],
   ])('knows nothing of the %s status "%s"', (body, status) => {
     expect(statusRule(body, status)).toBeUndefined();
   });

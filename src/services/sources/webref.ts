@@ -24,6 +24,7 @@ const LEAST_PARTS = 300;
 const ECMA: ReadonlyMap<string, string> = new Map([
   ['ecmascript', 'ECMA262-draft'],
   ['ecma-402', 'ECMA402-draft'],
+  ['ecma-426', 'ECMA426-draft'],
 ]);
 
 const Index = z.object({

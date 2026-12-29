@@ -5,7 +5,7 @@
 
 import type { BodyId, Locator, ParsedReference, ReferenceTarget } from '../model.js';
 import { readOasisFile } from './oasis-files.js';
-import { matchIdentifier } from './patterns.js';
+import { matchIdentifier, nistFirstEdition } from './patterns.js';
 import { isoDate, versionName } from './versions.js';
 
 /** Percent-escapes decoded once. Text with a malformed escape stays as it is. */
@@ -28,15 +28,24 @@ interface Address {
 const PAGE_EXTENSION = /\.html?$/;
 
 function takeApart(url: URL): Address {
+  const host = url.host.replace(/^www\./, '');
   const path = url.pathname
     .split('/')
     .map((part) => decodeEscapes(part).toLowerCase())
     .filter((part) => part !== '');
   const last = path.at(-1);
-  if (last !== undefined && /^(?:index|overview)(?:\.html?)?$/.test(last)) path.pop();
+  // On opentelemetry.io, `/docs/specs/otel/overview/` is a page of its own, not a W3C directory index.
+  if (
+    last !== undefined &&
+    (host === 'opentelemetry.io'
+      ? /^index(?:\.html?)?$/.test(last)
+      : /^(?:index|overview)(?:\.html?)?$/.test(last))
+  ) {
+    path.pop();
+  }
   // CloudEvents names one release `v1.0.2` in its links and `ce@v1.0.2` in its tags.
   return {
-    host: url.host.replace(/^www\./, ''),
+    host,
     path: path.map((part) => part.replace(/^ce@(?=v\d)/, '')),
   };
 }
@@ -110,9 +119,9 @@ const edition = (series: string, printed?: string): ReferenceTarget | undefined 
   return version ? { kind: 'series', body: 'ecma', series, version } : undefined;
 };
 
-/** The text at `tc39.es` is the draft, but for the yearly copies beside it. */
+/** The text at `tc39.es` is the draft, but for the published year copies beside it. */
 const tc39: Reader = ([spec, year]) => {
-  const number = /^ecma(262|402)$/.exec(spec ?? '')?.[1];
+  const number = spec === 'source-map' ? '426' : /^ecma(262|402|426)$/.exec(spec ?? '')?.[1];
   if (number === undefined) return;
   const series = `ECMA${number}`;
   return /^20\d\d$/.test(year ?? '')
@@ -121,7 +130,7 @@ const tc39: Reader = ([spec, year]) => {
 };
 
 const ecmaInternational: Reader = (path) => {
-  const at = path.findIndex((part) => /^ecma-(?:262|402)$/.test(part));
+  const at = path.findIndex((part) => /^ecma-(?:262|402|426)$/.test(part));
   const series = path[at]?.toUpperCase().replace('-', '');
   return series === undefined ? undefined : edition(series, path[at + 1]);
 };
@@ -201,21 +210,31 @@ export function nistPublication(
 const csrc: Reader = (path) => {
   const publication = nistPublication(path);
   if (publication) return { kind: 'id', body: 'nist', id: publication.id };
-  // The addresses from before 2024: `/publications/detail/sp/800-53/rev-5/final`, `/publications/detail/fips/140/3/final`.
+  // The addresses from before 2024: `/publications/detail/sp/800-53/rev-5/final`, `/publications/detail/sp/800-63/3/final`, `/publications/detail/fips/140/3/final`.
   const [, detail, kind, number = '', ...rest] = path;
   if (detail !== 'detail' || (kind !== 'sp' && kind !== 'fips')) return;
   const revision = rest.find((part) => /^(?:rev-|version-)?\d+$/.test(part));
   const joined =
-    kind === 'fips' && revision ? `-${revision}` : ` ${revision?.replace('-', ' ') ?? ''}`;
-  return matchIdentifier(
-    `${kind} ${number.replaceAll(/-(?=part|vol)|(?<=part|vol)-/g, ' ')}${joined}`.trim(),
+    revision === undefined
+      ? ''
+      : /^\d+$/.test(revision)
+        ? `-${revision}`
+        : ` ${revision.replaceAll('-', ' ')}`;
+  return nistFirstEdition(
+    matchIdentifier(
+      `${kind} ${number.replaceAll(/-(?=part|vol)|(?<=part|vol)-/g, ' ')}${joined}`.trim(),
+    ),
   );
 };
 
-/** File names hold the printed identifier: `NIST.SP.800-53r5.pdf`, `nistspecialpublication800-38d.pdf`. */
+/** File names hold the printed identifier: `NIST.SP.800-53r5.pdf`, `nistspecialpublication800-38d.pdf`, `fipspub186.pdf`. */
 const nistFile: Reader = (path) => {
   const file = (path.at(-1) ?? '').replace(/\.(?:pdf|html?)$/, '');
-  return matchIdentifier(file.replace(/^nistspecialpublication/, 'sp '));
+  return nistFirstEdition(
+    matchIdentifier(
+      file.replace(/^nistspecialpublication/, 'sp ').replace(/^fipspub(?=\d)/, 'fips '),
+    ),
+  );
 };
 
 /** `pages.nist.gov/800-63-4/sp800-63b.html` is SP 800-63B-4. */
@@ -246,6 +265,41 @@ function atRef(ref: string | undefined): { version?: string } | undefined {
   const version = /^v?(\d+(?:\.\d+)+)$/.exec(ref)?.[1];
   return version === undefined ? undefined : { version };
 }
+
+/** Extensions under `specification/` that are assets or schemas rather than specification documents. */
+const NON_DOC_EXTENSION = /\.(?:png|jpe?g|gif|svg|webp|pdf|proto|ya?ml|json)$/i;
+
+/** The id of an OpenTelemetry specification document from the segments under `specification/` or `/docs/specs/otel/`. */
+function otelSpecId(segments: readonly string[]): string | undefined {
+  const parts = segments.map((part, i) =>
+    i === segments.length - 1 ? part.replace(/\.(?:md|html?)$/, '') : part,
+  );
+  if (parts.some((part) => NON_DOC_EXTENSION.test(part))) return undefined;
+  const trimmed = parts.at(-1) === 'readme' ? parts.slice(0, -1) : parts;
+  if (trimmed.length === 0) return 'OTEL';
+  if (trimmed.join('/') === 'protocol/otlp') return 'OTLP';
+  return `OTEL-${trimmed
+    .map((part) => part.replaceAll('_', '-'))
+    .join('-')
+    .toUpperCase()}`;
+}
+
+/** The release version of an OpenTelemetry GitHub ref: none for `main`/`master` or the repository root, semver for a release tag. */
+function otelRef(ref: string | undefined): { version?: string } | undefined {
+  if (ref === undefined || ref === 'main' || ref === 'master') return {};
+  const version = /^v?(\d+(?:\.\d+)+)$/.exec(ref)?.[1];
+  return version === undefined ? undefined : { version };
+}
+
+const opentelemetry: Reader = ([docs, specs, section, ...rest]) => {
+  if (docs !== 'docs' || specs !== 'specs') return;
+  if (section === 'otlp') {
+    return rest.length === 0 ? { kind: 'id', body: 'opentelemetry', id: 'OTLP' } : undefined;
+  }
+  if (section !== 'otel') return;
+  const id = otelSpecId(rest);
+  return id === undefined ? undefined : { kind: 'id', body: 'opentelemetry', id };
+};
 
 /** A repository is a specification when its publisher keeps the text there. */
 const repository = ([owner, repo, ref, ...file]: readonly string[]):
@@ -287,6 +341,25 @@ const repository = ([owner, repo, ref, ...file]: readonly string[]):
     const [root, folder = '', ...rest] = file;
     if (root === 'docs') return mcp([folder, ...rest]);
     if (root === 'schema') return mcp(['specification', folder]);
+  }
+  if (name === 'open-telemetry/opentelemetry-specification') {
+    const at = otelRef(ref);
+    if (!at) return undefined;
+    if (file.length === 0) return { kind: 'id', body: 'opentelemetry', id: 'OTEL', ...at };
+    if (file[0] !== 'specification') return undefined;
+    const id = otelSpecId(file.slice(1));
+    if (id === undefined) return undefined;
+    // `specification/protocol/otlp.md` redirects to OTLP, whose release tags belong to `opentelemetry-proto`.
+    return id === 'OTLP'
+      ? { kind: 'id', body: 'opentelemetry', id }
+      : { kind: 'id', body: 'opentelemetry', id, ...at };
+  }
+  if (
+    name === 'open-telemetry/opentelemetry-proto' &&
+    (file.length === 0 || file.join('/') === 'docs/specification.md')
+  ) {
+    const at = otelRef(ref);
+    return at && { kind: 'id', body: 'opentelemetry', id: 'OTLP', ...at };
   }
   return undefined;
 };
@@ -341,6 +414,10 @@ const HOSTS: ReadonlyMap<string, { body?: BodyId; read: Reader }> = new Map<
     '402.ecma-international.org',
     { body: 'ecma', read: ([version]) => edition('ECMA402', version) },
   ],
+  [
+    '426.ecma-international.org',
+    { body: 'ecma', read: ([version]) => edition('ECMA426', version) },
+  ],
   ['ecma-international.org', { body: 'ecma', read: ecmaInternational }],
   ['tc39.es', { body: 'ecma', read: tc39 }],
   ['openid.net', { body: 'openid', read: openid }],
@@ -363,6 +440,7 @@ const HOSTS: ReadonlyMap<string, { body?: BodyId; read: Reader }> = new Map<
   ['modelcontextprotocol.io', { body: 'mcp', read: mcp }],
   ['spec.modelcontextprotocol.io', { body: 'mcp', read: mcp }],
   ['spec.commonmark.org', { body: 'commonmark', read: commonmark }],
+  ['opentelemetry.io', { body: 'opentelemetry', read: opentelemetry }],
   ['github.com', { read: github }],
   ['raw.githubusercontent.com', { read: repository }],
   ['doi.org', { read: doi }],
@@ -376,15 +454,17 @@ function hostRow(host: string): { body?: BodyId; read: Reader } | undefined {
   return spec === undefined ? HOSTS.get(host) : { body: 'whatwg', read: whatwg(spec) };
 }
 
+const GITHUB_OWNERS: ReadonlyMap<string, BodyId> = new Map([
+  ['opencontainers', 'oci'],
+  ['cloudevents', 'cloudevents'],
+  ['modelcontextprotocol', 'mcp'],
+  ['open-telemetry', 'opentelemetry'],
+]);
+
 /** The publisher whose list can hold a target of kind `url`. Undefined when any or none could. */
 export function urlBody(canonical: string): BodyId | undefined {
-  const [host = '', owner] = canonical.split('/');
-  if (host === 'github.com') {
-    if (owner === 'opencontainers') return 'oci';
-    if (owner === 'cloudevents' || owner === 'modelcontextprotocol') {
-      return owner === 'cloudevents' ? 'cloudevents' : 'mcp';
-    }
-  }
+  const [host = '', owner = ''] = canonical.split('/');
+  if (host === 'github.com') return GITHUB_OWNERS.get(owner);
   return hostRow(host)?.body;
 }
 

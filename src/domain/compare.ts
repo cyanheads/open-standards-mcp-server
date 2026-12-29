@@ -37,6 +37,7 @@ const NAMED_ANCHORS: ReadonlySet<BodyId> = new Set([
   'graphql',
   'mcp',
   'commonmark',
+  'opentelemetry',
 ]);
 
 /** Identical headings have equal keys. Case, punctuation, and quotation marks make no difference. */

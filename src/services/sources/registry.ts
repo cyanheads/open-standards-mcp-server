@@ -17,6 +17,7 @@ import { oasisAdapter } from './oasis.js';
 import { ociAdapter } from './oci.js';
 import { openapiAdapter } from './openapi.js';
 import { openidAdapter } from './openid.js';
+import { opentelemetryAdapter } from './opentelemetry.js';
 import type { SourceAdapter } from './source-adapter.js';
 import { w3cAdapter } from './w3c.js';
 import { webrefAdapter } from './webref.js';
@@ -38,6 +39,7 @@ export const SOURCE_ADAPTERS: readonly SourceAdapter[] = [
   cloudeventsAdapter,
   ociAdapter,
   commonmarkAdapter,
+  opentelemetryAdapter,
   nistAdapter,
   oasisAdapter,
 ];

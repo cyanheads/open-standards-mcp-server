@@ -9,8 +9,9 @@ import {
   inOneColumn,
   plainContents,
 } from '../../../../../src/services/sources/shared/pdf/untagged-contents.js';
+import { readUntaggedPages } from '../../../../../src/services/sources/shared/pdf/untagged-page.js';
 import { run } from '../../../../helpers/pdf-blocks.js';
-import { row, STYLES, textsOf } from '../../../../helpers/pdf-rows.js';
+import { drawn, row, STYLES, textsOf } from '../../../../helpers/pdf-rows.js';
 import {
   printedWords,
   readUntagged,
@@ -230,6 +231,109 @@ describe('inOneColumn', () => {
       );
     const rows = [spaced('One', 600), spaced('Two', 586), spaced('Three', 572)];
     expect(inOneColumn(rows, STYLES)).toBe(rows);
+  });
+
+  it('splits non-overlapping two-column rows when none ends in a page number', () => {
+    const wrapped = (left: string, right: string, height: number) =>
+      row(
+        [
+          [`${left} ........ 1`, 72],
+          [right, 320],
+        ],
+        height,
+      );
+    const rows = [
+      row('Contents', 640),
+      wrapped('1. Scope', '4. Security of', 600),
+      wrapped('2. Terms', '5. Conformance of', 586),
+      wrapped('3. Model', '6. Transport of', 572),
+    ];
+    expect(textsOf(inOneColumn(rows, STYLES))).toEqual([
+      'Contents',
+      '1. Scope ........ 1',
+      '2. Terms ........ 1',
+      '3. Model ........ 1',
+      '4. Security of',
+      '5. Conformance of',
+      '6. Transport of',
+    ]);
+  });
+
+  it('splits a trailing two-entry row after the last line that ends in a page number', () => {
+    const trailing = row(
+      [
+        ['3. Model ........ 3', 72],
+        ['6. Transport of', 320],
+      ],
+      558,
+    );
+    expect(textsOf(inOneColumn([row('Contents', 640), a, b, c, trailing], STYLES))).toEqual([
+      'Contents',
+      ...inOrder,
+      '3. Model ........ 3',
+      ...onRight,
+      '6. Transport of',
+    ]);
+  });
+
+  it('leaves rows unchanged when betweenOthers matches prefixed page numbers with trailing text', () => {
+    const prefixed = (left: string, right: string, height: number) =>
+      row(
+        [
+          [left, 72],
+          [right, 320],
+        ],
+        height,
+      );
+    const rows = [
+      row('Heading Above', 700),
+      prefixed('Appendix A ........ A-1', 'note one', 660),
+      prefixed('Appendix B ........ A-2', 'note two', 646),
+      prefixed('Appendix C ........ A-3', 'note three', 632),
+      row(
+        [
+          ['Appendix D ........ B-1', 320],
+          ['trailing one', 520],
+        ],
+        653,
+      ),
+      row(
+        [
+          ['Appendix E ........ B-2', 320],
+          ['trailing two', 520],
+        ],
+        639,
+      ),
+      row(
+        [
+          ['Appendix F ........ B-3', 320],
+          ['trailing three', 520],
+        ],
+        625,
+      ),
+    ];
+    expect(inOneColumn(rows, STYLES)).toBe(rows);
+  });
+
+  it('does not duplicate a line above overlapping two-entry contents rows', () => {
+    const full = 'The words of this line reach from the left edge of the page to the right edge.';
+    const runs = [
+      run('Scope ........ 5', 72, 560, { font: 'f1', isTurned: false, size: 12 }),
+      run('Scope ........ 5', 72, 561, { font: 'f1', isTurned: false, size: 12 }),
+      run(full, 72, 575, { font: 'f1', isTurned: false, size: 12 }),
+      run(full, 72, 560, { font: 'f1', isTurned: false, size: 12 }),
+      run(full, 300, 565, { font: 'f1', isTurned: false, size: 12 }),
+      run('Scope ........ 5', 72, 570, { font: 'f1', isTurned: false, size: 12 }),
+      run(full, 72, 566, { font: 'f1', isTurned: false, size: 12 }),
+    ];
+    const pages = readUntaggedPages([
+      { content: { edges: { bottom: 0, top: 792 }, items: drawn(runs), page: 1 }, styles: STYLES },
+    ]);
+    const letters = (texts: readonly string[]) =>
+      [...texts.join('').replace(/[^\p{L}\p{N}]/gu, '')].sort().join('');
+    const out = pages.flatMap(({ blocks }) => blocks.map(textOf));
+    expect(letters(out)).toBe(letters(runs.map(({ text }) => text)));
+    expect(letters(out)).toHaveLength(262);
   });
 });
 

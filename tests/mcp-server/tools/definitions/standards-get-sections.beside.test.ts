@@ -139,7 +139,14 @@ describe('errata', () => {
       references: ['RFC7231'],
       include: ['errata'],
     });
-    expect(s.documents[0]?.errata?.map(({ id }) => id)).toEqual(ERRATA.map(({ id }) => id));
+    expect(s.documents[0]?.errata?.map(({ id }) => id)).toEqual([
+      '5000',
+      '4072',
+      '4452',
+      '5001',
+      '5002',
+      '4180',
+    ]);
     const all = await read({ document: 'RFC 7231 §6.4', errata: 'all' });
     expect(shown(all)).toEqual([['6.4', ['4452', '4180', '5000', '5001'], none]]);
   });

@@ -187,6 +187,7 @@ const MORE: readonly ListedEntry[] = [
     'ECMA402',
     '13',
   ),
+  more('ecma', 'ECMA426-2025', 'Source Map Format Specification', 'ECMA426', '2025'),
   more('openapi', 'OPENAPI-3.1.1', 'OpenAPI Specification v3.1.1', 'OPENAPI', '3.1.1', false),
   more('nist', 'SP800-207', 'Zero Trust Architecture', 'SP800-207'),
   more('nist', 'FIPS197', 'Advanced Encryption Standard (AES)', 'FIPS197'),
@@ -290,6 +291,38 @@ describe('references', () => {
         isLatest: false,
       }),
     });
+    Object.assign(lists.opentelemetry ?? {}, {
+      versions: {
+        OTLP: [
+          {
+            version: '1.12.0',
+            published: '2026-12-04',
+            url: 'https://github.com/open-telemetry/opentelemetry-proto/blob/v1.12.0/docs/specification.md',
+            isLatest: true,
+          },
+          {
+            version: '1.11.1',
+            published: '2026-09-29',
+            url: 'https://github.com/open-telemetry/opentelemetry-proto/blob/v1.11.1/docs/specification.md',
+            isLatest: false,
+          },
+        ],
+        'OTEL-TRACE-SDK': [
+          {
+            version: '1.64.0',
+            published: '2026-12-18',
+            url: 'https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/trace/sdk.md',
+            isLatest: true,
+          },
+          {
+            version: '1.63.0',
+            published: '2026-11-23',
+            url: 'https://github.com/open-telemetry/opentelemetry-specification/blob/v1.63.0/specification/trace/sdk.md',
+            isLatest: false,
+          },
+        ],
+      },
+    });
     await startTools(lists);
     const { s } = await look({ topic: 'references' });
     const { catalog } = getServices();
@@ -347,6 +380,10 @@ describe('tables', () => {
     expect(standing('ietf', 'Expired')).toEqual([false, true]);
     expect(standing('w3c', 'Working Draft')).toEqual([true, true]);
     expect(standing('nist', 'Withdrawn')).toEqual([false, false]);
+    expect(standing('opentelemetry', 'Stable')).toEqual([true, false]);
+    expect(standing('opentelemetry', 'Development')).toEqual([true, true]);
+    expect(standing('opentelemetry', 'Deprecated')).toEqual([false, false]);
+    expect(standing('opentelemetry', 'Not stated')).toEqual([true, false]);
   });
 
   it('say how each publisher writes its requirements', async () => {
@@ -354,11 +391,12 @@ describe('tables', () => {
     const { s } = await look({ topic: 'keywords' });
     expect(s.keywords?.map(({ body }) => body)).toEqual([...BODY_IDS]);
     const counts = new Map(s.keywords?.map((row) => [row.body, row.lowercase_counts]));
-    expect([counts.get('ietf'), counts.get('oci'), counts.get('graphql')]).toEqual([
-      'varies',
-      'no',
-      'yes',
-    ]);
+    expect([
+      counts.get('ietf'),
+      counts.get('oci'),
+      counts.get('graphql'),
+      counts.get('opentelemetry'),
+    ]).toEqual(['varies', 'no', 'yes', 'no']);
   });
 
   it('give the whole notice of each licence, and the page it is from', async () => {

@@ -562,6 +562,53 @@ const TERMS: Readonly<Record<BodyId, readonly Term[]>> = {
       meaning: 'An earlier version, out of force since a newer one came out.',
     },
   ],
+  opentelemetry: [
+    {
+      status: 'Stable',
+      isCurrent: true,
+      isDraft: false,
+      meaning: 'A finished specification document with backwards-compatibility guarantees.',
+    },
+    {
+      status: 'Mixed',
+      isCurrent: true,
+      isDraft: false,
+      meaning:
+        'A specification document whose sections carry different maturity levels, some stable and some still in development.',
+    },
+    {
+      status: 'Release Candidate',
+      isCurrent: true,
+      isDraft: false,
+      meaning: 'A specification document frozen for final review before it becomes Stable.',
+    },
+    {
+      status: 'Development',
+      isCurrent: true,
+      isDraft: true,
+      meaning:
+        'A specification document that is still being worked out and can change incompatibly.',
+    },
+    {
+      status: 'Alpha',
+      isCurrent: true,
+      isDraft: true,
+      meaning: 'An early specification document, still experimental and subject to major changes.',
+    },
+    {
+      status: 'Deprecated',
+      isCurrent: false,
+      isDraft: false,
+      meaning: 'A specification document OpenTelemetry no longer recommends for new use.',
+    },
+    {
+      status: 'Not stated',
+      isCurrent: true,
+      isDraft: false,
+      meaning:
+        'A document with no single overall status line, including OTLP, which states its status per signal.',
+    },
+  ],
 };
 
 /** Every term the server knows, in the order the bodies and their terms are shown. */

@@ -54,19 +54,33 @@ export interface Release {
 /** ` <jane@example.org>` behind the name of someone who took part in a release. */
 const ADDRESS = / ?<[^<>@\s]+@[^<>@\s]+>/g;
 
-/** The releases of a repository, newest first. One API request. */
-export async function releasesOf(repo: string, io: SourceIo): Promise<Release[]> {
-  const url = `https://api.github.com/repos/${repo}/releases?per_page=100`;
-  const { body } = await io.http.json({ url }, io);
+/** One page of a repository's releases, with its read stamp and the raw record count before filtering pre-releases. */
+export interface ReleasesPage {
+  /** Number of items GitHub returned before filtering; `< 100` means this is the last page. */
+  rawCount: number;
+  releases: Release[];
+  stamp: SourceStamp;
+}
+
+/** One page of the releases of a repository, newest first. One API request. */
+export async function readReleases(repo: string, io: SourceIo, page = 1): Promise<ReleasesPage> {
+  const url = `https://api.github.com/repos/${repo}/releases?per_page=100${page > 1 ? `&page=${page}` : ''}`;
+  const { body, stamp } = await io.http.json({ url }, io);
   const parsed = Releases.safeParse(body);
   if (!parsed.success) {
     throw broken(url, `GitHub's list of the releases of ${repo} can't be read.`, parsed.error);
   }
-  return parsed.data.flatMap((release) => {
+  const releases = parsed.data.flatMap((release) => {
     const { body: notes, prerelease, published_at: published, tag_name: tag } = release;
     if (prerelease || published === null) return [];
     return [{ tag, published: published.slice(0, 10), notes: (notes ?? '').replace(ADDRESS, '') }];
   });
+  return { releases, stamp, rawCount: parsed.data.length };
+}
+
+/** The releases of a repository, newest first. One API request. */
+export async function releasesOf(repo: string, io: SourceIo): Promise<Release[]> {
+  return (await readReleases(repo, io)).releases;
 }
 
 /**

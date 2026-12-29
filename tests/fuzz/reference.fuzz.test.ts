@@ -3,7 +3,7 @@
  * @module tests/fuzz/reference
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Locator, ReferenceTarget } from '../../src/domain/model.js';
 import { parseReference } from '../../src/domain/reference/parse.js';
@@ -33,8 +33,8 @@ const anyText = fc.oneof(
 describe('any text', () => {
   const lookup = catalog();
 
-  it('is read, and answered with a document, candidates, or a reason', () => {
-    fc.assert(
+  it('is read, and answered with a document, candidates, or a reason', async () => {
+    await fc.assert(
       fc.property(anyText, (text) => {
         const citation = parseReference(text);
         if (!citation) return;
@@ -51,8 +51,8 @@ describe('any text', () => {
     );
   });
 
-  it('says the same before and after its typography is made plain', () => {
-    fc.assert(
+  it('says the same before and after its typography is made plain', async () => {
+    await fc.assert(
       fc.property(anyText, (text) => {
         expect(parseReference(normaliseText(text))).toEqual(parseReference(text));
       }),
@@ -94,6 +94,11 @@ describe('a citation', () => {
       { kind: 'series', body: 'oasis', series: 'MQTT', version: '5.0' },
       { kind: 'requirement', value: 'MQTT-3.1.0-2' },
     ],
+    ['OTLP 1.11.1', { kind: 'id', body: 'opentelemetry', id: 'OTLP', version: '1.11.1' }],
+    [
+      'OTEL-TRACE-SDK 1.63.0',
+      { kind: 'id', body: 'opentelemetry', id: 'OTEL-TRACE-SDK', version: '1.63.0' },
+    ],
   ];
   const space = fc.constantFrom(' ', '  ', '\u00A0', '\u2009', '\u202F', '\u3000', '\t', '\n');
   const dash = fc.constantFrom(
@@ -125,7 +130,7 @@ describe('a citation', () => {
     ],
   );
 
-  it('names the same place with other spaces, dashes, quotes, and capitals', () => {
+  it('names the same place with other spaces, dashes, quotes, and capitals', async () => {
     const typed = fc.constantFrom(...known).chain(([plain, target, locator]) =>
       fc
         .tuple(
@@ -150,7 +155,7 @@ describe('a citation', () => {
           return { text: `${before}${cased}${after}`, expected: [target, locator] };
         }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(typed, ({ text, expected }) => {
         expect(split(text)).toEqual(expected);
       }),
@@ -158,10 +163,10 @@ describe('a citation', () => {
     );
   });
 
-  it('of any RFC and section names that RFC and that section', () => {
+  it('of any RFC and section names that RFC and that section', async () => {
     const number = fc.integer({ min: 1, max: 99_999 });
     const section = fc.array(fc.integer({ min: 1, max: 99 }), { minLength: 2, maxLength: 5 });
-    fc.assert(
+    await fc.assert(
       fc.property(number, section, (rfcNumber, numbers) => {
         const place = numbers.join('.');
         const expected = [rfc(rfcNumber), { kind: 'number', value: place }];
@@ -174,14 +179,14 @@ describe('a citation', () => {
 });
 
 describe('an address', () => {
-  it('on a host that only holds a publisher’s name names no document of it', () => {
+  it('on a host that only holds a publisher’s name names no document of it', async () => {
     const label = fc.stringMatching(/^[a-z][a-z0-9]{0,12}$/);
     const host = fc.constantFrom(
       'www.rfc-editor.org',
       'datatracker.ietf.org',
       'fetch.spec.whatwg.org',
     );
-    fc.assert(
+    await fc.assert(
       fc.property(host, label, label, (publisher, a, b) => {
         for (const address of [
           `https://${publisher}.${a}.example/rfc/rfc9110`,

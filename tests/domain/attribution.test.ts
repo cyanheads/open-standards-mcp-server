@@ -99,6 +99,22 @@ describe('attributionFor', () => {
     expect(attributionFor(entry('ECMA262-draft', { textUrl: page })).licenceUrl).toBe(
       'https://tc39.es/ecma262/multipage/#sec-copyright-and-software-license',
     );
+    expect(
+      attributionFor(
+        entry('ECMA262-2025', {
+          id: 'ECMA426-2024',
+          url: 'https://tc39.es/ecma426/2024/',
+        }),
+      ).licenceUrl,
+    ).toBe('https://tc39.es/ecma426/2024/#license');
+    expect(
+      attributionFor(
+        entry('ECMA262-draft', {
+          id: 'ECMA426-draft',
+          url: 'https://tc39.es/ecma426/',
+        }),
+      ).licenceUrl,
+    ).toBe('https://tc39.es/ecma426/#sec-copyright-and-software-license');
   });
 });
 

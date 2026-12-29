@@ -13,10 +13,12 @@ export type NameTarget = Extract<ReferenceTarget, { kind: 'id' | 'series' | 'gro
 const rfc = (...numbers: number[]): NameTarget[] =>
   numbers.map((number) => ({ kind: 'id', body: 'ietf', id: `RFC${number}` }));
 const draft = (id: string): NameTarget => ({ kind: 'id', body: 'ietf', id });
+const group = (id: string): NameTarget[] => [{ kind: 'group', id }];
 const w3c = (shortName: string): NameTarget[] => [
   { kind: 'id', body: 'w3c', id: w3cId(shortName) },
 ];
 const w3cSeries = (series: string): NameTarget[] => [{ kind: 'series', body: 'w3c', series }];
+const ecma = (series: string): NameTarget[] => [{ kind: 'series', body: 'ecma', series }];
 const nist = (series: string): NameTarget[] => [{ kind: 'series', body: 'nist', series }];
 const openid = (...series: string[]): NameTarget[] =>
   series.map((name) => ({ kind: 'series', body: 'openid', series: name }));
@@ -32,12 +34,24 @@ const NAMES: readonly (readonly [names: readonly string[], targets: readonly Nam
   [['OAuth'], [...rfc(6749, 6750, 9700), draft('draft-ietf-oauth-v2-1')]],
   [['OAuth 2.0', 'OAuth 2'], rfc(6749)],
   [['OAuth 2.1'], [draft('draft-ietf-oauth-v2-1')]],
-  [['OAuth Bearer Tokens'], rfc(6750)],
+  [['OAuth Bearer Tokens', 'Bearer Tokens'], rfc(6750)],
   [['OAuth 2.0 Security BCP', 'OAuth Security BCP'], rfc(9700)],
   [['PKCE'], rfc(7636)],
+  [['DPoP'], rfc(9449)],
+  [['PAR'], rfc(9126)],
+  [['JAR'], rfc(9101)],
+  [['RAR'], rfc(9396)],
+  [['mTLS'], rfc(9846, 8705)],
+  [['OAuth mTLS'], rfc(8705)],
+  [['Device Authorization Grant', 'OAuth Device Flow'], rfc(8628)],
+  [['Token Exchange'], rfc(8693)],
+  [['Token Introspection'], rfc(7662)],
+  [['Token Revocation'], rfc(7009)],
+  [['Dynamic Client Registration'], [...rfc(7591), ...openid('openid-connect-registration')]],
   [['JSON'], rfc(8259)],
   [['JSON Pointer'], rfc(6901)],
   [['JSON Patch'], rfc(6902)],
+  [['JSONPath'], rfc(9535)],
   [['GeoJSON'], rfc(7946)],
   [['CDDL'], rfc(8610)],
   [['COSE'], rfc(9052)],
@@ -45,6 +59,9 @@ const NAMES: readonly (readonly [names: readonly string[], targets: readonly Nam
   [['URI', 'URI Syntax'], rfc(3986)],
   [['URN'], rfc(8141)],
   [['IRI'], rfc(3987)],
+  [['Punycode'], rfc(3492)],
+  [['IDNA', 'IDNA2008'], rfc(5890, 5891)],
+  [['Language Tags'], rfc(5646)],
   [['UUID'], rfc(9562)],
   // "WebSockets" is the title of the WHATWG's standard for the API.
   [['WebSocket'], rfc(6455)],
@@ -55,23 +72,63 @@ const NAMES: readonly (readonly [names: readonly string[], targets: readonly Nam
   [['QUIC'], rfc(9000)],
   [['UDP'], rfc(768)],
   [['TCP'], rfc(9293)],
+  [['SCTP'], rfc(9260)],
+  [['IP'], rfc(791, 8200)],
   [['IPv4'], rfc(791)],
   [['IPv6'], rfc(8200)],
   [['ICMP'], rfc(792)],
   [['ICMPv6'], rfc(4443)],
   [['ARP'], rfc(826)],
+  [['NAT'], rfc(3022)],
+  [['CIDR'], rfc(4632)],
+  [['ULA'], rfc(4193)],
+  [['SLAAC'], rfc(4862)],
+  [['NDP', 'Neighbor Discovery'], rfc(4861)],
+  [['IGMP'], rfc(9776)],
+  [['PIM', 'PIM-SM'], rfc(7761)],
+  [['DHCP', 'DHCPv4'], rfc(2131)],
+  [['DHCPv6'], rfc(9915)],
+  [['IPsec'], rfc(4301)],
+  [['ESP'], rfc(4303)],
+  [['AH'], rfc(4302)],
+  [['IKE', 'IKEv2'], rfc(7296)],
+  [['OSPFv3'], rfc(5340)],
+  [['MPLS'], rfc(3031)],
+  [['VXLAN'], rfc(7348)],
+  [['L2TP'], rfc(2661)],
   [['DNS'], rfc(1034, 1035)],
   [['DNSSEC'], rfc(9364)],
   [['DANE'], rfc(6698)],
   [['DoH', 'DNS over HTTPS'], rfc(8484)],
   [['DoT', 'DNS over TLS'], rfc(7858)],
+  [['mDNS'], rfc(6762)],
+  [['DNS-SD'], rfc(6763)],
+  [['EDNS', 'EDNS0'], rfc(6891)],
+  [['TSIG'], rfc(8945)],
+  [['CAA'], rfc(8659)],
   [['BGP'], rfc(4271)],
   [['NTP'], rfc(5905)],
   [['SMTP'], rfc(5321)],
   [['IMAP'], rfc(9051)],
   [['POP3'], rfc(1939)],
   [['FTP'], rfc(959)],
+  [['Telnet'], rfc(854)],
+  [['TFTP'], rfc(1350)],
+  [['XMPP'], rfc(6120)],
   [['SSH'], rfc(4251, 4252, 4253, 4254)],
+  [['LDAP', 'LDAPv3'], rfc(4510, 4511)],
+  [['Kerberos'], rfc(4120)],
+  [['Diameter'], rfc(6733)],
+  [['SCRAM'], rfc(5802)],
+  [['SNMP', 'SNMPv3'], group('STD62')],
+  [['MIME'], rfc(2045, 2046, 2047, 2049)],
+  [['multipart/form-data'], rfc(7578)],
+  [['Content-Disposition'], rfc(6266)],
+  [['iSCSI'], rfc(7143)],
+  [['NFS'], rfc(7530, 8881, 7862)],
+  [['NFSv4'], rfc(7530)],
+  [['NFSv4.1'], rfc(8881)],
+  [['NFSv4.2'], rfc(7862)],
   [['SIP'], rfc(3261)],
   [['SDP'], rfc(8866)],
   [['RTP'], rfc(3550)],
@@ -89,9 +146,13 @@ const NAMES: readonly (readonly [names: readonly string[], targets: readonly Nam
   [['QPACK'], rfc(9204)],
   [['HTTP Cookies', 'Cookies'], rfc(6265)],
   [['Basic Authentication', 'HTTP Basic Authentication'], rfc(7617)],
+  [['Digest Authentication', 'HTTP Digest Authentication'], rfc(7616)],
+  [['Structured Fields', 'Structured Field Values'], rfc(9651)],
   [['robots.txt'], rfc(9309)],
   [['security.txt'], rfc(9116)],
-  [['X.509', 'X509'], rfc(5280)],
+  [['X.509', 'X509', 'PKIX', 'CRL'], rfc(5280)],
+  [['CMP'], rfc(9810)],
+  [['EST'], rfc(7030)],
   [['OCSP'], rfc(6960)],
   [['HMAC'], rfc(2104)],
   [['HKDF'], rfc(5869)],
@@ -113,6 +174,7 @@ const NAMES: readonly (readonly [names: readonly string[], targets: readonly Nam
   [['S/MIME'], rfc(8551)],
   [['DKIM'], rfc(6376)],
   [['SPF'], rfc(7208)],
+  [['ARC'], rfc(8617)],
   [['MTA-STS'], rfc(8461)],
   // Each version of TLS and DTLS has its number in its title only after the word "Protocol".
   [['TLS', 'TLS 1.3'], rfc(8446)],
@@ -121,6 +183,12 @@ const NAMES: readonly (readonly [names: readonly string[], targets: readonly Nam
   [['TLS 1.0'], rfc(2246)],
   [['SSL', 'SSL 3.0', 'SSL 3'], rfc(6101)],
   [['DTLS', 'DTLS 1.3'], rfc(9147)],
+  [['ALPN'], rfc(7301)],
+  [['SNI'], rfc(6066)],
+  [['ECH'], rfc(9849)],
+  [['MLS'], rfc(9420)],
+  [['HPKE'], rfc(9180)],
+  [['SFrame'], rfc(9605)],
   [['XML', 'XML 1.0'], w3c('xml')],
   [['XML 1.1'], w3c('xml11')],
   [['XML Namespaces', 'Namespaces in XML'], w3c('xml-names')],
@@ -135,11 +203,16 @@ const NAMES: readonly (readonly [names: readonly string[], targets: readonly Nam
   [['WebCrypto', 'Web Crypto', 'Web Crypto API'], w3cSeries('webcrypto')],
   [['Verifiable Credentials'], w3cSeries('vc-data-model')],
   [['CSS 2', 'CSS 2.1'], w3c('CSS2')],
+  [['Flexbox'], w3cSeries('css-flexbox')],
   [['DID Core'], w3c('did-1.0')],
-  [['WebAuthn'], w3cSeries('webauthn')],
+  [['WebAuthn', 'Web Authentication'], w3cSeries('webauthn')],
+  [['Web Authentication Level 2'], w3c('webauthn-2')],
+  [['Web Authentication Level 3', 'WebAuthn L3'], w3c('webauthn-3')],
   [['ARIA', 'WAI-ARIA'], w3cSeries('wai-aria')],
   // W3C's document of this name is retired, and says that Fetch carries it on.
   [['CORS'], whatwg('fetch')],
+  // Both numbers are written out because `otherNumber()` leaves 3-letter words alone.
+  [['Source Map', 'Source Maps'], ecma('ECMA426')],
   [['AES'], nist('FIPS197')],
   [['SHA-1', 'SHA-2', 'SHA-256', 'SHA-384', 'SHA-512'], nist('FIPS180')],
   [['ECDSA'], nist('FIPS186')],
@@ -178,18 +251,27 @@ const NAMES: readonly (readonly [names: readonly string[], targets: readonly Nam
   ],
   [['MCP Tasks'], mcp('MCP-TASKS')],
   [['MCP Apps'], mcp('MCP-APPS')],
-  [['MCP Auth'], [{ kind: 'group', id: 'MCP-AUTH' }]],
+  [['MCP Auth'], group('MCP-AUTH')],
+  [['OpenTelemetry'], [{ kind: 'id', body: 'opentelemetry', id: 'OTEL' }]],
 ];
 
-/** The targets of each hand-written name, by `nameKey()`. The resolver asks this before the catalog, so the store's alias table doesn't hold them. */
-export const HAND_NAMES: ReadonlyMap<string, readonly NameTarget[]> = new Map(
-  NAMES.flatMap(([names, targets]) => names.map((name) => [nameKey(name), targets] as const)),
-);
+const handNames = new Map<string, readonly NameTarget[]>();
+for (const [names, targets] of NAMES) {
+  for (const name of names) {
+    const key = nameKey(name);
+    if (handNames.has(key)) throw new Error(`Duplicate hand-written name key: ${key}`);
+    handNames.set(key, targets);
+  }
+}
 
-/** First words that stand for longer ones in every title of a family, by their keys: `OIDC RP-Initiated Logout`, `ODF 1.3`. */
+/** The targets of each hand-written name, by `nameKey()`. The resolver asks this before the catalog, so the store's alias table doesn't hold them. */
+export const HAND_NAMES: ReadonlyMap<string, readonly NameTarget[]> = handNames;
+
+/** First words that stand for longer ones in every title of a family, by their keys: `OIDC RP-Initiated Logout`, `ODF 1.3`, `OTel Metrics API`. */
 export const SHORT_FOR: ReadonlyMap<string, string> = new Map([
   ['oidc', 'openid connect'],
   ['odf', 'opendocument'],
+  ['otel', 'opentelemetry'],
 ]);
 
 /** Words of a title that an acronym leaves out. */

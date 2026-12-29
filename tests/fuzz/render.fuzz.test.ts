@@ -3,7 +3,7 @@
  * @module tests/fuzz/render.fuzz
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { card } from '../../src/mcp-server/tools/render/card.js';
 import { notSearchedLines } from '../../src/mcp-server/tools/render/coverage.js';
@@ -91,7 +91,7 @@ const href = (address: string) => new URL(address).href;
 const RUNS = { numRuns: 300 };
 
 describe('content[]', () => {
-  it('reads back as the card of a document', () => {
+  it('reads back as the card of a document', async () => {
     const facts = fc.record({
       id: words,
       title: words,
@@ -102,7 +102,7 @@ describe('content[]', () => {
       statusText: text,
       url,
     });
-    fc.assert(
+    await fc.assert(
       fc.property(facts, facts, (a, b) => {
         const markdown = card({
           id: a.id,
@@ -150,8 +150,8 @@ describe('content[]', () => {
     );
   });
 
-  it('reads back as sections, with their blocks, their paths, and what is near them', () => {
-    fc.assert(
+  it('reads back as sections, with their blocks, their paths, and what is near them', async () => {
+    await fc.assert(
       fc.property(words, words, words, text, text, url, (id, heading, term, one, two, address) => {
         const row = { document: id, section: term, heading, url: address };
         const markdown = blocks(
@@ -210,8 +210,8 @@ describe('content[]', () => {
     );
   });
 
-  it('reads back as errata and as what was not searched', () => {
-    fc.assert(
+  it('reads back as errata and as what was not searched', async () => {
+    await fc.assert(
       fc.property(words, words, text, text, text, url, (id, title, one, two, three, address) => {
         const markdown = blocks(
           list(

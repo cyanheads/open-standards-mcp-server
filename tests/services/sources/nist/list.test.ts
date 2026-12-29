@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { currencyOf } from '../../../../src/domain/currency.js';
 import type { CatalogEntry } from '../../../../src/domain/model.js';
 import { loadPublications, readPublication } from '../../../../src/services/sources/nist/list.js';
-import type { ListedEntry } from '../../../../src/services/sources/source-adapter.js';
+import type { DetailEntry, ListedEntry } from '../../../../src/services/sources/source-adapter.js';
 import { type FakePage, fakeHosts, READ_AT } from '../../../helpers/fake-hosts.js';
 import {
   CSRC,
@@ -37,7 +37,7 @@ async function load(changes: Record<string, FakePage> = {}) {
 async function detail(
   target: string | CatalogEntry,
   changes: Record<string, FakePage> = {},
-): Promise<{ found: ListedEntry | undefined; urls: string[] }> {
+): Promise<{ found: DetailEntry | undefined; urls: string[] }> {
   const { io, requests } = fakeHosts({ ...csrcPages(), ...changes });
   const found = await readPublication(
     typeof target === 'string' ? { id: target } : { entry: target },
@@ -620,7 +620,7 @@ describe('a publication that is in neither list', () => {
       pub('sp/800/53/r5/final'),
       pub('sp/800/53/r5/upd1/final'),
     ]);
-    const { abstract, ...entry } = found ?? {};
+    const { abstract, also, ...entry } = found ?? {};
     expect(abstract).toMatch(
       /^This publication provides a catalog of security and privacy controls /,
     );
@@ -653,6 +653,13 @@ describe('a publication that is in neither list', () => {
       publisherNote:
         'This publication was officially withdrawn on September 23, 2021, one year after the publication of Revision 5 (September 23, 2020).',
     });
+    expect(also).toEqual([
+      expect.objectContaining({
+        id: 'SP800-53r5',
+        status: 'Final',
+        url: pub('sp/800/53/r5/upd1/final'),
+      }),
+    ]);
   });
 
   it('finds SP 800-16, of which every revision is withdrawn, and what replaced it', async () => {
@@ -670,6 +677,275 @@ describe('a publication that is in neither list', () => {
       authors: ['Dorothea deZafra', 'Sadie Pitcher', 'John Tressler', 'John Ippolito'],
     });
     expect(found).not.toHaveProperty('version');
+  });
+
+  it('reads withdrawn publications with no successor in one request', async () => {
+    const pages = {
+      [pub('sp/800/14/final')]: htmlPage(pageText('sp800-14')),
+      [pub('fips/46-3/final')]: htmlPage(pageText('fips46-3')),
+    };
+    const sp14 = await detail('SP800-14', pages);
+    expect(sp14.urls).toEqual([pub('sp/800/14/final')]);
+    expect(sp14.found).toMatchObject({
+      id: 'SP800-14',
+      series: 'SP800-14',
+      status: 'Withdrawn',
+      withdrawnOn: '2018-03-16',
+      published: '1996-09',
+      indexable: false,
+    });
+    expect(sp14.found).not.toHaveProperty('supersededBy');
+    expect(sp14.found).not.toHaveProperty('also');
+
+    const fips46 = await detail('FIPS46-3', pages);
+    expect(fips46.urls).toEqual([pub('fips/46-3/final')]);
+    expect(fips46.found).toMatchObject({
+      id: 'FIPS46-3',
+      series: 'FIPS46',
+      version: '3',
+      status: 'Withdrawn',
+      withdrawnOn: '2005-05-19',
+      published: '1999-10-25',
+      indexable: false,
+    });
+    expect(fips46.found).not.toHaveProperty('supersededBy');
+    expect(fips46.found).not.toHaveProperty('also');
+  });
+
+  it('retains every unlisted edition along an all-withdrawn chain at zero extra requests', async () => {
+    const pages = {
+      [pub('sp/800/67/final')]: htmlPage(pageText('sp800-67')),
+      [pub('sp/800/67/r1/final')]: htmlPage(pageText('sp800-67r1')),
+      [pub('sp/800/67/r2/final')]: htmlPage(pageText('sp800-67r2')),
+      [pub('sp/800/64/final')]: htmlPage(pageText('sp800-64')),
+      [pub('sp/800/64/r1/final')]: htmlPage(pageText('sp800-64r1')),
+      [pub('sp/800/64/r2/final')]: htmlPage(pageText('sp800-64r2')),
+    };
+
+    const sp67 = await detail('SP800-67', pages);
+    expect(sp67.urls).toEqual([
+      pub('sp/800/67/final'),
+      pub('sp/800/67/r1/final'),
+      pub('sp/800/67/r2/final'),
+    ]);
+    expect(sp67.found).toMatchObject({
+      id: 'SP800-67',
+      series: 'SP800-67',
+      status: 'Withdrawn',
+      published: '2004-05',
+      withdrawnOn: '2012-01-01',
+      supersededBy: ['SP800-67r2'],
+      also: [
+        expect.objectContaining({
+          id: 'SP800-67r1',
+          series: 'SP800-67',
+          version: '1',
+          status: 'Withdrawn',
+          published: '2012-01',
+          withdrawnOn: '2017-11-17',
+          url: pub('sp/800/67/r1/final'),
+          supersededBy: ['SP800-67r2'],
+          indexable: false,
+        }),
+        expect.objectContaining({
+          id: 'SP800-67r2',
+          series: 'SP800-67',
+          version: '2',
+          status: 'Withdrawn',
+          published: '2017-11',
+          withdrawnOn: '2024-01-01',
+          url: pub('sp/800/67/r2/final'),
+          indexable: false,
+        }),
+      ],
+    });
+    expect(sp67.found?.also?.find(({ id }) => id === 'SP800-67r2')).not.toHaveProperty(
+      'supersededBy',
+    );
+
+    const sp64 = await detail('SP800-64', pages);
+    expect(sp64.urls).toEqual([
+      pub('sp/800/64/final'),
+      pub('sp/800/64/r1/final'),
+      pub('sp/800/64/r2/final'),
+    ]);
+    expect(sp64.found).toMatchObject({
+      id: 'SP800-64',
+      supersededBy: ['SP800-64r2'],
+      also: [
+        expect.objectContaining({
+          id: 'SP800-64r1',
+          version: '1',
+          status: 'Withdrawn',
+          published: '2004-06',
+          withdrawnOn: '2008-10-16',
+          supersededBy: ['SP800-64r2'],
+        }),
+        expect.objectContaining({
+          id: 'SP800-64r2',
+          version: '2',
+          status: 'Withdrawn',
+          published: '2008-10',
+          withdrawnOn: '2019-05-31',
+          url: pub('sp/800/64/r2/final'),
+        }),
+      ],
+    });
+    expect(sp64.found?.also?.find(({ id }) => id === 'SP800-64r2')).not.toHaveProperty(
+      'supersededBy',
+    );
+  });
+
+  it('retains intermediate same-series editions superseded cross-series', async () => {
+    const { found, urls } = await detail('SP800-21', {
+      [pub('sp/800/21/final')]: htmlPage(pageText('sp800-21')),
+      [pub('sp/800/21/e2/final')]: htmlPage(pageText('sp800-21-e2')),
+      [pub('sp/800/175/a/final')]: unreplacedPage('SP 800-175A'),
+      [pub('sp/800/175/b/final')]: htmlPage(
+        replaced(
+          replaced(pageText('fips186-4'), 'FIPS 186-4\r\n', 'NIST SP 800-175B\r\n'),
+          'href="/pubs/fips/186-5/final"',
+          'href="/pubs/sp/800/175/b/r1/final"',
+        ),
+      ),
+      [pub('sp/800/175/b/r1/final')]: unreplacedPage('SP 800-175B Rev. 1'),
+    });
+    expect(urls).toEqual([
+      pub('sp/800/21/final'),
+      pub('sp/800/21/e2/final'),
+      pub('sp/800/175/a/final'),
+      pub('sp/800/175/b/final'),
+      pub('sp/800/175/b/r1/final'),
+    ]);
+    expect(found).toMatchObject({
+      id: 'SP800-21',
+      supersededBy: ['SP800-175A', 'SP800-175Br1'],
+    });
+    const byId = new Map((found?.also ?? []).map((entry) => [entry.id, entry]));
+    expect([...byId.keys()].toSorted()).toEqual([
+      'SP800-175A',
+      'SP800-175B',
+      'SP800-175Br1',
+      'SP800-21-e2',
+    ]);
+    expect(byId.get('SP800-21-e2')).toMatchObject({
+      id: 'SP800-21-e2',
+      series: 'SP800-21',
+      status: 'Withdrawn',
+      published: '2005-12',
+      withdrawnOn: '2016-08-22',
+      url: pub('sp/800/21/e2/final'),
+      supersededBy: ['SP800-175A', 'SP800-175Br1'],
+    });
+    expect(byId.get('SP800-175B')).toMatchObject({ supersededBy: ['SP800-175Br1'] });
+    expect(byId.get('SP800-175A')).not.toHaveProperty('supersededBy');
+    expect(byId.get('SP800-175Br1')).not.toHaveProperty('supersededBy');
+  });
+
+  it('computes per-node reachable ends across branching and diamond chains without bleed', async () => {
+    const branchChanges = {
+      [pub('sp/800/63/a/final')]: { status: 404 },
+      [pub('sp/800/63/3/final')]: unreplacedPage('SP 800-63-3'),
+      [pub('sp/800/63/c/final')]: unreplacedPage('SP 800-63C'),
+      [pub('sp/800/63/b/final')]: htmlPage(
+        replaced(
+          replaced(pageText('fips186-4'), 'FIPS 186-4\r\n', 'NIST SP 800-63B\r\n'),
+          'href="/pubs/fips/186-5/final"',
+          'href="/pubs/sp/800/63/b/4/final"',
+        ),
+      ),
+      [pub('sp/800/63/b/4/final')]: unreplacedPage('SP 800-63B-4'),
+    };
+    const multi = await detail('SP800-63-2', branchChanges);
+    const multiAlso = new Map((multi.found?.also ?? []).map((e) => [e.id, e]));
+    expect([...multiAlso.keys()].toSorted()).toEqual([
+      'SP800-63-3',
+      'SP800-63B',
+      'SP800-63B-4',
+      'SP800-63C',
+    ]);
+    expect(multiAlso.get('SP800-63B')?.supersededBy).toEqual(['SP800-63B-4']);
+    expect(multiAlso.get('SP800-63-3')).not.toHaveProperty('supersededBy');
+    expect(multiAlso.get('SP800-63B-4')).not.toHaveProperty('supersededBy');
+    expect(multiAlso.get('SP800-63C')).not.toHaveProperty('supersededBy');
+
+    // Diamond: both 63B and 63C lead into 63B-3, which leads to 63B-4; 63-3 stays isolated.
+    const diamond = await detail('SP800-63-2', {
+      [pub('sp/800/63/a/final')]: { status: 404 },
+      [pub('sp/800/63/3/final')]: unreplacedPage('SP 800-63-3'),
+      [pub('sp/800/63/b/final')]: htmlPage(
+        replaced(
+          replaced(pageText('fips186-4'), 'FIPS 186-4\r\n', 'NIST SP 800-63B\r\n'),
+          'href="/pubs/fips/186-5/final"',
+          'href="/pubs/sp/800/63/b/3/final"',
+        ),
+      ),
+      [pub('sp/800/63/c/final')]: htmlPage(
+        replaced(
+          replaced(pageText('fips186-4'), 'FIPS 186-4\r\n', 'NIST SP 800-63C\r\n'),
+          'href="/pubs/fips/186-5/final"',
+          'href="/pubs/sp/800/63/b/3/final"',
+        ),
+      ),
+      [pub('sp/800/63/b/3/final')]: htmlPage(
+        replaced(
+          replaced(pageText('fips186-4'), 'FIPS 186-4\r\n', 'NIST SP 800-63B-3\r\n'),
+          'href="/pubs/fips/186-5/final"',
+          'href="/pubs/sp/800/63/b/4/final"',
+        ),
+      ),
+      [pub('sp/800/63/b/4/final')]: unreplacedPage('SP 800-63B-4'),
+    });
+    expect(diamond.urls.filter((u) => u === pub('sp/800/63/b/3/final'))).toHaveLength(1);
+    const diamondAlso = new Map((diamond.found?.also ?? []).map((e) => [e.id, e]));
+    expect(diamondAlso.get('SP800-63B')?.supersededBy).toEqual(['SP800-63B-4']);
+    expect(diamondAlso.get('SP800-63C')?.supersededBy).toEqual(['SP800-63B-4']);
+    expect(diamondAlso.get('SP800-63B-3')?.supersededBy).toEqual(['SP800-63B-4']);
+    expect(diamondAlso.get('SP800-63-3')).not.toHaveProperty('supersededBy');
+  });
+
+  it('keeps only the newest printing of an auxiliary publication, and omits one whose update is 404', async () => {
+    const complete53 = await detail('SP800-53r4');
+    const also = complete53.found?.also ?? [];
+    expect(also).toHaveLength(1);
+    expect(also[0]).toMatchObject({
+      id: 'SP800-53r5',
+      status: 'Final',
+      published: '2020-12-10',
+      url: pub('sp/800/53/r5/upd1/final'),
+    });
+    expect(also[0]).not.toHaveProperty('supersededBy');
+
+    const missingUpd = await detail('SP800-53r4', {
+      [pub('sp/800/53/r5/upd1/final')]: { status: 404 },
+    });
+    expect(missingUpd.found).toMatchObject({
+      id: 'SP800-53r4',
+      supersededBy: ['SP800-53r5'],
+    });
+    expect(missingUpd.found).not.toHaveProperty('also');
+  });
+
+  it('emits the partner in a mutual-replacement cycle with its own supersededBy', async () => {
+    const back = replaced(
+      pageText('fips186-4'),
+      'href="/pubs/fips/186-5/final"',
+      'href="/pubs/fips/186-3/final"',
+    );
+    const { found, urls } = await detail('FIPS186-3', {
+      [pub('fips/186-4/final')]: htmlPage(back),
+    });
+    expect(urls).toEqual([pub('fips/186-3/final'), pub('fips/186-4/final')]);
+    expect(found).toMatchObject({
+      id: 'FIPS186-3',
+      supersededBy: ['FIPS186-4'],
+      also: [
+        expect.objectContaining({
+          id: 'FIPS186-4',
+          supersededBy: ['FIPS186-3'],
+        }),
+      ],
+    });
   });
 
   it('ends a chain of two at the publication that nothing replaced', async () => {

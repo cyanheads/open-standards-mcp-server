@@ -7,14 +7,17 @@
       "tsc-alias",
       "depcheck",
       "@cyanheads/mcp-ts-core",
+      "@opentelemetry/api",
       "@socketsecurity/bun-security-scanner"
     ],
     "ignorePatterns": []
   },
   "outdated": {
-    "allowlist": ["fast-check"]
+    "allowlist": ["@opentelemetry/api"]
   },
-  "lint": {},
+  "lint": {
+    "truncationAllowlist": ["standards_get_documents"]
+  },
   "packaging": {
     "pluginManifests": true
   }

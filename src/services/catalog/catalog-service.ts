@@ -17,6 +17,7 @@ import { type ParsedCitation, parseReference } from '../../domain/reference/pars
 import { type ResolvedReference, resolveReference } from '../../domain/reference/resolve.js';
 import type {
   CallScope,
+  DetailEntry,
   HostClient,
   ListContent,
   ListedEntry,
@@ -274,8 +275,12 @@ export class CatalogService {
     );
     for (const name of [words, ...joined]) {
       const citation = parseReference(name);
-      if (!citation || (citation.target.kind === 'name' && citation.mentions?.length)) continue;
-      const result = this.#look(citation, new Set());
+      if (!citation) continue;
+      // Drop mentions so only a direct name/id resolves, never prose that merely mentions one.
+      const { mentions: _, ...withoutMentions } = citation;
+      const direct =
+        citation.target.kind === 'name' && citation.mentions?.length ? withoutMentions : citation;
+      const result = this.#look(direct, new Set());
       if (result.outcome === 'ambiguous') return [...result.candidates];
       if (result.outcome === 'found' && !result.locator) return [...result.entries];
     }
@@ -534,14 +539,14 @@ export class CatalogService {
     return;
   }
 
-  /** Reads the page of a stored entry, or of an id that no list has, and stores what it says over the entry as it is by then. */
+  /** Reads the page of a stored entry, or of an id that no list has, and stores what it says over the entry as it is by then, along with any unlisted entries read on the way to its replacements. */
   async #readPage(
     { adapter, bodies, id: list }: PlannedList,
     target: StoredEntry | string,
     scope: CallScope,
   ): Promise<PageRead | undefined> {
     const given = typeof target === 'string' ? undefined : target;
-    let page: ListedEntry | undefined;
+    let page: DetailEntry | undefined;
     try {
       page = await adapter.detail?.(
         typeof target === 'string'
@@ -554,16 +559,29 @@ export class CatalogService {
       throw withPublisher(error, bodies);
     }
     if (!page) return;
-    const found = page;
-    this.#loader.reportStatuses([found]);
+    const { also = [], ...found } = page;
+    this.#loader.reportStatuses([found, ...also]);
     const readAt = new Date(this.#clock.now()).toISOString();
     try {
       await this.#database.write(
         () => {
           const now = this.#store.byId(found.id);
           // Another process has read the page since.
-          if (now?.detailReadAt !== undefined && now.detailReadAt >= readAt) return;
-          this.#store.putDetail(now?.list ?? list, onTop(found, given?.entry, now?.entry), readAt);
+          if (now?.detailReadAt === undefined || now.detailReadAt < readAt) {
+            this.#store.putDetail(
+              now?.list ?? list,
+              onTop(found, given?.entry, now?.entry),
+              readAt,
+            );
+          }
+          const primaryId = found.id.toLowerCase();
+          for (const extra of also) {
+            if (extra.id.toLowerCase() === primaryId) continue;
+            const existing = this.#store.byId(extra.id);
+            if (existing?.listed) continue;
+            if (existing?.detailReadAt !== undefined && existing.detailReadAt >= readAt) continue;
+            this.#store.putDetail(existing?.list ?? list, extra, readAt);
+          }
         },
         { signal: scope.signal },
       );

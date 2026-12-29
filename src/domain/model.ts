@@ -3,7 +3,7 @@
  * @module src/domain/model
  */
 
-/** The 14 publishers the server covers. `src/domain/bodies.ts` has a row for each. */
+/** The 15 publishers the server covers. `src/domain/bodies.ts` has a row for each. */
 export type BodyId =
   | 'ietf'
   | 'w3c'
@@ -18,7 +18,8 @@ export type BodyId =
   | 'mcp'
   | 'cloudevents'
   | 'oci'
-  | 'commonmark';
+  | 'commonmark'
+  | 'opentelemetry';
 
 /** A link from one document to another. */
 export interface DocumentRef {

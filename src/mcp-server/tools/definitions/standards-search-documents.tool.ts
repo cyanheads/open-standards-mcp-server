@@ -174,7 +174,7 @@ function searchNotices(
     total === 0 ? emptyNotice(found) : undefined,
     unknownGroup === undefined
       ? undefined
-      : `No ${unknownGroup.scoped && bodies.length > 0 ? `${publishers} ` : ''}document has the group "${unknownGroup.group}". Groups are known for the IETF (httpbis), OASIS (mqtt), and MCP (Standards Track). For another publisher, give words of a title in query.`,
+      : `No ${unknownGroup.scoped && bodies.length > 0 ? `${publishers} ` : ''}document has the group "${unknownGroup.group}". Groups are known for the IETF (httpbis), OASIS (mqtt), MCP (Standards Track), and OpenTelemetry (trace). For another publisher, give words of a title in query.`,
     ...unknownStatuses.map(
       (status) =>
         `No ${bodies.length > 0 ? `${publishers} ` : ''}document has the status "${status}". standards_list_reference with topic statuses lists them.`,
@@ -226,7 +226,7 @@ export const standardsSearchDocuments = tool('standards_search_documents', {
       "Only documents with one of these statuses, in the publisher's own terms and in any case, such as Proposed Standard. standards_list_reference with topic statuses lists them.",
     ),
     group: optionalText(
-      "Only documents of this group: an IETF working group (httpbis) or an OASIS committee (mqtt) by its short name, or the type of an MCP proposal (Standards Track). Other publishers' documents have none.",
+      "Only documents of this group: an IETF working group (httpbis) or an OASIS committee (mqtt) by its short name, the type of an MCP proposal (Standards Track), or an OpenTelemetry specification area (trace). Other publishers' documents have none.",
     ),
     published_after: optionalText(
       'Only documents published on this date or later: YYYY, YYYY-MM, or YYYY-MM-DD. A document whose date is less precise matches when any day in it does.',

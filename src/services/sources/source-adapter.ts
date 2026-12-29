@@ -178,13 +178,19 @@ export interface StatedChange {
   url: string;
 }
 
+/** What a document's own page gives: the entry, and any other entries read while following its replacements. */
+export interface DetailEntry extends ListedEntry {
+  /** Other entries read along a chain of replacements, to store when no list already holds them. */
+  also?: readonly ListedEntry[];
+}
+
 /** One publisher's lists and documents. `registry.ts` gives each list to one adapter, and an entry is read by the adapter whose list it came from. */
 export interface SourceAdapter {
-  /** Completes an entry from the document's own page, or finds one the list lacks. Undefined: no such document. */
+  /** Completes an entry from the document's own page, or finds one the list lacks. May include other entries read on the way to its replacements in `also`. Undefined: no such document. */
   detail?(
     target: { entry: CatalogEntry } | { id: string },
     io: SourceIo,
-  ): Promise<ListedEntry | undefined>;
+  ): Promise<DetailEntry | undefined>;
   readonly lists: readonly ListSpec[];
   /** `id` is one of `lists`, or a part that one of them named. */
   loadList(id: ListId, have: SourceStamp | undefined, io: SourceIo): Promise<ListLoad>;

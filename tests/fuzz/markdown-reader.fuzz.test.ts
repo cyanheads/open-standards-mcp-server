@@ -3,7 +3,7 @@
  * @module tests/fuzz/markdown-reader
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { readMarkdown } from '../../src/services/sources/shared/markdown-reader.js';
 import { readTypes } from '../../src/services/sources/shared/typescript-types.js';
@@ -68,7 +68,7 @@ describe('the cost of a file of types', () => {
   });
 });
 
-it('keeps every word, in order, whatever it stands in', () => {
+it('keeps every word, in order, whatever it stands in', async () => {
   const word = fc.stringMatching(/^[a-z]{3,8}$/).map((letters) => `w${letters}`);
   const piece = fc.oneof(
     word.map((w) => ({ words: [w], text: w })),
@@ -85,7 +85,7 @@ it('keeps every word, in order, whatever it stands in', () => {
       .tuple(word, word)
       .map(([a, b]) => ({ words: [a, b], text: `| ${a} |\n|---|\n| <br>${b} |` })),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(piece, { minLength: 1, maxLength: 12 }), (pieces) => {
       const sections = markdown(pieces.map(({ text }) => text).join('\n\n'));
       const found = sections

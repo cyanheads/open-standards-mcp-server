@@ -3,7 +3,7 @@
  * @module tests/fuzz/untagged-pages
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { TextRun } from '../../src/services/sources/shared/pdf/text-lines.js';
 import { CONTENTS_LINE } from '../../src/services/sources/shared/pdf/untagged-measures.js';
@@ -81,9 +81,9 @@ describe('a page without tags', () => {
     run(`what ${term} is for`, 220, 500 - 14 * i),
   ]);
 
-  it('has every letter in a block, and no other, wherever its text stands', () => {
+  it('has every letter in a block, and no other, wherever its text stands', async () => {
     const kinds = new Set<string | undefined>();
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(piece, { maxLength: 30 }),
         fc.constantFrom(...layouts),
@@ -115,7 +115,26 @@ describe('a page without tags', () => {
     ]);
   });
 
-  it('reads the same in whatever order its lines are drawn', () => {
+  it('keeps every letter on regression seed 1378597074', async () => {
+    await fc.assert(
+      fc.property(
+        fc.array(piece, { maxLength: 30 }),
+        fc.constantFrom(...layouts),
+        fc.boolean(),
+        (pieces, layout, hasPairs) => {
+          const runs = pieces.map(({ baseline, start, text, ...given }) =>
+            run(text, start, baseline, given),
+          );
+          if (hasPairs) runs.push(...pairs);
+          const texts = read(runs, layout).map((block) => block.slice(block.indexOf(' ')));
+          expect(letters(texts)).toBe(letters(runs.map(({ text }) => text)));
+        },
+      ),
+      { numRuns: 1000, seed: 1378597074 },
+    );
+  });
+
+  it('reads the same in whatever order its lines are drawn', async () => {
     const line = fc.record({
       font: fc.constantFrom('f1', 'f1', 'bold', 'mono'),
       gap: fc.constantFrom(14, 14, 28, 20),
@@ -123,7 +142,7 @@ describe('a page without tags', () => {
       start: fc.constantFrom(72, 72, 90),
       text: fc.constantFrom(...TEXTS),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(line, { maxLength: 20 }), (typed) => {
         let baseline = 700;
         const placed = typed.map(({ font, gap, order, start, text }) => {

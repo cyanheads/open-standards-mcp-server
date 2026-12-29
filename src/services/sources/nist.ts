@@ -13,6 +13,7 @@ import { PUBLICATION_PAGES, readPublicationPage } from './nist/pages.js';
 import { aroundControls, type PublicationText, readPublicationText } from './nist/pdf.js';
 import { documentNotices } from './shared/document-notices.js';
 import type {
+  DetailEntry,
   ListedEntry,
   ListLoad,
   ReadRequest,
@@ -71,9 +72,14 @@ async function loadPublicationList(io: SourceIo): Promise<ListLoad> {
 async function detail(
   target: { entry: CatalogEntry } | { id: string },
   io: SourceIo,
-): Promise<ListedEntry | undefined> {
-  const entry = await readPublication(target, io);
-  return entry && withText(entry);
+): Promise<DetailEntry | undefined> {
+  const found = await readPublication(target, io);
+  if (!found) return undefined;
+  const { also, ...entry } = found;
+  return {
+    ...withText(entry),
+    ...(also && { also: also.map(withText) }),
+  };
 }
 
 /** What a read gave, as the document of `entry`. */

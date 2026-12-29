@@ -1,0 +1,379 @@
+<!doctype html><html lang="en">
+ <head>
+  <meta content="text/html; charset=utf-8" http-equiv="Content-Type">
+  <meta content="width=device-width, initial-scale=1, shrink-to-fit=no" name="viewport">
+  <title>Source map format specification</title>
+  <meta content="Bikeshed version ac5ea272d, updated Fri Dec 6 15:45:15 2024 -0800" name="generator">
+ </head>
+ <body class="h-entry">
+  <div class="head">
+   <p data-fill-with="logo"></p>
+   <h1 class="p-name no-ref" id="title">Source map format specification</h1>
+   <h2 class="no-num no-toc no-ref heading settled" id="profile-and-date"><span class="content">Stage 4: Finished, <time class="dt-updated" datetime="2024-12-11">11 December 2024</time></span></h2>
+   <div data-fill-with="spec-metadata">
+    <dl>
+     <dt>This version:
+     <dd><a class="u-url" href="https://tc39.es/source-map/">https://tc39.es/source-map/</a>
+     <dt>Previous Versions:
+     <dd><a href="https://docs.google.com/document/d/1U1RGAehQwRypUTovF1KRlpiOFze0b-_2gc6fAH0KY0k/edit?pli=1#" rel="prev">https://docs.google.com/document/d/1U1RGAehQwRypUTovF1KRlpiOFze0b-_2gc6fAH0KY0k/edit?pli=1#</a>
+     <dt>Test Suite:
+     <dd><a href="https://github.com/tc39/source-map-tests">https://github.com/tc39/source-map-tests</a>
+     <dt>Issue Tracking:
+     <dd><a href="https://github.com/tc39/source-map/issues">GitHub Issues</a>
+     <dd><a href="#issues-index">Inline In Spec</a>
+     <dt class="editor">Editor:
+     <dd class="editor p-author h-card vcard"><span class="p-name fn">Asumu Takikawa</span> (<span class="p-org org">Igalia</span>)
+     <dt class="editor">Former Editors:
+     <dd class="editor p-author h-card vcard"><span class="p-name fn">Victor Porof</span> (<span class="p-org org">Google</span>)
+     <dd class="editor p-author h-card vcard"><span class="p-name fn">John Lenz</span> (<span class="p-org org">Google</span>)
+     <dd class="editor p-author h-card vcard"><span class="p-name fn">Nick Fitzgerald</span> (<span class="p-org org">Mozilla</span>)
+    </dl>
+   </div>
+   <div data-fill-with="warning"></div>
+   <hr title="Separator for header">
+  </div>
+  <nav data-fill-with="table-of-contents" id="toc">
+   <h2 class="no-num no-toc no-ref" id="contents">Table of Contents</h2>
+   <ol class="toc" role="directory">
+    <li><a href="#intro"><span class="secno"></span> <span class="content">Introduction</span></a>
+    <li><a href="#scope"><span class="secno">1</span> <span class="content">Scope</span></a>
+    <li><a href="#conformance"><span class="secno">2</span> <span class="content">Conformance</span></a>
+    <li>
+     <a href="#references"><span class="secno">3</span> <span class="content">References</span></a>
+    <li><a href="#terminology"><span class="secno">4</span> <span class="content">Terms and definitions</span></a>
+    <li>
+     <a href="#source-map-format"><span class="secno">5</span> <span class="content">Source map format</span></a>
+     <ol class="toc">
+      <li><a href="#mappings-structure"><span class="secno">5.1</span> <span class="content">Mappings structure</span></a>
+     </ol>
+    <li>
+     <a href="#license"><span class="secno"></span> <span class="content">Copyright &amp; Software License</span></a>
+     <ol class="toc">
+      <li><a href="#copyright"><span class="secno"></span> <span class="content">Copyright Notice</span></a>
+      <li><a href="#license①"><span class="secno"></span> <span class="content">License</span></a>
+     </ol>
+   </ol>
+  </nav>
+  <main>
+   <h2 class="no-num heading settled" id="intro"><span class="content">Introduction</span></h2>
+   <p>This Ecma Standard defines the Source map format, used for mapping transpiled source code back to the original sources.</p>
+   <p>The source map format has the following goals:</p>
+   <ul>
+    <li data-md>
+     <p>Support source-level debugging allowing bidirectional mapping</p>
+    <li data-md>
+     <p>Support server-side stack trace deobfuscation</p>
+   </ul>
+   <p>The document at <a href="https://tc39.es/source-map/">https://tc39.es/source-map/</a> is the most accurate and
+up-to-date source map specification. It contains the content of the most recently published snapshot
+plus any modifications that will be included in the next snapshot.</p>
+   <p>If you want to get involved you will find more information at the <a href="https://github.com/tc39/source-map">specification
+repository</a>.</p>
+   <p>The original source map format (v1) was created by Joseph Schorr for use by
+Closure Inspector to enable source-level debugging of optimized JavaScript code
+(although the format itself is language agnostic).  However, as the size of the
+projects using source maps expanded, the verbosity of the format started to
+become a problem.  The v2 format <a data-link-type="biblio" href="#biblio-v2format" title="Source Map Revision 2 Proposal">[V2Format]</a> was created by trading some simplicity
+and flexibility to reduce the overall size of the source map. Even with the
+changes made with the v2 version of the format, the source map file size was
+limiting its usefulness.  The v3 format is based on suggestions made by
+Pavel Podivilov (Google).</p>
+   <p>The source map format does not have version numbers anymore, and it is instead
+hard-coded to always be "3".</p>
+   <p>In 2023-2024, the source map format was developed into a more precise Ecma standard,
+with significant contributions from many people. Further iteration on the source map
+format is expected to come from TC39-TG4.</p>
+   <p>Asumu Takikawa, Nicolò Ribaudo, Jon Kuperman<br> ECMA-426, 1<sup>st</sup> edition, Project Editors</p>
+<script>document.write(`
+  <h1 id="pdf-title" style="display: none" id="print-title">Source Map specification</h1>
+`)</script>
+   <h2 class="heading settled" data-level="1" id="scope"><span class="secno">1. </span><span class="content">Scope</span><a class="self-link" href="#scope"></a></h2>
+   <p>This Standard defines the source map format, used by different types of
+developer tools to improve the debugging experience of code compiled to
+JavaScript, WebAssembly, and CSS.</p>
+   <h2 class="heading settled" data-level="2" id="conformance"><span class="secno">2. </span><span class="content">Conformance</span><a class="self-link" href="#conformance"></a></h2>
+   <p>A conforming source map document is a JSON document that conforms to the
+structure detailed in this specification.</p>
+   <p>A conforming source map generator should generate documents which are
+conforming source map documents, and can be decoded by the algorithms in this
+specification without reporting any errors (even those which are specified as
+optional).</p>
+   <p>A conforming source map consumer should implement the algorithms specified in this
+specification for retrieving (where applicable) and decoding source map documents.
+A conforming consumer is permitted to ignore errors or report them without
+terminating where the specification indicates that an algorithm may <a data-link-type="dfn" href="#optionally-report-an-error" id="ref-for-optionally-report-an-error">optionally report an error</a>.</p>
+    <h2 class="heading settled" data-level="4" id="terminology"><span class="secno">4. </span><span class="content">Terms and definitions</span><a class="self-link" href="#terminology"></a></h2>
+    <p>For the purposes of this document, the following terms and definitions apply.</p>
+    <dl>
+     <dt data-md><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="generated-code">Generated Code</dfn>
+     <dd data-md>
+      <p>code which is generated by the compiler or transpiler.</p>
+     <dt data-md><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="original-source">Original Source</dfn>
+     <dd data-md>
+      <p>source code which has not been passed through the compiler.</p>
+     <dt data-md><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="base64-vlq">Base64 VLQ</dfn> <a data-link-type="biblio" href="#biblio-vlq" title="Variable-length quantity">[VLQ]</a>
+     <dd data-md>
+      <p>A <a data-link-type="biblio" href="#biblio-base64" title="IETF RFC 4648, The Base16, Base32, and Base64 Data Encodings">[base64]</a> value, where the most significant bit (the 6th bit) is used as the continuation bit,
+and the "digits" are encoded into the string least significant first, and where the least
+significant bit of the first digit is used as the sign bit.</p>
+      <p class="note" role="note"><span class="marker">Note:</span> The values that can be represented by the VLQ Base64 encoded are limited to
+32-bit quantities until some use case for larger values is presented.  This
+means that values exceeding 32-bits are invalid and implementations may reject
+them. The sign bit is counted towards the limit, but the continuation bits are not.</p>
+      <div class="example" id="example-a554ae4a"><a class="self-link" href="#example-a554ae4a"></a> The string <code class="highlight"><c- u>"iB"</c-></code> represents a <a data-link-type="dfn" href="#base64-vlq" id="ref-for-base64-vlq">Base64 VLQ</a> with two digits. The first digit <code class="highlight"><c- u>"i"</c-></code> encodes the bit pattern <code class="highlight"><c- mh>0x100010</c-></code>, which has a continuation bit of <code class="highlight"><c- mf>1</c-></code> (the
+VLQ continues), a sign bit of <code class="highlight"><c- mf>0</c-></code> (non-negative), and the value bits <code class="highlight"><c- mh>0x0001</c-></code>.
+The second digit <code class="highlight">B</code> encodes the bit pattern <code class="highlight"><c- mh>0x000001</c-></code>, which has a continuation
+bit of <code class="highlight"><c- mf>0</c-></code>, no sign bit, and value bits <code class="highlight"><c- mh>0x00001</c-></code>. The decoding of this VLQ string
+is the number 17. </div>
+      <div class="example" id="example-34ad0ed3"><a class="self-link" href="#example-34ad0ed3"></a> The string <code class="highlight"><c- u>"V"</c-></code> represents a <a data-link-type="dfn" href="#base64-vlq" id="ref-for-base64-vlq①">Base64 VLQ</a> with one digit. The digit <code class="highlight"><c- u>"V"</c-></code> encodes the bit pattern <code class="highlight"><c- mh>0x010101</c-></code>, which has a continuation bit of <code class="highlight"><c- mf>0</c-></code> (no continuation), a sign bit of <code class="highlight"><c- mf>1</c-></code> (negative), and the value bits <code class="highlight"><c- mh>0x1010</c-></code>.
+The decoding of this VLQ string is the number -10. </div>
+     <dt data-md><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="source-mapping-url">Source Mapping URL</dfn>
+     <dd data-md>
+      <p>URL referencing the location of a source map from the <a data-link-type="dfn" href="#generated-code" id="ref-for-generated-code">Generated code</a>.</p>
+     <dt data-md><dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="column">Column</dfn>
+     <dd data-md>
+      <p>zero-based indexed offset within a line of the generated code, computed as
+UTF-16 code units for JavaScript and CSS source maps, and as byte indexes in
+the binary content (represented as a single line) for WebAssembly source maps.</p>
+      <p class="note" role="note"><span class="marker">Note:</span> That means that "A" (<code class="highlight">LATIN CAPITAL LETTER A</code>) measures as 1 code unit,
+and "🔥" (<code class="highlight">FIRE</code>) measures as 2 code units. Source maps for other content types
+may diverge from this.</p>
+    </dl>
+    <h2 class="heading settled" data-level="5" id="source-map-format"><span class="secno">5. </span><span class="content">Source map format</span><a class="self-link" href="#source-map-format"></a></h2>
+    <h3 class="heading settled" data-level="5.1" id="mappings-structure"><span class="secno">5.1. </span><span class="content">Mappings structure</span><a class="self-link" href="#mappings-structure"></a></h3>
+    <p>The <a data-link-type="dfn" href="#json-mappings" id="ref-for-json-mappings②">mappings</a> data is broken down as follows:</p>
+    <ul>
+     <li data-md>
+      <p>each group representing a line in the generated file is separated by a semicolon (<code class="highlight"><c- p>;</c-></code>)</p>
+     <li data-md>
+      <p>each segment is separated by a comma (<code class="highlight"><c- p>,</c-></code>)</p>
+     <li data-md>
+      <p>each segment is made up of 1, 4, or 5 variable length fields.</p>
+    </ul>
+    <p>The fields in each segment are:</p>
+    <ol>
+     <li data-md>
+      <p>The zero-based starting <a data-link-type="dfn" href="#column" id="ref-for-column">column</a> of the line in the generated code that the segment represents.
+If this is the first field of the first segment, or the first segment following a new generated
+line (<code class="highlight"><c- p>;</c-></code>), then this field holds the whole <a data-link-type="dfn" href="#base64-vlq" id="ref-for-base64-vlq②">Base64 VLQ</a>.  Otherwise, this field contains
+a <a data-link-type="dfn" href="#base64-vlq" id="ref-for-base64-vlq③">Base64 VLQ</a> that is relative to the previous occurrence of this field. <em>Note that this
+is different from the subsequent fields below because the previous value is reset after every generated line.</em></p>
+     <li data-md>
+      <p>If present, the zero-based index into the <a data-link-type="dfn" href="#json-sources" id="ref-for-json-sources④">sources</a> list. This field contains a <a data-link-type="dfn" href="#base64-vlq" id="ref-for-base64-vlq④">Base64 VLQ</a> relative to the previous occurrence of this field, unless it is the first occurrence of this
+field, in which case the whole value is represented.</p>
+     <li data-md>
+      <p>If present, the zero-based starting line in the original source.  This field contains a <a data-link-type="dfn" href="#base64-vlq" id="ref-for-base64-vlq⑤">Base64 VLQ</a> relative to the previous occurrence of this field, unless it is the first
+occurrence of this field, in which case the whole value is represented.  Shall be present if there
+is a source field.</p>
+     <li data-md>
+      <p>If present, the zero-based starting <a data-link-type="dfn" href="#column" id="ref-for-column①">column</a> of the line in the original source.  This
+field contains a <a data-link-type="dfn" href="#base64-vlq" id="ref-for-base64-vlq⑥">Base64 VLQ</a> relative to the previous occurrence of this field, unless it
+is the first occurrence of this field, in which case the whole value is represented. Shall
+be present if there is a source field.</p>
+     <li data-md>
+      <p>If present, the zero-based index into the <a data-link-type="dfn" href="#json-names" id="ref-for-json-names">names</a> list associated with this segment.  This
+field contains a <a data-link-type="dfn" href="#base64-vlq" id="ref-for-base64-vlq⑦">Base64 VLQ</a> relative to the previous occurrence of this field, unless it
+is the first occurrence of this field, in which case the whole value is represented.</p>
+    </ol>
+    <p class="note" role="note"><span class="marker">Note:</span> The purpose of this encoding is to reduce the source map size. VLQ encoding reduced source maps by 50% relative to the <a data-link-type="biblio" href="#biblio-v2format" title="Source Map Revision 2 Proposal">[V2Format]</a> in tests performed
+using Google Calendar.</p>
+    <p class="note" role="note"><span class="marker">Note:</span> Segments with one field are intended to represent generated code that is unmapped because there
+is no corresponding original source code, such as code that is generated by a compiler. Segments
+with four fields represent mapped code where a corresponding name does not exist. Segments with five
+fields represent mapped code that also has a mapped name.</p>
+    <p class="note" role="note"><span class="marker">Note:</span> Using file offsets was considered but rejected in favor of using line/column data to avoid becoming
+misaligned with the original due to platform-specific line endings.</p>
+    <p>A <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="decoded-mapping">decoded mapping</dfn> is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct" id="ref-for-struct②">struct</a> with the following fields:</p>
+    <dl>
+     <dt><dfn class="dfn-paneled" data-dfn-for="decoded mapping" data-dfn-type="dfn" data-noexport id="decoded-mapping-generatedline">generatedLine</dfn>
+     <dd>A non-negative integer.
+     <dt><dfn class="dfn-paneled" data-dfn-for="decoded mapping" data-dfn-type="dfn" data-noexport id="decoded-mapping-generatedcolumn">generatedColumn</dfn>
+     <dd>A non-negative integer.
+     <dt><dfn class="dfn-paneled" data-dfn-for="decoded mapping" data-dfn-type="dfn" data-noexport id="decoded-mapping-originalsource">originalSource</dfn>
+     <dd>A <a data-link-type="dfn" href="#decoded-source" id="ref-for-decoded-source①">decoded source</a> or null.
+     <dt><dfn class="dfn-paneled" data-dfn-for="decoded mapping" data-dfn-type="dfn" data-noexport id="decoded-mapping-originalline">originalLine</dfn>
+     <dd>A non-negative integer or null.
+     <dt><dfn class="dfn-paneled" data-dfn-for="decoded mapping" data-dfn-type="dfn" data-noexport id="decoded-mapping-originalcolumn">originalColumn</dfn>
+     <dd>A non-negative integer or null.
+     <dt><dfn class="dfn-paneled" data-dfn-for="decoded mapping" data-dfn-type="dfn" data-noexport id="decoded-mapping-name">name</dfn>
+     <dd>A <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string①①">string</a> or null.
+    </dl>
+    <p>To <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="decode-source-map-mappings">decode source map mappings</dfn> given a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string①②">string</a> <dfn class="dfn-paneled" data-dfn-for="decode source map mappings" data-dfn-type="dfn" data-noexport id="decode-source-map-mappings-mappings"><var>mappings</var></dfn>, a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list①⑤">list</a> of <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string" id="ref-for-string①③">strings</a> <dfn class="dfn-paneled" data-dfn-for="decode source map mappings" data-dfn-type="dfn" data-noexport id="decode-source-map-mappings-names"><var>names</var></dfn>, and a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list①⑥">list</a> of <a data-link-type="dfn" href="#decoded-source" id="ref-for-decoded-source②">decoded
+sources</a> <dfn class="dfn-paneled" data-dfn-for="decode source map mappings" data-dfn-type="dfn" data-noexport id="decode-source-map-mappings-sources"><var>sources</var></dfn>, run the following steps:</p>
+    <ol>
+     <li data-md>
+      <p><a data-link-type="dfn" href="#validate-base64-vlq-groupings" id="ref-for-validate-base64-vlq-groupings">Validate base64 VLQ groupings</a> with <var>mappings</var>.</p>
+     <li data-md>
+      <p>Let <var>decodedMappings</var> be a new empty <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list" id="ref-for-list①⑦">list</a>.</p>
+     <li data-md>
+      <p>Let <var>groups</var> be the result of <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#strictly-split" id="ref-for-strictly-split">strictly splitting</a> <var>mappings</var> on <code class="highlight"><c- p>;</c-></code>.</p>
+     <li data-md>
+      <p>Let <var>generatedLine</var> be 0.</p>
+     <li data-md>
+      <p>Let <var>originalLine</var> be 0.</p>
+     <li data-md>
+      <p>Let <var>originalColumn</var> be 0.</p>
+     <li data-md>
+      <p>Let <var>sourceIndex</var> be 0.</p>
+     <li data-md>
+      <p>Let <var>nameIndex</var> be 0.</p>
+     <li data-md>
+      <p>While <var>generatedLine</var> is less than <var>groups</var>’s <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-size" id="ref-for-list-size">size</a>:</p>
+      <ol>
+       <li data-md>
+        <p>If <var>groups</var>[<var>generatedLine</var>] is not the empty string, then:</p>
+        <ol>
+         <li data-md>
+          <p>Let <var>segments</var> be the result of <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#strictly-split" id="ref-for-strictly-split①">strictly splitting</a> <var>groups</var>[<var>generatedLine</var>] on <code class="highlight"><c- p>,</c-></code>.</p>
+         <li data-md>
+          <p>Let <var>generatedColumn</var> be 0.</p>
+         <li data-md>
+          <p><a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-iterate" id="ref-for-list-iterate③">For each</a> <var>segment</var> in <var>segments</var>:</p>
+          <ol>
+           <li data-md>
+            <p>Let <var>position</var> be a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#string-position-variable" id="ref-for-string-position-variable">position variable</a> for <var>segment</var>, initially pointing at <var>segment</var>’s start.</p>
+           <li data-md>
+            <p><a data-link-type="dfn" href="#decode-a-base64-vlq" id="ref-for-decode-a-base64-vlq">Decode a base64 VLQ</a> from <var>segment</var> given <var>position</var> and let <var>relativeGeneratedColumn</var> be the result.</p>
+           <li data-md>
+            <p>If <var>relativeGeneratedColumn</var> is null, <a data-link-type="dfn" href="#optionally-report-an-error" id="ref-for-optionally-report-an-error⑨">optionally report an error</a> and continue
+with the next iteration.</p>
+           <li data-md>
+            <p>Increase <var>generatedColumn</var> by <var>relativeGeneratedColumn</var>. If the result is negative, <a data-link-type="dfn" href="#optionally-report-an-error" id="ref-for-optionally-report-an-error①⓪">optionally report an error</a> and continue with the next iteration.</p>
+           <li data-md>
+            <p>Let <var>decodedMapping</var> be a new <a data-link-type="dfn" href="#decoded-mapping" id="ref-for-decoded-mapping①">decoded mapping</a> whose <a data-link-type="dfn" href="#decoded-mapping-generatedline" id="ref-for-decoded-mapping-generatedline">generatedLine</a> is <var>generatedLine</var>, <a data-link-type="dfn" href="#decoded-mapping-generatedcolumn" id="ref-for-decoded-mapping-generatedcolumn">generatedColumn</a> is <var>generatedColumn</var>, <a data-link-type="dfn" href="#decoded-mapping-originalsource" id="ref-for-decoded-mapping-originalsource">originalSource</a> is null, <a data-link-type="dfn" href="#decoded-mapping-originalline" id="ref-for-decoded-mapping-originalline">originalLine</a> is null, <a data-link-type="dfn" href="#decoded-mapping-originalcolumn" id="ref-for-decoded-mapping-originalcolumn">originalColumn</a> is null,
+and <a data-link-type="dfn" href="#decoded-mapping-name" id="ref-for-decoded-mapping-name">name</a> is null.</p>
+           <li data-md>
+            <p>Append <var>decodedMapping</var> to <var>decodedMappings</var>.</p>
+           <li data-md>
+            <p><a data-link-type="dfn" href="#decode-a-base64-vlq" id="ref-for-decode-a-base64-vlq①">Decode a base64 VLQ</a> from <var>segment</var> given <var>position</var> and let <var>relativeSourceIndex</var> be the result.</p>
+           <li data-md>
+            <p><a data-link-type="dfn" href="#decode-a-base64-vlq" id="ref-for-decode-a-base64-vlq②">Decode a base64 VLQ</a> from <var>segment</var> given <var>position</var> and let <var>relativeOriginalLine</var> be the result.</p>
+           <li data-md>
+            <p><a data-link-type="dfn" href="#decode-a-base64-vlq" id="ref-for-decode-a-base64-vlq③">Decode a base64 VLQ</a> from <var>segment</var> given <var>position</var> and let <var>relativeOriginalColumn</var> be the result.</p>
+           <li data-md>
+            <p>If <var>relativeOriginalColumn</var> is null, then:</p>
+            <ol>
+             <li data-md>
+              <p>If <var>relativeSourceIndex</var> is not null, <a data-link-type="dfn" href="#optionally-report-an-error" id="ref-for-optionally-report-an-error①①">optionally report an error</a>.</p>
+             <li data-md>
+              <p>Continue with the next iteration.</p>
+            </ol>
+           <li data-md>
+            <p>Increase <var>sourceIndex</var> by <var>relativeSourceIndex</var>.</p>
+           <li data-md>
+            <p>Increase <var>originalLine</var> by <var>relativeOriginalLine</var>.</p>
+           <li data-md>
+            <p>Increase <var>originalColumn</var> by <var>relativeOriginalColumn</var>.</p>
+           <li data-md>
+            <p>If any of <var>sourceIndex</var>, <var>originalLine</var>, or <var>originalColumn</var> are less than 0, or if <var>sourceIndex</var> is greater than or equal to <var>sources</var>’s <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-size" id="ref-for-list-size①">size</a>, <a data-link-type="dfn" href="#optionally-report-an-error" id="ref-for-optionally-report-an-error①②">optionally
+report an error</a>.</p>
+           <li data-md>
+            <p>Else,</p>
+            <ol>
+             <li data-md>
+              <p>Set <var>decodedMapping</var>’s <a data-link-type="dfn" href="#decoded-mapping-originalsource" id="ref-for-decoded-mapping-originalsource①">originalSource</a> to <var>sources</var>[<var>sourceIndex</var>].</p>
+             <li data-md>
+              <p>Set <var>decodedMapping</var>’s <a data-link-type="dfn" href="#decoded-mapping-originalline" id="ref-for-decoded-mapping-originalline①">originalLine</a> to <var>originalLine</var>.</p>
+             <li data-md>
+              <p>Set <var>decodedMapping</var>’s <a data-link-type="dfn" href="#decoded-mapping-originalcolumn" id="ref-for-decoded-mapping-originalcolumn①">originalColumn</a> to <var>originalColumn</var>.</p>
+            </ol>
+           <li data-md>
+            <p><a data-link-type="dfn" href="#decode-a-base64-vlq" id="ref-for-decode-a-base64-vlq④">Decode a base64 VLQ</a> from <var>segment</var> given <var>position</var> and let <var>relativeNameIndex</var> be the result.</p>
+           <li data-md>
+            <p>If <var>relativeNameIndex</var> is not null, then:</p>
+            <ol>
+             <li data-md>
+              <p>Increase <var>nameIndex</var> by <var>relativeNameIndex</var>.</p>
+             <li data-md>
+              <p>If <var>nameIndex</var> is negative or greater than <var>names</var>’s <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#list-size" id="ref-for-list-size②">size</a>, <a data-link-type="dfn" href="#optionally-report-an-error" id="ref-for-optionally-report-an-error①③">optionally
+report an error</a>.</p>
+             <li data-md>
+              <p>Else, set <var>decodedMapping</var>’s <a data-link-type="dfn" href="#decoded-mapping-name" id="ref-for-decoded-mapping-name①">name</a> to <var>names</var>[<var>nameIndex</var>].</p>
+            </ol>
+           <li data-md>
+            <p>If <var>position</var> does not point to the end of <var>segment</var>, <a data-link-type="dfn" href="#optionally-report-an-error" id="ref-for-optionally-report-an-error①④">optionally report an
+error</a>.</p>
+          </ol>
+        </ol>
+       <li data-md>
+        <p>Increase <var>generatedLine</var> by 1.</p>
+      </ol>
+     <li data-md>
+      <p>Return <var>decodedMappings</var>.</p>
+   <h2 class="no-num heading settled" id="license"><span class="content">Copyright &amp; Software License</span><a class="self-link" href="#license"></a></h2>
+   <p>Ecma International</p>
+   <p>Web: https://ecma-international.org/</p>
+   <h3 class="heading settled" id="copyright"><span class="content">Copyright Notice</span><a class="self-link" href="#copyright"></a></h3>
+   <p>© 2024 Ecma International</p>
+   <p>This document may be copied, published and distributed to others, and certain derivative works of it
+may be prepared, copied, published, and distributed, in whole or in part, provided that the above
+copyright notice and this Copyright License and Disclaimer are included on all such copies and
+derivative works. The only derivative works that are permissible under this Copyright License and
+Disclaimer are:</p>
+   <ol>
+    <li data-md>
+     <p>works which incorporate all or portion of this document for the purpose of providing commentary
+or explanation (such as an annotated version of the document),</p>
+    <li data-md>
+     <p>works which incorporate all or portion of this document for the purpose of incorporating
+features that provide accessibility,</p>
+    <li data-md>
+     <p>translations of this document into languages other than English and into different formats
+and</p>
+    <li data-md>
+     <p>works by making use of this specification in standard conformant products by implementing (e.g.
+by copy and paste wholly or partly) the functionality therein.</p>
+   </ol>
+   <p>However, the content of this document itself may not be modified in any way, including by
+removing the copyright notice or references to Ecma International, except as required to translate
+it into languages other than English or into a different format.</p>
+   <p>The official version of an Ecma International document is the English language version on the
+Ecma International website. In the event of discrepancies between a translated version and the
+official version, the official version shall govern.</p>
+   <p>The limited permissions granted above are perpetual and will not be revoked by Ecma
+International or its successors or assigns.</p>
+   <p>This document and the information contained herein is provided on an "AS IS" basis and ECMA
+INTERNATIONAL DISCLAIMS ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY
+WARRANTY THAT THE USE OF THE INFORMATION HEREIN WILL NOT INFRINGE ANY OWNERSHIP RIGHTS OR ANY
+IMPLIED WARRANTIES OF MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.</p>
+   <h3 class="heading settled" id="license①"><span class="content">License</span><a class="self-link" href="#license①"></a></h3>
+   <p>All Software contained in this document ("Software") is protected by copyright
+and is being made available under the "BSD License", included below. This
+Software may be subject to third party rights (rights from parties other than
+Ecma International), including patent rights, and no licenses under such third
+party rights are granted under this license even if the third party concerned is
+a member of Ecma International. SEE THE ECMA CODE OF CONDUCT IN PATENT MATTERS
+AVAILABLE AT https://ecma-international.org/memento/codeofconduct.htm FOR
+INFORMATION REGARDING THE LICENSING OF PATENT CLAIMS THAT ARE REQUIRED TO
+IMPLEMENT ECMA INTERNATIONAL STANDARDS.</p>
+   <p>Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:</p>
+   <ol>
+    <li data-md>
+     <p>Redistributions of source code must retain the above copyright notice, this
+list of conditions and the following disclaimer.</p>
+    <li data-md>
+     <p>Redistributions in binary form must reproduce the above copyright notice,
+this list of conditions and the following disclaimer in the documentation
+and/or other materials provided with the distribution.</p>
+    <li data-md>
+     <p>Neither the name of the authors nor Ecma International may be used to endorse
+or promote products derived from this software without specific prior
+written permission.</p>
+   </ol>
+   <p>THIS SOFTWARE IS PROVIDED BY THE ECMA INTERNATIONAL "AS IS" AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT
+SHALL ECMA INTERNATIONAL BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT
+OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
+OF SUCH DAMAGE.</p>
+  </main>
+<script>
+(function() {
+  "use strict";
+})();
+</script>

@@ -84,7 +84,7 @@ export interface DocumentResults {
 }
 
 const TOOL = 'standards_search_documents';
-const GROUP_BODIES: readonly BodyId[] = ['ietf', 'oasis', 'mcp'];
+const GROUP_BODIES: readonly BodyId[] = ['ietf', 'oasis', 'mcp', 'opentelemetry'];
 
 /** Whether an entry's text is searched, can be read, or is only linked. `hasPage`: its publisher has a page of its own for each document, which can hold the address of the text. */
 export function textAccess(
@@ -234,8 +234,12 @@ export class DocumentSearch {
     const isTitled = new Set(titled.map(({ rowid }) => rowid));
     const first = meant.length > 1 ? meant.filter(({ rowid }) => !isTitled.has(rowid)) : meant;
     const named = [...first, ...titled].filter(
-      ({ entry, isDraft }) =>
-        !(isDraft === true && entry.body === 'ietf' && entry.adopted !== true),
+      ({ entry, isCurrent, isDraft }) =>
+        !(
+          entry.body === 'ietf' &&
+          ((isDraft === true && entry.adopted !== true) ||
+            (entry.id.startsWith('draft-') && isCurrent === false))
+        ),
     );
     return [...new Set(named.map(({ rowid }) => rowid))];
   }

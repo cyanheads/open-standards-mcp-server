@@ -70,7 +70,12 @@ function specialPublication(match: RegExpExecArray): ReferenceTarget | undefined
           : '';
     return { kind: 'id', body: 'nist', id: `${name}${suffix}-${stage.toLowerCase()}` };
   }
-  return inSeries('nist', name, revision ?? dashed ?? edition);
+  const version = revision ?? dashed ?? edition;
+  // NIST published SP 800-63-3 volumes A, B, and C without a revision suffix (`SP800-63A`, `SP800-63B`, `SP800-63C`).
+  if (version === '3' && /^SP800-63[ABC]$/.test(name)) {
+    return { kind: 'id', body: 'nist', id: name };
+  }
+  return inSeries('nist', name, version);
 }
 
 /** The labels SAML's own documents cite one another by, and the names people write. */
@@ -234,11 +239,11 @@ export const REFERENCE_PATTERNS: readonly ReferencePattern[] = [
   },
   {
     body: 'ecma',
-    form: 'ECMA-262 or ECMA-402, by year or edition',
+    form: 'ECMA-262, ECMA-402, or ECMA-426, by year or edition',
     pattern:
-      /^ecma[ -]?(262|402)(?:[ ,:(-]+(?:edition |ed\. ?)?(\d{1,4}(?:\.\d)?(?:st|nd|rd|th)?(?: ed(?:ition|\.)?)?|draft)\)?)?$/i,
+      /^ecma[ -]?(262|402|426)(?:[ ,:(-]+(?:edition |ed\. ?)?(\d{1,4}(?:\.\d)?(?:st|nd|rd|th)?(?: ed(?:ition|\.)?)?|draft)\)?)?$/i,
     build: ([, number, edition]) => inSeries('ecma', `ECMA${number}`, edition),
-    examples: ['ECMA-262', 'ECMA-262 17th edition', 'ECMA-402'],
+    examples: ['ECMA-262', 'ECMA-262 17th edition', 'ECMA-402', 'ECMA-426'],
   },
   {
     body: 'ecma',
@@ -378,6 +383,30 @@ export const REFERENCE_PATTERNS: readonly ReferencePattern[] = [
     examples: ['CommonMark 0.31.2', 'CommonMark'],
   },
   {
+    body: 'opentelemetry',
+    form: 'OpenTelemetry Protocol (OTLP), with or without a version',
+    pattern: /^(?:otlp|opentelemetry protocol(?: \(otlp\))?)(?: ?v?(\d+(?:\.\d+)+))?$/i,
+    build: ([, version]) => ({
+      kind: 'id',
+      body: 'opentelemetry',
+      id: 'OTLP',
+      ...(version !== undefined && { version }),
+    }),
+    examples: ['OTLP', 'OTLP 1.11.1'],
+  },
+  {
+    body: 'opentelemetry',
+    form: 'OpenTelemetry specification document by id, with or without a version',
+    pattern: /^(otel(?:-[a-z0-9]+(?:[._-][a-z0-9]+)*)?)(?: v?(\d+(?:\.\d+)+))?$/i,
+    build: ([, id = '', version]) => ({
+      kind: 'id',
+      body: 'opentelemetry',
+      id: id.replaceAll('_', '-').toUpperCase(),
+      ...(version !== undefined && { version }),
+    }),
+    examples: ['OTEL', 'OTEL-TRACE-SDK', 'OTEL-TRACE-SDK 1.63.0'],
+  },
+  {
     form: 'NIST series this server does not carry',
     pattern: /^nist[ .]?(ir|cswp|ai|tn|hb|gcr|nca?star)[ .-]?\d[\w.-]*(?: (?:rev\.? ?)?\d)?$/i,
     build: ([, series = '']) => ({ kind: 'uncovered', body: `NIST ${series.toUpperCase()}` }),
@@ -410,6 +439,14 @@ const MAX_IDENTIFIER_LENGTH = 120;
 
 /** `RFC9110` in `10.17487/RFC9110`, and `NIST.SP.800-53r5` in `10.6028/NIST.SP.800-53r5`. */
 const DOI_PREFIX = /^(?:doi[: ] ?)?10\.(?:17487|6028)\//i;
+const NIST_DOI_PREFIX = /^(?:doi[: ] ?)?10\.6028\//i;
+
+/** A NIST DOI, PDF file name, or legacy publication address without a revision names the first edition, not whichever revision is newest. */
+export function nistFirstEdition(target: ReferenceTarget | undefined): ReferenceTarget | undefined {
+  return target?.kind === 'series' && target.body === 'nist' && target.version === undefined
+    ? { kind: 'id', body: 'nist', id: target.series }
+    : target;
+}
 
 function match(text: string): ReferenceTarget | undefined {
   for (const { pattern, build } of REFERENCE_PATTERNS) {
@@ -427,6 +464,7 @@ function match(text: string): ReferenceTarget | undefined {
  */
 export function matchIdentifier(text: string): ReferenceTarget | undefined {
   if (text.length > MAX_IDENTIFIER_LENGTH) return undefined;
+  const isNistDoi = NIST_DOI_PREFIX.test(text);
   const bare = text.replace(DOI_PREFIX, '');
   const plain = bare
     .replace(/[®™]/g, '')
@@ -435,5 +473,6 @@ export function matchIdentifier(text: string): ReferenceTarget | undefined {
     .replace(/(?<![a-z\d])(?:version|ver\.|v\.?) ?(?=\d)/gi, '')
     .replace(/ {2,}/g, ' ')
     .trim();
-  return match(bare) ?? (plain === bare ? undefined : match(plain));
+  const target = match(bare) ?? (plain === bare ? undefined : match(plain));
+  return isNistDoi ? nistFirstEdition(target) : target;
 }

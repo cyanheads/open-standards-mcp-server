@@ -4,7 +4,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { aliasKeys, HAND_NAMES } from '../../../src/domain/reference/names.js';
+import { aliasKeys, HAND_NAMES, SHORT_FOR } from '../../../src/domain/reference/names.js';
+import { parseReference } from '../../../src/domain/reference/parse.js';
+import { nameKey } from '../../../src/domain/text.js';
 
 type Named = Parameters<typeof aliasKeys>[0];
 const keys = (entry: Partial<Named> & Pick<Named, 'id' | 'title'>) =>
@@ -137,6 +139,9 @@ describe('HAND_NAMES', () => {
     ['mcp auth', 'MCP-AUTH'],
     ['http', 'RFC9110 RFC9111 RFC9112 RFC9113 RFC9114'],
     ['cors', 'whatwg-fetch'],
+    ['source map', 'ECMA426'],
+    ['source maps', 'ECMA426'],
+    ['opentelemetry', 'OTEL'],
     ['totp', 'RFC6238'],
     ['tls 1.1', 'RFC4346'],
     ['ws security', 'WSS-SOAPMESSAGESECURITY'],
@@ -145,5 +150,194 @@ describe('HAND_NAMES', () => {
   ])('%s stands for %s', (key, targets) => {
     const named = HAND_NAMES.get(key)?.map((t) => (t.kind === 'series' ? t.series : t.id));
     expect(named?.join(' ')).toBe(targets);
+  });
+
+  const everydayProtocolNames: readonly (readonly [
+    names: readonly string[],
+    targets: readonly (
+      | { kind: 'id'; body: string; id: string }
+      | { kind: 'series'; body: string; series: string }
+      | { kind: 'group'; id: string }
+    )[],
+  ])[] = [
+    [['DHCP', 'DHCPv4'], [{ kind: 'id', body: 'ietf', id: 'RFC2131' }]],
+    [['DHCPv6'], [{ kind: 'id', body: 'ietf', id: 'RFC9915' }]],
+    [['IPsec'], [{ kind: 'id', body: 'ietf', id: 'RFC4301' }]],
+    [['ESP'], [{ kind: 'id', body: 'ietf', id: 'RFC4303' }]],
+    [['AH'], [{ kind: 'id', body: 'ietf', id: 'RFC4302' }]],
+    [['IKE', 'IKEv2'], [{ kind: 'id', body: 'ietf', id: 'RFC7296' }]],
+    [
+      ['LDAP', 'LDAPv3'],
+      [
+        { kind: 'id', body: 'ietf', id: 'RFC4510' },
+        { kind: 'id', body: 'ietf', id: 'RFC4511' },
+      ],
+    ],
+    [['Kerberos'], [{ kind: 'id', body: 'ietf', id: 'RFC4120' }]],
+    [['Diameter'], [{ kind: 'id', body: 'ietf', id: 'RFC6733' }]],
+    [['SCRAM'], [{ kind: 'id', body: 'ietf', id: 'RFC5802' }]],
+    [['SNMP', 'SNMPv3'], [{ kind: 'group', id: 'STD62' }]],
+    [
+      ['MIME'],
+      [
+        { kind: 'id', body: 'ietf', id: 'RFC2045' },
+        { kind: 'id', body: 'ietf', id: 'RFC2046' },
+        { kind: 'id', body: 'ietf', id: 'RFC2047' },
+        { kind: 'id', body: 'ietf', id: 'RFC2049' },
+      ],
+    ],
+    [['multipart/form-data'], [{ kind: 'id', body: 'ietf', id: 'RFC7578' }]],
+    [['Content-Disposition'], [{ kind: 'id', body: 'ietf', id: 'RFC6266' }]],
+    [['iSCSI'], [{ kind: 'id', body: 'ietf', id: 'RFC7143' }]],
+    [
+      ['NFS'],
+      [
+        { kind: 'id', body: 'ietf', id: 'RFC7530' },
+        { kind: 'id', body: 'ietf', id: 'RFC8881' },
+        { kind: 'id', body: 'ietf', id: 'RFC7862' },
+      ],
+    ],
+    [['NFSv4'], [{ kind: 'id', body: 'ietf', id: 'RFC7530' }]],
+    [['NFSv4.1'], [{ kind: 'id', body: 'ietf', id: 'RFC8881' }]],
+    [['NFSv4.2'], [{ kind: 'id', body: 'ietf', id: 'RFC7862' }]],
+    [
+      ['IP'],
+      [
+        { kind: 'id', body: 'ietf', id: 'RFC791' },
+        { kind: 'id', body: 'ietf', id: 'RFC8200' },
+      ],
+    ],
+    [['NAT'], [{ kind: 'id', body: 'ietf', id: 'RFC3022' }]],
+    [['CIDR'], [{ kind: 'id', body: 'ietf', id: 'RFC4632' }]],
+    [['ULA'], [{ kind: 'id', body: 'ietf', id: 'RFC4193' }]],
+    [['SLAAC'], [{ kind: 'id', body: 'ietf', id: 'RFC4862' }]],
+    [['NDP', 'Neighbor Discovery'], [{ kind: 'id', body: 'ietf', id: 'RFC4861' }]],
+    [['IGMP'], [{ kind: 'id', body: 'ietf', id: 'RFC9776' }]],
+    [['PIM', 'PIM-SM'], [{ kind: 'id', body: 'ietf', id: 'RFC7761' }]],
+    [['OSPFv3'], [{ kind: 'id', body: 'ietf', id: 'RFC5340' }]],
+    [['MPLS'], [{ kind: 'id', body: 'ietf', id: 'RFC3031' }]],
+    [['VXLAN'], [{ kind: 'id', body: 'ietf', id: 'RFC7348' }]],
+    [['L2TP'], [{ kind: 'id', body: 'ietf', id: 'RFC2661' }]],
+    [['SCTP'], [{ kind: 'id', body: 'ietf', id: 'RFC9260' }]],
+    [['Telnet'], [{ kind: 'id', body: 'ietf', id: 'RFC854' }]],
+    [['TFTP'], [{ kind: 'id', body: 'ietf', id: 'RFC1350' }]],
+    [['XMPP'], [{ kind: 'id', body: 'ietf', id: 'RFC6120' }]],
+    [['mDNS'], [{ kind: 'id', body: 'ietf', id: 'RFC6762' }]],
+    [['DNS-SD'], [{ kind: 'id', body: 'ietf', id: 'RFC6763' }]],
+    [['EDNS', 'EDNS0'], [{ kind: 'id', body: 'ietf', id: 'RFC6891' }]],
+    [['TSIG'], [{ kind: 'id', body: 'ietf', id: 'RFC8945' }]],
+    [['CAA'], [{ kind: 'id', body: 'ietf', id: 'RFC8659' }]],
+    [['PKIX', 'CRL'], [{ kind: 'id', body: 'ietf', id: 'RFC5280' }]],
+    [['CMP'], [{ kind: 'id', body: 'ietf', id: 'RFC9810' }]],
+    [['EST'], [{ kind: 'id', body: 'ietf', id: 'RFC7030' }]],
+    [['ARC'], [{ kind: 'id', body: 'ietf', id: 'RFC8617' }]],
+    [['ALPN'], [{ kind: 'id', body: 'ietf', id: 'RFC7301' }]],
+    [['SNI'], [{ kind: 'id', body: 'ietf', id: 'RFC6066' }]],
+    [['ECH'], [{ kind: 'id', body: 'ietf', id: 'RFC9849' }]],
+    [['MLS'], [{ kind: 'id', body: 'ietf', id: 'RFC9420' }]],
+    [['HPKE'], [{ kind: 'id', body: 'ietf', id: 'RFC9180' }]],
+    [['SFrame'], [{ kind: 'id', body: 'ietf', id: 'RFC9605' }]],
+    [['DPoP'], [{ kind: 'id', body: 'ietf', id: 'RFC9449' }]],
+    [['PAR'], [{ kind: 'id', body: 'ietf', id: 'RFC9126' }]],
+    [['JAR'], [{ kind: 'id', body: 'ietf', id: 'RFC9101' }]],
+    [['RAR'], [{ kind: 'id', body: 'ietf', id: 'RFC9396' }]],
+    [
+      ['mTLS'],
+      [
+        { kind: 'id', body: 'ietf', id: 'RFC9846' },
+        { kind: 'id', body: 'ietf', id: 'RFC8705' },
+      ],
+    ],
+    [['OAuth mTLS'], [{ kind: 'id', body: 'ietf', id: 'RFC8705' }]],
+    [['Bearer Tokens'], [{ kind: 'id', body: 'ietf', id: 'RFC6750' }]],
+    [
+      ['Device Authorization Grant', 'OAuth Device Flow'],
+      [{ kind: 'id', body: 'ietf', id: 'RFC8628' }],
+    ],
+    [['Token Exchange'], [{ kind: 'id', body: 'ietf', id: 'RFC8693' }]],
+    [['Token Introspection'], [{ kind: 'id', body: 'ietf', id: 'RFC7662' }]],
+    [['Token Revocation'], [{ kind: 'id', body: 'ietf', id: 'RFC7009' }]],
+    [
+      ['Dynamic Client Registration'],
+      [
+        { kind: 'id', body: 'ietf', id: 'RFC7591' },
+        { kind: 'series', body: 'openid', series: 'openid-connect-registration' },
+      ],
+    ],
+    [
+      ['Digest Authentication', 'HTTP Digest Authentication'],
+      [{ kind: 'id', body: 'ietf', id: 'RFC7616' }],
+    ],
+    [
+      ['Structured Fields', 'Structured Field Values'],
+      [{ kind: 'id', body: 'ietf', id: 'RFC9651' }],
+    ],
+    [['JSONPath'], [{ kind: 'id', body: 'ietf', id: 'RFC9535' }]],
+    [['Punycode'], [{ kind: 'id', body: 'ietf', id: 'RFC3492' }]],
+    [
+      ['IDNA', 'IDNA2008'],
+      [
+        { kind: 'id', body: 'ietf', id: 'RFC5890' },
+        { kind: 'id', body: 'ietf', id: 'RFC5891' },
+      ],
+    ],
+    [['Language Tags'], [{ kind: 'id', body: 'ietf', id: 'RFC5646' }]],
+    [['Flexbox'], [{ kind: 'series', body: 'w3c', series: 'css-flexbox' }]],
+    [['Web Authentication'], [{ kind: 'series', body: 'w3c', series: 'webauthn' }]],
+    [['Web Authentication Level 2'], [{ kind: 'id', body: 'w3c', id: 'webauthn-2' }]],
+    [
+      ['Web Authentication Level 3', 'WebAuthn L3'],
+      [{ kind: 'id', body: 'w3c', id: 'webauthn-3' }],
+    ],
+  ];
+
+  it('maps all 72 everyday protocol entries (85 names) and parses each cleanly as a name', () => {
+    expect(everydayProtocolNames).toHaveLength(72);
+    const flat = everydayProtocolNames.flatMap(([names, targets]) =>
+      names.map((name) => [name, targets] as const),
+    );
+    expect(flat).toHaveLength(85);
+    const keys = flat.map(([name]) => nameKey(name));
+    expect(new Set(keys).size).toBe(85);
+    for (const [name, targets] of flat) {
+      const key = nameKey(name);
+      expect(HAND_NAMES.get(key), name).toEqual(targets);
+      expect(parseReference(name), name).toEqual({
+        target: { kind: 'name', key },
+        written: name,
+      });
+    }
+    // Existing entries that share targets keep working without duplicate keys.
+    expect(HAND_NAMES.get('x.509')).toEqual([{ kind: 'id', body: 'ietf', id: 'RFC5280' }]);
+    expect(HAND_NAMES.get('x 509')).toEqual([{ kind: 'id', body: 'ietf', id: 'RFC5280' }]);
+    expect(HAND_NAMES.get('oauth bearer tokens')).toEqual([
+      { kind: 'id', body: 'ietf', id: 'RFC6750' },
+    ]);
+    expect(HAND_NAMES.get('webauthn')).toEqual([
+      { kind: 'series', body: 'w3c', series: 'webauthn' },
+    ]);
+    // Never map bare "Level 3" (whose key is "3").
+    expect(HAND_NAMES.has('3')).toBe(false);
+    // Both singular and plural are explicit for Source Map (`otherNumber()` skips 3-letter words).
+    for (const name of ['Source Map', 'Source Maps']) {
+      const key = nameKey(name);
+      expect(HAND_NAMES.get(key), name).toEqual([
+        { kind: 'series', body: 'ecma', series: 'ECMA426' },
+      ]);
+      expect(parseReference(name), name).toEqual({
+        target: { kind: 'name', key },
+        written: name,
+      });
+    }
+    // All 163 existing + 85 everyday protocol + 2 Source Map + 1 OpenTelemetry keys are unique.
+    expect(HAND_NAMES.size).toBe(251);
+  });
+});
+
+describe('SHORT_FOR', () => {
+  it('expands family prefixes including OTel', () => {
+    expect(SHORT_FOR.get('oidc')).toBe('openid connect');
+    expect(SHORT_FOR.get('odf')).toBe('opendocument');
+    expect(SHORT_FOR.get('otel')).toBe('opentelemetry');
   });
 });

@@ -97,7 +97,7 @@ const Tree = z.object({
 });
 
 const treeUrl = ({ ref, repo }: Omit<GitHubFile, 'path'>) =>
-  `${API}/${repo}/git/trees/${ref}?recursive=1`;
+  `${API}/${repo}/git/trees/${encodeURI(ref)}?recursive=1`;
 
 function filesIn(body: unknown, url: string, repo: string): { commit: string; paths: string[] } {
   const parsed = Tree.safeParse(body);
@@ -109,12 +109,12 @@ function filesIn(body: unknown, url: string, repo: string): { commit: string; pa
   return { commit, paths: tree.filter(({ type }) => type === 'blob').map(({ path }) => path) };
 }
 
-/** The paths of every file on a repository's `main`, and the commit that is at. One API request. */
+/** The paths of every file in a repository at `ref` (default `main`), and the tree sha. One API request. */
 export async function repositoryFiles(
-  { repo }: { repo: string },
+  { ref = 'main', repo }: { ref?: string; repo: string },
   io: SourceIo,
 ): Promise<{ commit: string; paths: string[] }> {
-  const url = treeUrl({ repo, ref: 'main' });
+  const url = treeUrl({ repo, ref });
   const { body } = await io.http.json({ url }, io);
   return filesIn(body, url, repo);
 }

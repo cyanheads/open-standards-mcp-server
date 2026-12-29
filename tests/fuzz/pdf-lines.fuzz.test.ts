@@ -3,7 +3,7 @@
  * @module tests/fuzz/pdf-lines
  */
 
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   linesOf,
@@ -37,9 +37,9 @@ const visible = (texts: readonly string[]) =>
   [...texts.join('').replace(/[\s^()]/g, '')].sort().join('');
 
 describe('the lines of a block', () => {
-  it('are in their order on the page, in whatever order their pieces are drawn', () => {
+  it('are in their order on the page, in whatever order their pieces are drawn', async () => {
     let moved = 0;
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(typedLine, { minLength: 1, maxLength: 8 }), (typed) => {
         const drawn = typed.flatMap(({ order, text }, i) => {
           const pieces = set(text, 700 - 14 * i);
@@ -59,14 +59,14 @@ describe('the lines of a block', () => {
     expect(moved).toBeGreaterThan(1000);
   });
 
-  it('have every character of pieces that stand anywhere, in any size', () => {
+  it('have every character of pieces that stand anywhere, in any size', async () => {
     const piece = fc.record({
       baseline: fc.integer({ min: 690, max: 710 }),
       size: fc.constantFrom(12, 12, 12, 8, 5),
       start: fc.integer({ min: 40, max: 200 }),
       text: fc.constantFrom(...WORDS, ' ', '', '2', '-1'),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(piece, { maxLength: 40 }),
         fc.integer({ min: 0, max: 40 }),

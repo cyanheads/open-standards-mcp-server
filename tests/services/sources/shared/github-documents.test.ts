@@ -12,6 +12,7 @@ import {
   listStamp,
   pagesHolding,
   printedText,
+  readReleases,
   readRepositoryDocument,
   releasesOf,
   repositoryVersions,
@@ -69,6 +70,19 @@ describe('the releases of a repository', () => {
       'v1.1.1\r\n\r\nVote passed [+5 -0 A2]: https://groups.google.com/a/opencontainers.org/g/dev/c/wOQiNKY4fUQ\r\nPR: https://github.com/opencontainers/distribution-spec/pull/561\r\n\r\nFull change set: https://github.com/opencontainers/distribution-spec/compare/v1.1.0...v1.1.1\r\n',
     );
     expect(requests).toEqual([{ url }]);
+  });
+
+  it('can read a numbered page with its stamp and raw record count', async () => {
+    const page2 = `${url}&page=2`;
+    const { io, requests } = fakeHosts({ [url]: json(ANSWER), [page2]: json('[]') });
+    const first = await readReleases(REPO, io);
+    expect(first.rawCount).toBe(JSON.parse(ANSWER).length);
+    expect(first.stamp.readAt).toBe(READ_AT);
+    expect(first.releases).toHaveLength(3);
+    const second = await readReleases(REPO, io, 2);
+    expect(second.rawCount).toBe(0);
+    expect(second.releases).toEqual([]);
+    expect(requests).toEqual([{ url }, { url: page2 }]);
   });
 
   it('name those who took part without their e-mail addresses', async () => {

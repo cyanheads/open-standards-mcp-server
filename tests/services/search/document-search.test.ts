@@ -109,6 +109,42 @@ describe('a document whose name is just what was asked for', () => {
     expect(idsOf(all)).toEqual(['long', 'short', 'old', 'undated']);
     expect(all).not.toHaveProperty('query');
   });
+
+  it('does not boost out-of-force Internet-Drafts (including status RFC) above their published RFC', async () => {
+    const world = await searchWorld({
+      ietf: {
+        bodies: ['ietf'],
+        entries: [
+          listed('ietf', 'draft-ietf-quux-protocol', {
+            title: 'Quick Uniform User Exchange (QUUX)',
+            status: 'RFC',
+            adopted: true,
+            published: '2024-04-04',
+            supersededBy: ['RFC9901'],
+          }),
+          listed('ietf', 'draft-acme-quux', {
+            title: 'Quick Uniform User Exchange (QUUX)',
+            status: 'Expired',
+            adopted: false,
+            published: '2020-01-01',
+          }),
+          listed('ietf', 'RFC9901', {
+            title: 'Quick Uniform User Exchange (QUUX): Core Specification',
+            status: 'Proposed Standard',
+            published: '2025-05-01',
+          }),
+        ],
+      },
+    });
+    await world.list();
+    // With drafts included: published RFC ranks #1 ahead of status "RFC" draft; expired draft stays out.
+    const withDrafts = await world.find({ query: 'QUUX', includeDrafts: true });
+    expect(idsOf(withDrafts)).toEqual(['RFC9901', 'draft-ietf-quux-protocol']);
+    expect(withDrafts.withoutStaleDrafts).toBe(1);
+    // Without drafts: status "RFC" draft is excluded too.
+    const withoutDrafts = await world.find({ query: 'QUUX', includeDrafts: false });
+    expect(idsOf(withoutDrafts)).toEqual(['RFC9901']);
+  });
 });
 
 describe('a document that people know by another name', () => {
@@ -429,4 +465,39 @@ it.each<[string, Parameters<SearchWorld['find']>[0]]>([
     data: { reason: 'invalid_input' },
   });
   expect(world.asked).toEqual([]);
+});
+
+describe('OpenTelemetry groups', () => {
+  it('treats opentelemetry as a group-bearing publisher for scoped and unscoped unknownGroup checks', async () => {
+    const world = await searchWorld({
+      ietf: { bodies: ['ietf'], entries: [listed('ietf', 'RFC9110', { group: 'httpbis' })] },
+      opentelemetry: {
+        bodies: ['opentelemetry'],
+        load: () => Promise.reject(silence('otel.test')),
+      },
+    });
+    // Unscoped search while opentelemetry (group-bearing) failed must NOT falsely claim 'trace' is unknown.
+    const unscoped = await world.find({ group: 'trace' });
+    expect(unscoped.unknownGroup).toBeUndefined();
+
+    // Scoped search on loaded opentelemetry reports an unknown group cleanly.
+    const loaded = await searchWorld({
+      ietf: { bodies: ['ietf'], load: () => Promise.reject(silence('ietf.test')) },
+      opentelemetry: {
+        bodies: ['opentelemetry'],
+        entries: [
+          listed('opentelemetry', 'OTEL-TRACE-SDK', {
+            title: 'OpenTelemetry Tracing SDK',
+            group: 'trace',
+          }),
+        ],
+      },
+    });
+    expect(
+      (await loaded.find({ bodies: ['opentelemetry'], group: 'does-not-exist' })).unknownGroup,
+    ).toEqual({ group: 'does-not-exist', scoped: true });
+    expect(idsOf(await loaded.find({ bodies: ['opentelemetry'], group: 'trace' }))).toEqual([
+      'OTEL-TRACE-SDK',
+    ]);
+  });
 });

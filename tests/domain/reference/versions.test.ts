@@ -104,8 +104,20 @@ describe('versionName', () => {
     ['ecma', 'ECMA262', 'Draft', 'draft'],
     // ECMA-402: the second edition was June 2015.
     ['ecma', 'ECMA402', '13', '2026'],
+    ['ecma', 'ECMA402', '13.0', '2026'],
+    ['ecma', 'ECMA402', '13th edition', '2026'],
     ['ecma', 'ECMA402', '2', '2015'],
+    ['ecma', 'ECMA402', '1st edition', '1'],
     ['ecma', 'ECMA402', '1', '1'],
+    ['ecma', 'ECMA402', 'Draft', 'draft'],
+    // ECMA-426 does not publish yearly: edition numbers stay numbers rather than mapping to years.
+    ['ecma', 'ECMA426', '2024', '2024'],
+    ['ecma', 'ECMA426', '2025', '2025'],
+    ['ecma', 'ECMA426', '1st edition', '1'],
+    ['ecma', 'ECMA426', '1.0', '1'],
+    ['ecma', 'ECMA426', '5', '5'],
+    ['ecma', 'ECMA426', '6', '6'],
+    ['ecma', 'ECMA426', 'Draft', 'draft'],
     ['graphql', 'GRAPHQL', 'September 2026', '2026-09'],
     ['graphql', 'GRAPHQL', 'Draft', 'draft'],
     ['json-schema', 'JSONSCHEMA-CORE', 'Draft 7', 'draft-07'],
@@ -127,5 +139,7 @@ describe('versionName', () => {
   it('knows no edition 256, and none between the numbers and the years', () => {
     expect(versionName('ecma', 'ECMA262', '256')).toBeUndefined();
     expect(versionName('ecma', 'ECMA262', '1999')).toBeUndefined();
+    expect(versionName('ecma', 'ECMA426', '256')).toBeUndefined();
+    expect(versionName('ecma', 'ECMA426', '1999')).toBeUndefined();
   });
 });

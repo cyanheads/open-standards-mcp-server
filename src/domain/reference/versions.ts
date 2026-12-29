@@ -81,15 +81,22 @@ export const isLaterVersion = (version: string, other: string): boolean =>
 export const isAfterUpTo = (version: string, older: string, newer: string): boolean =>
   isLaterVersion(version, older) && !isLaterVersion(version, newer);
 
+/** Yearly Ecma standards whose edition numbers map directly to publication years from `firstYearly` on. */
+export const ECMA_YEARLY: ReadonlyMap<string, readonly [firstYearly: number, offset: number]> =
+  new Map([
+    ['ECMA262', [6, 2009]],
+    ['ECMA402', [2, 2013]],
+  ]);
+
 /**
- * The year that names an edition of ECMA-262 or ECMA-402. The sixth edition of the one was June 2015 and the second of the other too, and each has had one a year since. Earlier editions keep their number, and the fifth is read in its corrected form, 5.1.
+ * The year that names an edition of ECMA-262 or ECMA-402. The sixth edition of the one was June 2015 and the second of the other too, and each has had one a year since. Earlier editions and non-yearly standards keep their number, and the fifth of ECMA-262 is read in its corrected form, 5.1.
  */
 function ecmaYear(series: string, edition: string): string | undefined {
   const number = Number(edition);
   if (number >= 2009 && number <= 2100) return edition;
   if (number > 60) return undefined;
-  const [firstYearly, offset] = series === 'ECMA402' ? [2, 2013] : [6, 2009];
-  if (number >= firstYearly) return String(offset + number);
+  const yearly = ECMA_YEARLY.get(series);
+  if (yearly && number >= yearly[0]) return String(yearly[1] + number);
   return series === 'ECMA262' && number === 5 ? '5.1' : edition;
 }
 

@@ -35,6 +35,7 @@ describe('canonicalUrl', () => {
       'https://www.w3.org/TR/WCAG22/',
       'http://w3.org/TR/WCAG22',
       'https://www.w3.org/TR/wcag22/Overview.html',
+      'https://www.w3.org/TR/wcag22/overview',
       'https://www.w3.org//TR/WCAG22/index.htm?view=full#non-text-contrast',
       'HTTPS://WWW.W3.ORG:443/TR/WCAG22.html',
       'https://www.w3.org/TR/%57CAG22/',
@@ -47,6 +48,12 @@ describe('canonicalUrl', () => {
     expect(canonicalUrl('https://example.com/a.html/b.pdf')).toBe('example.com/a.html/b.pdf');
     expect(canonicalUrl('https://example.com/%E0%A4%A')).toBe('example.com/%e0%a4%a');
     expect(canonicalUrl('https://spec.graphql.org/')).toBe('spec.graphql.org');
+    expect(canonicalUrl('https://opentelemetry.io/docs/specs/otel/overview/')).toBe(
+      'opentelemetry.io/docs/specs/otel/overview',
+    );
+    expect(canonicalUrl('https://opentelemetry.io/docs/specs/otel/index.html')).toBe(
+      'opentelemetry.io/docs/specs/otel',
+    );
   });
 
   it('reads the tag and the link of a CloudEvents release as one', () => {
@@ -110,14 +117,32 @@ describe('readUrl', () => {
     ['https://262.ecma-international.org/5.1/', series('ecma', 'ECMA262', '5.1')],
     ['https://262.ecma-international.org/', series('ecma', 'ECMA262')],
     ['https://402.ecma-international.org/13.0/', series('ecma', 'ECMA402', '2026')],
+    ['https://402.ecma-international.org/', series('ecma', 'ECMA402')],
+    ['https://426.ecma-international.org/', series('ecma', 'ECMA426')],
+    ['https://426.ecma-international.org/1.0/', series('ecma', 'ECMA426', '1')],
+    ['https://426.ecma-international.org/1.0/index.html', series('ecma', 'ECMA426', '1')],
     [
       'https://tc39.es/ecma262/multipage/abstract-operations.html',
       series('ecma', 'ECMA262', 'draft'),
     ],
     ['https://tc39.es/ecma262/2025/', series('ecma', 'ECMA262', '2025')],
+    ['https://tc39.es/ecma402/', series('ecma', 'ECMA402', 'draft')],
+    ['https://tc39.es/ecma402/2025/', series('ecma', 'ECMA402', '2025')],
+    ['https://tc39.es/ecma426/', series('ecma', 'ECMA426', 'draft')],
+    ['https://tc39.es/ecma426/2024/', series('ecma', 'ECMA426', '2024')],
+    ['https://tc39.es/ecma426/2025/', series('ecma', 'ECMA426', '2025')],
+    ['https://tc39.es/source-map/', series('ecma', 'ECMA426', 'draft')],
     [
       'https://ecma-international.org/publications-and-standards/standards/ecma-262/',
       series('ecma', 'ECMA262'),
+    ],
+    [
+      'https://ecma-international.org/publications-and-standards/standards/ecma-402/',
+      series('ecma', 'ECMA402'),
+    ],
+    [
+      'https://ecma-international.org/publications-and-standards/standards/ecma-426/',
+      series('ecma', 'ECMA426'),
     ],
     [
       'https://openid.net/specs/openid-connect-core-1_0.html',
@@ -148,17 +173,67 @@ describe('readUrl', () => {
       series('nist', 'SP800-57pt1', '5'),
     ],
     ['https://csrc.nist.gov/publications/detail/fips/140/3/final', series('nist', 'FIPS140', '3')],
+    ['https://csrc.nist.gov/publications/detail/sp/800-171/final', id('nist', 'SP800-171')],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-171/archive/2016-01-21',
+      id('nist', 'SP800-171'),
+    ],
+    ['https://csrc.nist.gov/publications/detail/fips/186/final', id('nist', 'FIPS186')],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-63/3/final',
+      series('nist', 'SP800-63', '3'),
+    ],
+    ['https://csrc.nist.gov/publications/detail/sp/800-63b/3/final', id('nist', 'SP800-63B')],
     [
       'https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53r5.pdf',
       series('nist', 'SP800-53', '5'),
     ],
     [
+      'https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-161.pdf',
+      id('nist', 'SP800-161'),
+    ],
+    [
+      'https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-63b.pdf',
+      id('nist', 'SP800-63B'),
+    ],
+    [
+      'https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-53.pdf',
+      id('nist', 'SP800-53'),
+    ],
+    [
       'https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf',
-      series('nist', 'SP800-38D'),
+      id('nist', 'SP800-38D'),
+    ],
+    ['https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf', id('nist', 'FIPS197')],
+    ['https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub186.pdf', id('nist', 'FIPS186')],
+    [
+      'https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub186-2.pdf',
+      series('nist', 'FIPS186', '2'),
     ],
     ['https://pages.nist.gov/800-63-4/sp800-63b.html', series('nist', 'SP800-63B', '4')],
     ['https://pages.nist.gov/800-63-4/', series('nist', 'SP800-63', '4')],
-    ['https://doi.org/10.6028/NIST.SP.800-207', series('nist', 'SP800-207')],
+    ['https://pages.nist.gov/800-63-3/', series('nist', 'SP800-63', '3')],
+    ['https://pages.nist.gov/800-63-3/sp800-63a.html', id('nist', 'SP800-63A')],
+    ['https://pages.nist.gov/800-63-3/sp800-63b.html', id('nist', 'SP800-63B')],
+    ['https://pages.nist.gov/800-63-3/sp800-63c.html', id('nist', 'SP800-63C')],
+    ['https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf', series('nist', 'FIPS180', '4')],
+    [
+      'https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-126Ar4.pdf',
+      series('nist', 'SP800-126A', '4'),
+    ],
+    [
+      'https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-126A.pdf',
+      id('nist', 'SP800-126A'),
+    ],
+    ['https://doi.org/10.6028/NIST.SP.800-53r5', series('nist', 'SP800-53', '5')],
+    ['https://dx.doi.org/10.6028/NIST.SP.800-53r5', series('nist', 'SP800-53', '5')],
+    ['https://doi.org/10.6028/NIST.SP.800-63-3', series('nist', 'SP800-63', '3')],
+    ['https://doi.org/10.6028/NIST.SP.800-171', id('nist', 'SP800-171')],
+    ['https://dx.doi.org/10.6028/NIST.SP.800-171', id('nist', 'SP800-171')],
+    ['https://doi.org/10.6028/NIST.SP.800-63b', id('nist', 'SP800-63B')],
+    ['https://doi.org/10.6028/NIST.FIPS.186', id('nist', 'FIPS186')],
+    ['https://doi.org/10.6028/NIST.SP.800-126A', id('nist', 'SP800-126A')],
+    ['https://doi.org/10.6028/NIST.SP.800-207', id('nist', 'SP800-207')],
     [
       'https://modelcontextprotocol.io/specification/2025-11-25',
       series('mcp', 'MCP', '2025-11-25'),
@@ -175,6 +250,62 @@ describe('readUrl', () => {
     ['https://github.com/opencontainers/runtime-spec', series('oci', 'OCI-RUNTIME')],
     ['https://spec.commonmark.org/0.31.2/', series('commonmark', 'COMMONMARK', '0.31.2')],
     ['https://spec.commonmark.org/current/', series('commonmark', 'COMMONMARK')],
+    ['https://opentelemetry.io/docs/specs/otel/', id('opentelemetry', 'OTEL')],
+    ['https://opentelemetry.io/docs/specs/otel/overview/', id('opentelemetry', 'OTEL-OVERVIEW')],
+    ['https://opentelemetry.io/docs/specs/otel/common/', id('opentelemetry', 'OTEL-COMMON')],
+    ['https://opentelemetry.io/docs/specs/otel/trace/sdk/', id('opentelemetry', 'OTEL-TRACE-SDK')],
+    [
+      'https://opentelemetry.io/docs/specs/otel/trace/sdk_exporters/stdout/',
+      id('opentelemetry', 'OTEL-TRACE-SDK-EXPORTERS-STDOUT'),
+    ],
+    ['https://opentelemetry.io/docs/specs/otel/protocol/otlp/', id('opentelemetry', 'OTLP')],
+    ['https://opentelemetry.io/docs/specs/otlp/', id('opentelemetry', 'OTLP')],
+    ['https://github.com/open-telemetry/opentelemetry-specification', id('opentelemetry', 'OTEL')],
+    [
+      'https://github.com/open-telemetry/opentelemetry-specification/releases/tag/v1.63.0',
+      id('opentelemetry', 'OTEL', '1.63.0'),
+    ],
+    [
+      'https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/trace/sdk.md',
+      id('opentelemetry', 'OTEL-TRACE-SDK', '1.64.0'),
+    ],
+    [
+      'https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/README.md',
+      id('opentelemetry', 'OTEL'),
+    ],
+    [
+      'https://github.com/open-telemetry/opentelemetry-specification/tree/v1.64.0/specification/common',
+      id('opentelemetry', 'OTEL-COMMON', '1.64.0'),
+    ],
+    [
+      'https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/schemas/file_format_v1.0.0.md',
+      id('opentelemetry', 'OTEL-SCHEMAS-FILE-FORMAT-V1.0.0', '1.64.0'),
+    ],
+    [
+      'https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/protocol/otlp.md',
+      id('opentelemetry', 'OTLP'),
+    ],
+    [
+      'https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/v1.63.0/specification/common/README.md',
+      id('opentelemetry', 'OTEL-COMMON', '1.63.0'),
+    ],
+    ['https://github.com/open-telemetry/opentelemetry-proto', id('opentelemetry', 'OTLP')],
+    [
+      'https://github.com/open-telemetry/opentelemetry-proto/releases/tag/v1.11.1',
+      id('opentelemetry', 'OTLP', '1.11.1'),
+    ],
+    [
+      'https://github.com/open-telemetry/opentelemetry-proto/blob/v1.11.1/docs/specification.md',
+      id('opentelemetry', 'OTLP', '1.11.1'),
+    ],
+    [
+      'https://github.com/open-telemetry/opentelemetry-proto/blob/main/docs/specification.md',
+      id('opentelemetry', 'OTLP'),
+    ],
+    [
+      'https://raw.githubusercontent.com/open-telemetry/opentelemetry-proto/v1.12.0/docs/specification.md',
+      id('opentelemetry', 'OTLP', '1.12.0'),
+    ],
   ])('%s', (address, target) => {
     expect(readUrl(address)).toEqual({ target });
   });
@@ -204,6 +335,13 @@ describe('readUrl', () => {
       ],
       'https://github.com/cloudevents/spec/blob/main/cloudevents/extensions/distributed-tracing.md':
         ['text', 'distributed-tracing'],
+      'https://tc39.es/ecma426/2024/#mappings-structure': ['anchor', 'mappings-structure'],
+      'https://opentelemetry.io/docs/specs/otel/trace/sdk/#sampling': ['anchor', 'sampling'],
+      'https://opentelemetry.io/docs/specs/otlp/#otlpgrpc': ['anchor', 'otlpgrpc'],
+      'https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/trace/sdk.md#tracer-provider':
+        ['anchor', 'tracer-provider'],
+      'https://github.com/open-telemetry/opentelemetry-proto/blob/v1.12.0/docs/specification.md#otlphttp':
+        ['anchor', 'otlphttp'],
     };
     expect(
       Object.keys(locators).map((address) => {
@@ -235,6 +373,27 @@ describe('readUrl', () => {
     ['a level more than the WHATWG has', 'https://a.fetch.spec.whatwg.org/'],
     ['another owner', 'https://github.com/evil/image-spec'],
     ['another repository', 'https://github.com/opencontainers/image-spec-fork'],
+    ['an OpenTelemetry lookalike host', 'https://opentelemetry.io.example.com/docs/specs/otel/'],
+    [
+      'another owner for OpenTelemetry',
+      'https://github.com/evil/opentelemetry-specification/blob/main/specification/trace/sdk.md',
+    ],
+    [
+      'out-of-scope semantic conventions',
+      'https://opentelemetry.io/docs/specs/semconv/general/naming/',
+    ],
+    [
+      'a non-specification file in opentelemetry-specification',
+      'https://github.com/open-telemetry/opentelemetry-specification/blob/main/CONTRIBUTING.md',
+    ],
+    [
+      'an image asset under specification/',
+      'https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/trace/img/foo.png',
+    ],
+    [
+      'a non-specification file in opentelemetry-proto',
+      'https://github.com/open-telemetry/opentelemetry-proto/blob/v1.12.0/docs/design-goals.md',
+    ],
   ])('names no document where a publisher’s name is only %s', (_, address) => {
     expect(readUrl(address)?.target.kind).toBe('url');
   });
@@ -337,10 +496,13 @@ describe('urlGuesses', () => {
 describe('urlBody', () => {
   it.each([
     ['w3.org/tr/nothing', 'w3c'],
+    ['426.ecma-international.org/1.0', 'ecma'],
     ['fetch.spec.whatwg.org/nothing', 'whatwg'],
     ['github.com/opencontainers/runc', 'oci'],
     ['github.com/cloudevents/sdk-go', 'cloudevents'],
     ['github.com/modelcontextprotocol/ext-apps', 'mcp'],
+    ['github.com/open-telemetry/opentelemetry-specification', 'opentelemetry'],
+    ['opentelemetry.io/docs/specs/semconv/general/naming', 'opentelemetry'],
     ['github.com/someone/else', undefined],
     ['example.com/rfc9110', undefined],
   ])('says whose list can hold %s', (canonical, body) => {
