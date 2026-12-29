@@ -159,7 +159,7 @@ From the addresses below. The standards: copyright © WHATWG (Apple, Google, Moz
 | `html/review-draft-2026-07.html` | `https://html.spec.whatwg.org/review-drafts/2026-07/` | The title page, 5 lines of the contents, §§ 1 to 1.3, and the copyright notice | A Review Draft |
 | `url-commits.json` | `https://api.github.com/repos/whatwg/url/commits?per_page=30` | 10 of 30 commits, without signatures, e-mail addresses, and most links of their authors | A commit made four days after it was written; one without a body |
 
-## `ecma/`: ECMA-262 and ECMA-402
+## `ecma/`: ECMA-262, ECMA-402, and ECMA-426
 
 From the addresses below. Copyright © Ecma International. Each file keeps the start of the notice that its page prints, and the whole notice is in the document's own `Copyright & Software License`. The menus are cut to a few entries. The editors' addresses, and Ecma's postal address, are left out.
 
@@ -172,6 +172,8 @@ From the addresses below. Copyright © Ecma International. Each file keeps the s
 | `262-17.html` | `https://262.ecma-international.org/17.0/` | The title page and parts of §§ 2, 5.1.5, 6.1.6, 7.1.2, 14.10, 21.1.2, 21.1.3.2, 21.4.1.2, A.1, B.1.1, and the back matter | "Normative Optional" above a heading and on a step; grammars; hidden signs of powers; a table with spans |
 | `402-13.html` | `https://402.ecma-international.org/13.0/` | The title page and parts of §§ 1, 6.5.1, 10.1, 11.1.1, C, and the notice | Steps eight levels deep with their numbers; a note after a subclause |
 | `402-draft.html` | `https://tc39.es/ecma402/` | The title page, § 1, and the notice | A draft on one page |
+| `426-2024.html` | `https://tc39.es/ecma426/2024/` | The title page, contents, Introduction, §§ 1, 2, 4, 5, 5.1, and the Copyright & Software License | Bikeshed page without `</body>`/`</html>`; `Stage 4: Finished` date and `ECMA-426, 1st edition` in Introduction; nested algorithm steps; marked definitions; standard Copyright License and Disclaimer |
+| `426-draft.html` | `https://tc39.es/ecma426/` | The title page, Introduction, §§ 1, 9.2.2, 10.1, and the Copyright & Software License | Ecmarkup draft on one page; abstract operations with nested steps; Alternative Copyright Notice |
 | `262-draft/index.html` | `https://tc39.es/ecma262/multipage/` | The title page, and 49 lines of the menu: the first of each page and those of the pages here | A draft of 39 pages |
 | `262-draft/*.html` | The same address, by name | Parts of §§ 21.1.2.6, 23.1.3.13, B to B.1.1, and the notice | Attributes without quotes; powers without a sign; a list that counts in Roman numbers |
 | `262-draft/error-handling-and-language-extensions.html` | The same address | Two paragraphs of § 17 | A term, which the menu doesn't have |
@@ -225,16 +227,26 @@ From `https://csrc.nist.gov/publications/fips`, `https://csrc.nist.gov/publicati
 |:--|:--|:--|
 | `fips.html` | The table, whole | 13 rows, with FIPS 140-2 still listed as final |
 | `sp800.html`, `sp800.tsv` | The table with its first row, and the values of all 232 rows | Every stage of a draft; numbers that several publications share. `spList()` in `tests/helpers/nist-site.ts` puts the table back together, byte for byte |
+| `fips46-3.html` | `fips/46-3/final` | Withdrawn without a replacement; relative `/files/…` PDF download link |
 | `fips140-2.html` | `fips/140-2/upd2/final` | Replaced and not withdrawn; the date of a change notice |
 | `fips186-3.html`, `fips186-4.html` | `fips/186-3/final`, `fips/186-4/final` | A chain of two replacements |
 | `fips186-5.html` | `fips/186-5/final` | A spreadsheet with the id of the PDF; a planning note set as a paragraph |
 | `fips186-5-ipd.html` | `fips/186-5/ipd` | An obsolete draft |
+| `sp800-14.html` | `sp/800/14/final` | Withdrawn without a replacement; planning note listing where revised content moved |
 | `sp800-16.html` | `sp/800/16/final` | A number of which every revision is withdrawn |
+| `sp800-21.html` | `sp/800/21/final` | First edition superseded by `SP 800-21 E2` |
+| `sp800-21-e2.html` | `sp/800/21/e2/final` | Second edition (`E2`), withdrawn and superseded cross-series by SP 800-175A and SP 800-175B |
 | `sp800-38d.html` | `sp/800/38/d/final` | A month where the list has a day |
 | `sp800-38dr1-2prd.html` | `sp/800/38/d/r1/2prd` | A call for comments: "N/A" for an abstract, and no file |
 | `sp800-53r4.html`, `sp800-53r4-upd3.html` | `sp/800/53/r4/final`, `sp/800/53/r4/upd3/final` | The first printing, withdrawn for an update of itself, and the last |
 | `sp800-53r5.html`, `sp800-53r5-upd1.html` | `sp/800/53/r5/final`, `sp/800/53/r5/upd1/final` | The same for the revision in force |
 | `sp800-63-2.html` | `sp/800/63/2/final` | Four replacements |
+| `sp800-64.html` | `sp/800/64/final` | First edition of an all-withdrawn series, superseded by Rev. 1 |
+| `sp800-64r1.html` | `sp/800/64/r1/final` | Intermediate withdrawn revision of SP 800-64, superseded by Rev. 2 |
+| `sp800-64r2.html` | `sp/800/64/r2/final` | Final withdrawn revision of SP 800-64 with no replacement and a planning note |
+| `sp800-67.html` | `sp/800/67/final` | First edition of an all-withdrawn series, superseded by Rev. 1 |
+| `sp800-67r1.html` | `sp/800/67/r1/final` | Intermediate withdrawn revision of SP 800-67, superseded by Rev. 2 |
+| `sp800-67r2.html` | `sp/800/67/r2/final` | Final withdrawn revision of SP 800-67 with no replacement and a withdrawal planning note |
 | `sp800-126r2.html` | `sp/800/126/r2/final` | A final with later finals and no replacement |
 | `error-404.html` | The page for an address that isn't there | An error page |
 
@@ -368,6 +380,18 @@ From <https://github.com/opencontainers>: `image-spec` at `v1.1.1`, `distributio
 | `distribution-1.0.1/` | OCI Distribution 1.0.1 | Parts of `spec.md` and `detail.md`; `content-negotiation.md`, whole | A release without extensions; two files without titles; an `h6` below an `h4`; a quote |
 | `distribution-main/` | OCI Distribution on `main`, December 2026 | Parts of `spec.md` and `extensions/README.md` | Extensions that no release has |
 | `runtime/` | OCI Runtime 1.3.0 | `bundle.md` and `runtime-linux.md`, whole; parts of the other 11 files below its main file, the glossary aside | Second names of headings and of list items; printed numbers; a table without outer bars, with three footnotes; a paragraph after a nested list |
+
+## `opentelemetry/`: OpenTelemetry specification and OTLP
+
+From <https://github.com/open-telemetry/opentelemetry-specification> and <https://github.com/open-telemetry/opentelemetry-proto>. Licence: Apache-2.0. Whole lines are cut out.
+
+| File | From | Excerpt | What it shows |
+|:--|:--|:--|:--|
+| `specification-readme.md` | `opentelemetry-specification` `specification/README.md` | Whole | Specification root (`OTEL`) without a document status line; uppercase-only BCP 14 keyword convention under "Notation Conventions and Compliance" |
+| `document-status.md` | `opentelemetry-specification` `specification/document-status.md` | Opening sections | Explains document maturity statuses and `Mixed` |
+| `trace-data-model.md` | `opentelemetry-specification` `specification/trace/data-model.md` | Hugo front-matter comment, status line, `<details>` TOC, Overview, and start of Operations | Front-section `**Status**: [Release Candidate](…)` link |
+| `trace-sdk.md` | `opentelemetry-specification` `specification/trace/sdk.md` | Hugo front-matter comment, status line, `<details>` TOC, and Tracer Provider section | Front-section `**Status**: [Stable](…), except where otherwise specified`; subsection-level `**Status**: [Development]` lines; uppercase BCP 14 keywords beside lowercase "should" |
+| `otlp-specification.md` | `opentelemetry-proto` `docs/specification.md` | Hugo front-matter comment, per-signal status list, `<details>` TOC, and start of Protocol Details and OTLP/gRPC | Empty front-section `**Status**:` followed by per-signal bullets (`Not stated`); uppercase BCP 14 keywords beside lowercase prose ("is recommended", "must be done") |
 
 ## `openid/`: OpenID's list and pages of its specifications
 

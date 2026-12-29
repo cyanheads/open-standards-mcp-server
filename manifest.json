@@ -61,7 +61,7 @@
     "github_token": {
       "type": "string",
       "title": "GitHub token",
-      "description": "Optional. Raises the GitHub API limit from 60 requests an hour, which the MCP, CloudEvents, and OCI lists and WHATWG comparisons by date use. Needs no scopes, and is sent only to api.github.com.",
+      "description": "Optional. Raises the GitHub API limit from 60 requests an hour, which the MCP, CloudEvents, OCI, and OpenTelemetry lists and WHATWG comparisons by date use. Needs no scopes, and is sent only to api.github.com.",
       "required": false,
       "sensitive": true,
       "default": ""

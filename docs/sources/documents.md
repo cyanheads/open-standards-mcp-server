@@ -1,6 +1,6 @@
 # Document sources
 
-How the server lists, dates, fetches, and parses NIST, OASIS, and CommonMark. MCP, CloudEvents, and OCI are in [`markdown.md`](markdown.md), and the other publishers in [`web.md`](web.md).
+How the server lists, dates, fetches, and parses NIST, OASIS, and CommonMark. MCP, CloudEvents, OCI, and OpenTelemetry are in [`markdown.md`](markdown.md), and the other publishers in [`web.md`](web.md).
 
 Types are in `src/domain/model.ts` and `src/services/sources/source-adapter.ts`. HTML goes through the reader described in [`web.md`](web.md) § HTML parser, so this file gives only what each publisher adds to it. The rules for reading a PDF's layout are in the comments of `src/services/sources/shared/pdf/`. Here are the files that made them necessary.
 
@@ -120,7 +120,8 @@ The page behind `url` has what the list lacks: the abstract, keywords, authors, 
 
 - **Superseded and still listed as final.** FIPS 140-2 is one: only its page names FIPS 140-3. So the list isn't done until the page of every final with a later final in its series has been read.
 - **Withdrawn publications are in neither list.** Their address is built from the id with the table above and `/final`. When that is a 404, `/upd1/final` and `/upd2/final` are tried, since a first printing can be gone when its updates are not.
-- **Each update withdraws the printing before it under the same name.** `/pubs/sp/800/53/r4/final` says "Superseded by SP 800-53 Rev. 4". The chain is followed while the id stays the same, and the last page is the publication that a citation means. `supersededBy` holds the end of the rest of the chain, since the catalog has none of the withdrawn documents between.
+- **Each update withdraws the printing before it under the same name.** `/pubs/sp/800/53/r4/final` says "Superseded by SP 800-53 Rev. 4". The chain is followed while the id stays the same, and the last page is the publication that a citation means. `supersededBy` holds the ends of the rest of the chain.
+- **Unlisted publications walked along a replacement chain are kept.** `detail()` returns the other publications read along the chain (each at its newest printing, with its own reachable `supersededBy` ends) in `also`, and `CatalogService` stores them without overwriting `listed` rows. That lets plain-number citations to an all-withdrawn series (such as `SP 800-67` or `SP 800-64`) resolve to the newest withdrawn edition, and lets `superseded_by` carry the replacement's title, URL, and status.
 
 ### Text sources
 

@@ -7,7 +7,7 @@
 
 <div align="center">
 
-[![Version](https://img.shields.io/badge/Version-0.2.0-blue.svg?style=flat-square)](./CHANGELOG.md) [![License](https://img.shields.io/badge/License-Apache%202.0-orange.svg?style=flat-square)](./LICENSE) [![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/users/cyanheads/packages/container/package/open-standards-mcp-server) [![MCP SDK](https://img.shields.io/badge/MCP%20SDK-^2.5.0-green.svg?style=flat-square)](https://modelcontextprotocol.io/) [![npm](https://img.shields.io/npm/v/@cyanheads/open-standards-mcp-server?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/@cyanheads/open-standards-mcp-server) [![TypeScript](https://img.shields.io/badge/TypeScript-^7.1.2-3178C6.svg?style=flat-square)](https://www.typescriptlang.org/) [![Bun](https://img.shields.io/badge/Bun-v1.4.4-blueviolet.svg?style=flat-square)](https://bun.sh/)
+[![Version](https://img.shields.io/badge/Version-0.2.0-blue.svg?style=flat-square)](./CHANGELOG.md) [![License](https://img.shields.io/badge/License-Apache%202.0-orange.svg?style=flat-square)](./LICENSE) [![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?style=flat-square&logo=docker&logoColor=white)](https://github.com/users/cyanheads/packages/container/package/open-standards-mcp-server) [![MCP SDK](https://img.shields.io/badge/MCP%20SDK-^2.6.0-green.svg?style=flat-square)](https://modelcontextprotocol.io/) [![npm](https://img.shields.io/npm/v/@cyanheads/open-standards-mcp-server?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/@cyanheads/open-standards-mcp-server) [![TypeScript](https://img.shields.io/badge/TypeScript-^7.1.2-3178C6.svg?style=flat-square)](https://www.typescriptlang.org/) [![Bun](https://img.shields.io/badge/Bun-v1.5.0-blueviolet.svg?style=flat-square)](https://bun.sh/)
 
 </div>
 
@@ -29,7 +29,7 @@
 
 ## Overview
 
-Open technical standards from 14 publishers, read one section at a time: IETF (RFCs and Internet-Drafts), W3C, WHATWG, NIST, OASIS, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, the Model Context Protocol, CloudEvents, OCI, and CommonMark. Find the clause that covers something, read it in the publisher's words, list what a document requires, and check whether a citation is still current.
+Open technical standards from 15 publishers, read one section at a time: IETF (RFCs and Internet-Drafts), W3C, WHATWG, NIST, OASIS, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, the Model Context Protocol, CloudEvents, OCI, CommonMark, and OpenTelemetry (including OTLP). Find the clause that covers something, read it in the publisher's words, list what a document requires, and check whether a citation is still current.
 
 Runs as a stdio process, a local Streamable HTTP server, or the public hosted endpoint above. No API key is needed. Ships the `open-standards-guide` agent skill (`skill://open-standards-guide/SKILL.md`), with the checks to make before quoting a clause or saying that a spec is silent.
 
@@ -68,6 +68,7 @@ Runs as a stdio process, a local Streamable HTTP server, or the public hosted en
 ### `standards_get_documents` <sub>tool</sub>
 
 - `references` takes up to 500 citations. The first 100 are looked up, and the rest come back in `deferred`. `include` adds the `outline`, `versions`, `abstract`, or `errata` of the first 5 documents
+- When `include` has `errata`, errata are ordered accepted first (`verified`, `held`, `reported`, `rejected`) and paged per document with `errata_limit` (default 25, cap 500) and `errata_offset`; `errata_next_offset` gives the next page when more remain
 - One row per citation, with an `outcome`: `found`, `ambiguous`, `section_not_found`, `section_not_checked`, `never_issued`, `not_covered`, `not_found`, or `unavailable`. For a cited section of a replaced document, `current_sections` says where its text is now
 
 ---
@@ -162,7 +163,7 @@ For other clients, add this to the MCP config file:
 }
 ```
 
-A local server fills a [search index](#search-index) in the background, about 2 GB when complete. A `GITHUB_TOKEN` without scopes raises GitHub's limit of 60 API requests an hour, which the MCP, CloudEvents, and OCI lists and WHATWG comparisons by date use. For Docker or a source build, see [Running the server](#running-the-server).
+A local server fills a [search index](#search-index) in the background, about 2 GB when complete. A `GITHUB_TOKEN` without scopes raises GitHub's limit of 60 API requests an hour, which the MCP, CloudEvents, OCI, and OpenTelemetry lists and WHATWG comparisons by date use. For Docker or a source build, see [Running the server](#running-the-server).
 
 ## Configuration
 
@@ -171,7 +172,7 @@ A local server fills a [search index](#search-index) in the background, about 2 
 | `STANDARDS_DATA_DIR` | Folder for the database, on a local disk. | `open-standards-mcp-server` in your cache directory (`~/Library/Caches` on macOS, `~/.cache` on Linux, `%LOCALAPPDATA%` on Windows); `/data` in the Docker image |
 | `STANDARDS_INDEX` | `off` stops the background fill and refresh of the [search index](#search-index). | `on` |
 | `STANDARDS_CLAMP_LIMITS` | `false` makes a `limit` over a tool's maximum an error instead of lowering it. | `true` |
-| `GITHUB_TOKEN` | Raises the GitHub API limit from 60 requests an hour. Sent only to `api.github.com`. | none |
+| `GITHUB_TOKEN` | Raises the GitHub API limit from 60 requests an hour, which the MCP, CloudEvents, OCI, and OpenTelemetry lists and WHATWG comparisons by date use. Sent only to `api.github.com`. | none |
 | `MCP_TRANSPORT_TYPE` | Transport: `stdio` or `http`. | `stdio` |
 | `MCP_HTTP_HOST` | HTTP server host. | `127.0.0.1` |
 | `MCP_HTTP_PORT` | HTTP server port. | `3010` |
@@ -206,7 +207,7 @@ When on, the server sends a summary to `https://telemetry.cyanheads.com/v1/repor
 
 ### Local development
 
-Requires [Bun v1.4.4](https://bun.sh/) or higher (or Node.js v24+).
+Requires [Bun v1.5.0](https://bun.sh/) or higher (or Node.js v24+).
 
 - **Clone and install**:
 

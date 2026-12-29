@@ -1,6 +1,6 @@
 # Markdown sources
 
-How the server lists, dates, fetches, and parses the Model Context Protocol, CloudEvents, and OCI. Their specifications are Markdown files in GitHub repositories. The reader they share comes first, then each body.
+How the server lists, dates, fetches, and parses the Model Context Protocol, CloudEvents, OCI, and OpenTelemetry. Their specifications are Markdown files in GitHub repositories. The reader they share comes first, then each body.
 
 Types are in `src/domain/model.ts` and `src/services/sources/source-adapter.ts`.
 
@@ -10,6 +10,7 @@ Types are in `src/domain/model.ts` and `src/services/sources/source-adapter.ts`.
 | `mcp-extensions` | extensions | 24 h | one per repository, one file and one more per extension that no table names |
 | `cloudevents` | documents | 24 h | 2, and the README of `main` and of each release when one of them changed |
 | `oci` | the three specifications | 24 h | 6, 0 |
+| `opentelemetry` | specification documents and OTLP | 24 h | 3 on load (2 when unchanged), raw Markdown files when either latest release tag changed |
 
 ## Markdown reader
 
@@ -82,7 +83,7 @@ Anywhere else a leading number belongs to the heading: SEP-2260 "1. Add Warning 
 
 - **Files one by one from `raw.githubusercontent.com`, not archives.** The MCP repository is 85 MB as an archive, for 0.4 MB of text.
 - **A branch is resolved to its commit, and every file is read at that commit**, so that the pages of one read belong together and `version` says what was read. A tag is fixed, and text read at one is never revalidated.
-- **`api.github.com` allows 60 requests an hour without `GITHUB_TOKEN`.** A 304 counts too. So lists made of several answers send no conditional requests, and compare a hash of the commit and the releases instead. A refresh of all four lists takes about 15 requests.
+- **`api.github.com` allows 60 requests an hour without `GITHUB_TOKEN`.** A 304 counts too. So lists made of several answers send no conditional requests, and compare a hash of the commit and the releases instead. A refresh of all five lists takes about 17 requests.
 - **When the quota is used up**, no API request goes out until `x-ratelimit-reset`, and lists stay as they are. Reads go on, because they need only the raw host and a stored commit.
 - **The raw host's `ETag` follows the file, not the commit.** A stored tag sent to the same path at a newer commit answers 304 when the file didn't change. A text made of several files has the commit as its stamp.
 - **A commit's date is when it was made, not when it was merged.** The version on a date can be a few weeks ahead of what `main` had that day.
@@ -94,7 +95,7 @@ Anywhere else a leading number belongs to the heading: SEP-2260 "1. Add Warning 
 | MCP versions and proposals, `ext-apps` | Apache-2.0; contributions whose authors haven't agreed to the change stay under MIT |
 | `ext-tasks`, `ext-skills`, `ext-events` | Apache-2.0 |
 | `ext-auth` | MIT |
-| CloudEvents, OCI | Apache-2.0 |
+| CloudEvents, OCI, OpenTelemetry | Apache-2.0 |
 
 No document has a copyright line.
 
@@ -224,6 +225,36 @@ A release is `Release`, GitHub's word, since the specifications name no status. 
 - **A table can have the requirement in one column and its subject in another** (Runtime `config#linux-mount-options`).
 - **`statedChanges()`** gives the notes of the releases between the two. Those of Image and Distribution mostly link the vote. E-mail addresses in the notes are left out.
 
+## OpenTelemetry
+
+### Catalog
+
+Specification documents come from `open-telemetry/opentelemetry-specification` (`specification/**/*.md`), and OTLP from `open-telemetry/opentelemetry-proto` (`docs/specification.md`), each listed at its repository's latest numeric release tag (`v{x}.{y}.{z}`, or early `{x}.{y}` tags such as `0.3`, excluding pre-releases and non-numeric candidates). Every listed entry is indexed.
+
+- **Request budget.** `loadList()` reads page 1 of each repository's releases (2 GitHub API calls) and hashes the two latest tags and publication dates with `listStamp()`. When unchanged it returns `unchanged` with no raw fetches. When either latest release tag changed, it makes 1 recursive tree API call on `opentelemetry-specification` (3 GitHub API calls total) and reads the raw Markdown files with concurrency capped at 4 (matching `HostQueue`).
+- **Dynamic filtering.** Files whose leading HTML comments hold Hugo front matter declaring `redirect:` (`isRedirectStub()`, such as `specification/protocol/otlp.md` and `specification/common/attribute-naming.md`) are skipped so redirect stubs never collide with live entries such as `OTLP`. Directory-index `README.md` shells that parse to zero blocks across all sections (such as `specification/baggage/README.md`) are skipped too.
+- **Ids, titles, and groups.** `specEntryId()` strips `specification/`, `.md`, and a trailing `README`, uppercases, and replaces `/` and `_` with `-`: `specification/README.md` is `OTEL`, `specification/common/README.md` is `OTEL-COMMON`, and `specification/trace/sdk_exporters/stdout.md` is `OTEL-TRACE-SDK-EXPORTERS-STDOUT`. OTLP is `OTLP` (alias `OTLP Specification`). Nested files take their top-level folder under `specification/` as `group` (`trace`, `metrics`). Duplicate titles across folders (such as `Supplementary Guidelines`) are prefixed with their capitalised folder name, titles without `OpenTelemetry` get `OpenTelemetry `, and each document gets a path-word alias (such as `OpenTelemetry trace sdk`) when distinct from its id and title.
+- **Row check:** `specification/README.md` must exist, OTLP must have text, at least 10 substantive specification documents must remain, every file must have a heading, and no two files may share an id.
+
+### Currency
+
+`statusIn()` reads only the front section (`role === 'front'`), leaving section-level `**Status**:` lines in their sections. It unwraps undefined Markdown reference links (`[Stable][]`) and stops before `,`, `.`, or `except`. Documents with no front-section `Status:` line or an empty one (`OTEL`, and `OTLP`, which lists status per signal) get `Not stated`. Any unrecognised explicit status word is preserved verbatim so `isCurrent` stays unknown.
+
+| Front-section `Status:` | `status` | `isCurrent` | `isDraft` |
+|:--|:--|:--|:--|
+| `Stable`, `Mixed`, `Release Candidate` | as printed | true | false |
+| `Development`, `Alpha` | as printed | true | true |
+| `Deprecated` | `Deprecated` | false | false |
+| absent or empty (including `OTLP`) | `Not stated` | true | false |
+
+### Fetch and parse
+
+- **Release tags are immutable.** Reading the listed release with a stored `have` stamp returns `unchanged` without requests. Older release tags are read on demand (`v{version}`, falling back to bare `{version}` for early `{x}.{y}` tags such as `0.3`). A 404 on a non-listed release tag returns `no_such_version` (for documents added in later releases); a 404 on the listed tag returns `broken_link`, and files over 2 MB return `too_large`.
+- **Bounded release pagination.** `versions()` and `statedChanges()` paginate GitHub releases on demand up to 3 pages of 100 (`MAX_RELEASE_PAGES = 3`), stopping early in `statedChanges()` once the older version is reached. `versionAt()` is omitted because all release tags fit in `versions()`, so `CatalogService` resolves `as of <date>` from the release dates and treats the version list as complete. `loadList()` never paginates past page 1.
+- **`statedChanges()`** returns GitHub release notes for every release after `older.version` up to `newer.version`, oldest first, with `more` pointing to the repository's releases page.
+- **Convention.** `specification/README.md` (`OTEL`) declares BCP 14 in all capitals (`caseRule: 'upper'`). When another document declares no convention of its own, `read()` loads `specification/README.md` at the same ref — or `main` for `OTLP`, whose repository has no copy of it — so every specification document and OTLP inherits the uppercase-only convention.
+- **Licence.** Both repositories carry Apache-2.0 (`src/domain/bodies.ts`).
+
 ## Counts to check against
 
 After a change to the reader, parse a few of these and compare. *Files* counts `schema.ts`. The publisher corrects MCP versions in place, so counts and test excerpts hold for a commit or a tag:
@@ -260,6 +291,7 @@ After a change to the reader, parse a few of these and compare. *Files* counts `
 - **Read at a commit, not at `main`.** The pages of one answer belong together, and that text can be opened again.
 - **An MCP version is one entry with its types.** They share a convention and a changelog. An extension has its own version and stage, so it is its own entry.
 - **Each CloudEvents document is an entry, and an OCI specification is one.** CloudEvents documents declare their own conformance and are released one by one. OCI's files share one convention and one table of contents.
+- **Each OpenTelemetry specification file is an entry at the latest release tag, with older release tags loaded on demand.** Each document carries its own maturity status (`Stable`, `Mixed`, `Development`, `Deprecated`), and loading older tags on demand keeps the catalog compact while preserving versioned reads and comparisons.
 - **The publishers' own lists decide what exists**: `docs.json`, the proposal index, the extension overview, the README, the table of contents. The folders also hold stubs, translations, and unreleased files.
 - **Types from `schema.ts`, not from the schema page.** The page is 735 KB of generated HTML for 99 KB of source, and leaves out the internal types and the error codes.
 - **Anchors are computed.** Reading them from the rendered page would double the requests, and the two rules are short enough to test.

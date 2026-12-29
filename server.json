@@ -51,7 +51,7 @@
         },
         {
           "name": "GITHUB_TOKEN",
-          "description": "Raises the GitHub API limit from 60 requests an hour, which the MCP, CloudEvents, and OCI lists and WHATWG comparisons by date use. Needs no scopes, and is sent only to api.github.com.",
+          "description": "Raises the GitHub API limit from 60 requests an hour, which the MCP, CloudEvents, OCI, and OpenTelemetry lists and WHATWG comparisons by date use. Needs no scopes, and is sent only to api.github.com.",
           "format": "string",
           "isRequired": false,
           "isSecret": true
@@ -132,7 +132,7 @@
         },
         {
           "name": "GITHUB_TOKEN",
-          "description": "Raises the GitHub API limit from 60 requests an hour, which the MCP, CloudEvents, and OCI lists and WHATWG comparisons by date use. Needs no scopes, and is sent only to api.github.com.",
+          "description": "Raises the GitHub API limit from 60 requests an hour, which the MCP, CloudEvents, OCI, and OpenTelemetry lists and WHATWG comparisons by date use. Needs no scopes, and is sent only to api.github.com.",
           "format": "string",
           "isRequired": false,
           "isSecret": true

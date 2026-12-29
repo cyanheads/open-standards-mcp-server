@@ -77,7 +77,7 @@ One profile each in `shared/profiles/`, but for `pagetext`, which is `shared/pag
 | `pagetext` | `pre.newpage`, or a `.txt` file | RFC 1 to 8649, drafts without HTML | none |
 | `xml2rfc-legacy` | generator `xml2rfc version 2` or `xml2rfc v1` | most OpenID pages, JSON Schema up to 2019-09 | none |
 | `respec` | generator `ReSpec` | W3C, OpenAPI | `em.rfc2119` |
-| `bikeshed` | generator `Bikeshed`; `html.spec.whatwg.org` | W3C, WHATWG | none |
+| `bikeshed` | generator `Bikeshed`; `html.spec.whatwg.org` | W3C, WHATWG, Ecma (ECMA-426 1st edition) | none |
 | `xmlspec` | none of the others, on a W3C page | W3C before about 2010, SVG 2 | `em.rfc2119` |
 | `ecmarkup` | `emu-clause`; Ecma's hosts | Ecma | none |
 | `spec-md` | `.spec-secid` | GraphQL | none |
@@ -258,28 +258,31 @@ The index has no commit for the HTML Standard. It is read from the snapshot link
 
 ### Catalog and currency
 
-Ecma publishes no list of editions. The known ones are in `STANDARDS` in `ecma.ts`, ECMA-262 from 5.1 and ECMA-402 from the first, and once a day the next number is asked for. A 404 is the usual answer.
+Ecma publishes no list of editions. The known ones are in `STANDARDS` in `ecma.ts` (`parserVersion: 3`):
 
-- `id` is `ECMA262-2026`. The year of an edition is 2009 plus its number from the sixth on. "ES5" means 5.1.
-- The latest edition is current, and earlier ones have it in `editionInForce`. The drafts of `tc39.es` are entries of their own.
+- **Yearly standards (`kind: 'yearly'`):** ECMA-262 (from 5.1) and ECMA-402 (from 1st), published each June under `https://262.ecma-international.org/{n}.0/` and `https://402.ecma-international.org/{n}.0/`. Once a day the next edition number is asked for until a 404. `id` is `ECMA262-2026` / `ECMA402-2026`. The year of an edition is `2009 + number` for ECMA-262 (from the sixth on) and `2013 + number` for ECMA-402 (from the second on). "ES5" means 5.1.
+- **Dated standards (`kind: 'dated'`):** ECMA-426 (`Source map format specification`), published without a yearly cadence under `https://tc39.es/ecma426/<year>/`, starting from the 1st edition (`ECMA426-2024`, December 2024). Because non-yearly standards can have 404 years between editions, `loadList()` probes every year from the year after the latest known edition through the current UTC year without stopping on a 404.
+- The latest edition of each standard is current (`seriesDefault: true`, `indexable: true`), and earlier ones have it in `editionInForce`. The drafts on `tc39.es` (`ECMA262-draft`, `ECMA402-draft`, `ECMA426-draft`) are entries of their own (`indexable: false`).
 - `https://262.ecma-international.org/` alone serves the latest edition, so it is no versioned address.
 
 ### Fetch
 
-- **An edition** is one page, 8.3 MB for the seventeenth. Ecma's hosts ask for 10 seconds between requests.
+- **An edition of ECMA-262 or ECMA-402** is one page, 8.3 MB for the seventeenth. Ecma's `ecma-international.org` hosts ask for 10 seconds between requests.
 - **The draft of ECMA-262** is read from `https://tc39.es/ecma262/multipage/`, whose menu links 38 pages. The menu shortens "Static Semantics:" to "SS:", so headings are compared with the link's `title`. An id that isn't in the menu is looked up in the script with which the pages send on old links (`multipage.js`). If that is gone or has another form, every page is read.
-- **ECMA-402's draft** is one page.
+- **ECMA-402's draft (`https://tc39.es/ecma402/`), ECMA-426's 1st edition (`https://tc39.es/ecma426/2024/`), and ECMA-426's draft (`https://tc39.es/ecma426/`)** are each one page on `tc39.es`.
 
 ### Parse
 
+- **Profile selection.** `<meta name="generator">` picks the profile: `ECMA426-2024` is Bikeshed (`bikeshed`), while `ECMA426-draft` and all ECMA-262 and ECMA-402 pages are Ecmarkup (`ecmarkup`). Bikeshed pages omit `</body>` and `</html>`, so completeness checks `</main>`/trailing `<script>` and the last TOC heading, and title-page verification checks `Stage 4: Finished, <date>`, `ECMA-426, 1st edition` in the Introduction, and exact `<title>` and `<h1>` match.
 - **Step numbers are computed**: `1.`, `a.`, `i.` by nesting, for six levels. They equal every number that the sixteenth edition prints, and all but 23 of the seventeenth's 14,218.
 - **Editions print step numbers and exponent signs in hidden spans, and the draft doesn't.** The spans are skipped and `**` is written in both, so that the two compare equal.
 - **`emu-grammar`** as a block is `code`. Some editions leave the space between two symbols to a style sheet, and the reader puts it there.
 - **Annex B is normative**, and its subclauses carry no attribute. A nested annex inherits from the one around it.
 - **"Normative Optional" and "Legacy"** stand above a clause's heading and become its first paragraph.
 - **The full copyright notice** must be viewable. ECMAScript 2015 prints it on the title page.
+- **Per-document licence.** `BODIES.ecma` holds Ecma's Alternative Copyright Notice and Copyright License. Editions whose parsed `legal` section instead carries Ecma's standard Copyright License and Disclaimer — including `ECMA426-2024`, `ECMA262-2015`, `ECMA262-2016`, and `ECMA-402` editions — set a per-document `licence` (`Ecma copyright notice and disclaimer`) pointing to that edition's copyright section (or page URL when on the title page).
 - **Keywords.** No convention is declared. The text uses lowercase "must" and "shall", and its algorithm steps are the requirements.
-- **Definitions** are webref's for the drafts, and an edition's own `dfn` elements.
+- **Definitions** are webref's `ed` files for the three drafts (`ecmascript` → `ECMA262-draft`, `ecma-402` → `ECMA402-draft`, `ecma-426` → `ECMA426-draft`), and each edition's own `dfn` elements.
 
 ## OpenID
 
