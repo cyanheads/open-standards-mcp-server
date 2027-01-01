@@ -13,6 +13,7 @@ import type {
   CatalogEntry,
   Currency,
   DocumentVersion,
+  Erratum,
   Locator,
   ParsedDocument,
   ParsedSection,
@@ -85,6 +86,8 @@ export type Unchecked = 'being_read' | 'failed' | 'not_reached' | 'no_text';
 
 /** What became of one citation. */
 export type CitationResult = {
+  /** Report cited directly, independent of any requested page of document errata. */
+  erratum?: Erratum;
   /** Ids that share the name and were set aside because they are not current. */
   alsoNamed: string[];
   /** Those it names: one, several for a group, or none. */
@@ -294,6 +297,9 @@ async function readTargets(
       const { version } = request;
       const stored = version ? library.stored({ entry, version }) : library.latest(entry);
       if (stored) result.document.stored = stored;
+      if (version && stored?.status !== undefined) {
+        result.document.currency = currencyFor(entry, { ...version, status: stored.status });
+      }
     }
     if (!whole.has(target) && !needsLater(result)) delete result.document.text;
     checked.set(target, result);
@@ -440,7 +446,12 @@ function resultOf(
   const { alsoNamed, entries, locator, textVersion, version } = answer;
   const checked = entries.flatMap((entry) => checkedOf(entry, answer) ?? []);
   const [only] = checked;
-  const known = { ...shared, alsoNamed, documents: checked.map(({ document }) => document) };
+  const known = {
+    ...shared,
+    alsoNamed,
+    ...(answer.erratum && { erratum: answer.erratum }),
+    documents: checked.map(({ document }) => document),
+  };
   if (only?.wrongVersion) {
     const { asked, found } = only.wrongVersion;
     const missing = withoutVersion(only.document.entry, asked, found);

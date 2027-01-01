@@ -4,6 +4,7 @@
  */
 
 import type { BodyId, Locator, ParsedReference, ReferenceTarget } from '../model.js';
+import { outsideConventions } from '../semantic-conventions.js';
 import { readOasisFile } from './oasis-files.js';
 import { matchIdentifier, nistFirstEdition } from './patterns.js';
 import { isoDate, versionName } from './versions.js';
@@ -65,6 +66,9 @@ export function canonicalUrl(url: string): string | undefined {
   const parsed = URL.parse(url);
   return parsed && /^https?:$/.test(parsed.protocol) ? spellAddress(takeApart(parsed)) : undefined;
 }
+
+/** Keep editor candidates separate so an exact publication at the same address wins. */
+export const editorDraftKey = (canonical: string) => `w3c-editor:${canonical}`;
 
 type Reader = (path: readonly string[], address: Address) => ReferenceTarget | undefined;
 
@@ -213,13 +217,10 @@ const csrc: Reader = (path) => {
   // The addresses from before 2024: `/publications/detail/sp/800-53/rev-5/final`, `/publications/detail/sp/800-63/3/final`, `/publications/detail/fips/140/3/final`.
   const [, detail, kind, number = '', ...rest] = path;
   if (detail !== 'detail' || (kind !== 'sp' && kind !== 'fips')) return;
-  const revision = rest.find((part) => /^(?:rev-|version-)?\d+$/.test(part));
-  const joined =
-    revision === undefined
-      ? ''
-      : /^\d+$/.test(revision)
-        ? `-${revision}`
-        : ` ${revision.replaceAll('-', ' ')}`;
+  // Keep all qualifiers together so an unrecognized one cannot silently select the first edition.
+  const stage = rest.findIndex((part) => part === 'archive' || part === 'final');
+  const qualifier = rest.slice(0, stage === -1 ? rest.length : stage).join('-');
+  const joined = /^\d+$/.test(qualifier) ? `-${qualifier}` : ` ${qualifier.replaceAll('-', ' ')}`;
   return nistFirstEdition(
     matchIdentifier(
       `${kind} ${number.replaceAll(/-(?=part|vol)|(?<=part|vol)-/g, ' ')}${joined}`.trim(),
@@ -270,15 +271,15 @@ function atRef(ref: string | undefined): { version?: string } | undefined {
 const NON_DOC_EXTENSION = /\.(?:png|jpe?g|gif|svg|webp|pdf|proto|ya?ml|json)$/i;
 
 /** The id of an OpenTelemetry specification document from the segments under `specification/` or `/docs/specs/otel/`. */
-function otelSpecId(segments: readonly string[]): string | undefined {
+function otelSpecId(segments: readonly string[], prefix = 'OTEL'): string | undefined {
   const parts = segments.map((part, i) =>
     i === segments.length - 1 ? part.replace(/\.(?:md|html?)$/, '') : part,
   );
   if (parts.some((part) => NON_DOC_EXTENSION.test(part))) return undefined;
   const trimmed = parts.at(-1) === 'readme' ? parts.slice(0, -1) : parts;
-  if (trimmed.length === 0) return 'OTEL';
-  if (trimmed.join('/') === 'protocol/otlp') return 'OTLP';
-  return `OTEL-${trimmed
+  if (trimmed.length === 0) return prefix;
+  if (prefix === 'OTEL' && trimmed.join('/') === 'protocol/otlp') return 'OTLP';
+  return `${prefix}-${trimmed
     .map((part) => part.replaceAll('_', '-'))
     .join('-')
     .toUpperCase()}`;
@@ -291,8 +292,18 @@ function otelRef(ref: string | undefined): { version?: string } | undefined {
   return version === undefined ? undefined : { version };
 }
 
+function conventions(parts: readonly string[], ref?: string): ReferenceTarget | undefined {
+  if (outsideConventions(parts[0]))
+    return { kind: 'uncovered', body: `OpenTelemetry Semantic Conventions ${parts[0]}` };
+  const at = otelRef(ref);
+  const id = otelSpecId(parts, 'SEMCONV');
+  if (at && id) return { kind: 'id', body: 'opentelemetry', id, ...at };
+  return undefined;
+}
+
 const opentelemetry: Reader = ([docs, specs, section, ...rest]) => {
   if (docs !== 'docs' || specs !== 'specs') return;
+  if (section === 'semconv') return conventions(rest);
   if (section === 'otlp') {
     return rest.length === 0 ? { kind: 'id', body: 'opentelemetry', id: 'OTLP' } : undefined;
   }
@@ -341,6 +352,9 @@ const repository = ([owner, repo, ref, ...file]: readonly string[]):
     const [root, folder = '', ...rest] = file;
     if (root === 'docs') return mcp([folder, ...rest]);
     if (root === 'schema') return mcp(['specification', folder]);
+  }
+  if (name === 'open-telemetry/semantic-conventions' && (file.length === 0 || file[0] === 'docs')) {
+    return conventions(file.slice(1), ref);
   }
   if (name === 'open-telemetry/opentelemetry-specification') {
     const at = otelRef(ref);
@@ -393,6 +407,7 @@ const HOSTS: ReadonlyMap<string, { body?: BodyId; read: Reader }> = new Map<
   { body?: BodyId; read: Reader }
 >([
   ['rfc-editor.org', { body: 'ietf', read: ietf }],
+  ['errata.rfc-editor.org', { body: 'ietf', read: unread }],
   ['datatracker.ietf.org', { body: 'ietf', read: ietf }],
   ['tools.ietf.org', { body: 'ietf', read: ietf }],
   ['ietf.org', { body: 'ietf', read: ietf }],
@@ -531,12 +546,29 @@ export function readUrl(text: string): ParsedReference | undefined {
   const url = parseAddress(text);
   if (!url) return undefined;
   const address = takeApart(url);
+  const report = erratumId(url, address.host);
+  if (report !== undefined) return { target: { kind: 'erratum', id: report } };
   const target = hostRow(address.host)?.read(address.path, address) ?? {
     kind: 'url' as const,
     url: spellAddress(address),
   };
   const locator = fragmentLocator(url.hash.slice(1), pageOf(address));
   return { target, ...(locator && { locator }) };
+}
+
+/** The RFC Editor's original report links and the addresses they now redirect to. */
+function erratumId(url: URL, host: string): string | undefined {
+  const current = host === 'errata.rfc-editor.org';
+  if (!current && host !== 'rfc-editor.org') return;
+  const path = url.pathname.toLowerCase();
+  const direct = (current ? /^\/eid(\d+)\/?$/ : /^\/errata\/eid(\d+)\/?$/).exec(path)?.[1];
+  const query = current ? 'errata_id' : 'eid';
+  const search = current ? /^\/search\/?$/.test(path) : path === '/errata_search.php';
+  const id = direct ?? (search ? url.searchParams.get(query) : undefined);
+  if (!id || !/^\d+$/.test(id)) return;
+  for (const [key, value] of url.searchParams)
+    if ((key === 'eid' || key === 'errata_id') && value !== id) return;
+  return id.replace(/^0+(?=\d)/, '');
 }
 
 /** What an address could mean when the catalog doesn't hold it. */

@@ -100,6 +100,8 @@ export type ListContent = 'entries' | 'definitions' | 'errata' | 'never_issued';
  */
 export interface ListSpec {
   bodies: readonly BodyId[];
+  /** A supplemental list that can take minutes. Start it on demand without holding up a call. */
+  deferred?: boolean;
   /** Absent: entries. */
   gives?: readonly ListContent[];
   id: ListId;
@@ -192,8 +194,13 @@ export interface SourceAdapter {
     io: SourceIo,
   ): Promise<DetailEntry | undefined>;
   readonly lists: readonly ListSpec[];
-  /** `id` is one of `lists`, or a part that one of them named. */
-  loadList(id: ListId, have: SourceStamp | undefined, io: SourceIo): Promise<ListLoad>;
+  /** A deferred list receives the entries of its prerequisites, already stored by the catalog. */
+  loadList(
+    id: ListId,
+    have: SourceStamp | undefined,
+    io: SourceIo,
+    base?: readonly ListedEntry[],
+  ): Promise<ListLoad>;
   /** Raise it when parsing changes what is stored. */
   readonly parserVersion: number;
   /** Absent on an adapter that only supplies a list, such as webref. */

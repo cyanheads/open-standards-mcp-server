@@ -135,6 +135,11 @@ const referenceSchema = z
       'True when the publisher has not finished a document it names. Absent when that is not known.',
     ),
     section: citedSectionSchema.optional().describe('The section it cites, when that was found.'),
+    erratum: erratumSchema
+      .optional()
+      .describe(
+        'The RFC erratum cited directly, independent of include and errata paging. Its first matching section is shown when available.',
+      ),
     nearest: z
       .array(sectionNameSchema)
       .optional()
@@ -282,6 +287,7 @@ function toReferenceRow(result: CitationResult): ReferenceRow {
     documents: documents.map(({ entry }) => entry.id),
     version: others.length === 0 ? only?.version?.version : undefined,
     ...standingOf(documents),
+    erratum: result.erratum && wireErratum(result.erratum),
     section:
       result.outcome === 'found' ? result.section && citedSection(result.section) : undefined,
     nearest: result.outcome === 'section_not_found' ? result.nearest.map(sectionName) : undefined,
@@ -569,6 +575,7 @@ const referenceLines = (row: ReferenceRow, documents: readonly DocumentRow[]): s
       ...candidateLines(row.candidates),
       codes('also_named', row.also_named),
     ]),
+    row.erratum && erratumLines(row.erratum),
   );
 };
 
@@ -630,7 +637,7 @@ export const standardsGetDocuments = tool('standards_get_documents', {
   input: z.object({
     references: references(
       500,
-      `Citations, one document in each, with or without a section. The first ${MOST_CHECKED} are looked up, and the rest come back in deferred.`,
+      `Citations, one document in each, with or without a section. For an RFC erratum, pass EID 7138 or its RFC Editor URL. The first ${MOST_CHECKED} are looked up, and the rest come back in deferred.`,
     ),
     include: optionalChoices(
       ['outline', 'versions', 'abstract', 'errata'],

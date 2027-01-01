@@ -7,6 +7,7 @@ import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { CatalogEntry, DocumentVersion } from '../../../src/domain/model.js';
 import { oasisAdapter } from '../../../src/services/sources/oasis.js';
+import type { ListedEntry } from '../../../src/services/sources/source-adapter.js';
 import { type FakePage, fakeHosts, unreachable } from '../../helpers/fake-hosts.js';
 import { fixtureJson } from '../../helpers/fixtures.js';
 import { catalogEntries, entryIn, listedIn } from '../../helpers/listed-entries.js';
@@ -47,16 +48,77 @@ const older = (version: string, status: string, url: string): DocumentVersion =>
 });
 
 describe('the lists', () => {
-  it('are the approvals, and the errata of SAML, which need them', async () => {
+  it('reads the approvals before the committee folders and SAML errata', async () => {
     expect(
       oasisAdapter.lists.map(({ id, needs, refreshHours }) => [id, needs, refreshHours]),
     ).toStrictEqual([
       ['oasis', undefined, 168],
+      ['oasis-committee', ['oasis'], 168],
       ['oasis-errata', ['oasis'], 168],
     ]);
     await expect(
       oasisAdapter.loadList('oasis-drafts', undefined, fakeHosts({}).io),
     ).rejects.toThrow('The OASIS source has no list "oasis-drafts".');
+  });
+
+  it('keeps the latest committee stage per new version, including separate parts', async () => {
+    const root = `${DOCS}/odata/odata/`;
+    const base: ListedEntry = {
+      id: 'ODATA-4.01-PART1-PROTOCOL',
+      title: 'OData Version 4.01. Part 1: Protocol',
+      body: 'oasis',
+      aliases: [],
+      indexable: true,
+      version: '4.01',
+      series: 'ODATA-PART1-PROTOCOL',
+      status: 'OASIS Standard',
+      url: `${root}v4.01/os/part1-protocol/odata-v4.01-os-part1-protocol.html`,
+    };
+    const dir = (...names: string[]) => ({
+      body: `<html><body><h1>Index of /</h1><pre><a href="../">../</a>${names.map((name) => `<a href="${name}">${name}</a>`).join('')}</pre></body></html>`,
+    });
+    const stage = `${root}v4.02/cs01/`;
+    const file = 'odata-v4.02-cs01-part1-protocol';
+    const { io, requests } = fakeHosts({
+      [root]: dir('v4.0/', 'V4.01/', 'v4.02/', 'v4.03/', 'https://elsewhere.test/v5.0/'),
+      [`${root}v4.02/`]: dir('csd02/', 'csprd01/', 'cs01/'),
+      [`${root}v4.03/`]: dir('cn01/', 'cnd01/'),
+      [stage]: dir('part1-protocol/', 'schemas/', 'abnf/'),
+      [`${stage}part1-protocol/`]: dir(
+        `${file}.html`,
+        `${file}.pdf`,
+        `${file}-diff-from-v4.01.html`,
+        `${file}-public-review-metadata.html`,
+      ),
+      [`${stage}part1-protocol/${file}.html`]: {
+        body: '<html><head><title>OData Version 4.02. Part 1: Protocol</title></head><body></body></html>',
+      },
+    });
+    const rows = listedIn(
+      await oasisAdapter.loadList('oasis-committee', undefined, io, [
+        base,
+        { ...base, id: 'PART2' },
+      ]),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id: 'ODATA-4.02-PART1-PROTOCOL',
+      version: '4.02',
+      title: 'OData Version 4.02. Part 1: Protocol',
+      status: 'Committee Specification 01',
+      indexable: false,
+      series: 'ODATA-PART1-PROTOCOL',
+      textUrl: `${stage}part1-protocol/${file}.html`,
+    });
+    expect(requests.filter(({ url }) => url === root)).toHaveLength(1);
+    await expect(
+      oasisAdapter.loadList(
+        'oasis-committee',
+        undefined,
+        fakeHosts({ [root]: { body: '<html>Site down</html>' } }).io,
+        [base],
+      ),
+    ).rejects.toMatchObject({ data: { reason: 'source_unavailable' } });
   });
 });
 

@@ -4,7 +4,7 @@
  */
 
 import type { CatalogEntry, DocumentVersion, SourceStamp } from '../../domain/model.js';
-import { w3cId } from '../../domain/reference/urls.js';
+import { canonicalUrl, editorDraftKey, w3cId } from '../../domain/reference/urls.js';
 import { compareVersions } from '../../domain/reference/versions.js';
 import { statusRule } from '../../domain/statuses.js';
 import { broken } from './shared/broken.js';
@@ -354,7 +354,29 @@ const loaded = (readAt: string, entries: ListedEntry[]): ListLoad => ({
 async function loadSpecifications(io: SourceIo): Promise<ListLoad> {
   const { readAt, rows } = await readList(io);
   const series = await readSeriesMap(io);
-  return loaded(readAt, inSeries(withOwnAddresses(rows.map(toEntry), [], series)));
+  const entries = rows.map(toEntry);
+  // The highest level at each draft address can be newer than the series default.
+  const drafts = new Map<string, Map<string, ListedEntry>>();
+  for (const [i, record] of rows.entries()) {
+    const url = record['editor-draft'];
+    const key = url && canonicalUrl(url);
+    const entry = entries[i];
+    if (!key || !entry?.series) continue;
+    const bySeries = drafts.get(key) ?? new Map<string, ListedEntry>();
+    const prior = bySeries.get(entry.series);
+    if (!prior || isLater(entry, prior)) bySeries.set(entry.series, entry);
+    drafts.set(key, bySeries);
+  }
+  const groups = Array.from(drafts, ([key, members]) => ({
+    id: editorDraftKey(key),
+    members: Array.from(members.values(), (entry) => entry.id),
+  }));
+  return {
+    state: 'loaded',
+    stamp: { readAt },
+    entries: inSeries(withOwnAddresses(entries, [], series)),
+    groups,
+  };
 }
 
 /** The specifications that the main list leaves out because a newer one supersedes them. W3C names them only on the newer one. */

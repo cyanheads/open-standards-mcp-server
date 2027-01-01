@@ -129,6 +129,7 @@ const fullSection: Required<ParsedSection> = {
   profiles: ['A', 'AA'],
   replacedBy: [{ document: 'RFC2', section: '4' }],
   role: 'body',
+  terminology: true,
   url: 'https://example.org/doc#section-3.1',
   withdrawn: true,
 };
@@ -138,6 +139,7 @@ const full: Required<ParsedDocument> = {
   convention: {
     caseRule: 'upper',
     quote: 'The key words “MUST” …',
+    words: ['MUST'],
     url: 'https://example.org/#kw',
   },
   copyright: '© 2026 Example',
@@ -157,6 +159,7 @@ const full: Required<ParsedDocument> = {
   ],
   stamp: { readAt: READ_AT, etag: '"1"', lastModified: 'Thu, 24 Dec 2026 11:00:00 GMT' },
   statusText: 'W3C Recommendation 24 December 2026',
+  status: 'Recommendation',
   version: '2026-12-24',
 };
 
@@ -179,6 +182,7 @@ describe('a document', () => {
       scope: 'index',
       stamp: full.stamp,
       state: 'stored',
+      status: 'Recommendation',
       usedAt: READ_AT,
       version: '2026-12-24',
     });

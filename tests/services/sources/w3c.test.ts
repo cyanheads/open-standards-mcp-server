@@ -67,6 +67,9 @@ describe('the list of specifications', () => {
       state: 'loaded',
       stamp: { readAt: READ_AT },
       entries: expect.any(Array),
+      groups: expect.arrayContaining([
+        { id: 'w3c-editor:drafts.csswg.org/css2', members: ['CSS22'] },
+      ]),
     });
     expect(byId(list).size).toBe(1726);
   });

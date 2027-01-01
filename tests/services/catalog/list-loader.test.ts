@@ -67,6 +67,82 @@ const setReadOnly = ({ database }: World, isReadOnly: boolean) =>
   database.prepare(`PRAGMA query_only = ${isReadOnly ? 1 : 0}`).get();
 
 describe('a list that has never been read', () => {
+  it('keeps a newly approved standard when a scan of the older approvals finishes later', async () => {
+    const first = listed('oasis', 'X-1.0', { series: 'X', version: '1.0' });
+    const next = listed('oasis', 'X-2.0', {
+      series: 'X',
+      version: '2.0',
+      status: 'OASIS Standard',
+      seriesDefault: true,
+    });
+    const scan = new Owed<ListedEntry[]>();
+    const world = await openWorld([
+      publisher('oasis', 'oasis', [first]),
+      publisher('oasis-committee', 'oasis', [], {
+        deferred: true,
+        needs: ['oasis'],
+        load: (io) => scan.for(io),
+      }),
+    ]);
+    await load(world);
+    await until(() => world.asked().includes('list oasis-committee'));
+    // A second process can refresh the prerequisite while discovery is in flight.
+    const approved = await world.entries.prepareList({
+      state: 'loaded',
+      entries: [first, next],
+      stamp: { readAt: at(SECOND) },
+    });
+    await world.database.write(() =>
+      world.entries.replaceList({ id: 'oasis', bodies: ['oasis'] }, approved),
+    );
+    const fill = load(world, caller(world.clock, { ms: 2 * MINUTE, priority: 'fill' }));
+    scan.give([{ ...next, status: 'Committee Specification Draft 01' }]);
+    expect(await fill).toEqual([]);
+    expect(world.entry('X-2.0').currency.status).toBe('OASIS Standard');
+    expect(world.entries.byId('X-2.0')?.list).toBe('oasis');
+  });
+
+  it('serves approvals while a single committee scan runs, then combines both lists', async () => {
+    const copy = new Owed<ListedEntry[]>();
+    const edition = (version: string, status: string) =>
+      listed('oasis', `VIRTIO-${version}`, {
+        title: `Virtual I/O Device (VIRTIO) Version ${version}`,
+        series: 'VIRTIO',
+        version,
+        status,
+      });
+    const world = await openWorld([
+      publisher('oasis', 'oasis', [
+        { ...edition('1.2', 'Committee Specification 01'), seriesDefault: true },
+      ]),
+      publisher('oasis-committee', 'oasis', [], {
+        needs: ['oasis'],
+        deferred: true,
+        load: (io) => copy.for(io),
+      }),
+    ]);
+    const pending = load(world);
+    await until(() => world.asked().includes('list oasis-committee'));
+    expect(await isSettled(pending)).toBe(true);
+    expect(await pending).toMatchObject([{ list: 'oasis-committee' }]);
+    expect(world.entry('VIRTIO-1.2').seriesDefault).toBe(true);
+    expect(await load(world)).toMatchObject([{ list: 'oasis-committee' }]);
+    const fill = load(world, caller(world.clock, { ms: 2 * MINUTE, priority: 'fill' }));
+    copy.give([
+      edition('1.3', 'Committee Specification Draft 01'),
+      edition('1.4', 'Committee Specification 01'),
+    ]);
+    expect(await fill).toEqual([]);
+    expect(world.asked()).toEqual(['list oasis', 'list oasis-committee']);
+    expect(world.entry('VIRTIO-1.2').currency.newerInSeries.map((ref) => ref.document)).toEqual([
+      'VIRTIO-1.4',
+      'VIRTIO-1.3',
+    ]);
+    expect(world.entry('VIRTIO-1.2').seriesDefault).toBeFalsy();
+    expect(world.entry('VIRTIO-1.4').seriesDefault).toBe(true);
+    expect(world.entry('VIRTIO-1.3').currency.isDraft).toBe(true);
+  });
+
   it('is waited for once, and answers from the store after that', async () => {
     const world = await openWorld([publisher('ietf-rfc', 'ietf', numbered('ietf', 'RFC', 3))]);
     expect(statusOf(world)).toEqual({

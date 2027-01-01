@@ -115,7 +115,8 @@ export class ListLoader {
     };
     const unread = await Promise.all(
       lists.map(async (list): Promise<UnreadList[]> => {
-        const { bodies } = plan.list(list);
+        const planned = plan.list(list);
+        const { bodies } = planned;
         const state = this.#state(list);
         if (state?.stamp) {
           if (!isTimeUp(scope, clock)) this.refresh(list);
@@ -123,6 +124,11 @@ export class ListLoader {
         }
         const failure = this.#recentFailure(list, bodies, state);
         if (failure) return [{ list, bodies, error: failure }];
+        if (planned.deferred && scope.priority === 'call') {
+          if (!isTimeUp(scope, clock))
+            this.#loads.start(list, listPolicy(list), (own) => this.#read(planned, own));
+          return [{ list, bodies }];
+        }
         try {
           const { state } = await this.#join(list, wait);
           return state === 'arrived' ? [] : [{ list, bodies }];
@@ -302,7 +308,10 @@ export class ListLoader {
       await this.#readNeeds(planned, scope);
       const have = this.#row(id);
       const stamp = have?.stamp && !this.#isOlderWork(have.stamp) ? have.stamp : undefined;
-      const load = await adapter.loadList(id, stamp, sourceIo(scope, http));
+      const base = planned.deferred
+        ? planned.needs.flatMap((need) => this.#options.store.fromList(need))
+        : undefined;
+      const load = await adapter.loadList(id, stamp, sourceIo(scope, http), base);
       if (load.state === 'loaded') await this.#store(planned, load, have, scope.signal);
       else await this.#confirm(planned, load, have, scope.signal);
       this.#failures.delete(id);
@@ -353,7 +362,7 @@ export class ListLoader {
   }
 
   async #store(
-    { bodies, id }: PlannedList,
+    { bodies, id, deferred, needs }: PlannedList,
     load: Extract<ListLoad, { state: 'loaded' }>,
     have: ListState | undefined,
     signal: AbortSignal,
@@ -377,7 +386,10 @@ export class ListLoader {
           store.rejectList(id, refusal, new Date(clock.now()).toISOString());
           return { refusal };
         }
-        const change = store.replaceList({ id, bodies }, prepared);
+        const change = store.replaceList(
+          { id, bodies, protectedLists: deferred ? needs : [] },
+          prepared,
+        );
         const unmatched =
           load.definitions === undefined ? [] : definitions.replaceList(id, load.definitions);
         return { change, unmatched: [...change.unmatched, ...unmatched] };

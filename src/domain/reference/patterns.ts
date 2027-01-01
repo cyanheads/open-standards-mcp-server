@@ -118,6 +118,16 @@ function jsonSchema([, before, release, after]: RegExpExecArray): ReferenceTarge
 export const REFERENCE_PATTERNS: readonly ReferencePattern[] = [
   {
     body: 'ietf',
+    form: 'RFC erratum by number',
+    pattern: /^(?:(?:(?:rfc )?errat(?:a|um) id|rfc errat(?:a|um)|eid|err):? ?(\d+)|\[err(\d+)\])$/i,
+    build: ([, id, bracket]) => ({
+      kind: 'erratum',
+      id: (id ?? bracket ?? '').replace(/^0+(?=\d)/, ''),
+    }),
+    examples: ['Errata ID 7138', 'RFC Erratum 7138', 'EID 7138', '[Err7138]'],
+  },
+  {
+    body: 'ietf',
     form: 'RFC by number',
     pattern:
       /^(?:ietf )?(?:rfcs?|request for comments)[ -]?(?:no\. ?|#)?0*(\d{1,5})(?:\.(?:txt|html|pdf|xml))?$/i,
@@ -194,6 +204,14 @@ export const REFERENCE_PATTERNS: readonly ReferencePattern[] = [
         : { kind: 'url', url: `w3.org/tr/${year}/${name.toLowerCase()}`, version };
     },
     examples: ['W3C.REC-xml-20081126'],
+  },
+  {
+    body: 'nist',
+    form: 'SP 800-27 Revision A',
+    pattern:
+      /^(?:nist[ .-]?)?(?:(?:sp|special pub(?:lication|\.)?(?: \(sp\))?)[ .-]?)?800-27(?:r|,? ?(?:revision|rev\.?|r) ?a)$/i,
+    build: () => ({ kind: 'id', body: 'nist', id: 'SP800-27R' }),
+    examples: ['SP 800-27 Rev A'],
   },
   {
     body: 'nist',
@@ -396,15 +414,28 @@ export const REFERENCE_PATTERNS: readonly ReferencePattern[] = [
   },
   {
     body: 'opentelemetry',
+    form: 'OpenTelemetry Semantic Conventions by name, with or without a version',
+    pattern:
+      /^(?:(?:otel|opentelemetry) )?(http semantic conventions|semantic conventions for http|semantic conventions|semconv)(?: v?(\d+(?:\.\d+)+))?$/i,
+    build: ([, name = '', version]) => ({
+      kind: 'id',
+      body: 'opentelemetry',
+      id: name.toLowerCase().includes('http') ? 'SEMCONV-HTTP' : 'SEMCONV',
+      ...(version !== undefined && { version }),
+    }),
+    examples: ['OpenTelemetry Semantic Conventions', 'HTTP semantic conventions'],
+  },
+  {
+    body: 'opentelemetry',
     form: 'OpenTelemetry specification document by id, with or without a version',
-    pattern: /^(otel(?:-[a-z0-9]+(?:[._-][a-z0-9]+)*)?)(?: v?(\d+(?:\.\d+)+))?$/i,
+    pattern: /^((?:otel|semconv)(?:-[a-z0-9]+(?:[._-][a-z0-9]+)*)?)(?: v?(\d+(?:\.\d+)+))?$/i,
     build: ([, id = '', version]) => ({
       kind: 'id',
       body: 'opentelemetry',
       id: id.replaceAll('_', '-').toUpperCase(),
       ...(version !== undefined && { version }),
     }),
-    examples: ['OTEL', 'OTEL-TRACE-SDK', 'OTEL-TRACE-SDK 1.63.0'],
+    examples: ['OTEL', 'OTEL-TRACE-SDK', 'OTEL-TRACE-SDK 1.63.0', 'SEMCONV-HTTP-HTTP-SPANS'],
   },
   {
     form: 'NIST series this server does not carry',

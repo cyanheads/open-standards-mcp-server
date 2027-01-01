@@ -24,6 +24,10 @@ const uncovered = (body: string): ReferenceTarget => ({ kind: 'uncovered', body 
 
 /** What each form that callers are shown must name. */
 const SHOWN: [string, ReferenceTarget][] = [
+  ['Errata ID 7138', { kind: 'erratum', id: '7138' }],
+  ['RFC Erratum 7138', { kind: 'erratum', id: '7138' }],
+  ['EID 7138', { kind: 'erratum', id: '7138' }],
+  ['[Err7138]', { kind: 'erratum', id: '7138' }],
   ['RFC 9110', id('ietf', 'RFC9110')],
   ['rfc9110', id('ietf', 'RFC9110')],
   ['RFC-9110', id('ietf', 'RFC9110')],
@@ -66,6 +70,7 @@ const SHOWN: [string, ReferenceTarget][] = [
   ['SP 800-45 Version 2', series('nist', 'SP800-45', '2')],
   // NIST's page for "Rev. 1a" is an update of Rev. 1, at `/pubs/sp/800/22/r1/upd1/final`.
   ['SP 800-22 Rev. 1a', series('nist', 'SP800-22', '1')],
+  ['SP 800-27 Rev A', id('nist', 'SP800-27R')],
   ['NIST.SP.800-207', series('nist', 'SP800-207')],
   ['SP 800-57', series('nist', 'SP800-57')],
   ['FIPS 186-5', series('nist', 'FIPS186', '5')],
@@ -115,6 +120,9 @@ const SHOWN: [string, ReferenceTarget][] = [
   ['CommonMark 0.31.2', series('commonmark', 'COMMONMARK', '0.31.2')],
   ['CommonMark', series('commonmark', 'COMMONMARK')],
   ['OTLP', id('opentelemetry', 'OTLP')],
+  ['OpenTelemetry Semantic Conventions', id('opentelemetry', 'SEMCONV')],
+  ['HTTP semantic conventions', id('opentelemetry', 'SEMCONV-HTTP')],
+  ['SEMCONV-HTTP-HTTP-SPANS', id('opentelemetry', 'SEMCONV-HTTP-HTTP-SPANS')],
   ['OTLP 1.11.1', id('opentelemetry', 'OTLP', '1.11.1')],
   ['OTEL', id('opentelemetry', 'OTEL')],
   ['OTEL-TRACE-SDK', id('opentelemetry', 'OTEL-TRACE-SDK')],

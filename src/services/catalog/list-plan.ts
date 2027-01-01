@@ -4,9 +4,8 @@
  */
 
 import type { BodyId, ReferenceTarget } from '../../domain/model.js';
-import { HAND_NAMES } from '../../domain/reference/names.js';
 import type { ParsedCitation } from '../../domain/reference/parse.js';
-import { targetBody } from '../../domain/reference/resolve.js';
+import { handTargets, targetBody } from '../../domain/reference/resolve.js';
 import { urlGuesses } from '../../domain/reference/urls.js';
 import type { ListContent, ListId, SourceAdapter } from '../sources/source-adapter.js';
 
@@ -14,6 +13,7 @@ import type { ListContent, ListId, SourceAdapter } from '../sources/source-adapt
 export interface PlannedList {
   adapter: SourceAdapter;
   bodies: readonly BodyId[];
+  deferred: boolean;
   gives: ReadonlySet<ListContent>;
   id: ListId;
   ids: RegExp | undefined;
@@ -35,6 +35,7 @@ export class ListPlan {
         this.#lists.set(id, {
           adapter,
           bodies,
+          deferred: list.deferred ?? false,
           gives: new Set(gives ?? ['entries']),
           id,
           ids,
@@ -75,7 +76,7 @@ export class ListPlan {
   rounds(citation: ParsedCitation): ListId[][] {
     const { mentions = [], target } = citation;
     if (target.kind !== 'name') return this.#roundsOf([target]);
-    const byHand = HAND_NAMES.get(target.key);
+    const byHand = handTargets(target.key);
     if (byHand) return this.#roundsOf(byHand);
     if (citation.page !== undefined) {
       return this.#roundsOf([{ kind: 'series', body: 'mcp', series: 'MCP' }]);
@@ -90,11 +91,15 @@ export class ListPlan {
   /** The lists that can hold a target, in order, and after them those that can say it never existed. */
   holding(target: ReferenceTarget): PlannedList[] {
     if (target.kind === 'uncovered' || target.kind === 'name') return [];
+    if (target.kind === 'erratum') return this.giving('errata', ['ietf']);
     const body = targetBody(target);
     if (target.kind === 'url') {
       const bodies = body
         ? [body]
         : urlGuesses(target).flatMap((guess) => targetBody(guess.target) ?? []);
+      // Editors also publish on independent hosts. Only the main W3C list indexes their addresses.
+      if (bodies.length === 0)
+        return this.giving('entries', ['w3c']).filter(({ id }) => id === 'w3c');
       return this.giving('entries', bodies).filter(({ isNamed }) => isNamed);
     }
     const id = target.kind === 'series' ? target.series : target.id;

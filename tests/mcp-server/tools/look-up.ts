@@ -112,8 +112,10 @@ export async function lookUp(input: Input, options?: Options): Promise<Got> {
     deferred.map((reference) => `deferred: ‹${reference}›`),
   );
 
-  const rows = parts.splice(0, references.length);
-  expect(rows).toEqual(references.map((row) => referencePart(row, documents)));
+  for (const row of references) {
+    expect(parts.shift()).toEqual(referencePart(row, documents));
+    if (row.erratum) expect(parts.shift()).toEqual(erratumPart(row.erratum));
+  }
   for (const card of documents) {
     const added = addedItems(card);
     const items = parts.shift()?.items ?? [];

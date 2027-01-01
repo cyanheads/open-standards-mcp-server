@@ -5,12 +5,14 @@
 
 import { serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it } from 'vitest';
+import { BODIES } from '../../../../src/domain/bodies.js';
 import type { BodyId, CatalogEntry } from '../../../../src/domain/model.js';
 import {
   guidanceFor,
   type Unresolved,
   unresolvedFailure,
 } from '../../../../src/mcp-server/tools/wire/unresolved.js';
+import type { Unread } from '../../../../src/services/catalog/catalog-service.js';
 
 const entry = (id: string, body: BodyId = 'w3c') => ({ id, body }) as CatalogEntry;
 const version = (name: string) => ({ version: name, url: 'https://x.test/', isLatest: false });
@@ -130,23 +132,26 @@ describe('something that could not be read', () => {
     reason: 'source_unavailable',
     retryAt: '2026-12-24T04:10:59.000Z',
   });
-  /** `body` is the name a reader knows the publisher by, as the catalog gives it. */
-  const unread = (what: string, body: string, error?: Error, near: CatalogEntry[] = []) =>
-    missing({
-      outcome: 'unavailable',
-      body,
-      near,
-      unread: [{ what, body: 'w3c', ...(error && { error }) }],
-    });
+  const unread = (
+    what: Unread['what'],
+    body: BodyId,
+    error?: Error,
+    near: CatalogEntry[] = [],
+  ): Unresolved => ({
+    outcome: 'unavailable',
+    body: BODIES[body].name,
+    near,
+    unread: [{ what, body, ...(error && { error }) }],
+  });
 
   it.each<[name: string, answer: Unresolved, part: string]>([
-    ['a list', unread('list', 'W3C', failed), 'The W3C list'],
+    ['a list', unread('list', 'w3c', failed), 'The W3C list'],
     [
       'the versions of a document',
       unread('versions', 'w3c', failed, [entry('WCAG22')]),
       'The versions of WCAG22',
     ],
-    ['a page', unread('page', 'NIST', failed), 'The page NIST has for it'],
+    ['a page', unread('page', 'nist', failed), 'The page NIST has for it'],
   ])('is named: %s', (_name, answer, part) => {
     expect(guidanceFor('X', answer)).toBe(`${part} could not be read. Call again in a minute.`);
     expect(unresolvedFailure('X', answer)).toEqual({
@@ -166,7 +171,7 @@ describe('something that could not be read', () => {
     const answer = unread('list', 'mcp', used);
     // Not a second too early, so to the minute after.
     const next = 'The site takes no more requests until 2026-12-24 04:11 UTC. Call again then.';
-    expect(guidanceFor('MCP', answer)).toBe(`The mcp list could not be read. ${next}`);
+    expect(guidanceFor('MCP', answer)).toBe(`The MCP list could not be read. ${next}`);
     expect(hintOf('MCP', answer)).toBe(next);
   });
 

@@ -1515,6 +1515,37 @@ describe('what a request must still settle', () => {
     expect(resolve('OpenTelemetry Specification')).toEqual(found('OTEL'));
     expect(resolve('OpenTelemetry')).toEqual(found('OTEL'));
     expect(resolve('OTEL')).toEqual(found('OTEL'));
+    expect(resolve('OpenTelemetry Semantic Conventions 1.30.0')).toEqual(
+      needsVersion('SEMCONV', '1.30.0'),
+    );
+    expect(resolve('OTel Semantic Conventions@1.30.0')).toEqual(needsVersion('SEMCONV', '1.30.0'));
+    expect(resolve('Semantic Conventions for HTTP')).toEqual(found('SEMCONV-HTTP'));
+    expect(resolve('OTel SemConv v1.30.0')).toEqual(needsVersion('SEMCONV', '1.30.0'));
+    expect(resolve('OpenTelemetry HTTP semantic conventions@1.30.0')).toEqual(
+      needsVersion('SEMCONV-HTTP', '1.30.0'),
+    );
+    expect(resolve('https://opentelemetry.io/docs/specs/semconv/http/#scope')).toEqual({
+      ...found('SEMCONV-HTTP'),
+      locator: { kind: 'anchor', value: 'scope' },
+    });
+    expect(
+      resolve(
+        'https://github.com/open-telemetry/semantic-conventions/blob/v1.30.0/docs/http/http-spans.md#server',
+      ),
+    ).toEqual({
+      ...needsVersion('SEMCONV-HTTP-HTTP-SPANS', '1.30.0'),
+      locator: { kind: 'anchor', value: 'server' },
+    });
+    for (const path of [
+      'registry',
+      'how-to-write-conventions',
+      'non-normative',
+      'attributes-registry',
+    ]) {
+      expect(resolve(`https://opentelemetry.io/docs/specs/semconv/${path}/x`)).toMatchObject({
+        outcome: 'not_covered',
+      });
+    }
     expect(resolve('OpenTelemetry Trace SDK')).toEqual(found('OTEL-TRACE-SDK'));
     expect(resolve('OTel Trace SDK')).toEqual(found('OTEL-TRACE-SDK'));
     expect(resolve('OpenTelemetry Tracing SDK')).toEqual(found('OTEL-TRACE-SDK'));

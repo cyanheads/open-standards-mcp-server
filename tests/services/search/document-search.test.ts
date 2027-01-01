@@ -22,6 +22,31 @@ function without(field: 'published' | 'textUrl', entry: ListedEntry): ListedEntr
 
 const idsOf = ({ results }: DocumentResults) => results.map(({ entry }) => entry.id);
 
+it('boosts the named SD-JWT VC draft only when drafts are included', async () => {
+  const world = await searchWorld({
+    ietf: {
+      bodies: ['ietf'],
+      entries: [
+        listed('ietf', 'RFC10100', { title: 'Token Status List', abstract: 'SD-JWT VC' }),
+        listed('ietf', 'draft-ietf-oauth-sd-jwt-vc', {
+          title: 'SD-JWT-based Verifiable Digital Credentials',
+          adopted: true,
+          status: 'Active',
+          indexable: false,
+        }),
+      ],
+    },
+  });
+  await world.list();
+  expect(idsOf(await world.find({ query: 'SD-JWT VC' }))).toEqual([
+    'draft-ietf-oauth-sd-jwt-vc',
+    'RFC10100',
+  ]);
+  expect(idsOf(await world.find({ query: 'SD-JWT VC', includeDrafts: false }))).toEqual([
+    'RFC10100',
+  ]);
+});
+
 describe('a document whose name is just what was asked for', () => {
   /** In the reverse of the order they are wanted in, each named "Zebra" unless its id says otherwise. */
   const start = async () => {

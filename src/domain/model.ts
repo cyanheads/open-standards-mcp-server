@@ -153,6 +153,8 @@ export interface KeywordConvention {
   /** The document's own sentence or sentences. */
   quote: string;
   url: string;
+  /** Explicitly defined keywords when their meanings also use other keywords. */
+  words?: string[];
 }
 
 /** One version of one document, parsed. The adapter supplies every field. */
@@ -174,6 +176,8 @@ export interface ParsedDocument {
   /** Document order, every section of what was read. */
   sections: ParsedSection[];
   stamp: SourceStamp;
+  /** The publisher's status for this text, when given in the document instead of the release record. */
+  status?: string;
   /** Its status and date line. W3C's licence requires it. */
   statusText?: string;
   /** Never empty: the entry's own version, or its date when it has only one. */
@@ -217,6 +221,8 @@ export interface ParsedSection {
   /** Stated by the publisher. */
   replacedBy?: { document: string; section: string }[];
   role: SectionRole;
+  /** The file title supplies terminology context outside the section hierarchy. */
+  terminology?: boolean;
   /** Deep link into the text that was read. */
   url: string;
   /** The publisher removed it and kept its address. */
@@ -329,6 +335,8 @@ export interface Statement {
 
 /** An address inside a document. */
 export interface Locator {
+  /** Other numbers from an erratum to try in order when the first is absent. */
+  alternatives?: readonly string[];
   /** With kind `text`: the address with the word that announced it, since a heading can begin so. `Section Headings`, `Appendix A: Revision History`. */
   heading?: string;
   /** `text` is a heading, or the name of an MCP page. */
@@ -347,6 +355,8 @@ export interface Locator {
 
 /** What a citation names, before any catalog has been asked. */
 export type ReferenceTarget =
+  /** An RFC Editor report, keyed separately from RFC numbers. */
+  | { kind: 'erratum'; id: string }
   /** Names one entry. */
   | { kind: 'id'; body: BodyId; id: string; version?: string }
   /** Names a specification, whose `seriesDefault` answers when there is no version. */
@@ -371,6 +381,7 @@ export type Resolution =
       outcome: 'found';
       /** Several when the citation names a group. */
       entries: CatalogEntry[];
+      erratum?: Erratum;
       version?: string;
       locator?: Locator;
       /** Ids that share the name and were set aside because they are not current. */

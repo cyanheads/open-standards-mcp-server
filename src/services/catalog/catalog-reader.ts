@@ -6,6 +6,7 @@
 import { currencyOf } from '../../domain/currency.js';
 import type { BodyId, CatalogEntry } from '../../domain/model.js';
 import type { CatalogLookup } from '../../domain/reference/resolve.js';
+import { preferredEdition, withCommitteeEditions } from '../sources/oasis/committee.js';
 import type { ListedEntry } from '../sources/source-adapter.js';
 import type { CatalogStore, StoredEntry } from '../store/catalog-store.js';
 
@@ -14,6 +15,8 @@ export class CatalogReader implements CatalogLookup {
   readonly #entries = new Map<string, CatalogEntry>();
   readonly #listed = new Map<string, ListedEntry | undefined>();
   readonly #store: CatalogStore;
+  #committee?: Map<string | undefined, ListedEntry[]>;
+  readonly #preferred = new Map<string, string | undefined>();
   readonly unread: () => readonly BodyId[];
 
   /** `unread` gives the publishers of the lists that this answer needs and that have never been read. */
@@ -26,6 +29,25 @@ export class CatalogReader implements CatalogLookup {
   toEntry({ detailReadAt, entry, list, listed }: StoredEntry): CatalogEntry {
     const known = this.#entries.get(entry.id);
     if (known) return known;
+    if (
+      entry.body === 'oasis' &&
+      entry.series &&
+      this.#store.lists().get('oasis-committee')?.stamp
+    ) {
+      this.#committee ??= Map.groupBy(
+        this.#store.fromList('oasis-committee'),
+        (item) => item.series,
+      );
+      const { series } = entry;
+      const extra = this.#committee.get(series);
+      if (extra) {
+        if (!this.#preferred.has(series)) {
+          const members = this.#store.bySeries(series).map((row) => row.entry);
+          this.#preferred.set(series, preferredEdition(members)?.id);
+        }
+        entry = withCommitteeEditions(entry, extra, this.#preferred.get(series));
+      }
+    }
     const {
       editionInForce: _,
       expiresOn: __,
@@ -61,6 +83,10 @@ export class CatalogReader implements CatalogLookup {
 
   group(id: string): CatalogEntry[] {
     return this.#store.inGroup(id).map((stored) => this.toEntry(stored));
+  }
+
+  erratum(id: string) {
+    return this.#store.erratum(id);
   }
 
   highestRfc(): number | undefined {

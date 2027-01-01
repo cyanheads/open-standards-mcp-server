@@ -7,7 +7,7 @@ import { type ErrorFactoryOptions, McpError } from '@cyanheads/mcp-ts-core/error
 import { MAX_REFERENCE_LENGTH, parseReference } from '../../../domain/reference/parse.js';
 import type { CatalogAnswer } from '../../../services/catalog/catalog-service.js';
 import { quotaEndsAt } from '../../../services/http/host-client.js';
-import { whenToCallAgain } from './notices.js';
+import { listReadState, whenToCallAgain } from './notices.js';
 
 /** An answer that doesn't settle on what was asked for. */
 export type Unresolved = Exclude<CatalogAnswer, { outcome: 'found' }>;
@@ -15,6 +15,8 @@ export type Unresolved = Exclude<CatalogAnswer, { outcome: 'found' }>;
 type Missing = Exclude<Unresolved, { outcome: 'ambiguous' }>;
 
 const BY_TITLE = 'Search by title with standards_search_documents.';
+const CHECK_ERRATUM =
+  'Check the erratum number against the RFC Editor’s list, then pass it as EID followed by the number.';
 const TOO_LONG = `Pass one citation at a time, in ${MAX_REFERENCE_LENGTH} characters at most.`;
 
 const notCovered = (body: string) =>
@@ -36,13 +38,18 @@ function missingFrom(reference: string, answer: Missing): string | undefined {
   return `The RFC index has no RFC ${number}. The highest it lists is ${highestRfc}, and numbers are assigned before they are published.`;
 }
 
-/** What could not be read, so that nobody knows what a reference means. */
+/** The read that left a reference unsettled. */
 function unreadPart({ body, near, unread }: Missing): string {
   const [first] = unread;
   const [entry] = near;
-  if (first?.what === 'versions' && entry) return `The versions of ${entry.id}`;
-  if (first?.what === 'page') return `The page ${body ?? 'its publisher'} has for it`;
-  return `The ${body ?? "publisher's"} list`;
+  if (first?.list?.endsWith('-errata'))
+    return first.error === undefined
+      ? 'The RFC errata list is still being read'
+      : 'The RFC errata list could not be read';
+  if (first?.what === 'versions' && entry) return `The versions of ${entry.id} could not be read`;
+  if (first?.what === 'page')
+    return `The page ${body ?? 'its publisher'} has for it could not be read`;
+  return first ? listReadState(first) : `The ${body ?? "publisher's"} list could not be read`;
 }
 
 /** The error of a site that takes no more requests for now, when that is why. */
@@ -68,9 +75,12 @@ export function guidanceFor(reference: string, answer: Unresolved): string {
     case 'not_covered':
       return notCovered(answer.body ?? 'such');
     case 'unavailable':
-      return `${unreadPart(answer)} could not be read. ${afterUnread(answer)}`;
+      return `${unreadPart(answer)}. ${afterUnread(answer)}`;
     case 'not_found': {
-      if (!parseReference(reference)) return TOO_LONG;
+      const citation = parseReference(reference);
+      if (!citation) return TOO_LONG;
+      if (citation.target.kind === 'erratum')
+        return `The RFC Editor lists no erratum ${citation.target.id}. ${CHECK_ERRATUM}`;
       const names = versionNames(answer);
       const missing = missingFrom(reference, answer);
       if (names !== '') return `${missing} It lists ${names}.`;
@@ -122,7 +132,7 @@ export function unresolvedFailure(
       const [failed] = answer.unread.flatMap(({ error }) => (error === undefined ? [] : [error]));
       return {
         reason: 'source_unavailable',
-        message: `${unreadPart(answer)} could not be read, so "${reference}" could not be looked up.`,
+        message: `${unreadPart(answer)}, so "${reference}" could not be looked up.`,
         ...(failed === undefined && hinted('It is still being read. Call again in a minute.')),
         ...(quotaError(answer) !== undefined && hinted(afterUnread(answer))),
         options: { cause: failed },
@@ -142,6 +152,13 @@ export function unresolvedFailure(
         options: {},
       };
     case 'not_found': {
+      if (parseReference(reference)?.target.kind === 'erratum')
+        return {
+          reason: 'document_not_found',
+          message: `The RFC Editor lists no report matching "${reference}".`,
+          ...hinted(CHECK_ERRATUM),
+          options: {},
+        };
       const names = versionNames(answer);
       const ids = answer.near.map(({ id }) => id);
       const missing = missingFrom(reference, answer);

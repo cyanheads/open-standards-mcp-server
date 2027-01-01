@@ -30,6 +30,8 @@ const SpecificationRecord = z.object({
   }),
   /** HTML. */
   description: z.string().nullish(),
+  // An unusable editor address says nothing about the publication itself.
+  'editor-draft': z.url().optional().catch(undefined),
   'series-version': z.string().nullish(),
   shortlink: z.url(),
   shortname: z.string().regex(/^[^/\s]+$/),

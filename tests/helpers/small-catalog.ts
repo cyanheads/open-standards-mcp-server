@@ -86,6 +86,7 @@ export function smallCatalog(
     isNeverIssued: (id) => neverIssued.includes(id),
     named: (key) => where((l) => keysOf.get(l)?.has(key) === true),
     series: (series) => where((l) => l.series?.toLowerCase() === series.toLowerCase()),
+    erratum: () => undefined,
     unread: (target: ReferenceTarget) =>
       'body' in target && target.kind !== 'uncovered'
         ? unread.filter((body) => body === target.body)
@@ -781,6 +782,26 @@ export const LISTINGS: readonly Listing[] = [
     { published: '2024-01-28', seriesDefault: true },
   ),
 
+  ...(
+    [
+      ['SEMCONV', 'OpenTelemetry semantic conventions', 'README.md', 'Not stated'],
+      ['SEMCONV-HTTP', 'OpenTelemetry Semantic conventions for HTTP', 'http/README.md', 'Mixed'],
+      [
+        'SEMCONV-HTTP-HTTP-SPANS',
+        'OpenTelemetry Semantic conventions for HTTP spans',
+        'http/http-spans.md',
+        'Stable',
+      ],
+    ] as const
+  ).map(([id, title, file, status]) => ({
+    id,
+    body: 'opentelemetry' as const,
+    title,
+    version: '1.46.0',
+    status,
+    published: '2026-12-14',
+    url: `https://github.com/open-telemetry/semantic-conventions/blob/v1.46.0/docs/${file}`,
+  })),
   {
     id: 'OTEL',
     body: 'opentelemetry',

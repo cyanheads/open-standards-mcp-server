@@ -179,6 +179,11 @@ const MORE: readonly ListedEntry[] = [
     '1',
   ),
   more('nist', 'SP800-45v2', 'Guidelines on Electronic Mail Security', 'SP800-45', '2'),
+  more(
+    'nist',
+    'SP800-27R',
+    'Engineering Principles for Information Technology Security (A Baseline for Achieving Security), Revision A',
+  ),
   more('nist', 'SP800-160v2r1', 'Developing Cyber-Resilient Systems', 'SP800-160v2', '1'),
   more(
     'ecma',
@@ -273,6 +278,17 @@ describe('references', () => {
     });
     const draft = 'draft-ietf-httpapi-idempotency-key-header';
     Object.assign(lists.ietf ?? {}, {
+      errata: {
+        list: [
+          {
+            id: '7138',
+            entryId: 'RFC9110',
+            sections: ['12.5.1'],
+            status: 'verified',
+            url: 'https://www.rfc-editor.org/errata/eid7138',
+          },
+        ],
+      },
       versions: {
         [draft]: [
           {

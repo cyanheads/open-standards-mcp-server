@@ -251,6 +251,20 @@ describe('readUrl', () => {
     ['https://spec.commonmark.org/0.31.2/', series('commonmark', 'COMMONMARK', '0.31.2')],
     ['https://spec.commonmark.org/current/', series('commonmark', 'COMMONMARK')],
     ['https://opentelemetry.io/docs/specs/otel/', id('opentelemetry', 'OTEL')],
+    [
+      'https://opentelemetry.io/docs/specs/semconv/general/naming/',
+      id('opentelemetry', 'SEMCONV-GENERAL-NAMING'),
+    ],
+    ['https://opentelemetry.io/docs/specs/semconv/', id('opentelemetry', 'SEMCONV')],
+    ['https://github.com/open-telemetry/semantic-conventions', id('opentelemetry', 'SEMCONV')],
+    [
+      'https://github.com/open-telemetry/semantic-conventions/tree/v1.30.0/docs/http',
+      id('opentelemetry', 'SEMCONV-HTTP', '1.30.0'),
+    ],
+    [
+      'https://raw.githubusercontent.com/open-telemetry/semantic-conventions/v1.30.0/docs/README.md',
+      id('opentelemetry', 'SEMCONV', '1.30.0'),
+    ],
     ['https://opentelemetry.io/docs/specs/otel/overview/', id('opentelemetry', 'OTEL-OVERVIEW')],
     ['https://opentelemetry.io/docs/specs/otel/common/', id('opentelemetry', 'OTEL-COMMON')],
     ['https://opentelemetry.io/docs/specs/otel/trace/sdk/', id('opentelemetry', 'OTEL-TRACE-SDK')],
@@ -379,8 +393,8 @@ describe('readUrl', () => {
       'https://github.com/evil/opentelemetry-specification/blob/main/specification/trace/sdk.md',
     ],
     [
-      'out-of-scope semantic conventions',
-      'https://opentelemetry.io/docs/specs/semconv/general/naming/',
+      'a Semantic Conventions file outside docs/',
+      'https://github.com/open-telemetry/semantic-conventions/blob/main/CONTRIBUTING.md',
     ],
     [
       'a non-specification file in opentelemetry-specification',

@@ -53,6 +53,8 @@ export interface StoredDocument {
   /** Absent while no text is stored. */
   stamp?: SourceStamp;
   state: DocumentState;
+  /** A status in this version's own text. */
+  status?: string;
   /** When a call last used it, ISO 8601. */
   usedAt?: string;
   /** Of the stored text. Empty while no text is stored. */
@@ -170,6 +172,7 @@ const SectionJson = z.strictObject({
     'back-index',
     'changes',
   ]),
+  terminology: yes,
   url: z.string(),
   withdrawn: yes,
 }) satisfies z.ZodType<
@@ -183,13 +186,19 @@ const LacksChapters = z.enum(['no_text', 'too_large', 'too_long', 'broken_link']
 /** What a document has besides its sections and its stamp. */
 const DocumentJson = z.strictObject({
   convention: z
-    .strictObject({ caseRule: z.enum(['upper', 'any']), quote: z.string(), url: z.string() })
+    .strictObject({
+      caseRule: z.enum(['upper', 'any']),
+      quote: z.string(),
+      url: z.string(),
+      words: texts,
+    })
     .exactOptional(),
   copyright: text,
   lacksChapters: LacksChapters.exactOptional(),
   legal: text,
   licence: z.strictObject({ name: z.string(), url: z.string() }).exactOptional(),
   partial: z.boolean(),
+  status: text,
   statusText: text,
 }) satisfies z.ZodType<
   Omit<ParsedDocument, 'entryId' | 'isLatest' | 'sections' | 'stamp' | 'version'>
@@ -217,6 +226,7 @@ const DocumentRow = z.object({
   partial: z.number().nullable(),
   /** Read out of `json`. */
   lacks_chapters: LacksChapters.nullable(),
+  text_status: z.string().nullable(),
 });
 
 const SectionRow = z.object({
@@ -251,7 +261,7 @@ const CoverageRow = z.object({
 const SEARCHED = ['heading', 'context', 'body'] as const;
 
 const DOCUMENT_COLUMNS =
-  "d.rowid, d.entry, d.version, d.latest, d.scope, d.state, d.priority, d.attempts, d.next_try_at, d.error, d.failed_parser, d.parser, d.hash, d.etag, d.last_modified, d.read_at, d.used_at, d.json ->> 'partial' AS partial, d.json ->> 'lacksChapters' AS lacks_chapters";
+  "d.rowid, d.entry, d.version, d.latest, d.scope, d.state, d.priority, d.attempts, d.next_try_at, d.error, d.failed_parser, d.parser, d.hash, d.etag, d.last_modified, d.read_at, d.used_at, d.json ->> 'partial' AS partial, d.json ->> 'lacksChapters' AS lacks_chapters, d.json ->> 'status' AS text_status";
 
 function decodeDocument(stored: unknown): StoredDocument {
   const row = readRow(DocumentRow, stored);
@@ -264,6 +274,7 @@ function decodeDocument(stored: unknown): StoredDocument {
     state: row.state,
     attempts: row.attempts ?? 0,
     partial: row.partial === 1,
+    ...(row.text_status !== null && { status: row.text_status }),
     ...(row.lacks_chapters !== null && { lacksChapters: row.lacks_chapters }),
     ...(row.priority !== null && { priority: row.priority }),
     ...(row.next_try_at !== null && { nextTryAt: row.next_try_at }),
@@ -348,6 +359,7 @@ function encodeDocument(document: ParsedDocument) {
     legal,
     licence,
     partial,
+    status: document.status,
     statusText,
   });
   const sections = document.sections.map(encodeSection);
@@ -431,7 +443,10 @@ export class DocumentStore {
   notices(
     rowid: number,
   ):
-    | Pick<ParsedDocument, 'convention' | 'copyright' | 'licence' | 'sections' | 'statusText'>
+    | Pick<
+        ParsedDocument,
+        'convention' | 'copyright' | 'licence' | 'sections' | 'status' | 'statusText'
+      >
     | undefined {
     return this.#load(rowid, "json ->> 'role' = 'boilerplate'");
   }

@@ -16,6 +16,7 @@ import { broken } from '../shared/broken.js';
 import { type HtmlElement, type HtmlVisitor, walkHtml } from '../shared/html-walk.js';
 import { oneLine } from '../shared/one-line.js';
 import type { ListedEntry, ListLoad, SourceIo } from '../source-adapter.js';
+import { preferredEdition } from './committee.js';
 import { SAML_GROUP, samlEntries } from './saml.js';
 
 const LIST_URL = 'https://www.oasis-open.org/standards/';
@@ -405,12 +406,7 @@ function inSeries(entries: readonly ListedEntry[]): ListedEntry[] {
     if (known) known.push(entry);
     else members.set(entry.series, [entry]);
   }
-  const usual = new Set(
-    [...members.values()].map((series) => {
-      const standards = series.filter(({ status }) => status.startsWith('OASIS Standard'));
-      return (standards.length > 0 ? standards : series).toSorted(byVersion).at(-1);
-    }),
-  );
+  const usual = new Set([...members.values()].map(preferredEdition));
   const titles = new Map(entries.filter(isText).map((entry) => [entry, namesIn(entry)]));
   const byName = Map.groupBy(
     [...titles].flatMap(([entry, { names, part }]) => names.map((name) => ({ entry, name, part }))),

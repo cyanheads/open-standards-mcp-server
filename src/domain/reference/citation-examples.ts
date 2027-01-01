@@ -24,6 +24,11 @@ const MORE_EXAMPLES: readonly (Omit<CitationExample, 'resolvesTo'> & { id?: stri
   { body: 'ietf', form: 'Common name', example: 'PKCE', id: 'RFC7636' },
   {
     body: 'ietf',
+    form: 'RFC erratum address',
+    example: 'https://www.rfc-editor.org/errata/eid7138',
+  },
+  {
+    body: 'ietf',
     form: 'Address, with or without a place on the page',
     example: 'https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4',
     id: 'RFC9110',
@@ -72,6 +77,12 @@ const MORE_EXAMPLES: readonly (Omit<CitationExample, 'resolvesTo'> & { id?: stri
   },
   {
     body: 'opentelemetry',
+    form: 'Semantic Conventions address',
+    example: 'https://opentelemetry.io/docs/specs/semconv/http/',
+    id: 'SEMCONV-HTTP',
+  },
+  {
+    body: 'opentelemetry',
     form: 'Short name',
     example: 'OTel Metrics API',
     id: 'OTEL-METRICS-API',
@@ -98,6 +109,9 @@ const PLACES: Readonly<Record<Locator['kind'], string>> = {
 
 function targetName(target: ReferenceTarget): string {
   switch (target.kind) {
+    case 'erratum':
+      if (target.id === '7138') return 'RFC9110, section 12.5.1';
+      throw new Error(`Missing RFC and section for erratum ${target.id}.`);
     case 'id':
     case 'group':
       return target.id;

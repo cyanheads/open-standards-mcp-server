@@ -26,7 +26,7 @@ import {
   standingParts,
 } from '../render/lines.js';
 import { callScope } from '../wire/call-scope.js';
-import { standing, standingShape } from '../wire/document-card.js';
+import { standing, standingShape, textAccessSchema } from '../wire/document-card.js';
 import {
   bodiesInput,
   cursorInput,
@@ -78,11 +78,7 @@ const resultSchema = z
       .describe(
         'What the publisher says replaced it, at the end of any chain: an id, or a title for a document this server does not carry. Empty when it names nothing, even for a document that is no longer current.',
       ),
-    text: z
-      .enum(['indexed', 'live', 'link_only'])
-      .describe(
-        'indexed: standards_search_sections searches its text. live: its text is read when a call asks for it. link_only: it has no text this server can read.',
-      ),
+    text: textAccessSchema,
     url: z.string().describe('Its address, for a person to open.'),
   })
   .describe('A document that matches, and whether it still stands.');

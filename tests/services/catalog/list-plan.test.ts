@@ -64,6 +64,12 @@ describe('rounds()', () => {
     ],
     ['a group that no number can be', 'BCP 14', [['ietf-rfc']]],
     ['a draft', 'draft-ietf-httpbis-semantics-19', [['ietf-draft']]],
+    ['a draft by its common name', 'SD-JWT VC', [['ietf-draft']]],
+    ['a draft by qualified name', 'IETF SD-JWT VC', [['ietf-draft']]],
+    ['a protocol edition', 'SNMPv1 (IETF)', [['ietf-rfc'], ['ietf-never-issued']]],
+    ['a missing edition of a protocol set', 'SNMPv99', [['ietf-rfc']]],
+    ['an unknown NFS version', 'IETF NFSv8', [['ietf-rfc'], ['ietf-never-issued']]],
+    ['an RFC Editor report', '[Err7138]', [['ietf-errata']]],
     ['a publisher with two lists', 'https://www.w3.org/TR/xml/', [['w3c'], ['w3c-superseded']]],
     [
       'an address that only looks like a W3C name',

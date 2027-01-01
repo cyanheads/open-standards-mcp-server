@@ -12,6 +12,7 @@ import type {
 import { compareStages, readOasisFile, stageStatus } from '../../domain/reference/oasis-files.js';
 import { canonicalUrl } from '../../domain/reference/urls.js';
 import { nameKey } from '../../domain/text.js';
+import { loadCommitteeEditions } from './oasis/committee-list.js';
 import { readTopics, topicLines } from './oasis/dita.js';
 import { readOasisHtml } from './oasis/html.js';
 import { loadOasisList } from './oasis/list.js';
@@ -350,6 +351,13 @@ export const oasisAdapter: SourceAdapter = {
   lists: [
     { id: 'oasis', bodies: ['oasis'], refreshHours: 168 },
     {
+      id: 'oasis-committee',
+      bodies: ['oasis'],
+      needs: ['oasis'],
+      refreshHours: 168,
+      deferred: true,
+    },
+    {
       id: 'oasis-errata',
       bodies: ['oasis'],
       gives: ['errata'],
@@ -359,10 +367,13 @@ export const oasisAdapter: SourceAdapter = {
       refreshHours: 168,
     },
   ],
-  loadList(id, have, io) {
+  loadList(id, have, io, base) {
     switch (id) {
       case 'oasis':
         return loadOasisList(io);
+      case 'oasis-committee':
+        if (!base) throw new Error('Committee discovery needs the OASIS approvals.');
+        return loadCommitteeEditions(base, io);
       case 'oasis-errata':
         return loadSamlErrata(have, io);
       default:

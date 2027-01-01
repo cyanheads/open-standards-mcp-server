@@ -296,7 +296,8 @@ type Versioned = Extract<ReferenceTarget, { kind: 'id' | 'series' | 'url' | 'nam
 
 /** Adds the version a suffix names. A target that has one already becomes that entry at a version of its own: `MCP 2025-11-25 @fb2bcf7`. */
 function withVersion(target: ReferenceTarget, version: string): Versioned | undefined {
-  if (target.kind === 'group' || target.kind === 'uncovered') return undefined;
+  if (target.kind === 'group' || target.kind === 'uncovered' || target.kind === 'erratum')
+    return undefined;
   if (target.version === undefined) return { ...target, version };
   if (target.kind !== 'series' || target.body === 'nist') return undefined;
   const id =
@@ -346,6 +347,18 @@ function readDocument(text: string): ParsedCitation {
         : undefined;
   if (version !== undefined) {
     const plain = version.replace(/^v(?=\d)/i, '');
+    // A protocol edition such as SSH@2 is part of its name, not a version of an RFC.
+    const edition = nameKey(`${base} ${plain}`);
+    const protocol = HAND_NAMES.get(edition.replace(/^ietf /, ''));
+    if (
+      protocol?.every(
+        (target) =>
+          (target.kind === 'id' && target.body === 'ietf') ||
+          (target.kind === 'group' && target.id.startsWith('STD')),
+      )
+    ) {
+      return { target: { kind: 'name', key: edition } };
+    }
     const known = read(unwrap(base));
     const target = known
       ? withVersion(known.target, plain)
@@ -440,6 +453,12 @@ function readLink(written: string): ParsedCitation | undefined {
   const label = words === '' ? undefined : readCitation(words);
   // Someone's own page about a standard is no address of it.
   const isElsewhere = linked?.target.kind === 'url' && urlBody(linked.target.url) === undefined;
+  if (
+    label?.target.kind === 'erratum' &&
+    (linked?.target.kind !== 'erratum' || label.target.id !== linked.target.id)
+  ) {
+    return { target: { kind: 'name', key: nameKey(written) } };
+  }
   if (!linked || isElsewhere) return label;
   if (linked.locator || !label) return { ...linked, written: url };
   if (label.locator && label.target.kind !== 'name') return label;

@@ -4,11 +4,18 @@
  */
 
 import { BODIES } from '../bodies.js';
-import type { BodyId, CatalogEntry, Locator, ReferenceTarget, Resolution } from '../model.js';
+import type {
+  BodyId,
+  CatalogEntry,
+  Erratum,
+  Locator,
+  ReferenceTarget,
+  Resolution,
+} from '../model.js';
 import { nameKey } from '../text.js';
 import { HAND_NAMES, type NameTarget, SHORT_FOR } from './names.js';
 import { type ParsedCitation, parseReference, placeOnPage } from './parse.js';
-import { urlBody, urlGuesses } from './urls.js';
+import { editorDraftKey, urlBody, urlGuesses } from './urls.js';
 import { compareVersions, ECMA_YEARLY, isoDate, lastDay } from './versions.js';
 
 /**
@@ -21,6 +28,8 @@ export interface CatalogLookup {
   address(url: string): { entry: CatalogEntry; version?: string } | undefined;
   /** By id, without regard to case. */
   entry(id: string): CatalogEntry | undefined;
+  /** An RFC Editor report, by number. */
+  erratum(id: string): Erratum | undefined;
   /** The members of `BCP14` or `SAML-2.0`, in order. Empty when there is no such group. */
   group(id: string): readonly CatalogEntry[];
   /** The highest RFC number in the index. Undefined before the index has been read. */
@@ -48,6 +57,8 @@ export type ReferenceNeed =
 
 /** What a caller has to fetch, or say, beside the resolution itself. */
 export interface ResolutionNotes {
+  /** An exact editor address, settled without consulting older publications. */
+  editorDraft?: boolean;
   /** With `not_found` for an RFC: the highest number the index has. Numbers are assigned before they are published. */
   highestRfc?: number;
   /** With `not_found`: the version no entry has. `near` then holds the versions that exist. */
@@ -85,6 +96,8 @@ const missing = (near: readonly CatalogEntry[], notes: ResolutionNotes = {}): Mi
 /** The publisher whose list can hold a target. Undefined for a name, which any can, and for an address on a host that is no publisher's. */
 export function targetBody(target: ReferenceTarget): BodyId | undefined {
   switch (target.kind) {
+    case 'erratum':
+      return 'ietf';
     case 'id':
     case 'series':
       return target.body;
@@ -448,8 +461,11 @@ function resolveUrl(
       missing([held.entry], { missingVersion: version })
     );
   }
+  const draft = catalog.group(editorDraftKey(target.url));
   const near: CatalogEntry[] = [];
   for (const { target: guess, isSame } of urlGuesses(target)) {
+    // An editor link can itself be a dated publication or a series shortlink.
+    if (draft.length > 0 && !isSame) continue;
     const isPlain =
       target.version === undefined ||
       !('version' in guess || 'body' in guess || guess.kind === 'url');
@@ -462,7 +478,7 @@ function resolveUrl(
       near.push(...result.entries);
     } else if (result.outcome === 'not_found') near.push(...result.near);
   }
-  return missing(uniqueEntries(near));
+  return draft.length > 0 ? missing(draft, { editorDraft: true }) : missing(uniqueEntries(near));
 }
 
 const uniqueEntries = (entries: readonly CatalogEntry[]) => [
@@ -478,6 +494,27 @@ const PUBLISHER_WORDS: ReadonlyMap<string, BodyId> = new Map<string, BodyId>([
   ['nist', 'nist'],
   ['oasis', 'oasis'],
 ]);
+
+const NUMBERED_NAME = /^(.+) v?(\d{1,2}(?:\.\d+)*)$/;
+
+/** The lists a hand-written name can need, including publisher-qualified names and protocol editions. */
+export function handTargets(key: string): readonly NameTarget[] | undefined {
+  const exact = HAND_NAMES.get(key);
+  if (exact) return exact;
+  const words = key.split(' ');
+  const first = PUBLISHER_WORDS.get(words[0] ?? '');
+  const body = first ?? PUBLISHER_WORDS.get(words.at(-1) ?? '');
+  const plain = body ? (first ? words.slice(1) : words.slice(0, -1)).join(' ') : key;
+  const qualified = body && HAND_NAMES.get(plain)?.filter((target) => targetBody(target) === body);
+  if (qualified?.length) return qualified;
+  const base = NUMBERED_NAME.exec(plain)?.[1];
+  const targets = base && (!body || body === 'ietf') ? HAND_NAMES.get(base) : undefined;
+  return targets?.every((t) =>
+    t.kind === 'group' ? t.id.startsWith('STD') : t.kind === 'id' && t.id.startsWith('RFC'),
+  )
+    ? targets
+    : undefined;
+}
 
 /** An Internet-Draft that is no longer in force: Expired, Replaced, Withdrawn, or published as an RFC (where `isDraft` is false). */
 const isDeadDraft = ({ body, currency, id }: CatalogEntry) =>
@@ -644,7 +681,10 @@ function resolveName(
     const parts = uniqueEntries([...own, ...inSeriesOf(entries)]);
     if (parts.length === 1) return found(parts);
     if (parts.length > 1) return { outcome: 'ambiguous', candidates: parts };
-    // `SCIM 2.0` is two RFCs, whose entries say no version. Only where each one says its own is this one missing.
+    // Protocol versions are part of the hand-written name. The RFCs themselves carry no version.
+    if (hand && entries.every((entry) => entry.id.startsWith('RFC')) && !isoDate(version)) {
+      return missing([], { missingVersion: version });
+    }
     return entries.every((entry) => entry.version !== undefined)
       ? missing(entries, { missingVersion: version })
       : { outcome: 'ambiguous', candidates: entries };
@@ -664,7 +704,7 @@ function resolveNumberedName(
   { key, version }: Extract<ReferenceTarget, { kind: 'name' }>,
   catalog: CatalogLookup,
 ): ResolvedReference | undefined {
-  const [, name, number] = /^(.+) v?(\d{1,2}(?:\.\d+)*)$/.exec(key) ?? [];
+  const [, name, number] = NUMBERED_NAME.exec(key) ?? [];
   if (version !== undefined || name === undefined || number === undefined) return undefined;
   return resolveName({ kind: 'name', key: name, version: number }, catalog);
 }
@@ -721,6 +761,11 @@ function resolveMentions(
   { mentions = [], unmentioned = '' }: ParsedCitation,
   catalog: CatalogLookup,
 ): (ResolvedReference & { mentioned?: Locator }) | undefined {
+  // Reports are separate citations even when they name the same RFC.
+  const reports = new Set(
+    mentions.flatMap(({ target }) => (target.kind === 'erratum' ? [target.id] : [])),
+  );
+  if (reports.size > 1) return missing([]);
   const results = mentions.map(({ target, locator }) => ({
     locator,
     target,
@@ -762,6 +807,24 @@ function resolveMentions(
 /** Any target but a name, which needs the words around it. */
 function resolveTarget(target: ReferenceTarget, catalog: CatalogLookup): ResolvedReference {
   switch (target.kind) {
+    case 'erratum': {
+      const erratum = catalog.erratum(target.id);
+      if (!erratum) return missing([]);
+      const entry = catalog.entry(erratum.entryId);
+      if (!entry) return { outcome: 'unavailable', body: 'IETF', near: [] };
+      const [value, ...alternatives] = erratum.sections;
+      const locator: Locator | undefined =
+        value === undefined
+          ? undefined
+          : { kind: 'number', value, ...(alternatives.length > 0 && { alternatives }) };
+      return {
+        outcome: 'found',
+        entries: [entry],
+        alsoNamed: [],
+        erratum,
+        ...(locator && { locator }),
+      };
+    }
     case 'id':
       return resolveId(target, catalog);
     case 'series':

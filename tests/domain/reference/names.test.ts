@@ -329,8 +329,8 @@ describe('HAND_NAMES', () => {
         written: name,
       });
     }
-    // All 163 existing + 85 everyday protocol + 2 Source Map + 1 OpenTelemetry keys are unique.
-    expect(HAND_NAMES.size).toBe(251);
+    // Includes 77 additional protocol names and editions.
+    expect(HAND_NAMES.size).toBe(328);
   });
 });
 

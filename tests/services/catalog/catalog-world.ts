@@ -239,7 +239,7 @@ function adapterOf(own: Publisher, clock: Clock, asked: Asked[]): SourceAdapter 
     versions,
     ...rest
   } = own;
-  const { bodies, gives, id, ids, isNamed, needs, refreshHours = 24 } = rest;
+  const { bodies, deferred, gives, id, ids, isNamed, needs, refreshHours = 24 } = rest;
   const times = new Map<string, number>();
   const note = (what: string, io: SourceIo, request?: ReadRequest): number => {
     io.signal.throwIfAborted();
@@ -256,6 +256,7 @@ function adapterOf(own: Publisher, clock: Clock, asked: Asked[]): SourceAdapter 
         id,
         bodies,
         refreshHours,
+        ...(deferred && { deferred }),
         ...(gives && { gives }),
         ...(ids && { ids }),
         ...(isNamed !== undefined && { isNamed }),

@@ -66,6 +66,8 @@ export interface Unread {
   body: BodyId;
   /** Why it could not be read. Absent: the time ran out, and it may still be on its way. */
   error?: unknown;
+  /** Separate collections that can be absent while the main list is available. */
+  list?: ListId;
   /** `page`: the publisher's page of the document. `versions`: its record of the document's versions. */
   what: 'list' | 'page' | 'versions';
 }
@@ -78,6 +80,7 @@ export type CatalogAnswer =
       alsoNamed: string[];
       /** Several when the citation names a group. */
       entries: CatalogEntry[];
+      erratum?: Erratum;
       locator?: Locator;
       /** The version the text must have, `5.2.0`, which only reading it shows: compare it with `ParsedDocument.version`. */
       textVersion?: string;
@@ -324,6 +327,7 @@ export class CatalogService {
       }
       for (const list of round) asked.add(list);
       result = this.#look(citation, asked);
+      if (result.editorDraft) break;
       if (result.outcome !== 'not_found' && result.outcome !== 'unavailable') break;
     }
     result ??= this.#look(citation, asked);
@@ -493,10 +497,21 @@ export class CatalogService {
       .filter((list) => !states.get(list)?.stamp)
       .flatMap((list) => {
         const { bodies, gives } = this.#plan.list(list);
-        if (!gives.has('entries')) return [];
+        if (!gives.has('entries') && !gives.has('errata')) return [];
         const [body] = bodies;
         const error = failures.get(list);
-        return body ? [{ what: 'list', body, ...(error !== undefined && { error }) }] : [];
+        const supplemental =
+          list === 'opentelemetry-semconv' || list === 'oasis-committee' || gives.has('errata');
+        return body
+          ? [
+              {
+                what: 'list',
+                body,
+                ...(supplemental && { list }),
+                ...(error !== undefined && { error }),
+              },
+            ]
+          : [];
       });
   }
 
@@ -628,6 +643,7 @@ export class CatalogService {
       alsoNamed,
       entries,
       unread: result.unread ? lists : [],
+      ...(result.erratum && { erratum: result.erratum }),
       ...(locator && { locator }),
     };
     const [entry] = entries;

@@ -78,7 +78,11 @@ export const standingShape = {
     .boolean()
     .optional()
     .describe('True when the publisher has not finished the document. Absent when not known.'),
-  status: z.string().describe("The document's status in its publisher's own words."),
+  status: z
+    .string()
+    .describe(
+      "The publisher's status. For OpenTelemetry, Unknown means the text has not been verified and Not stated means the text gives no overall status.",
+    ),
 };
 
 /** The fields of `standingShape`. A source outside the catalog can have no `status`, and then the field is absent. */
@@ -88,6 +92,13 @@ export const standing = <S extends string | undefined>({
   status,
 }: Pick<Currency, 'isCurrent' | 'isDraft'> & { status: S }) =>
   known({ is_current: isCurrent, is_draft: isDraft, status });
+
+/** Access describes how a call gets the text. A release tag alone cannot confirm a file. */
+export const textAccessSchema = z
+  .enum(['indexed', 'live', 'link_only'])
+  .describe(
+    'indexed: standards_search_sections searches its text. live: the server tries to read it on request, so availability can be unknown. link_only: the server cannot read its text.',
+  );
 
 const documentCardShape = {
   id: z.string().describe('The id that rows name it by, and to cite it by.'),
@@ -104,11 +115,7 @@ const documentCardShape = {
     .optional()
     .describe('When it was published: a year, a month, or a day. Absent when not known.'),
   url: z.string().describe('Its address, for a person to open.'),
-  text: z
-    .enum(['indexed', 'live', 'link_only'])
-    .describe(
-      'indexed: standards_search_sections searches its text. live: its text is read when a call asks for it. link_only: it has no text this server can read.',
-    ),
+  text: textAccessSchema,
   text_read_on: z
     .string()
     .optional()

@@ -66,12 +66,22 @@ export function whenToCallAgain(error?: unknown): string {
     : `The site takes no more requests until ${at}. Call again then.`;
 }
 
-/** For the lists that could hold another document of the name a call gave, and could not be read. */
-export const unreadListNotices = (unread: readonly { body: BodyId }[]): string[] =>
-  unread.map(
-    ({ body }) =>
-      `The ${BODIES[body].name} list could not be read. It may hold another document with this name.`,
-  );
+type UnreadList = { body: BodyId; error?: unknown; list?: string };
+
+/** An unfinished read has no failure to report. */
+export function listReadState({ body, error, list }: UnreadList): string {
+  const name =
+    list === 'opentelemetry-semconv'
+      ? 'OpenTelemetry Semantic Conventions'
+      : list === 'oasis-committee'
+        ? 'OASIS committee publications'
+        : BODIES[body].name;
+  return `The ${name} list ${error === undefined ? 'is still being read' : 'could not be read'}`;
+}
+
+/** For the lists that could hold another document of the name a call gave. */
+export const unreadListNotices = (unread: readonly UnreadList[]): string[] =>
+  unread.map((list) => `${listReadState(list)}. It may hold another document with this name.`);
 
 /** For a stored text whose publisher was to be asked whether it has changed, and didn't answer. */
 export const uncheckedText = ({
@@ -224,6 +234,9 @@ const textRules: readonly Rule[] = [
     const { entry, stored, why } = shown;
     if (accessTo(shown) !== 'link_only') return;
     const cause = why ?? stored?.error;
+    if (entry.body === 'opentelemetry' && isOlderVersion(shown) && cause === 'broken_link') {
+      return `The file for ${nameOf(shown)} was not found at this path. Check the release for an earlier path or omit the version to read the latest text.`;
+    }
     const reason = REASONS.get(cause) ?? REASONS.get('no_text');
     const next = cause === 'broken_link' ? 'Its url may still lead to it.' : 'Open the link.';
     return `${entry.id} has no text this server can read: ${reason}. ${next}`;
@@ -264,6 +277,12 @@ const unknownStatus: Rule = (shown) => {
     ...(isDraft === undefined ? ['a draft'] : []),
   ];
   if (open.length === 0) return;
+  if (shown.entry.body === 'opentelemetry' && status === 'Unknown') {
+    const why = `The status of ${nameOf(shown)} is unknown without its text.`;
+    return accessTo(shown) === 'link_only'
+      ? why
+      : `${why} Use standards_get_sections to check whether this release has the file.`;
+  }
   return `"${status}" is not a status this server knows, so it does not say whether ${nameOf(shown)} is ${open.join(' or ')}.`;
 };
 

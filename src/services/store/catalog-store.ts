@@ -358,6 +358,14 @@ export class CatalogStore {
     return new Map(rows.map(decodeEntry).map((stored) => [stored.rowid, stored]));
   }
 
+  /** The published rows of a list, without entries known only from a detail page. */
+  fromList(list: ListId): ListedEntry[] {
+    return this.#entries(
+      `${SELECT_ENTRY} WHERE e.list = ? AND e.listed = 1 ORDER BY e.rowid`,
+      list,
+    ).map(({ entry }) => entry);
+  }
+
   /** Every entry of a series, newest first. Its name is matched without regard to case. */
   bySeries(series: string): StoredEntry[] {
     return this.#entries(
@@ -421,6 +429,14 @@ export class CatalogStore {
       .map((row) => readRow(ErratumRow, row).json);
   }
 
+  /** One report by its publisher's id, independent of a document's errata page. */
+  erratum(id: string): Erratum | undefined {
+    const row = this.#database.read(() =>
+      this.#database.prepare('SELECT json FROM errata WHERE id = ?').get(id),
+    );
+    return row == null ? undefined : readRow(ErratumRow, row).json;
+  }
+
   /** How many entries the stored copy of a list has. It reads the whole table, so ask once for a refresh. */
   count(list: ListId): number {
     const row = this.#database.read(() =>
@@ -464,7 +480,11 @@ export class CatalogStore {
    * `bodies` are the publishers whose errata this copy replaces, when it has any. A group's members belong to the list that names the group.
    */
   replaceList(
-    { id: list, bodies }: { id: ListId; bodies: readonly BodyId[] },
+    {
+      id: list,
+      bodies,
+      protectedLists,
+    }: { id: ListId; bodies: readonly BodyId[]; protectedLists?: readonly ListId[] },
     { entries, load }: PreparedList,
   ): ListChange {
     const change: ListChange = { added: [], changed: [], removed: [], unmatched: [] };
@@ -503,7 +523,8 @@ export class CatalogStore {
     for (const next of waiting.values()) {
       const old = this.#oldRow(next.entry.id);
       if (old === undefined) fresh.push(next);
-      else put(old, next);
+      // A prerequisite may have acquired this id while a slow supplemental scan ran.
+      else if (!protectedLists?.includes(old.current.list)) put(old, next);
     }
     const first = this.#database.takeRowids('entries', fresh.length);
     for (const [i, next] of fresh.entries()) {

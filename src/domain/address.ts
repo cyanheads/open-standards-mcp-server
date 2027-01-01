@@ -399,6 +399,13 @@ function findHeading(index: AddressIndex, value: string, whole: string | undefin
  * A repeated heading, and an MCP number, which starts again on each page, give all of their places.
  */
 export function findAddress(index: AddressIndex, locator: Locator): Place[] {
+  if (locator.alternatives) {
+    for (const value of [locator.value, ...locator.alternatives]) {
+      const places = findAddress(index, { kind: 'number', value });
+      if (places.length > 0) return places;
+    }
+    return [];
+  }
   switch (locator.kind) {
     case 'page':
       return findPages(index, locator.value);
