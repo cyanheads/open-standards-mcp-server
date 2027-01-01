@@ -227,7 +227,7 @@ function merge(rows: readonly DefinitionRow[], asked: string): Candidate | undef
   return {
     definition: {
       ...decode(row),
-      basis: listed?.basis ?? row.basis,
+      basis: listed?.origin === 'nist-glossary' ? row.basis : (listed?.basis ?? row.basis),
       ...(definedFor !== undefined && { definedFor }),
     },
     ...(row.entry !== null && { entry: row.entry }),
@@ -245,6 +245,27 @@ const isOwned = ({ definition: { basis, definedFor } }: Candidate) =>
   basis !== 'glossary' && definedFor !== undefined;
 
 const isInText = ({ definition: { basis } }: Candidate) => basis === 'in_text';
+
+/** Only the printed label and whitespace may differ. An alias or a source status carries information the PDF lacks. */
+function nistPairKey(row: DefinitionRow): string | undefined {
+  if (
+    !row.is_wanted ||
+    row.entry === null ||
+    row.anchor !== undefined ||
+    row.defined_for !== undefined ||
+    row.source_status !== null ||
+    row.text === undefined
+  )
+    return;
+  let meaning = row.text;
+  if (row.origin === DOCUMENT && row.basis === 'terminology_section') {
+    const end = meaning.indexOf('\n');
+    if (end < 0 || meaning.slice(0, end).toLowerCase() !== row.term.toLowerCase()) return;
+    meaning = meaning.slice(end + 1);
+  } else if (row.origin !== 'nist-glossary' || row.basis !== 'glossary') return;
+  const words = meaning.trim().replace(/\s+/g, ' ');
+  return words ? JSON.stringify([row.entry, row.term.toLowerCase(), words]) : undefined;
+}
 
 /**
  * The best answer first. What says nothing but the term comes last of all, and definitions extracted from running text rank after definitions with any other basis. Among the rest: the term as it was asked for before its other forms, a published document before a draft, a term by itself before one that belongs to an interface or a property, and then the newest document. A date that is missing comes last.
@@ -407,9 +428,20 @@ export class DefinitionStore {
       .prepare(BY_KEY)
       .all({ ...parametersOf(scope), key: termKey(term) })
       .map((row) => readRow(DefinitionRow, row));
-    const places = Map.groupBy(rows, ({ rowid, entry, anchor }) =>
-      entry === null || anchor === undefined ? `${rowid}` : `${entry}#${anchor}`,
-    );
+    // A glossary entry can describe several printed occurrences. Join it to the first and keep every other location.
+    const printed = new Map<string, number>();
+    if (rows.some(({ origin }) => origin === 'nist-glossary')) {
+      for (const row of rows) {
+        if (row.origin !== DOCUMENT) continue;
+        const key = nistPairKey(row);
+        if (key && !printed.has(key)) printed.set(key, row.rowid);
+      }
+    }
+    const places = Map.groupBy(rows, (row) => {
+      if (row.entry !== null && row.anchor !== undefined) return `${row.entry}#${row.anchor}`;
+      const key = row.origin === 'nist-glossary' ? nistPairKey(row) : undefined;
+      return key ? (printed.get(key) ?? row.rowid) : row.rowid;
+    });
     const asked = normaliseText(term);
     return [...places.values()].flatMap((place) => merge(place, asked) ?? []).sort(byRank);
   }

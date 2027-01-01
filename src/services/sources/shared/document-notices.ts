@@ -228,6 +228,60 @@ export function keywordConvention(
   return { quote: passage.join('\n'), url: found.url, caseRule: caseRuleOf(passage) };
 }
 
+/** NIST expresses the meaning both as a noun ("A requirement") and as a verb ("Is required to"). */
+const MEANING =
+  /^(?:a requirement\b|is (?:required|recommended) to\b|(?:when shown in a bold font, )?(?:(?:this |the )?term (?:is )?)?(?:used to (?:indicate|express)|indicates?) (?:an? )?(?:(?:very |strong |important )*(?:requirement|recommendation)|highly desirable feature)\b)/i;
+const QUOTED_MODAL = /["“‘'] *(shall|must|should|may)(?: not)?[,]? *["”’']/gi;
+
+/** A PDF can repeat the same convention in an introduction and a glossary. Quote the first complete declaration and distinguish the words defined from those used to define them. */
+function nistConvention(sections: readonly ParsedSection[]): KeywordConvention | undefined {
+  for (const section of sections) {
+    if (NOT_DECLARING.has(section.role)) continue;
+    const words = new Set<string>();
+    const lines: string[] = [];
+    let url = section.url;
+    for (const { kind, text, page } of section.blocks) {
+      if (kind === 'code' || !/\b(?:shall|must|should|may)\b/i.test(text)) continue;
+      const before = lines.length;
+      const entries = kind === 'table' ? text.split('\n') : [text];
+      for (const entry of entries) {
+        const label = /^(shall|must|should|may)(?:\t+|\n|: )/i.exec(entry);
+        if (label?.[1] && MEANING.test(entry.slice(label[0].length))) {
+          words.add(label[1]);
+          lines.push(entry);
+        }
+      }
+      if (kind === 'paragraph' && /["“‘']/.test(text)) {
+        for (const [start, end] of splitSentences(text)) {
+          const sentence = text.slice(start, end);
+          const named = Array.from(sentence.matchAll(QUOTED_MODAL), ([, word]) => word);
+          if (!named.length || NOT_NORMATIVE.test(sentence)) continue;
+          if (/\bconvey assumptions\b/i.test(sentence)) {
+            lines.push(sentence);
+            continue;
+          }
+          const explained =
+            /^the terms? [“"‘'](?:shall|should|must|may)\b.{0,60} indicates?\b/i.test(sentence);
+          const stated =
+            /\b(?:requirements?|recommendations?|recommended augmentations)\b/i.test(sentence) &&
+            /\b(?:are indicated by|uses? .{0,90} to indicate|is used (?:when|for))\b/i.test(
+              sentence,
+            );
+          if (!explained && !stated) continue;
+          for (const word of named) if (word) words.add(word);
+          lines.push(sentence);
+        }
+      }
+      if (before === 0 && lines.length && page !== undefined)
+        url = `${section.url.split('#', 1)[0]}#page=${page}`;
+    }
+    if ([...words].some((word) => /^(?:shall|must|should)$/i.test(word))) {
+      return { url, quote: lines.join('\n'), words: [...words], caseRule: caseRuleOf(lines) };
+    }
+  }
+  return undefined;
+}
+
 /** `Copyright (c) 2022 …`, `© 2024 …`. A sentence about copyright has neither a sign nor a year near its start. */
 const isCopyrightLine = (line: string) =>
   /^\s*(?:copyright\b|©|\(c\)\s)/i.test(line) &&
@@ -272,8 +326,12 @@ const asPrinted = (blocks: readonly Block[]) =>
  *
  * @param sections The whole document.
  */
-export function documentNotices(sections: readonly ParsedSection[]): DocumentNotices {
-  const convention = keywordConvention(sections);
+export function documentNotices(
+  sections: readonly ParsedSection[],
+  publisher?: 'nist',
+): DocumentNotices {
+  const convention =
+    (publisher === 'nist' && nistConvention(sections)) || keywordConvention(sections);
   let holders: Block[] = [];
   const legalIds = new Set<string>();
   const legal: string[] = [];

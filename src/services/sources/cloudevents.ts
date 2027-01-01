@@ -309,7 +309,7 @@ async function statedChanges(
 
 /** The CloudEvents documents. A release never changes, and the version of a draft, or of a document without versions, is a commit. */
 export const cloudeventsAdapter: SourceAdapter = {
-  parserVersion: 1,
+  parserVersion: 2,
   lists: [{ id: 'cloudevents', bodies: ['cloudevents'], refreshHours: 24 }],
   loadList: (_id, have, io) => loadDocuments(have, io),
   read(request, io) {

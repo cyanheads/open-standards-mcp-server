@@ -11,6 +11,8 @@ import type { Definition } from '../../../../src/domain/model.js';
 import { standardsFindDefinitions } from '../../../../src/mcp-server/tools/definitions/standards-find-definitions.tool.js';
 import { standardsGetSections } from '../../../../src/mcp-server/tools/definitions/standards-get-sections.tool.js';
 import { standardsSearchSections } from '../../../../src/mcp-server/tools/definitions/standards-search-sections.tool.js';
+import { readMarkdown } from '../../../../src/services/sources/shared/markdown-reader.js';
+import { fixtureText } from '../../../helpers/fixtures.js';
 import { type Answer, call, expectPieces, href, refusal } from '../read-back.js';
 import { shelf } from '../shelf.js';
 import {
@@ -315,6 +317,73 @@ describe('a result', () => {
     const { document = '', anchor = '' } = s.definitions[0] ?? {};
     const read = await call(standardsGetSections, { document, sections: [anchor] });
     expect(read.text).toContain('Assert: it is a request.');
+  });
+
+  it('compares the complete PDF wording before paging, including lists and trailing notes', async () => {
+    const lists = library();
+    Object.assign(lists.nist?.texts ?? {}, {
+      'SP800-207': textOf('SP800-207', [
+        section('B', 'Glossary', [
+          {
+            kind: 'definition',
+            terms: ['Zero Trust'],
+            text: 'Zero Trust\nA collection of concepts.',
+            page: 18,
+          },
+          { kind: 'definition', terms: ['component'], text: 'component\nIncludes:', page: 19 },
+          { kind: 'list_item', text: 'A server.', page: 19 },
+          { kind: 'note', text: 'Note: More can follow.', page: 19 },
+          { kind: 'definition', terms: ['other'], text: 'other\nMore.', page: 19 },
+        ]),
+      ]),
+    });
+    lists['nist-glossary']?.definitions?.push(
+      glossary('component', 'Includes:', { entryId: 'SP800-207' }),
+    );
+    await startTools(lists);
+    const documents = ['SP 800-207'];
+    const { s } = await find({ term: 'zero trust', documents, limit: 1 });
+    expect(s.total).toBe(1);
+    expect(s.definitions[0]).toMatchObject({
+      page: 18,
+      section: 'B',
+      basis: 'terminology_section',
+    });
+    const pair = await find({ term: 'component', documents });
+    expect(pair.s.total).toBe(2);
+    expect(pair.s.definitions.map((row) => row.text)).toContain(
+      'component\nIncludes:\nA server.\nNote: More can follow.',
+    );
+  });
+
+  it('indexes the OpenTelemetry glossary by term and leaves out the category introductions', async () => {
+    const id = 'OTEL-GLOSSARY';
+    const url =
+      'https://github.com/open-telemetry/opentelemetry-specification/blob/v1.64.0/specification/glossary.md';
+    const sections = readMarkdown(
+      [{ url, isMdx: false, text: fixtureText('opentelemetry/glossary.md') }],
+      'github',
+    );
+    await startTools({
+      opentelemetry: {
+        bodies: ['opentelemetry'],
+        entries: [listed('opentelemetry', id, 'Glossary', { status: 'Stable' })],
+        texts: { [id]: textOf(id, sections) },
+      },
+    });
+    await stock(id);
+    for (const [term, slug] of [
+      ['Application Owner', 'application-owner'],
+      ['Log Record', 'log-record'],
+      ['Profiling', 'profiling'],
+    ] as const) {
+      const { s } = await find({ term, bodies: ['opentelemetry'] });
+      expect(s.definitions).toMatchObject([
+        { term, section: slug, url: `${url}#${slug}`, basis: 'terminology_section' },
+      ]);
+    }
+    const { s } = await find({ term: 'Profiles', documents: [id] });
+    expect(s.definitions.map((row) => row.term)).toEqual(['Profile']);
   });
 
   it('gives the page of a PDF, and warns of it', async () => {

@@ -5,10 +5,11 @@
 
 import type { Block, ParsedSection, SourceStamp } from '../../../domain/model.js';
 import { nameKey } from '../../../domain/text.js';
+import type { TextBlock } from '../shared/pdf/page-block.js';
 import { MOST_BYTES, readPdf } from '../shared/pdf-reader.js';
 import type { ReadResult, SourceIo } from '../source-adapter.js';
 
-const DEFINES = /\b(?:glossary|definitions|terms|acronyms|abbreviations|symbols)\b/i;
+const DEFINES = /\b(?:glossary|terminology|definitions|terms|acronyms|abbreviations|symbols)\b/i;
 /** `Term` and `Definition` above the columns. Some files mark a first row as a header when it is a definition. */
 const COLUMN_NAME =
   /^(?:terms?|acronyms?|abbreviations?|symbols?|definitions?|meanings?|descriptions?|expansions?)$/i;
@@ -22,52 +23,130 @@ const REQUIREMENT_TAIL =
 const REQUIREMENT_DISCUSSION = /^(?:DISCUSSION|PROTECTION STRATEGY|ADVERSARY EFFECTS)$/i;
 
 /** The rows of a table that has text in two columns throughout, whatever others are empty from top to bottom. Undefined for any other. */
-function pairsIn({ kind, text }: Block): [term: string, meaning: string][] | undefined {
-  if (kind !== 'table') return undefined;
-  const pairs: [string, string][] = [];
+function pairsIn({ kind, text, page }: Block, rowPages?: number[]) {
+  if (kind !== 'table') return;
+  const pairs = [];
   const rows = text.split('\n').map((row) => row.split('\t'));
   const used = new Set(
     rows.flatMap((cells) => cells.flatMap((cell, i) => (cell.trim() ? [i] : []))),
   );
   const isTwoWide = rows.every((cells) => cells.length === 2);
-  for (const row of rows) {
+  for (const [i, row] of rows.entries()) {
     const [term, meaning, ...more] = isTwoWide ? row : row.filter((_, i) => used.has(i));
-    if (term === undefined || meaning === undefined || more.length > 0) return undefined;
-    pairs.push([term.trim(), meaning.trim()]);
+    if (term === undefined || meaning === undefined || more.length > 0) return;
+    pairs.push({ term: term.trim(), meaning: meaning.trim(), page: rowPages?.[i] ?? page });
   }
-  const [first = []] = pairs;
-  return first.every((cell) => COLUMN_NAME.test(cell)) ? pairs.slice(1) : pairs;
+  const [first] = pairs;
+  return first && COLUMN_NAME.test(first.term) && COLUMN_NAME.test(first.meaning)
+    ? pairs.slice(1)
+    : pairs;
 }
 
 /** `[OMB A-130]` after a term. The brackets of a symbol, as in `x [i]`, hold less. */
 const CITATION = /^ \[[^[\]]{4,}\][,;]?$/;
 
 /** The definition in one row. The documents it was taken from stand under the term, `adequate security [OMB A-130]`, and are no part of it. */
-function definitionOf(cell: string, meaning: string): Pick<Block, 'terms' | 'text'> {
+function definitionOf(
+  cell: string,
+  meaning: string,
+  citation = CITATION,
+): Pick<Block, 'terms' | 'text'> {
   // A first row without a term goes on with something the reader placed elsewhere.
   if (cell === '') return { text: meaning };
   let end = cell.length;
   for (let at = cell.lastIndexOf(' ['); at > 0; at = cell.lastIndexOf(' [', at - 1)) {
-    if (!CITATION.test(cell.slice(at, end))) break;
+    if (!citation.test(cell.slice(at, end))) break;
     end = at;
   }
   const term = cell.slice(0, end);
   return { terms: [term], text: `${term}\n${`${cell.slice(end)} ${meaning}`.trim()}`.trim() };
 }
 
+const PAIRED = /^(?:glossary|terms and definitions|definitions|terminology)\b/i;
+
+/** Some pages of SP 800-171r3 put all the text in one tag. A full blank line before a label and normal leading after it separate the pairs. Split before joining across pages. */
+const splitGlossary = (heading: string, block: TextBlock): TextBlock[] => {
+  const { lines } = block;
+  if (lines.length < 3 || !PAIRED.test(heading)) return [block];
+  const parts = [];
+  let start = 0;
+  for (let i = 1; i + 1 < lines.length; i++) {
+    const above = lines[i - 1];
+    const label = lines[i];
+    const below = lines[i + 1];
+    if (!above || !label || !below) continue;
+    const gap = above.baseline - label.baseline;
+    const leading = label.baseline - below.baseline;
+    if (
+      gap < 2 * label.size ||
+      leading <= 0 ||
+      leading > 1.6 * label.size ||
+      Math.abs(label.start - below.start) > 3 ||
+      !/[.\]]$/.test(above.text) ||
+      !/^[\p{L}\p{N}][\p{L}\p{N} ()-]*$/u.test(label.text)
+    )
+      continue;
+    parts.push({ ...block, lines: lines.slice(start, i) }, { ...block, lines: [label] });
+    start = i + 1;
+  }
+  return start ? [...parts, { ...block, lines: lines.slice(start) }] : [block];
+};
+
+/** Separately tagged terms and meanings. Run-in prose, source fragments and introductory captions aren't terms. */
+function paragraphTerm(
+  previous: Block | undefined,
+  label: Block,
+  next: Block | undefined,
+): Block | undefined {
+  if (label.kind !== 'paragraph' || !next) return;
+  // An unpunctuated value can finish a scale such as AAL1 to AAL3 immediately before run-in prose.
+  if (previous?.kind === 'paragraph' && /^[\p{L}\p{N} -]+$/u.test(previous.text)) return;
+  const listed = next.kind === 'list_item';
+  if (
+    !listed &&
+    (next.kind !== 'paragraph' || !/[.:–—]/.test(next.text) || /^[.[]/.test(next.text))
+  )
+    return;
+  // Glossary paragraphs also use short reference numbers. In symbol tables these can be indices.
+  const pair = definitionOf(label.text, listed ? '' : next.text, /^ \[(?:\d+|[^[\]]{4,})\][,;]?$/);
+  const term = pair.terms?.[0];
+  if (
+    !term ||
+    !/^[\p{L}\p{N}(]/u.test(term) ||
+    /[.:;!?[\]–—]/.test(term) ||
+    /(?:\bterms and definitions$|^note\s*\d*$|^\([ivxlcdm]+\) )/i.test(term)
+  )
+    return;
+  return { ...label, kind: 'definition', ...pair };
+}
+
 /** The blocks of a glossary with a definition for each row of its tables. A row without a term goes on with the one above it, which can be in the table of the page before. */
-function withDefinitions(blocks: readonly Block[]): Block[] {
+function withDefinitions(
+  { blocks, heading }: ParsedSection,
+  rowPages: ReadonlyMap<Block, number[]>,
+): Block[] {
   const made: Block[] = [];
+  const paired = PAIRED.test(heading);
   let open: Block | undefined;
-  for (const block of blocks) {
-    const pairs = pairsIn(block);
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    if (!block) continue;
+    const next = blocks[i + 1];
+    const term = paired && paragraphTerm(made.at(-1), block, next);
+    if (term) {
+      made.push(term);
+      if (next?.kind === 'paragraph') i++;
+      open = undefined;
+      continue;
+    }
+    const pairs = pairsIn(block, rowPages.get(block));
     if (!pairs) {
       made.push(block);
       // A footnote can stand between the two halves of a table.
       if (block.kind !== 'note') open = undefined;
       continue;
     }
-    for (const [term, meaning] of pairs) {
+    for (const { term, meaning, page } of pairs) {
       if (term === '' && open) {
         const isWhole = '.;:'.includes(open.text.at(-1) ?? '');
         if (meaning !== '') open.text += `${isWhole ? '\n' : ' '}${meaning}`;
@@ -76,7 +155,7 @@ function withDefinitions(blocks: readonly Block[]): Block[] {
       open = {
         kind: 'definition',
         ...definitionOf(term, meaning),
-        ...(block.page !== undefined && { page: block.page }),
+        ...(page !== undefined && { page }),
       };
       made.push(open);
     }
@@ -254,11 +333,18 @@ export async function readPublicationText(
     case 'too_large':
       return { state: 'unreadable', why: 'too_large' };
     case 'ok': {
-      const reading = await readPdf({ bytes: answer.body, signal: io.signal, url });
+      const rowPages = new Map<Block, number[]>();
+      const reading = await readPdf({
+        bytes: answer.body,
+        rowPages,
+        signal: io.signal,
+        splitParagraph: splitGlossary,
+        url,
+      });
       if (reading.state === 'unreadable') return reading;
       const withGlossaries = reading.sections.map((section) =>
         DEFINES.test(section.heading)
-          ? { ...section, blocks: withDefinitions(section.blocks) }
+          ? { ...section, blocks: withDefinitions(section, rowPages) }
           : section,
       );
       const sections = withSecurityRequirements(withFipsAnnouncement(withGlossaries, url), url);

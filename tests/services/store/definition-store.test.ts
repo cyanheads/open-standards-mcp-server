@@ -105,6 +105,55 @@ const stored = () =>
       .map((row) => [Number(row.rowid), row.term, row.text, row.origin]),
   );
 
+describe('NIST definitions also in the glossary', () => {
+  const entryId = 'SP800-63';
+  const listedTerm = define('round key', { entryId, basis: 'glossary', text: 'A word.' });
+  const own = define('Round key', {
+    entryId,
+    basis: 'terminology_section',
+    sectionId: 'B',
+    text: 'Round key\nA   word.',
+  });
+
+  it('keeps a named-only document out of an index search and prefers it in a named search', async () => {
+    await putDocument(entryId, 'named', own);
+    await putList('nist-glossary', listedTerm);
+    expect(find('round key').definitions).toEqual([{ entry: 5, definition: listedTerm }]);
+    const page = find('Round keys', { entries: [5] }, 1);
+    expect(page.definitions).toEqual([{ entry: 5, definition: own }]);
+    expect(page.total).toBe(1);
+    expect(page.next).toBeUndefined();
+  });
+
+  it('counts both row numbers in the walk and leaves a second location on the next page', async () => {
+    await putList('nist-glossary', listedTerm);
+    await putDocument(entryId, 'index', own, { ...own, sectionId: 'C' });
+    const page = find('round key', EVERYWHERE, 1);
+    expect(page).toMatchObject({ total: 2, rowSum: 6, next: { returned: [1, 2] } });
+    await putList('nist-glossary', { ...listedTerm, text: 'New.' });
+    const next = find('round key', EVERYWHERE, 1, page.next);
+    expect(next.definitions[0]?.definition.sectionId).toBe('C');
+    expect(next.next).toBeUndefined();
+  });
+
+  it.each([
+    { text: 'A word' },
+    { text: 'A Word.' },
+    { text: 'Aword.' },
+    { text: 'A $word$.' },
+    { definedFor: 'key' },
+    { term: 'round-key' },
+    { sourceStatus: 'Withdrawn' as const },
+  ])('preserves distinct readings %j', async (change) => {
+    await putDocument(entryId, 'index', own);
+    await putList('nist-glossary', { ...listedTerm, ...change });
+    expect(find('round key').total).toBe(2);
+    expect(find('round key', { ...EVERYWHERE, includeSuperseded: false }).supersededMatches).toBe(
+      'sourceStatus' in change ? 1 : 0,
+    );
+  });
+});
+
 describe('the spelling of a term', () => {
   it.each<[string, { stored: string; asked: string[]; not: string[] }]>([
     [

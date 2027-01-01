@@ -104,8 +104,9 @@ export function keywordRule(
 ): (keyword: KeywordMatch) => boolean {
   if (convention === undefined) return ({ describes }) => !describes;
   const { caseRule, quote } = convention;
-  const words = caseRule === 'any' ? quote.matchAll(KEYWORD) : [];
-  const named = new Set(Array.from(words, ([written]) => plainForm(written)));
+  if (caseRule === 'upper') return ({ upper }) => upper;
+  const words = convention.words ?? Array.from(quote.matchAll(KEYWORD), ([written]) => written);
+  const named = new Set(words.map(plainForm));
   return ({ describes, text, upper }) => upper || (!describes && named.has(plainForm(text)));
 }
 

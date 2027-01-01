@@ -187,7 +187,7 @@ async function statedChanges(
 
 /** The OCI specifications. A release never changes, and the version of a draft is a commit. */
 export const ociAdapter: SourceAdapter = {
-  parserVersion: 1,
+  parserVersion: 2,
   lists: [{ id: 'oci', bodies: ['oci'], refreshHours: 24 }],
   loadList: (_id, have, io) => loadSpecifications(have, io),
   read(request, io) {

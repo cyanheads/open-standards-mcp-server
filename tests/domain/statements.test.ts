@@ -777,6 +777,23 @@ describe('success criteria', () => {
 });
 
 describe('documentDefinitions', () => {
+  it('links PDF definitions to the page of the term, keeping explicit anchors', () => {
+    const url = 'https://example.org/spec.pdf';
+    const terms = section(
+      '2.1',
+      [
+        definition(['shall'], 'A requirement.', { page: 13 }),
+        definition(['should'], 'A recommendation.', { page: 13, anchor: 'recommendation' }),
+      ],
+      { heading: 'Glossary', url: `${url}#page=11` },
+    );
+    const document = { ...documentOf([terms]), entryId: 'FIPS203' };
+    expect(documentDefinitions(document).map((row) => row.url)).toEqual([
+      `${url}#page=13`,
+      `${url}#recommendation`,
+    ]);
+  });
+
   const summary = (sections: ParsedSection[]) =>
     documentDefinitions(documentOf(sections)).map((d) => [d.sectionId, d.term, d.basis, d.url]);
 
@@ -843,6 +860,20 @@ describe('documentDefinitions', () => {
   ])('takes the heading %s for one over terms: %s', (heading, isTerminology) => {
     const sections = [section('1', [definition(['TTL'], 'A number.')], { heading })];
     expect(summary(sections)).toHaveLength(isTerminology ? 1 : 0);
+  });
+
+  it('leaves a separate PDF note outside the definition on other publishers', () => {
+    const sections = [
+      section(
+        '1',
+        [
+          definition(['TTL'], 'A number.', { page: 1 }),
+          { kind: 'note', text: 'Note: See also DNS.', page: 1 },
+        ],
+        { heading: 'Glossary' },
+      ),
+    ];
+    expect(documentDefinitions(documentOf(sections))[0]?.text).toBe('TTL\nA number.');
   });
 
   it('gives a term that is both marked and listed once, as marked', () => {

@@ -11,6 +11,7 @@ import type { KeywordConvention, ParsedDocument } from '../../../../src/domain/m
 import { standardsGetSections } from '../../../../src/mcp-server/tools/definitions/standards-get-sections.tool.js';
 import { standardsListRequirements } from '../../../../src/mcp-server/tools/definitions/standards-list-requirements.tool.js';
 import { standardsSearchSections } from '../../../../src/mcp-server/tools/definitions/standards-search-sections.tool.js';
+import { documentNotices } from '../../../../src/services/sources/shared/document-notices.js';
 import { type Got, type Input, list, texts } from '../list-requirements.js';
 import { call, refusal } from '../read-back.js';
 import { alone, GENERAL_HINTS, read, ids as sectionIds } from '../read-sections.js';
@@ -58,6 +59,20 @@ const marks = (got: Got) =>
 const ALL = ['alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf', 'hotel'];
 
 describe('a requirement', () => {
+  it('counts only the words defined by a single NIST glossary row', async () => {
+    const quote = 'Shall\nA requirement that must be fulfilled. Shall may be coupled with not.';
+    const sections = [
+      section('1', 'Definitions', [
+        { kind: 'definition', terms: ['Shall'], text: quote, page: 2 },
+        'A client may wait. It shall reply.',
+      ]),
+    ];
+    await start(textOf('RFC1', sections, documentNotices(sections, 'nist')));
+    const { s } = await list({ document: 'RFC 1' });
+    expect(s.convention).toMatchObject({ declared: true, quote, lowercase_counts: true });
+    expect(s.statements).toMatchObject([{ basis: 'keyword', keywords: ['shall'] }]);
+    expect(s.not_listed).toContainEqual(expect.objectContaining({ reason: 'lowercase_keywords' }));
+  });
   it('has its words, what it asks for, where it stands, and the way the document defines its keywords', async () => {
     await start();
 

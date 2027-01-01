@@ -498,11 +498,35 @@ function readPage(
     sections.push(section);
     open.push(current);
   }
+  if (pageId === undefined && TERMINOLOGY.test(title.replace(/[.:]$/, ''))) {
+    markGlossary(sections);
+  }
   markInformative(sections);
   return sections;
 }
 
 const isProse = ({ kind }: Block) => kind !== 'code' && kind !== 'table';
+
+/** The main title has no place in the outline. A heading with term children is a category, even when it introduces them with prose. */
+function markGlossary(sections: readonly ParsedSection[]): void {
+  const auxiliary =
+    /^(?:examples?|counterexamples?|notes?|contents|table of contents|navigation|introduction|overview|see also|references)\b/i;
+  const categories = new Set<string>();
+  const terms = sections.filter(({ heading, level, parent, role }) => {
+    if (role !== 'body' || level > 2 || auxiliary.test(heading)) return false;
+    if (parent !== undefined) categories.add(parent);
+    return true;
+  });
+  const roots = new Set(terms.filter(({ level }) => level === 1).map(({ id }) => id));
+  for (const section of terms) {
+    if (categories.has(section.id) || (section.parent && !roots.has(section.parent))) continue;
+    const first = section.blocks[0];
+    if (first?.kind !== 'paragraph' || first.label !== undefined) continue;
+    section.terminology = true;
+    first.kind = 'definition';
+    first.terms = [section.heading];
+  }
+}
 
 /** Marks the sections that say they are information only, and what is under them. */
 function markInformative(sections: readonly ParsedSection[]): void {

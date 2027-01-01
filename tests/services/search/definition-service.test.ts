@@ -68,6 +68,51 @@ const rowsOf = ({ definitions }: DefinitionResults) =>
   );
 
 describe('whose definitions there are', () => {
+  it('compares the complete wording across pages and preserves the opening page and PDF address', async () => {
+    const entryId = 'SP800-66r2';
+    const world = await searchWorld({
+      nist: { bodies: ['nist'], entries: [listed('nist', entryId)] },
+      'nist-glossary': {
+        bodies: ['nist'],
+        gives: ['definitions'],
+        needs: ['nist'],
+        definitions: [
+          glossary('A plan: First. Second. Note: Full wording.', { term: 'Health plan', entryId }),
+          glossary('A plan: First. Second.', { term: 'health plan', entryId }),
+        ],
+      },
+    });
+    await world.list();
+    const url = 'https://nist.test/a.pdf#page=6';
+    await world.store(entryId, [
+      section(
+        'B',
+        'Glossary',
+        [
+          { kind: 'definition', terms: ['health plan'], text: 'health plan\nA plan:', page: 7 },
+          { kind: 'list_item', text: 'First.', page: 7 },
+          { kind: 'list_item', text: 'Second.', page: 8 },
+          { kind: 'paragraph', text: 'Note: Full wording.', page: 8 },
+          { kind: 'definition', terms: ['user'], text: 'user\nA person.', page: 8 },
+        ],
+        { url },
+      ),
+    ]);
+    const result = await world.define({ term: 'health plan' });
+    expect(result.total).toBe(2);
+    expect(result.definitions).toContainEqual(
+      expect.objectContaining({
+        page: 7,
+        definition: expect.objectContaining({
+          url: 'https://nist.test/a.pdf#page=7',
+          sectionId: 'B',
+          basis: 'terminology_section',
+          text: 'health plan\nA plan:\nFirst.\nSecond.\nNote: Full wording.',
+        }),
+      }),
+    );
+  });
+
   const start = async () => {
     const world = await searchWorld({
       ietf: {

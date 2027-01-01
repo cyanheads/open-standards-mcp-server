@@ -208,6 +208,15 @@ describe('keywordRule', () => {
     ).toEqual(['must', 'recommended']);
   });
 
+  it('counts declared terms without incidental verbs from their meanings', () => {
+    const quote = 'Shall\nA requirement that must be fulfilled. Shall may be coupled with not.';
+    expect(counted({ quote, words: ['Shall'], url: '', caseRule: 'any' }, text)).toEqual([
+      'MUST',
+      'shall not',
+      'OPTIONAL',
+    ]);
+  });
+
   it('never counts a word about a noun, even one that the convention names', () => {
     const quote = 'The key words "REQUIRED" and "OPTIONAL" are to be read as in RFC 2119.';
     expect(

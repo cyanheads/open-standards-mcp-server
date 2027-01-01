@@ -70,6 +70,8 @@ export interface TableBlock extends OnPages {
     cells: TextLine[][];
     /** The row's place in the whole table. */
     index: number;
+    /** Where this row starts, when appended from a later page. */
+    page?: number;
   }[];
   /** How many rows the whole table has. */
   rowsInTree: number;

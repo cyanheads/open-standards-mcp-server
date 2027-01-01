@@ -118,20 +118,20 @@ function addLines(block: TextBlock, { ids, lastPage, lines }: TextBlock): void {
 }
 
 /** Adds the rows of the next page. The row that the page break divides is one row again. */
-function addRows(table: TableBlock, { ids, lastPage, rows, spans }: TableBlock): void {
+function addRows(table: TableBlock, { ids, page, lastPage, rows, spans }: TableBlock): void {
   const last = table.rows.at(-1);
   const [first] = rows;
   const isDivided = last !== undefined && first !== undefined && last.index === first.index;
   if (isDivided) {
     table.rows[table.rows.length - 1] = {
-      index: last.index,
+      ...last,
       cells: Array.from({ length: Math.max(last.cells.length, first.cells.length) }, (_, i) => [
         ...(last.cells[i] ?? []),
         ...(first.cells[i] ?? []),
       ]),
     };
   }
-  for (const row of isDivided ? rows.slice(1) : rows) table.rows.push(row);
+  for (const row of isDivided ? rows.slice(1) : rows) table.rows.push({ page, ...row });
   table.lastPage = lastPage;
   if (ids) table.ids = [...(table.ids ?? []), ...ids];
   if (spans && !table.spans) table.spans = spans;

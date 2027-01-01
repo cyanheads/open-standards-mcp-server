@@ -17,11 +17,11 @@ import { readOutline } from './pdf/outline.js';
 import { readPageContent } from './pdf/page-content.js';
 import { readFontStyles } from './pdf/page-rows.js';
 import { readPageRules } from './pdf/page-rules.js';
-import { buildSections } from './pdf/sections.js';
+import { buildSections, type SectionLayout } from './pdf/sections.js';
 import { readTaggedPage } from './pdf/tagged-page.js';
 import { type PdfLayout, readUntaggedPages, type UntaggedPage } from './pdf/untagged-page.js';
 
-export interface PdfFile {
+export interface PdfFile extends SectionLayout {
   /** The reader takes them over: the array is empty afterwards. */
   bytes: Uint8Array;
   /** What the publisher's files without tags have in common. It says nothing about one that is read by its tags. */
@@ -178,7 +178,7 @@ async function readDocument(document: PDFDocumentProxy, file: PdfFile): Promise<
     const listed = findHeadings(blocks, [], omitsUsualParts);
     if (listed.length > headings.length) headings = listed;
   }
-  const sections = buildSections(blocks, headings, file.url);
+  const sections = buildSections(blocks, headings, file.url, file);
   return sections.length > 0
     ? { state: 'read', sections }
     : { state: 'unreadable', why: 'no_text' };

@@ -146,9 +146,9 @@ function codeText({ lines }: TextBlock): string {
 const SOFT_HYPHEN = String.fromCodePoint(0xad);
 
 /** The rows of a table, each whole: FIPS 197 has a row for every printed line of its glossary, and words go on from one to the next. */
-function wholeRows(rows: TableBlock['rows']): { cells: TextLine[][]; indices: number[] }[] {
-  const whole: { cells: TextLine[][]; indices: number[] }[] = [];
-  for (const { cells, index } of rows) {
+function wholeRows({ rows, page }: TableBlock) {
+  const whole: { cells: TextLine[][]; indices: number[]; page: number }[] = [];
+  for (const { cells, index, page: start = page } of rows) {
     const above = whole.at(-1);
     const isRest = cells.every(
       (lines, i) =>
@@ -157,7 +157,7 @@ function wholeRows(rows: TableBlock['rows']): { cells: TextLine[][]; indices: nu
     if (above && isRest) {
       for (const [i, lines] of cells.entries()) above.cells[i]?.push(...lines);
       above.indices.push(index);
-    } else whole.push({ cells: cells.map((lines) => [...lines]), indices: [index] });
+    } else whole.push({ cells: cells.map((lines) => [...lines]), indices: [index], page: start });
   }
   return whole;
 }
@@ -190,15 +190,19 @@ function mergedCellsOf(
   return merged;
 }
 
-function toBlock(block: PageBlock, hyphens: HyphenRule): Block | undefined {
+function toBlock(
+  block: PageBlock,
+  hyphens: HyphenRule,
+  rowPages?: Map<Block, number[]>,
+): Block | undefined {
   const { ids, page } = block;
   if (block.kind === 'table') {
-    const whole = wholeRows(block.rows);
+    const whole = wholeRows(block);
     const text = whole
       .map(({ cells }) => cells.map((lines) => joinLines(lines, hyphens)).join('\t'))
       .join('\n');
     const mergedCells = mergedCellsOf(whole, block.spans);
-    return {
+    const table: Block = {
       kind: 'table',
       headerRows: block.headerRows,
       page,
@@ -206,6 +210,12 @@ function toBlock(block: PageBlock, hyphens: HyphenRule): Block | undefined {
       ...(mergedCells.length > 0 && { mergedCells }),
       ...(ids && { ids }),
     };
+    if (block.lastPage !== page)
+      rowPages?.set(
+        table,
+        whole.map((row) => row.page),
+      );
+    return table;
   }
   const text = block.kind === 'code' ? codeText(block) : plainText(block, hyphens);
   const { depth, kind, marker, term } = block;
@@ -256,11 +266,20 @@ function assignIds(drafts: readonly Draft[]): Map<Draft, string> {
   return ids;
 }
 
+/** Layout information a publisher's reader uses before the text is stored. */
+export interface SectionLayout {
+  /** For readers that cite individual rows of a multi-page table. */
+  rowPages?: Map<Block, number[]>;
+  /** Recover paragraph boundaries while lines still have their positions. */
+  splitParagraph?: (heading: string, block: TextBlock) => TextBlock[];
+}
+
 /** Builds every section of a document, in its order. `url` is the address of the file. */
 export function buildSections(
   blocks: readonly PageBlock[],
   headings: readonly FoundHeading[],
   url: string,
+  { rowPages, splitParagraph }: SectionLayout = {},
 ): ParsedSection[] {
   const hyphens = hyphenRule(blocks);
   const drafts = separateContents(cutSections(blocks, headings, hyphens), hyphens);
@@ -270,8 +289,13 @@ export function buildSections(
   const open: ParsedSection[] = [];
   return drafts.map((draft) => {
     const { heading, isBeforeContents, level, number, page } = draft;
-    const read = placeItems(joinBlocks(draft.blocks, ends)).flatMap(
-      (block) => toBlock(block, hyphens) ?? [],
+    const parts = splitParagraph
+      ? draft.blocks.flatMap<PageBlock>((block) =>
+          block.kind === 'paragraph' ? splitParagraph(heading, block) : block,
+        )
+      : draft.blocks;
+    const read = placeItems(joinBlocks(parts, ends)).flatMap(
+      (block) => toBlock(block, hyphens, rowPages) ?? [],
     );
     while ((open.at(-1)?.level ?? 0) >= level) open.pop();
     const parent = open.at(-1);

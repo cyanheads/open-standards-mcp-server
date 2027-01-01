@@ -266,6 +266,7 @@ class Extraction {
   /** What gives no statement, in the order it is read. */
   readonly leftOut: LeftOut[] = [];
   readonly #document: ParsedDocument;
+  readonly #declarations: ReadonlySet<string> | undefined;
   readonly #sections: ReadonlyMap<string, ParsedSection>;
   readonly #isCounted: (keyword: KeywordMatch) => boolean;
   readonly #hasCriteria: boolean;
@@ -274,6 +275,8 @@ class Extraction {
 
   constructor(document: ParsedDocument) {
     this.#document = document;
+    if (document.convention?.words)
+      this.#declarations = new Set(document.convention.quote.split('\n'));
     this.#sections = new Map(document.sections.map((section) => [section.id, section]));
     this.#isCounted = keywordRule(document.convention);
     this.#hasCriteria = document.sections.some((s) => s.conformanceLevel !== undefined);
@@ -426,6 +429,16 @@ class Extraction {
     let lastDraft: Draft | undefined;
     let ownDrafts = 0;
     let convention: ReturnType<typeof conventionRange> | null = null;
+    const declared = this.#declarations;
+    const rows: Range[] = [];
+    if (declared && block.kind === 'table') {
+      let offset = 0;
+      for (const row of block.text.split('\n')) {
+        if (declared.has(row)) rows.push([offset, offset + row.length]);
+        offset += row.length + 1;
+      }
+    }
+    const isDeclaration = coverOf(rows);
     for (const [i, unit] of units.entries()) {
       const sentence = text.slice(unit.start, unit.end);
       const whole = () => [...context, ...unit.context, sentence].join('\n');
@@ -441,7 +454,16 @@ class Extraction {
       if (keywords.length > 0 && convention === null) {
         convention = conventionRange(block, this.#document.convention?.quote);
       }
-      if (keywords.length > 0 && convention && isIn(unit.start, convention)) {
+      if (
+        keywords.length > 0 &&
+        ((convention && isIn(unit.start, convention)) ||
+          isDeclaration(unit.start) ||
+          (declared &&
+            (declared.has(sentence) ||
+              /^note: (?:shall|should|must) may be coupled with not\b|\brequirements will be (?:clearly )?noted with [“"](?:shall|should|must)\b/i.test(
+                sentence,
+              ))))
+      ) {
         this.#leaveOut('surrounding_text', section, [whole()]);
         continue;
       }
@@ -648,6 +670,35 @@ export function extractInTextDefinitions(text: string): string[] {
   return found;
 }
 
+const NIST_ID = /^(?:FIPS\d|SP\d+-|CSF\d|AIRMF\d)/;
+
+/** NIST PDF entries can continue in separately tagged lists, notes and citations, including numbered paragraphs within a list. Index the same words that the reader returns. */
+export function nistDefinitionText(
+  entryId: string,
+  blocks: readonly Block[],
+  index: number,
+): string | undefined {
+  const first = blocks[index];
+  if (first?.page === undefined || first.kind !== 'definition' || !NIST_ID.test(entryId)) return;
+  const lines = [first.text];
+  for (let i = index + 1; i < blocks.length; i++) {
+    const next = blocks[i];
+    if (next?.algorithm) return;
+    if (
+      !next ||
+      !(
+        next.kind === 'list_item' ||
+        next.kind === 'note' ||
+        (next.kind === 'paragraph' &&
+          /^(?:note\s*\d*[:.]|\([ivxlcdm]+\) |(?:source: )?\[.+\]$)/i.test(next.text))
+      )
+    )
+      break;
+    lines.push(next.text);
+  }
+  return lines.length > 1 ? lines.join('\n') : undefined;
+}
+
 /**
  * What a document defines, for the `definitions` table: each term its author marked, in any section, each term described in a definition list under a terminology heading, and terms an RFC defines in running text. Terms that share a description each get a row.
  *
@@ -659,22 +710,28 @@ export function documentDefinitions(document: ParsedDocument): Definition[] {
   const isRfc = /^(?:RFC\d+|draft-)/i.test(document.entryId);
   for (const section of document.sections) {
     const isTerminology =
+      section.terminology ||
       TERMINOLOGY.test(section.heading) ||
       (section.parent !== undefined && terminology.has(section.parent));
     if (isTerminology) terminology.add(section.id);
     if (SURROUNDING.has(section.role) || section.role === 'back-index') continue;
     const [page = ''] = section.url.split('#', 1);
-    for (const block of section.blocks) {
+    for (const [index, block] of section.blocks.entries()) {
       const add = (term: string, id: string | undefined, basis: Definition['basis']) => {
         const anchor = id ?? block.anchor;
+        const fragment =
+          anchor ??
+          (block.page !== undefined && NIST_ID.test(document.entryId)
+            ? `page=${block.page}`
+            : undefined);
         definitions.push({
           term,
           basis,
-          text: block.text,
+          text: nistDefinitionText(document.entryId, section.blocks, index) ?? block.text,
           entryId: document.entryId,
           sectionId: section.id,
           heading: section.heading,
-          url: anchor === undefined ? section.url : `${page}#${anchor}`,
+          url: fragment === undefined ? section.url : `${page}#${fragment}`,
           ...(anchor !== undefined && { anchor }),
         });
       };

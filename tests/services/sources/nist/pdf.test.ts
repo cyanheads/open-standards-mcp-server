@@ -168,6 +168,79 @@ describe('a glossary', () => {
     );
   };
 
+  it('separates glossary labels printed inside one paragraph tag', async () => {
+    const page = [
+      { tag: 'P', text: 'records', y: 700 },
+      {
+        tag: 'P',
+        text: 'The recordings of activities or results used to verify performance.',
+        y: 686,
+      },
+      { text: 'remote access', y: 658 },
+      { text: 'Access from outside.', y: 644 },
+      { text: 'risk', y: 616 },
+      { text: 'A measure of harm.', y: 602 },
+    ];
+    expect(await under('Glossary', page)).toEqual([
+      definition(
+        1,
+        'records',
+        'The recordings of activities or results used to verify performance.',
+      ),
+      definition(1, 'remote access', 'Access from outside.'),
+      definition(1, 'risk', 'A measure of harm.'),
+    ]);
+    expect(await under('Introduction', page)).toHaveLength(2);
+  });
+
+  it('keeps confidence scales and run-in meanings with detached sources as prose', async () => {
+    const lines = [
+      'AAL3',
+      'Very high confidence',
+      'Identification The process of discovering the identity.',
+      'acquirer Organization that acquires a product',
+      '. [IEEE15288, adapted]',
+    ];
+    const blocks = await under(
+      'Glossary',
+      lines.map((text, i) => ({ tag: 'P', text, y: 700 - i * 20 })),
+    );
+    expect(blocks.map(({ kind }) => kind)).toEqual(lines.map(() => 'paragraph'));
+  });
+
+  it('keeps a numeric citation under the term and the closing source on the meaning', async () => {
+    const blocks = await under('Glossary', [
+      { tag: 'P', text: 'availability [79]', y: 700 },
+      { tag: 'P', text: 'Ensuring timely and reliable access. [7, adapted]', y: 680 },
+    ]);
+    expect(blocks).toEqual([
+      definition(1, 'availability', '[79] Ensuring timely and reliable access. [7, adapted]'),
+    ]);
+  });
+
+  it('pairs separate paragraphs, retaining citations, notes and page breaks', async () => {
+    const paragraphs = (...lines: string[]) =>
+      lines.map((text, i) => ({ text, y: 700 - i * 20, tag: 'P' }));
+    const blocks = await under(
+      'Glossary',
+      paragraphs(
+        'COMMON TERMS AND DEFINITIONS',
+        'Appendix B provides definitions.',
+        'agency [OMB A-130]',
+        'An organization.',
+        'Note: This includes departments.',
+        'security category',
+      ),
+      paragraphs('A number.', 'shall', 'Used to indicate a requirement.'),
+    );
+    expect(blocks.slice(2)).toEqual([
+      definition(1, 'agency', '[OMB A-130] An organization.'),
+      { kind: 'paragraph', page: 1, text: 'Note: This includes departments.' },
+      definition(1, 'security category', 'A number.'),
+      definition(2, 'shall', 'Used to indicate a requirement.'),
+    ]);
+  });
+
   it.each(['Glossary', 'Terms and Definitions', 'List of Symbols', 'Acronyms', 'Abbreviations'])(
     'has definitions under "%s"',
     async (heading) => {
@@ -215,6 +288,22 @@ describe('a glossary', () => {
     expect(await under('Glossary', rows(0, 700, first))).toEqual([
       definition(1, 'Term', 'A word that is defined.'),
       definition(1, 'Key', 'A secret.'),
+    ]);
+  });
+
+  it('cites the page each term starts on in a table spanning three pages', async () => {
+    // Each page sees the same tag tree. Only its own rows have ink.
+    const empty = ['', ''];
+    const blocks = await under(
+      'Glossary',
+      rows(0, 700, [['Term', 'Definition'], ['Unit', 'A measure.'], empty, empty]),
+      rows(0, 700, [empty, empty, ['Sample', 'A portion of'], empty]),
+      rows(0, 700, [empty, empty, ['', 'the whole.'], ['Rate', 'A ratio.']]),
+    );
+    expect(blocks).toEqual([
+      definition(1, 'Unit', 'A measure.'),
+      definition(2, 'Sample', 'A portion of the whole.'),
+      definition(3, 'Rate', 'A ratio.'),
     ]);
   });
 

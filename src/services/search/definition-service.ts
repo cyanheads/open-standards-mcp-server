@@ -13,6 +13,7 @@ import type {
   ParsedDocument,
   ParsedSection,
 } from '../../domain/model.js';
+import { nistDefinitionText } from '../../domain/statements.js';
 import { normaliseText, termKey } from '../../domain/text.js';
 import type { CatalogService } from '../catalog/catalog-service.js';
 import type { UnreadList } from '../catalog/list-loader.js';
@@ -440,7 +441,7 @@ function hasStepsBelow({ blocks }: ParsedSection, first: number): boolean {
 
 /** What a document says at the places of some definitions, each block with the list it introduces. Of an algorithm, only what stands before its steps. A place on a heading is the text under it. */
 function wordsOf(
-  { sections }: ParsedDocument,
+  { entryId, sections }: ParsedDocument,
   definitions: readonly Definition[],
 ): Map<Definition, Words> {
   const byAnchor = Map.groupBy(definitions, ({ anchor }) => anchor);
@@ -461,8 +462,17 @@ function wordsOf(
       for (const definition of waiting) words.set(definition, said);
     };
     for (const [i, { anchor, defines = [], ids = [], text }] of section.blocks.entries()) {
-      const own = unanchored.get(section.id)?.filter((definition) => definition.text === text);
-      if (own) read(i, own);
+      const candidates = unanchored.get(section.id);
+      if (candidates) {
+        const pdf = nistDefinitionText(entryId, section.blocks, i);
+        const own = candidates.filter((definition) => definition.text === (pdf ?? text));
+        const page = section.blocks[i]?.page;
+        if (pdf !== undefined && page !== undefined) {
+          for (const definition of own)
+            if (!words.has(definition))
+              words.set(definition, { text: pdf, page, stepsFollow: false });
+        } else read(i, own);
+      }
       for (const id of [anchor, ...ids, ...defines.map((defined) => defined.id)]) {
         if (id !== undefined) read(i, byAnchor.get(id));
       }

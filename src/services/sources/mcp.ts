@@ -297,7 +297,7 @@ async function statedChanges(
 
 /** The Model Context Protocol. The publisher corrects every version in place, so a version of an entry is a commit. */
 export const mcpAdapter: SourceAdapter = {
-  parserVersion: 1,
+  parserVersion: 2,
   lists: [
     {
       id: 'mcp',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Block } from '../../../../src/domain/model.js';
+import { documentDefinitions } from '../../../../src/domain/statements.js';
 import type { AnchorStyle } from '../../../../src/services/sources/shared/markdown/anchors.js';
 import {
   linkedBlocks,
@@ -849,7 +850,51 @@ describe('definitions', () => {
       ['a', 'a: one'],
       ['b', 'two'],
     ]);
-    expect(defined(text, readMain(text))).toEqual([]);
+    expect(defined(text, readMain(text))).toEqual([['b', 'two']]);
+  });
+
+  it('inherits a main glossary title through categories without adding an outline level', () => {
+    const sections = readMain(
+      [
+        '# Glossary',
+        '- **Link**: front',
+        '## Direct',
+        'Direct meaning.',
+        '### Example',
+        'Ignore.',
+        '## A',
+        '### Application Owner',
+        'First.',
+        'More.',
+        '## Profiles',
+        'Category introduction.',
+        '### Profiling',
+        'Definition.',
+        '#### Examples',
+        'Example.',
+        '## Contents',
+        '- [A](#a)',
+        '## Code',
+        '```\nx\n```',
+        '## Table',
+        '| x |\n|---|\n| y |',
+      ].join('\n\n'),
+    );
+    const rows = documentDefinitions({
+      sections,
+      entryId: 'OTEL-GLOSSARY',
+      isLatest: true,
+      partial: false,
+      version: '1',
+      stamp: { readAt: '2026-12-25' },
+    });
+    expect(rows.map(({ term, text, url }) => [term, text, url])).toEqual([
+      ['Direct', 'Direct meaning.', `${URL}#direct`],
+      ['Application Owner', 'First.', `${URL}#application-owner`],
+      ['Profiling', 'Definition.', `${URL}#profiling`],
+    ]);
+    expect(sections[1]?.parent).toBeUndefined();
+    expect(sections[4]).toMatchObject({ level: 2, parent: 'a' });
   });
 });
 
