@@ -4,7 +4,7 @@ description: Checks for answering from technical standards with the standards_* 
 license: Apache-2.0
 metadata:
   author: cyanheads
-  version: "1.2"
+  version: "1.3"
 ---
 
 ## Gates
@@ -32,7 +32,8 @@ Say what was checked and found. An empty list alone does not show that a spec al
 ### Reading keywords
 
 - In a document that cites BCP 14, only capitals carry the special meaning. CSS specs, WHATWG, and GraphQL give it to the lowercase words too.
-- NIST FIPS states requirements with a lowercase "shall".
+- Read the document’s own convention for NIST publications. A definition of “shall” can leave “may” as ordinary prose.
+- For OpenTelemetry attributes, read the table in `standards_get_sections`. A row can say `Required` without a BCP 14 keyword. Check the stability cell separately.
 - Algorithm steps in WHATWG, ECMAScript, and GraphQL specs carry no keyword and are still requirements.
 - `convention` in the result of `standards_list_requirements` quotes what the document declares, and `lowercase_counts` says how its lowercase words were read.
 
@@ -45,7 +46,7 @@ Say what was checked and found. An empty list alone does not show that a spec al
 - **`not_searched`** lists only documents that you named or that the search tried to read. When it is empty, unread documents can still be missing: `coverage` has them.
 - **`superseded_matches`** counts matches in documents that are no longer current, among those already searched. It is always 0 when `documents` is given, since named documents are searched whether they are current or not.
 
-`standards_search_documents` searches titles, abstracts, and keywords in the publishers' lists, so it doesn't depend on the index. Its notice names any list that could not be read. With `total: 0`, its results have only some of the words: read `missing_words` before taking one for an answer.
+`standards_search_documents` searches titles, abstracts, and keywords in the publishers' lists, so it doesn't depend on the index. Its notice names lists still loading and those that failed. With `total: 0`, its results have only some of the words: read `missing_words` before taking one for an answer.
 
 Text from a PDF can have letters missing. FIPS 197 reads "Finite feld" here, so a search for "finite field" misses it. Try each word alone before giving up on a NIST document.
 
@@ -59,7 +60,7 @@ Text from a PDF can have letters missing. FIPS 197 reads "Finite feld" here, so 
    - It is empty when no section pairs. Search the documents in `superseded_by` for the words of the rule: RFC 2616 §8.2.2 has no pair, and its rule is in RFC 9112 §9.5.
    - When the notice says it was not checked, call again in a minute.
    - A document that is still current has none, even when `newer_in_series` names a later one. WCAG 2.1 is such a document. Go on to step 2.
-2. Compare the cited sections with `standards_compare_versions`, with `detail` set to `statements`, to see which requirements differ.
+2. Compare the cited sections with `standards_compare_versions`, with `detail` set to `statements`, to see which requirements differ. For the publisher’s own account, follow `stated_changes_next_offset` without a row cursor. A row cursor continues only the section comparison.
 3. Read both clauses before changing the citation. The same number or heading does not promise the same rule. SP 800-53 AC-2(3) disables inactive accounts in Rev. 4. In Rev. 5 it also disables accounts that have expired, that no longer belong to a user, or that violate policy.
 
 ### One term in two specs

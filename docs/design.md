@@ -6,7 +6,7 @@ Counts of documents are of December 2026 and move daily.
 
 ## Overview
 
-The server reads the specifications developers cite, one section at a time, and says whether the text is still current. It covers RFCs and Internet-Drafts, W3C and WHATWG specs, NIST FIPS and Special Publications, OASIS standards, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, the Model Context Protocol, CloudEvents, OCI, CommonMark, and OpenTelemetry (including OTLP).
+The server reads the specifications developers cite, one section at a time, and says whether the text is still current. It covers RFCs and Internet-Drafts, W3C and WHATWG specs, NIST FIPS and Special Publications, OASIS standards, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, the Model Context Protocol, CloudEvents, OCI, CommonMark, and OpenTelemetry (including OTLP and Semantic Conventions).
 
 It is for developers and coding agents implementing or reviewing against a spec, security and accessibility reviewers, and writers checking citations.
 
@@ -73,7 +73,7 @@ An entry is a publication with its own identifier and its own status. Something 
 | oasis | a title at a version | `MQTT-5.0`, `SAML-CORE-2.0` | `MQTT`, `SAML-CORE` | stages: `cs01`, `os`, `errata01` |
 | mcp | a protocol version, an extension version, a proposal | `MCP-2025-11-25`, `MCP-draft`, `MCP-TASKS-2026-07-28`, `SEP-2663` | `MCP`, `MCP-TASKS` | commits |
 | cloudevents, oci, commonmark | a document at a release | `CLOUDEVENTS-1.0.2`, `CLOUDEVENTS-HTTP-1.0.2`, `OCI-IMAGE-1.1.1`, `COMMONMARK-0.31.2` | the id without its version | one; commits for a draft |
-| opentelemetry | a specification document, or OTLP | `OTEL`, `OTEL-TRACE-SDK`, `OTLP` | — | release tags: `1.64.0`, `1.12.0` |
+| opentelemetry | a core or Semantic Conventions document, or OTLP | `OTEL`, `OTEL-TRACE-SDK`, `SEMCONV-HTTP-HTTP-SPANS`, `OTLP` | — | release tags in the respective repository |
 
 `version` is what the publisher prints for that entry and nothing more: `5` for SP 800-53 Rev. 5 and FIPS 186-5, `2.1` for WCAG 2.1, absent for a first edition with no number. The version of the text that was read is `ParsedDocument.version`, such as `5.2.0`.
 
@@ -96,7 +96,7 @@ An entry is a publication with its own identifier and its own status. Something 
   | The publisher presents a later edition or patch of the same document as the one in force | An older ECMA-262 edition, GraphQL release, MCP version, JSON Schema release, or CommonMark release; an OpenAPI patch below the newest of its minor version; W3C's copies of HTML and DOM, whose addresses it redirects to WHATWG | `newerInSeries`, with `inForce: true` |
 
 - **A separate version that the publisher keeps beside a newer one is current**, with the newer one in `newerInSeries`: WCAG 2.0 and 2.1 beside 2.2, OpenAPI 3.0 and 3.1 beside 3.2, MQTT 3.1.1 beside 5.0.
-- **Reading an older version changes the block.** `currencyFor(entry, version)` returns the entry's block for the latest version. For any other it returns `isCurrent: false`, that version's own status, and the latest version of the same document in `newerInSeries`, with `inForce: true` when the entry itself is current. The last revision of an expired draft is not in force. This holds for a stored copy the list has moved past: a search hit in one carries the block of the version it came from.
+- **Reading an older version changes the block.** `currencyFor(entry, version)` returns the entry's block for the latest version. For any other it returns `isCurrent: false`, that version's own status, and the latest version of the same document in `newerInSeries`, with `inForce: true` when the entry itself is current. The last revision of an expired draft is not in force. This holds for a stored copy the list has moved past: a search hit in one carries the block of the version it came from. For older OpenTelemetry files, status is `Unknown` and draft status is absent until the file supplies its own evidence.
 - **`isCurrent` is never guessed.** It is absent when the publisher's term is unknown or the document is outside the catalog. With no list ever read for a body, the call fails as `source_unavailable`. With an old list, the block carries its `checkedAt`, and once a refresh is two intervals late the notice names the body and the date.
 - **It says no more than the publisher does.** `true` means the publisher hasn't replaced, withdrawn, or retired the document. OASIS publishes none of these, so every OASIS document is current, and `meaning` in the `statuses` topic says why.
 
@@ -141,7 +141,7 @@ Each tool's schema, errors, and notices are in its file in `src/mcp-server/tools
 
 **Arrays of ids** keep a hard `.max()`. `references` (500) and `documents` (100) can each mean a read, so the first 100 and the first 25 are taken and the result names the rest. `sections` (200) are addresses inside one document. All of them are used, and `limit` pages what they hold.
 
-**Optional text** is wrapped in `z.preprocess` so a blank reads as unset. `bodies` is an enum of the 15 `BodyId` values. The same wrapper lowercases it, drops blanks, and maps `rfc` and `rfcs` to `ietf`, `tc39` and `ecmascript` to `ecma`, `wcag` to `w3c`, `fips` to `nist`, `oidc` to `openid`, `json schema` to `json-schema`, and `otel` and `otlp` to `opentelemetry`. A list sent as JSON text or as a lone item is read as the list, and a `limit` or a boolean sent as text as its value: the framework doesn't repair a field that has a `preprocess` of its own. A lone reference with a comma in it is refused, since it can be one citation or two.
+**Optional text** is wrapped in `z.preprocess` so a blank reads as unset. `bodies` is an enum of the 15 `BodyId` values. The same wrapper lowercases it, drops blanks, and maps `rfc` and `rfcs` to `ietf`, `tc39` and `ecmascript` to `ecma`, `wcag` to `w3c`, `fips` to `nist`, `oidc` to `openid`, `json schema` to `json-schema`, and `otel`, `otlp`, and `semconv` to `opentelemetry`. A list sent as JSON text or as a lone item is read as the list, and a `limit` or a boolean sent as text as its value: the framework doesn't repair a field that has a `preprocess` of its own. A lone reference with a comma in it is refused, since it can be one citation or two.
 
 **`notice`** is the only `enrichment` field on every tool, and it is optional. Handlers collect sentences in a `Notices` list and send it once, at the end. Everything a caller acts on is a field in `output`, because `format()` cannot see enrichment. `documentNotices()` in `wire/notices.ts` writes the sentences about a document for every tool, so that the same condition reads the same everywhere. A list that is two intervals late is named with the date it was read.
 
@@ -170,6 +170,7 @@ Relevance order is four tiers, BM25 inside each: current published documents, dr
 ### standards_get_documents
 
 - **`current_sections[]`:** `document`, `section`, `heading`, `url`, `matched_by`. For a document that isn't current, where the section's text is in the documents that replaced it or the edition in force. The publisher's own pointer comes first (`publisher`, as for a NIST control that moved). The rest pair by the rules of [Version Comparison](#version-comparison), under the same names: `identifier`, `anchor`, `heading`, `heading_path`. An empty list means nothing paired. The field is absent when the other documents could not be read in time.
+- **`references[].erratum`** holds the cited RFC erratum even when the call does not request the document’s errata list. Multiple reports on the same RFC retain their own text and status. The reference points to the first section that can be located.
 - **Errata paging (`include: ["errata"]`):** per-document errata are sorted accepted first (`verified`, `held`, `reported`, `rejected`) and then in numeric `id` order (`sortErrata()`), and sliced by `errata_offset` (default `0`) and `errata_limit` (default `25`, cap `500`, subject to `STANDARDS_CLAMP_LIMITS`). `errata_next_offset` gives the next offset while more remain, and an `errata_offset` past the end of a document's errata returns an empty list with a notice stating the total. Because errata are paged per included document with `errata_offset`/`errata_limit` rather than a top-level cursor, `standards_get_documents` is listed in `devcheck.config.json` `lint.truncationAllowlist`.
 
 A bad entry never fails the batch. A cited section is checked in the store. Up to 10 live reads are made within 20 seconds, in the order the references were given: a document whose section was cited and isn't stored, or a publisher's page that holds a document's standing (see [Catalog](#catalog)).
@@ -223,7 +224,7 @@ A document of several pages is read whole, for the counts and for what is nested
 - **All successors have to be readable.** With one missing, its headings would look removed.
 - **Rows** begin with the sections of the specification itself (role `body`). The title page, contents, references, notices, and lists of changes follow. Both groups are in the order of the newer text.
 - **`detail: "statements"`** gives a row only to a section with a requirement sentence that one side alone has, and `total` counts those. A notice says how many others differ, by kind, since algorithm steps, code, and other text without a keyword can differ there. Sections that the call names always have a row, and a notice says how many of those have no such sentence.
-- **`stated_changes[]`:** `title`, `url`, `text`. The publisher's words, on the first page only. `stated_changes_url` leads to the rest when the publisher has more than is here.
+- **`stated_changes[]`** holds whole `title`, `url`, `text` entries. `stated_changes_limit` defaults to 10, caps at 200 and accepts zero to omit the entries. Pass `stated_changes_next_offset` as `stated_changes_offset` without a row cursor. A row cursor skips this read. `stated_changes_total` counts entries read before paging, including only the available history for a limited source. It is absent on a cursor request or an unread list. `stated_changes_url` links to the publisher's additional material or an omitted entry.
 - **That nothing came after a document of NIST**, or that two of its documents have nothing to do with each other, is said only when their pages were read, since a page can be the only place that names a replacement.
 
 ### standards_list_reference
@@ -270,6 +271,7 @@ It reads the bundled tables and the store, and makes no request. A list that has
 |:-----|:---------|:-------|
 | ietf | `RFC 9110`, `rfc9110`, `RFC-9110`, `IETF RFC 9110`, `RFC 0026`, `urn:ietf:rfc:9110` | id `RFC9110`. One to five digits, never padded |
 | ietf | `BCP 14`, `STD 97`, `FYI 17`, `urn:ietf:bcp:14`, `urn:ietf:std:97`, `urn:ietf:fyi:17` | group |
+| ietf | `Errata ID 7138`, `EID 7138`, `[Err7138]`, RFC Editor erratum URL | the report’s RFC and its first locatable section |
 | ietf | `draft-ietf-oauth-v2-1`, `draft-ietf-oauth-v2-1-18`, with `.txt`, `.html`, or `.xml`; `I-D.ietf-oauth-v2-1`, `urn:ietf:id:ietf-oauth-v2-1-18` | id, with the two-digit revision as its version. The name is tried whole before the last two digits are read as a revision |
 | w3c | `WCAG 2.2`, `WCAG22`, `W3C WCAG 2.2`, `WCAG 2.1 AA`, `https://www.w3.org/TR/WCAG2/` | series `wcag`, version `2.2`. A conformance level is dropped; `/TR/WCAG2/` resolves to the newest WCAG 2 Recommendation, never WCAG 3.0 |
 | w3c | `W3C.REC-xml-20081126`, as RFCs cite W3C | the document, at that date |
@@ -286,7 +288,7 @@ It reads the bundled tables and the store, and makes no request. A list that has
 | cloudevents | `CloudEvents 1.0.2` | series |
 | oci | `OCI image spec`, `OCI Distribution Spec v1.1`, `runtime-spec 1.3.0`, `OCI` | series; `OCI` alone is the group of the three |
 | commonmark | `CommonMark 0.31.2` | series |
-| opentelemetry | `OTLP`, `OTLP 1.11.1`, `OTEL`, `OTEL-TRACE-SDK`, `OTEL-TRACE-SDK 1.63.0` | id `OTLP` or `OTEL-…`, with optional release version. `opentelemetry.io/docs/specs/{otel,otlp}/…` and GitHub spec/proto URLs resolve to the same ids |
+| opentelemetry | `OTLP`, `OTLP 1.11.1`, `OTEL`, `OTEL-TRACE-SDK`, `OTEL-TRACE-SDK 1.63.0`, `HTTP semantic conventions`, `SEMCONV` | `OTLP`, `OTEL` or `SEMCONV` and document paths with optional release version. The site’s `/docs/specs/{otel,otlp,semconv}/` and GitHub URLs identify the corresponding repositories |
 | none | `ISO 8601`, `IEC …`, `IEEE …`, `ETSI …`, `ITU-T …`, `ANSI …`, `PCI DSS`, `3GPP TS …`, `FIDO`, `CTAP`, `NIST IR 8259` | uncovered |
 
 ### Names
@@ -303,6 +305,8 @@ The hand-written names in `names.ts`, for names no title contains, are not in th
 A name with several targets is ambiguous. A test checks that every target exists.
 
 A name that nothing has is tried in other forms: with `OIDC`, `ODF`, or `OTel` at its start written out as `OpenID Connect`, `OpenDocument`, or `OpenTelemetry`, without its publisher (`W3C Encoding`, `IETF OAuth 2.0`), and then with its last word in the other number (`JSON Web Tokens`). The last is only for words of five letters or more, since `HTTPS` is no plural.
+
+Exact protocol versions precede the base name. `SNMPv1` selects RFC 1157 while `SNMPv3` selects STD 62. A missing version cannot borrow the RFCs of a different version. Numbers can also be part of the protocol name, as in `DNS64` and `NAT64`.
 
 **Every id leads back to its own entry.** A caller passes an id from one answer into the next call. No id is a plain word that people use for another document: W3C's `encoding` is `w3c-encoding`, and `encoding` is a name.
 
@@ -370,7 +374,7 @@ On a miss, `nearest` holds up to five sections: siblings of the longest number p
 
 ## Catalog
 
-`src/services/catalog/catalog-service.ts` keeps each publisher's list in the store and answers from it.
+`src/services/catalog/catalog-service.ts` keeps each publisher's list in the store and answers from it. A W3C editor’s draft address can identify several published candidates. Keep these mappings separate from published URLs, since reading a published text cannot verify the draft.
 
 - **The unit of loading is a list, not a body.** `RFC 9110` needs the RFC index and nothing else. A name needs every list that holds entries, except the Internet-Drafts, which are named by `draft-…`.
 - **A list is replaced in one transaction**: entries, aliases, groups, URLs, errata, and definitions together. Rows keep their `rowid` when their `id` survives. `is_current` is computed in the same pass. An entry belongs to the list it came from, and two lists never hold the same `id`.
@@ -386,14 +390,14 @@ On a miss, `nearest` holds up to five sections: siblings of the longest number p
 | List | Interval | Entries |
 |:-----|:---------|--:|
 | `ietf-rfc`: RFC index | 24 h | 9,886 |
-| `ietf-errata` | 24 h | 8,305 errata |
+| `ietf-errata` | 24 h | 8,316 errata |
 | `ietf-draft`: Internet-Drafts | 24 h | 45,150 |
 | `ietf-never-issued` | 7 d | 189 numbers |
 | `w3c`: specifications | 24 h | 1,726 |
 | `w3c-superseded`: specifications the first list leaves out | 7 d | 41 |
-| `whatwg`, `ecma`, `openid`, `openapi`, `json-schema`, `graphql`, `opentelemetry`, and the other lists of [`sources/markdown.md`](sources/markdown.md) and CommonMark | 24 h | see the source documents |
+| `whatwg`, `ecma`, `openid`, `openapi`, `json-schema`, `graphql`, `opentelemetry`, `opentelemetry-semconv`, and the other lists of [`sources/markdown.md`](sources/markdown.md) and CommonMark | 24 h | see the source documents |
 | `webref`: marked definitions | 24 h | 403 specs, one part each |
-| `nist`, `nist-glossary`, `oasis`, `oasis-errata` | 7 d | see the source documents |
+| `nist`, `nist-glossary`, `oasis`, `oasis-committee`, `oasis-errata` | 7 d | see the source documents |
 
 ## Store and Index
 
@@ -420,7 +424,7 @@ If the directory can't be written, or the file in it can only be read, the same 
 
 **Room.** Once the rows in use take 4 GB, twice what the whole index needs, storing a text deletes the `named` ones that have gone unused the longest. Nobody can fill the disk by asking for one document after another, whether the fill runs or not. A database in memory holds 500 MB, and there the texts of the index make room as well.
 
-`indexable` is true for all RFCs, W3C documents at Working Draft or above, WHATWG, Ecma, OpenID, OpenAPI, JSON Schema, GraphQL, NIST FIPS, SP 800, and OSCAL controls, OASIS Standards, dated MCP versions, MCP extensions that aren't drafts of a dated one, the latest releases of CloudEvents, OCI, and CommonMark, and OpenTelemetry specification documents and OTLP. Sections with role `body` or `changes` are searched. The others are stored and readable. Some pages of a document don't replace a whole copy of the same version.
+`indexable` is true for all RFCs, W3C documents at Working Draft or above, WHATWG, Ecma, OpenID, OpenAPI, JSON Schema, GraphQL, NIST FIPS, SP 800, and OSCAL controls, OASIS Standards, dated MCP versions, MCP extensions that aren't drafts of a dated one, the latest releases of CloudEvents, OCI, and CommonMark, and OpenTelemetry core and Semantic Conventions documents and OTLP. Sections with role `body` or `changes` are searched. The others are stored and readable. Some pages of a document don't replace a whole copy of the same version.
 
 A stored document answers without a request when its version can't change (an RFC, a dated W3C version, an edition, a release). It answers for "the latest" only while the list still names that version. Once the list has moved on, a call reads the new version. One that can change in place (`textChanges` in `src/domain/bodies.ts`) is revalidated with its stamp once it is 24 hours old, or 7 days for NIST and OASIS. If that fails, the stored text is served with `text_read_on`. If the list has moved on and the new text can't be read, the call fails, since the older text would pass for the latest one. The older one is still served when its version is named.
 
@@ -604,6 +608,7 @@ A document that isn't fully read is completed first, in the time that the call h
 - **A term from a terminology section** is given without the colon printed after it. The definition's text keeps it, and a marked term stays as its author wrote it.
 - **webref gives the place and not the words.** The text is the block whose `ids` hold the anchor, with the list it introduces (`blockRun()`), unless that list is an algorithm's: then `steps_follow` is true. If the document isn't stored, up to 5 are read within 10 seconds. A definition whose text still can't be had is returned with `text_missing` and its link.
 - **A NIST term's sources** are matched to entries through the resolver, and each definition's currency is its source document's. One whose source isn't in the catalog has `source`, the printed name, in place of `document`, and no `is_current`: the server doesn't know. The glossary's own `[Superseded]` note on a source is used where there is one.
+- When a NIST export row repeats a definition in a document in scope, the section citation wins before ranking and paging. Whitespace runs may differ, but notation, source status and alias information matter.
 - **A marked definition that is informative**, or that another spec exports the same way, is returned like any other. The caller sees where each comes from.
 
 ## Version Comparison

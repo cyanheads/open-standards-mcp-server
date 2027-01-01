@@ -1,6 +1,6 @@
 # open-standards-mcp-server - Directory Structure
 
-Generated on: 2026-12-29 00:58:25
+Generated on: 2027-01-01 04:48:29
 
 ```text
 open-standards-mcp-server/
@@ -166,6 +166,7 @@ open-standards-mcp-server/
 │   │   ├── model.ts
 │   │   ├── reading.ts
 │   │   ├── reference-sections.ts
+│   │   ├── semantic-conventions.ts
 │   │   ├── sentences.ts
 │   │   ├── statements.ts
 │   │   ├── statuses.ts
@@ -255,6 +256,8 @@ open-standards-mcp-server/
 │   │   │   │   ├── pages.ts
 │   │   │   │   └── pdf.ts
 │   │   │   ├── oasis/
+│   │   │   │   ├── committee-list.ts
+│   │   │   │   ├── committee.ts
 │   │   │   │   ├── dita.ts
 │   │   │   │   ├── html.ts
 │   │   │   │   ├── list.ts
@@ -263,6 +266,8 @@ open-standards-mcp-server/
 │   │   │   ├── openid/
 │   │   │   │   ├── list.ts
 │   │   │   │   └── page.ts
+│   │   │   ├── opentelemetry/
+│   │   │   │   └── release-pages.ts
 │   │   │   ├── shared/
 │   │   │   │   ├── markdown/
 │   │   │   │   │   ├── anchors.ts
@@ -313,6 +318,7 @@ open-standards-mcp-server/
 │   │   │   │   ├── document-notices.ts
 │   │   │   │   ├── fetch-page.ts
 │   │   │   │   ├── formula.ts
+│   │   │   │   ├── github-archive.ts
 │   │   │   │   ├── github-documents.ts
 │   │   │   │   ├── github.ts
 │   │   │   │   ├── html-pages.ts
@@ -376,6 +382,7 @@ open-standards-mcp-server/
 │   │   │   ├── oasis-files.test.ts
 │   │   │   ├── parse.test.ts
 │   │   │   ├── patterns.test.ts
+│   │   │   ├── protocols.test.ts
 │   │   │   ├── resolve.test.ts
 │   │   │   ├── urls.test.ts
 │   │   │   └── versions.test.ts
@@ -447,6 +454,7 @@ open-standards-mcp-server/
 │   ├── mcp-server/
 │   │   └── tools/
 │   │       ├── definitions/
+│   │       │   ├── erratum-citations.test.ts
 │   │       │   ├── input-schemas.test.ts
 │   │       │   ├── opentelemetry.tool.test.ts
 │   │       │   ├── standards-compare-versions.no-clamping.test.ts
@@ -495,9 +503,11 @@ open-standards-mcp-server/
 │       ├── catalog/
 │       │   ├── catalog-service.test.ts
 │       │   ├── catalog-world.ts
+│       │   ├── editor-drafts.test.ts
 │       │   ├── entry-facts.test.ts
 │       │   ├── list-loader.test.ts
 │       │   ├── list-plan.test.ts
+│       │   ├── otel-lists.test.ts
 │       │   └── shared-loads.test.ts
 │       ├── http/
 │       │   ├── decode-text.test.ts
@@ -541,6 +551,7 @@ open-standards-mcp-server/
 │       │   │   └── site.test.ts
 │       │   ├── nist/
 │       │   │   ├── glossary.test.ts
+│       │   │   ├── keywords.test.ts
 │       │   │   ├── list.test.ts
 │       │   │   ├── oscal.test.ts
 │       │   │   ├── pages.test.ts

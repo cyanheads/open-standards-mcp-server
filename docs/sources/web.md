@@ -115,6 +115,8 @@ The document title, page furniture (menus, self links, term and browser-support 
 
 **Errata** are `/api/v1/errata.json`, daily. `/errata.json` redirects there, and a conditional request needs the address without a redirect. `section` is free text ("8.2, p.67", "In Section 4"), and `ietf-rfc/errata.ts` reads the places it begins with. About one in ten has none (`GLOBAL`, `Page 89`), and stays on the document. The submitter's name is not stored.
 
+An erratum number resolves through this list, including rejected reports. Each reference keeps its own report even when several belong to one RFC. The first locatable section in report order supplies the section address. A bare number or `RFC 7138` does not select an erratum.
+
 ### Currency
 
 - `isCurrent` is false when `obsoleted_by` has an entry or the status is Historic. "Unknown" counts as current: nobody classified it, and nothing replaced it.
@@ -180,6 +182,8 @@ Where a page doesn't tell two things apart, the text is whole and its division c
 ### Catalog
 
 `https://api.w3.org/specifications`, daily, at least 1,500 records.
+
+`editor-draft` addresses identify candidates only. The catalog stores them separately from publication URLs because the draft text can differ. An exact published address wins, then the full draft address, then a guess from the first folder. Shared addresses keep the highest level of each series. The server never requests the submitted draft URL.
 
 - **Superseded specifications are left out of the list.** 41 of them, such as `dom40` and `vocab-dcat-2`, are named only by the ones that supersede them. They are the weekly list `w3c-superseded`.
 - **`id`** is the short name, with `w3c-` before one that has only letters (`w3cId()` in `src/domain/reference/urls.ts`). The API and the page can differ: `did-1.0` is at `/TR/did-core/`.

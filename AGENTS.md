@@ -13,7 +13,7 @@
 
 ## What This Server Is
 
-Eight read-only tools over the published specifications of 15 publishers. It has no resources and no prompts. The reasons behind its shape are in [`docs/design.md`](docs/design.md). How each publisher's documents are listed, fetched, and parsed is in `docs/sources/`: [`web.md`](docs/sources/web.md) (IETF, W3C, WHATWG, Ecma, OpenID, OpenAPI, JSON Schema, GraphQL), [`documents.md`](docs/sources/documents.md) (NIST, OASIS, CommonMark), and [`markdown.md`](docs/sources/markdown.md) (MCP, CloudEvents, OCI, OpenTelemetry).
+Eight read-only tools over the published specifications of 15 publishers. It publishes the `open-standards-guide` skill and has no application resources or prompts. The reasons behind its shape are in [`docs/design.md`](docs/design.md). How each publisher's documents are listed, fetched, and parsed is in `docs/sources/`: [`web.md`](docs/sources/web.md) (IETF, W3C, WHATWG, Ecma, OpenID, OpenAPI, JSON Schema, GraphQL), [`documents.md`](docs/sources/documents.md) (NIST, OASIS, CommonMark), and [`markdown.md`](docs/sources/markdown.md) (MCP, CloudEvents, OCI, OpenTelemetry).
 
 Two failures decide most questions here:
 

@@ -29,7 +29,7 @@
 
 ## Overview
 
-Open technical standards from 15 publishers, read one section at a time: IETF (RFCs and Internet-Drafts), W3C, WHATWG, NIST, OASIS, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, the Model Context Protocol, CloudEvents, OCI, CommonMark, and OpenTelemetry (including OTLP). Find the clause that covers something, read it in the publisher's words, list what a document requires, and check whether a citation is still current.
+Open technical standards from 15 publishers, read one section at a time: IETF (RFCs and Internet-Drafts), W3C, WHATWG, NIST, OASIS, ECMAScript, OpenID, OpenAPI, JSON Schema, GraphQL, the Model Context Protocol, CloudEvents, OCI, CommonMark, and OpenTelemetry (including OTLP and Semantic Conventions). Find the clause that covers something, read it in the publisher's words, list what a document requires, and check whether a citation is still current.
 
 Runs as a stdio process, a local Streamable HTTP server, or the public hosted endpoint above. No API key is needed. Ships the `open-standards-guide` agent skill (`skill://open-standards-guide/SKILL.md`), with the checks to make before quoting a clause or saying that a spec is silent.
 
@@ -68,6 +68,7 @@ Runs as a stdio process, a local Streamable HTTP server, or the public hosted en
 ### `standards_get_documents` <sub>tool</sub>
 
 - `references` takes up to 500 citations. The first 100 are looked up, and the rest come back in `deferred`. `include` adds the `outline`, `versions`, `abstract`, or `errata` of the first 5 documents
+- Pass `Errata ID 7138`, `[Err7138]` or an RFC Editor erratum URL to get the report in `references[].erratum`, its RFC and the first section the server can locate. Check the report’s status before using it
 - When `include` has `errata`, errata are ordered accepted first (`verified`, `held`, `reported`, `rejected`) and paged per document with `errata_limit` (default 25, cap 500) and `errata_offset`; `errata_next_offset` gives the next page when more remain
 - One row per citation, with an `outcome`: `found`, `ambiguous`, `section_not_found`, `section_not_checked`, `never_issued`, `not_covered`, `not_found`, or `unavailable`. For a cited section of a replaced document, `current_sections` says where its text is now
 
@@ -100,6 +101,7 @@ Runs as a stdio process, a local Streamable HTTP server, or the public hosted en
 
 - `old` carries its version: `WCAG 2.1`, `MCP 2025-11-25`, `URL Standard as of 2026-06-01`. Without `new` it is compared with what replaced it, or else with the current text. 25 rows a page, up to 300
 - Each row is `added`, `removed`, `changed`, or `unpaired`. `sections` gives both texts of those that differ. `detail: "statements"` lists only the sections with a requirement sentence that one side alone has, and those sentences. `stated_changes` quotes the publisher's own list
+- Page that list separately with `stated_changes_limit` (default 10, cap 200, or 0 to omit it). Pass `stated_changes_next_offset` as `stated_changes_offset` without a row `cursor`. `stated_changes_total` counts the entries read before paging and is absent with a cursor or an unread list
 - Fails as `not_comparable` when neither document is a version or a replacement of the other
 
 ---
@@ -134,6 +136,7 @@ Limits:
 - `standards_compare_versions` never pairs sections by likeness, so a renamed section can show as one removed and one added
 - Text from a PDF, which most NIST publications are read from, can have missing or wrong characters. Each block has its `page`: check it before quoting a table or a formula
 - Some older OASIS documents, such as SAML 1.1, are listed with a link and have no text here (`link_only`)
+- OASIS committee publications can precede the approvals page. The server checks their directories separately each week. If a notice says that list is still being read, check again before ruling out a newer edition
 - Standards that are sold or restricted (ISO, IEEE, ETSI, PCI DSS), code point registries, and conformance verdicts are out of scope
 
 ## Getting started

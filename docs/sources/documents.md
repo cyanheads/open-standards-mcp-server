@@ -95,6 +95,7 @@ An outline of five or more entries gives the sections, and otherwise the content
 | any other last part | `-ipd`, `-fpd`, `-2prd` | no |
 
 - **`version`** is the revision number that ends the id, and a first edition has none. An update shows only in `published`. The version of a text is the catalog's own for controls (`5.2.0`), and otherwise the entry's `version` or its date.
+- A legacy CSRC detail address can include a volume and revision together (`vol-1-rev-1`), a revision with an update (`rev-1a`), or Revision A of SP 800-27 (`rev-a`). The last maps to `SP800-27R`. Only a genuinely revisionless address names the first edition.
 - **Groups.** A number that NIST gave only to parts or volumes stands for all of them: `SP800-57` is Parts 1, 2, and 3. So does one whose only document of its own is a draft: `SP800-60` is Volumes 1 and 2 until Rev. 2 is final.
 - **Drafts** are listed and can be read, but are not indexed.
 - **Two fixed entries** have controls as data and are in neither list: `CSF2.0` and `AIRMF1.0`.
@@ -138,7 +139,8 @@ A 404 makes the document link only.
 - **Front matter and announcements.** A FIPS opens with an announcement numbered from 1, so FIPS 140-3 has two sections 1. The body keeps the number as its id, and the announcement takes the `~2` form. `withFipsAnnouncement()` in `src/services/sources/nist/pdf.ts` gives the announcement `role: 'body'` (splitting it out of `front` or `Keywords` into an `announcement` section, or promoting existing announcement sections on FIPS 140-3, 198-1, and 201-3) so its requirements are searched and listed while the title page, foreword, abstract, and keywords keep their roles.
 - **Security requirements in PDFs.** In §§ 3.1 to 3.14 of SP 800-171 Rev. 1 and 2 (`3.x.y`) and SP 800-172 of 2021 (`3.x.ye`), `withSecurityRequirements()` turns each requirement paragraph and its discussion into an addressable section and marks the requirement sentence with its `requirement_id` so it can be cited, listed, and paired with Rev. 3.
 - **Numbers** can lack the space after them ("1.1Security Level 1") or have one inside ("4. 11 Mitigation of Other Attacks", § 4.11 of FIPS 140-2).
-- **Definitions.** Under a heading with glossary, definitions, terms, acronyms, abbreviations, or symbols, a table with text in two columns gives a `definition` per row. A row with an empty first cell continues the one above, also over a page break. FIPS 197 has a row for every printed line. Terms set as alternating paragraphs stay paragraphs (SP 800-61 Rev. 3, Appendix A), and the glossary export covers them.
+- **Definitions.** Under a heading with glossary, definitions, terms, acronyms, abbreviations, or symbols, a table with text in two columns gives a `definition` per row. A row with an empty first cell continues the one above, also over a page break. FIPS 197 has a row for every printed line. A glossary can also pair a term paragraph with the meaning below it, as in SP 800-61 Rev. 3 Appendix B. Attached lists and notes stay with the definition. The glossary export covers only some of these terms.
+- **Keywords.** A glossary entry, a table row or an explicit statement in prose can declare a keyword. The words a definition uses to explain a term need not themselves be defined. The declaration stays available as evidence and is excluded from the list of requirements.
 - **Keywords.** NIST uses lowercase "shall". FIPS 186-5 § 2.1 defines "Shall" and "Should" without a case, so only those two count there in lowercase. FIPS 201-3 says that its capitals alone count. SP 800-52 Rev. 2 says that "need", "can", and "may" are not normative. A document that defines no keyword has no `convention`, and every lowercase keyword in it counts.
 
 ### OSCAL catalogs
@@ -191,6 +193,7 @@ Baselines: Rev. 5 low 149, moderate 287, high 370, privacy 96; Rev. 4 low 124, m
 - **`sourceStatus`** is `Superseded` or `Withdrawn` from the source's note, and the row is then not current.
 - About a third of the sources are neither FIPS nor SP 800 (NISTIR, CNSSI) and have no catalog entry. Two definitions have no source at all, and theirs is `NIST CSRC Glossary`.
 - Definitions can be HTML or plain text, and nothing says which, so a `<` that starts no tag is text.
+- When the export and a terminology section give the same term and meaning in one document, the section supplies the more precise citation. Whitespace runs can differ. Preserve notation, aliases and distinct source status.
 
 ## OASIS
 
@@ -206,7 +209,7 @@ Baselines: Rev. 5 low 149, moderate 287, high 370, privacy 96; Rev. 4 low 124, m
 4. About 30 files were renamed between two stages in ways no rule covers. They are in the table `SAME_DOCUMENT`.
 5. Files with one id are versions of one entry. HTML is preferred to PDF.
 
-`version` is the last dotted number in the id, or the one that ends the title. `series` is the id without it and without a `-SPEC` right after it: `XACML-3.0-RBAC-1.0` is version 1.0 of `XACML-3.0-RBAC`. `seriesDefault` is the highest version that is an OASIS Standard, or the highest of any type when none is.
+`version` is the last dotted number in the id, or the one that ends the title. `series` is the id without it and without a `-SPEC` right after it: `XACML-3.0-RBAC-1.0` is version 1.0 of `XACML-3.0-RBAC`. `seriesDefault` prefers the highest OASIS Standard, then the highest finished specification, then a draft.
 
 **A row can cite several documents**, each with a name in brackets, a title, and an address. Any of the three can be missing, so whatever follows an address begins the next citation.
 
@@ -218,12 +221,14 @@ Baselines: Rev. 5 low 149, moderate 287, high 370, privacy 96; Rev. 4 low 124, m
 - Akoma Ntoso 2.0 Part 2 is 47.7 MB (`too_large`). The fonts of the SAML Token Profile 1.0 don't say which letters they show (`no_text`: fewer than half of its characters are letters).
 - AMQP 1.0's complete edition repeats the parts, so it is not indexed.
 
-That makes 535 entries: 454 with HTML, 46 with a PDF, and 35 with a link. The 310 indexed ones are OASIS Standards and their errata.
+The approvals page gives 535 entries: 454 with HTML, 46 with a PDF, and 35 with a link. The 310 indexed ones are OASIS Standards and their errata.
+
+The weekly `oasis-committee` list starts from the approved documents’ version directories. It reads higher editions at the highest committee stage (`cs`, `csd`, `csprd`), including the numbered parts of OData. Marked-up comparisons and review metadata are excluded. Calls use the approvals while discovery runs. A failed directory read leaves the previous list in place. The catalog combines both lists when computing the default edition and `newerInSeries`, so each can refresh independently.
 
 ### Currency
 
 - **`isCurrent` is always true.** OASIS publishes no supersession and no withdrawal, and the status meanings say so.
-- **`isDraft`** is true only at a draft stage. A committee specification is finished work that is not an OASIS Standard. The one draft in the list is the errata of WS-Reliability 1.1, "Committee Draft 1.0", which was never approved.
+- **`isDraft`** is true only at a draft stage. A committee specification is finished work that is not an OASIS Standard. The one draft on the approvals page is the errata of WS-Reliability 1.1, "Committee Draft 1.0", which was never approved.
 - **The type comes from the class of the row.** The words "OASIS Standard:" stand above the file links of every approval.
 - **The stage comes from the file name, then "Cite as", then the folder.** The citation for "Subject-based Profiles for SAML V1.1 Assertions" says 02 where its title page and file name say 01. Four citations have no number, eContracts 1.0 among them, and `status` is then "Committee Specification".
 - **Order of stages:** the text with corrections merged in, then the OASIS Standard, then the highest stage number.

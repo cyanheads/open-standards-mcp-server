@@ -381,12 +381,14 @@ From <https://github.com/opencontainers>: `image-spec` at `v1.1.1`, `distributio
 | `distribution-main/` | OCI Distribution on `main`, December 2026 | Parts of `spec.md` and `extensions/README.md` | Extensions that no release has |
 | `runtime/` | OCI Runtime 1.3.0 | `bundle.md` and `runtime-linux.md`, whole; parts of the other 11 files below its main file, the glossary aside | Second names of headings and of list items; printed numbers; a table without outer bars, with three footnotes; a paragraph after a nested list |
 
-## `opentelemetry/`: OpenTelemetry specification and OTLP
+## `opentelemetry/`: OpenTelemetry specification, OTLP and Semantic Conventions
 
-From <https://github.com/open-telemetry/opentelemetry-specification> and <https://github.com/open-telemetry/opentelemetry-proto>. Licence: Apache-2.0. Whole lines are cut out.
+From [the core specification](https://github.com/open-telemetry/opentelemetry-specification), [OTLP](https://github.com/open-telemetry/opentelemetry-proto) and [Semantic Conventions](https://github.com/open-telemetry/semantic-conventions), all Apache-2.0. Excerpts omit whole lines.
 
 | File | From | Excerpt | What it shows |
 |:--|:--|:--|:--|
+| `glossary.md` | `opentelemetry-specification` v1.64.0 `specification/glossary.md` | Whole | Term headings below categories, including a category with introductory prose |
+| `http-spans.md` | `semantic-conventions` v1.46.0 `docs/http/http-spans.md` | Title, status, beginning of the HTTP server span table and status link definition | Requirement level and stability badge for `http.request.method` |
 | `specification-readme.md` | `opentelemetry-specification` `specification/README.md` | Whole | Specification root (`OTEL`) without a document status line; uppercase-only BCP 14 keyword convention under "Notation Conventions and Compliance" |
 | `document-status.md` | `opentelemetry-specification` `specification/document-status.md` | Opening sections | Explains document maturity statuses and `Mixed` |
 | `trace-data-model.md` | `opentelemetry-specification` `specification/trace/data-model.md` | Hugo front-matter comment, status line, `<details>` TOC, Overview, and start of Operations | Front-section `**Status**: [Release Candidate](…)` link |

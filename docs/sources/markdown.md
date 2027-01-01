@@ -10,7 +10,8 @@ Types are in `src/domain/model.ts` and `src/services/sources/source-adapter.ts`.
 | `mcp-extensions` | extensions | 24 h | one per repository, one file and one more per extension that no table names |
 | `cloudevents` | documents | 24 h | 2, and the README of `main` and of each release when one of them changed |
 | `oci` | the three specifications | 24 h | 6, 0 |
-| `opentelemetry` | specification documents and OTLP | 24 h | 3 on load (2 when unchanged), raw Markdown files when either latest release tag changed |
+| `opentelemetry` | core specification and OTLP | 24 h | 2 release checks, then a core ZIP and the OTLP Markdown file on change |
+| `opentelemetry-semconv` | Semantic Conventions | 24 h | 1 release check, then a ZIP on change |
 
 ## Markdown reader
 
@@ -37,7 +38,7 @@ A component is a tag at the start of a line whose name begins with a capital let
 ### Blocks
 
 - **Footnotes.** `[^1]` stays where it is used, and each `[^1]: …` line is a paragraph. Without the rule for it, a footnote that is only a link would be read as a link's definition and lost (SEP-2567).
-- **Definitions** come from a section headed exactly `Terminology`, `Definitions`, or `Glossary`. Either each subsection is a term (CloudEvents, OCI Runtime), or each list item that starts with a bold term and a colon is (OCI Distribution, MCP).
+- **Definitions** come from a section headed exactly `Terminology`, `Definitions`, or `Glossary`. Either each subsection is a term (CloudEvents, OCI Runtime), or each list item that starts with a bold term and a colon is (OCI Distribution, MCP). For a single-file glossary the title itself supplies that context. A category such as `User Roles` can hold term headings one level deeper without being a term itself.
 - **Struck text keeps its `~~`.** Without them withdrawn text reads as live.
 - **A link gives its text, not its target.** Images and their alternative text are left out.
 - **Superscripts** follow [`web.md`](web.md) § From tags to blocks: `2<sup>53</sup>` is `2^53`. `<sup>[end-2](#endpoints)</sup>` in OCI is a reference mark, and plain text.
@@ -231,14 +232,17 @@ A release is `Release`, GitHub's word, since the specifications name no status. 
 
 Specification documents come from `open-telemetry/opentelemetry-specification` (`specification/**/*.md`), and OTLP from `open-telemetry/opentelemetry-proto` (`docs/specification.md`), each listed at its repository's latest numeric release tag (`v{x}.{y}.{z}`, or early `{x}.{y}` tags such as `0.3`, excluding pre-releases and non-numeric candidates). Every listed entry is indexed.
 
-- **Request budget.** `loadList()` reads page 1 of each repository's releases (2 GitHub API calls) and hashes the two latest tags and publication dates with `listStamp()`. When unchanged it returns `unchanged` with no raw fetches. When either latest release tag changed, it makes 1 recursive tree API call on `opentelemetry-specification` (3 GitHub API calls total) and reads the raw Markdown files with concurrency capped at 4 (matching `HostQueue`).
+- **Discovery.** The core and OTLP list checks both repositories’ latest releases. Semantic Conventions has an independent list from `open-telemetry/semantic-conventions`. The tags and publication dates determine whether to read the content again. A single tagged archive per Markdown tree from `codeload.github.com` avoids one request per document. Only `api.github.com` receives credentials.
 - **Dynamic filtering.** Files whose leading HTML comments hold Hugo front matter declaring `redirect:` (`isRedirectStub()`, such as `specification/protocol/otlp.md` and `specification/common/attribute-naming.md`) are skipped so redirect stubs never collide with live entries such as `OTLP`. Directory-index `README.md` shells that parse to zero blocks across all sections (such as `specification/baggage/README.md`) are skipped too.
+- **Semantic Conventions.** Use `docs/` and the `SEMCONV` prefix. Skip `registry/`, `non-normative/`, `how-to-write-conventions/`, redirects and pages that only announce a move. `docs/http/http-spans.md` becomes `SEMCONV-HTTP-HTTP-SPANS`. Read the attribute table for both the requirement level and the stability badge. The core page `OTEL-SEMANTIC-CONVENTIONS` has a different release history.
 - **Ids, titles, and groups.** `specEntryId()` strips `specification/`, `.md`, and a trailing `README`, uppercases, and replaces `/` and `_` with `-`: `specification/README.md` is `OTEL`, `specification/common/README.md` is `OTEL-COMMON`, and `specification/trace/sdk_exporters/stdout.md` is `OTEL-TRACE-SDK-EXPORTERS-STDOUT`. OTLP is `OTLP` (alias `OTLP Specification`). Nested files take their top-level folder under `specification/` as `group` (`trace`, `metrics`). Duplicate titles across folders (such as `Supplementary Guidelines`) are prefixed with their capitalised folder name, titles without `OpenTelemetry` get `OpenTelemetry `, and each document gets a path-word alias (such as `OpenTelemetry trace sdk`) when distinct from its id and title.
 - **Row check:** `specification/README.md` must exist, OTLP must have text, at least 10 substantive specification documents must remain, every file must have a heading, and no two files may share an id.
 
 ### Currency
 
 `statusIn()` reads only the front section (`role === 'front'`), leaving section-level `**Status**:` lines in their sections. It unwraps undefined Markdown reference links (`[Stable][]`) and stops before `,`, `.`, or `except`. Documents with no front-section `Status:` line or an empty one (`OTEL`, and `OTLP`, which lists status per signal) get `Not stated`. Any unrecognised explicit status word is preserved verbatim so `isCurrent` stays unknown.
+
+An older file supplies its own status on read. Until that happens its status is `Unknown`, with no draft flag. A file that was read and states no overall status is `Not stated`. Release lists cover the repository. A metadata lookup can show `live` for a path that the release lacks. A request for the text then reports `link_only` and names the missing path’s version.
 
 | Front-section `Status:` | `status` | `isCurrent` | `isDraft` |
 |:--|:--|:--|:--|
@@ -250,10 +254,10 @@ Specification documents come from `open-telemetry/opentelemetry-specification` (
 ### Fetch and parse
 
 - **Release tags are immutable.** Reading the listed release with a stored `have` stamp returns `unchanged` without requests. Older release tags are read on demand (`v{version}`, falling back to bare `{version}` for early `{x}.{y}` tags such as `0.3`). A 404 on a non-listed release tag returns `no_such_version` (for documents added in later releases); a 404 on the listed tag returns `broken_link`, and files over 2 MB return `too_large`.
-- **Bounded release pagination.** `versions()` and `statedChanges()` paginate GitHub releases on demand up to 3 pages of 100 (`MAX_RELEASE_PAGES = 3`), stopping early in `statedChanges()` once the older version is reached. `versionAt()` is omitted because all release tags fit in `versions()`, so `CatalogService` resolves `as of <date>` from the release dates and treats the version list as complete. `loadList()` never paginates past page 1.
+- **Release history.** Version lookups and release notes reuse validated pages for five minutes per repository. A refresh checks the latest release independently. A changed head invalidates earlier pages. Version listings continue to the last page, while comparisons can stop at the older tag. A date lookup selects by publication date.
 - **`statedChanges()`** returns GitHub release notes for every release after `older.version` up to `newer.version`, oldest first, with `more` pointing to the repository's releases page.
-- **Convention.** `specification/README.md` (`OTEL`) declares BCP 14 in all capitals (`caseRule: 'upper'`). When another document declares no convention of its own, `read()` loads `specification/README.md` at the same ref — or `main` for `OTLP`, whose repository has no copy of it — so every specification document and OTLP inherits the uppercase-only convention.
-- **Licence.** Both repositories carry Apache-2.0 (`src/domain/bodies.ts`).
+- **Convention.** `specification/README.md` (`OTEL`) declares BCP 14 in all capitals (`caseRule: 'upper'`). When another document declares no convention of its own, `read()` loads `specification/README.md` at the same ref — or `main` for OTLP and Semantic Conventions — so every specification document, OTLP and Semantic Conventions file inherits the uppercase-only convention.
+- **Licence.** All three repositories carry Apache-2.0 (`src/domain/bodies.ts`).
 
 ## Counts to check against
 
