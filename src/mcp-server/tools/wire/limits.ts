@@ -13,6 +13,8 @@ import { readWholeNumber, wholeNumber } from './inputs.js';
 export interface PageSize {
   /** The most one call returns. */
   cap: number;
+  /** Zero lets a caller omit a secondary list. */
+  minimum?: 0;
   /** When the call gives none. */
   standard: number;
 }
@@ -29,13 +31,13 @@ function isCapEnforced(): boolean {
 }
 
 /**
- * The `limit` field. It takes any whole number from 1 up, however large: `clampLimit()` deals with the cap. `rows` names what a page is counted in, and `note` adds any further guidance.
+ * The `limit` field accepts whole numbers from the minimum (normally 1) up. `clampLimit()` deals with the cap.
  *
  * The cap is advertised as a maximum only where the operator has a larger value refused.
  */
-export const limitInput = ({ cap, standard }: PageSize, rows: string, note?: string) =>
+export const limitInput = ({ cap, standard, minimum }: PageSize, rows: string, note?: string) =>
   z
-    .preprocess((value) => readWholeNumber(value, standard), wholeNumber())
+    .preprocess((value) => readWholeNumber(value, standard), wholeNumber(minimum))
     .prefault(standard)
     .meta({
       description: [

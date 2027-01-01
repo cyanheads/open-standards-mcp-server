@@ -18,6 +18,20 @@ import { startTools } from '../tool-world.js';
 it('takes 300 rows, says so in its schema, and refuses one more before it asks anybody', async () => {
   const world = await startTools(shelf());
   const old = 'RFC 2616';
+  expect(
+    z.toJSONSchema(standardsCompareVersions.input, { io: 'input' }).properties
+      ?.stated_changes_limit,
+  ).toMatchObject({
+    minimum: 0,
+    maximum: 200,
+    default: 10,
+  });
+  expect(await refusal(standardsCompareVersions, { old, stated_changes_limit: 201 })).toEqual({
+    code: JsonRpcErrorCode.ValidationError,
+    reason: 'invalid_input',
+    message: 'stated_changes_limit 201 is over 200, the most one call returns.',
+    hint: GENERAL_HINTS.invalid_input,
+  });
   for (const [limit, shown] of [
     [301, '301'],
     [1e20, '100000000000000000000'],

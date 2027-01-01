@@ -101,6 +101,13 @@ export async function compare(input: Input, options?: Options): Promise<Got> {
     ...s.new.map((each) => textLine('new', each)),
     `- relation: ${s.relation} · total: ${s.total}`,
     `- counts: ${added} added, ${removed} removed, ${changed} changed, ${unpaired} unpaired, ${unchanged} unchanged`,
+    ...[
+      line(
+        s.stated_changes_total !== undefined && `stated_changes_total: ${s.stated_changes_total}`,
+        s.stated_changes_next_offset !== undefined &&
+          `stated_changes_next_offset: ${s.stated_changes_next_offset}`,
+      ),
+    ].filter(Boolean),
     ...s.stated_changes.map(
       (each) =>
         `stated_changes, in the publisher's words: [${each.title || href(each.url)}](${href(each.url)})\n${each.text}`,

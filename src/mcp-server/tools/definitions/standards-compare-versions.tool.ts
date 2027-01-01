@@ -25,6 +25,7 @@ import {
   compareTexts,
   type Relation,
   readStatedChanges,
+  type StatedChanges,
   wholeTextOf,
 } from '../../../services/comparison/version-comparison.js';
 import { getServices } from '../../../services/services.js';
@@ -52,6 +53,8 @@ import {
   optionalChoices,
   optionalReferences,
   optionalText,
+  readWholeNumber,
+  wholeNumber,
 } from '../wire/inputs.js';
 import { known } from '../wire/known.js';
 import { clampLimit, limitInput } from '../wire/limits.js';
@@ -77,6 +80,7 @@ import { statementShape, wireStatement } from '../wire/statement.js';
 import { readFailure, unresolvedFailure } from '../wire/unresolved.js';
 
 const PAGE = { standard: 25, cap: 300 };
+const STATED_PAGE = { standard: 10, cap: 200, minimum: 0 } as const;
 /** How long the publisher's own list of changes may take on top of the texts. */
 const SIDE_MS = 12_000;
 
@@ -176,13 +180,25 @@ const outputSchema = z.object({
   stated_changes: z
     .array(statedChangeSchema)
     .describe(
-      "The publisher's own account of what changed, on the first page only. It can cover more versions than these two, and more than the sections a call names. Accounts of changes since other documents are left out, and so are rows of a table that name none of the call's sections. stated_changes_url then leads to the rest. Empty when nothing is left, or when the publisher gives none.",
+      "One page of the publisher's own account of what changed. It can cover more versions than these two, and more than the sections a call names. Accounts of changes since other documents are left out, and so are rows of a table that name none of the call's sections. Empty with a row cursor, a zero limit, or no entries on this page. A notice identifies unread lists.",
+    ),
+  stated_changes_total: z
+    .number()
+    .optional()
+    .describe(
+      'Entries read before paging, after section filtering and any source limit. Absent with a row cursor or an unread list.',
+    ),
+  stated_changes_next_offset: z
+    .number()
+    .optional()
+    .describe(
+      'Pass as stated_changes_offset without cursor to continue. Absent on the last page, with cursor, or when stated_changes_limit is zero.',
     ),
   stated_changes_url: z
     .string()
     .optional()
     .describe(
-      'Where the publisher says more about the changes than stated_changes has. Absent when it says no more.',
+      'Where the publisher describes additional changes, or a link to an entry omitted from this page. Absent when no such link is known.',
     ),
   counts: z
     .object({
@@ -492,6 +508,46 @@ const textLine = (
   { document, published, version }: z.infer<typeof textRefSchema>,
 ) => line(`${name}: ${code(document)}`, fact('version', version), fact('published', published));
 
+/** A failed read leaves the total unknown, even if other successors have entries. */
+function statedPage(stated: StatedChanges, offset: number, limit: number, notices: Notices) {
+  const { changes, isUnread, limited, more } = stated;
+  const page = changes.slice(offset, offset + limit);
+  const end = offset + page.length;
+  const omitted = offset > 0 ? changes[0] : changes[end];
+  const next = limit > 0 && end < changes.length ? end : undefined;
+  if (isUnread) {
+    notices.add(
+      changes.length > 0
+        ? "One of the publisher's lists of changes could not be read, so stated_changes has only the others."
+        : "The publisher's list of changes could not be read, so stated_changes is empty.",
+    );
+  }
+  if (limited) {
+    notices.add(
+      `The publisher's list was read only for the newest ${limited.count} commits, back to ${limited.oldest}. The earlier ones are at stated_changes_url.`,
+    );
+  }
+  if (offset > 0 && offset >= changes.length && !isUnread) {
+    notices.add(
+      `stated_changes_offset ${offset} is past the end of the list (${changes.length} read).`,
+    );
+  } else if (limit === 0 && offset < changes.length) {
+    notices.add(
+      'To read the omitted entries, pass a positive stated_changes_limit without cursor.',
+    );
+  } else if (next !== undefined) {
+    notices.add(
+      `Pass stated_changes_offset ${next} without cursor to continue the publisher's list.`,
+    );
+  }
+  return known({
+    stated_changes: page,
+    stated_changes_total: isUnread ? undefined : changes.length,
+    stated_changes_next_offset: next,
+    stated_changes_url: more ?? omitted?.url,
+  });
+}
+
 export const standardsCompareVersions = tool('standards_compare_versions', {
   title: 'Compare versions of a standard',
   description:
@@ -520,6 +576,19 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
       'Only rows with one of these. counts still covers all. Leave it out for all four.',
     ),
     limit: limitInput(PAGE, 'rows'),
+    stated_changes_limit: limitInput(
+      STATED_PAGE,
+      "entries from the publisher's list of changes",
+      'Use 0 to omit the entries. Ignored with cursor.',
+    ),
+    stated_changes_offset: z
+      .preprocess((value) => readWholeNumber(value, 0), wholeNumber(0))
+      .prefault(0)
+      .meta({
+        description:
+          "Entries to skip in the publisher's list, 0 unless given. Pass stated_changes_next_offset without cursor to continue. Ignored with cursor.",
+        type: 'integer',
+      }),
     cursor: cursorInput(),
   }),
   output: outputSchema,
@@ -529,7 +598,7 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
     {
       reason: 'invalid_input',
       code: JsonRpcErrorCode.ValidationError,
-      when: 'old is blank, is already the current text, is the same text as new, or is later than new, or limit is over the cap where the operator refuses that',
+      when: 'old is blank, is already the current text, is the same text as new, or is later than new, or limit or stated_changes_limit exceeds a cap the operator enforces',
       recovery:
         'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.',
     },
@@ -586,6 +655,9 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
       input.cursor === undefined
         ? undefined
         : decodeTextCursor('standards_compare_versions', args, input.cursor);
+    const window = walk
+      ? undefined
+      : clampLimit(input.stated_changes_limit, STATED_PAGE, ctx, 'stated_changes_limit');
 
     const services = getServices();
     const { catalog } = services;
@@ -635,12 +707,6 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
     const page = rows.slice(offset, offset + limit);
     const next = offset + limit < rows.length ? offset + limit : undefined;
     const shows: Detail = { hasText, statements };
-    const stated = walk
-      ? undefined
-      : await readStatedChanges(compared, services, {
-          ...scope,
-          deadlineAt: Math.min(scope.deadlineAt, Date.now() + SIDE_MS),
-        });
 
     const toShown = (text: ComparedText): ShownDocument => {
       const { currency, document, entry, stored, version } = text;
@@ -674,14 +740,20 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
       ...rowNotices(compared, wanted.length, changes),
       withoutRowNotice(left),
       statementNotice(page, shows),
-      stated?.isUnread
-        ? stated.changes.length > 0
-          ? "One of the publisher's lists of changes could not be read, so stated_changes has only the others."
-          : "The publisher's list of changes could not be read, so stated_changes is empty."
-        : undefined,
-      stated?.limited
-        ? `stated_changes has only the newest ${stated.limited.count} commits, back to ${stated.limited.oldest}. The earlier ones are at stated_changes_url.`
-        : undefined,
+      window?.notice,
+    );
+    const stated = window
+      ? statedPage(
+          await readStatedChanges(compared, services, {
+            ...scope,
+            deadlineAt: Math.min(scope.deadlineAt, Date.now() + SIDE_MS),
+          }),
+          input.stated_changes_offset,
+          window.limit,
+          notices,
+        )
+      : { stated_changes: [] };
+    notices.add(
       ...documentNotices(shown, { lists: catalog.lists(), showsStanding: false }),
       ...texts.flatMap((text) => (text.miss ? uncheckedText(text) : [])),
       notice,
@@ -692,8 +764,7 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
       old: refTo(compared.old, cards[0]?.published),
       new: compared.newer.map((text, i) => refTo(text, cards[i + 1]?.published)),
       relation: compared.relation,
-      stated_changes: stated?.changes ?? [],
-      stated_changes_url: stated?.more,
+      ...stated,
       counts: countsOf(compared),
       total: rows.length,
       rows: page.map((row) => toRow(row, shows)),
@@ -722,6 +793,10 @@ export const standardsCompareVersions = tool('standards_compare_versions', {
             .map(([change, count]) => `${count} ${change}`)
             .join(', ')}`,
         ]),
+        line(
+          fact('stated_changes_total', result.stated_changes_total),
+          fact('stated_changes_next_offset', result.stated_changes_next_offset),
+        ),
         ...result.stated_changes.map(({ text, title, url }) =>
           quote(`stated_changes, in the publisher's words: ${link(title, url)}`, text),
         ),

@@ -119,6 +119,7 @@ describe('a comparison', () => {
       new: [{ document: 'RFC2', version: '2020-02', published: '2020-02' }],
       relation: 'replaced_by',
       stated_changes: [],
+      stated_changes_total: 0,
       counts: { added: 1, removed: 1, changed: 1, unpaired: 4, unchanged: 2 },
       total: 7,
       rows: [
@@ -138,11 +139,13 @@ describe('a comparison', () => {
       not_found: [],
     });
     expect(got.notice).toEqual([RENAMED, 'RFC1 was replaced by RFC2.']);
-    expect(got.text.split('\n').slice(0, 11)).toEqual([
+    expect(got.text.split('\n').slice(0, 13)).toEqual([
       '- old: `RFC1` · version: 2010-01 · published: 2010-01',
       '- new: `RFC2` · version: 2020-02 · published: 2020-02',
       '- relation: replaced_by · total: 7',
       '- counts: 1 added, 1 removed, 1 changed, 4 unpaired, 2 unchanged',
+      '',
+      'stated_changes_total: 0',
       '',
       '- **added**',
       '- new: `RFC2` § `1`: [Status](<https://text.test/#section-1>) · withdrawn: false',

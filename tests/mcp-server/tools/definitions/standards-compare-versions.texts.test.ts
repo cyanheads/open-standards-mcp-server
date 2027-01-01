@@ -773,7 +773,7 @@ describe('a WHATWG standard', () => {
     );
     const got = await compare({ old: 'URL Standard as of 2026-06-01', sections: ['1'] });
     expect(got.notice).toContain(
-      'stated_changes has only the newest 100 commits, back to 2026-11-17. The earlier ones are at stated_changes_url.',
+      "The publisher's list was read only for the newest 100 commits, back to 2026-11-17. The earlier ones are at stated_changes_url.",
     );
   });
 
@@ -891,6 +891,25 @@ describe('stated_changes', () => {
   };
   const LOG = { title: 'Changelog', url: 'https://graphql.test/log', text: 'All of it.' };
 
+  const notes = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+      title: `Change ${i}`,
+      text: `Paragraph ${i}.\n\nStill in entry ${i}.`,
+      url: `https://graphql.test/log#${i}`,
+    }));
+
+  it('keeps every publisher entry in order independently of the row limit', async () => {
+    await startTools(editions(async () => ({ changes: notes(3) })));
+    const got = await compare({ old: 'GRAPHQL-2021-10', limit: 1 });
+    expect(got.s.rows).toHaveLength(1);
+    expect(got.s.stated_changes.map(({ title }) => title)).toEqual([
+      'Change 0',
+      'Change 1',
+      'Change 2',
+    ]);
+    expect(got.s.stated_changes[2]?.text).toBe('Paragraph 2.\n\nStill in entry 2.');
+  });
+
   it('are asked for once, and come on the first page', async () => {
     const world = await startTools(editions(async () => ({ changes: [LOG] })));
     const input: Input = { old: 'GRAPHQL-2021-10', limit: 2 };
@@ -900,6 +919,103 @@ describe('stated_changes', () => {
     expect(changes(second)).toEqual(['changed 3 3 anchor']);
     expect(second.s.stated_changes).toEqual([]);
     expect(world.asked.filter((what) => what.startsWith('changes'))).toHaveLength(1);
+  });
+
+  it('pages publisher entries independently and never re-reads them for a row cursor', async () => {
+    const world = await startTools(editions(async () => ({ changes: notes(13) })));
+    const input = { old: 'GRAPHQL-2021-10', limit: 1 };
+    const first = await compare(input);
+    expect(first.s.stated_changes).toHaveLength(10);
+    expect(first.s).toMatchObject({
+      stated_changes_total: 13,
+      stated_changes_next_offset: 10,
+      stated_changes_url: 'https://graphql.test/log#10',
+    });
+    expect(first.notice.join(' ')).toContain('stated_changes_offset 10');
+    const last = await compare({
+      ...input,
+      stated_changes_offset: '10',
+      stated_changes_limit: ' ',
+    });
+    expect(last.s.stated_changes.map(({ title }) => title)).toEqual([
+      'Change 10',
+      'Change 11',
+      'Change 12',
+    ]);
+    expect(last.s.stated_changes_total).toBe(13);
+    expect(last.s).not.toHaveProperty('stated_changes_next_offset');
+    expect(last.s.stated_changes_url).toBe('https://graphql.test/log#0');
+    expect(last.s.rows).toEqual(first.s.rows);
+    const row = await compare({
+      ...input,
+      cursor: first.s.next_cursor,
+      stated_changes_offset: 8,
+      stated_changes_limit: 1,
+    });
+    expect(changes(row)).toEqual(['changed 2 2 anchor']);
+    expect(row.s.stated_changes).toEqual([]);
+    expect(row.s).not.toHaveProperty('stated_changes_total');
+    expect(row.s).not.toHaveProperty('stated_changes_next_offset');
+    expect(world.asked.filter((what) => what.startsWith('changes'))).toHaveLength(2);
+  });
+
+  it('omits a long account on request and distinguishes a past-end offset', async () => {
+    await startTools(editions(async () => ({ changes: [LOG] })));
+    const input = { old: 'GRAPHQL-2021-10' };
+    const omitted = await compare({
+      ...input,
+      stated_changes_limit: '0',
+      stated_changes_offset: '',
+    });
+    expect(omitted.s).toMatchObject({
+      stated_changes: [],
+      stated_changes_total: 1,
+      stated_changes_url: 'https://graphql.test/log',
+    });
+    expect(omitted.s).not.toHaveProperty('stated_changes_next_offset');
+    expect(omitted.notice.join(' ')).toContain('positive stated_changes_limit');
+    for (const offset of [1, 2]) {
+      const past = await compare({ ...input, stated_changes_offset: offset });
+      expect(past.s).toMatchObject({
+        stated_changes: [],
+        stated_changes_total: 1,
+        stated_changes_url: 'https://graphql.test/log',
+      });
+      expect(past.s).not.toHaveProperty('stated_changes_next_offset');
+      expect(past.notice.join(' ')).toContain(`stated_changes_offset ${offset} is past the end`);
+    }
+  });
+
+  it('clamps only the publisher window and retains the link to the complete list', async () => {
+    await startTools(
+      editions(async () => ({ changes: notes(202), more: 'https://graphql.test/all' })),
+    );
+    for (const size of [200, 201]) {
+      const got = await compare({
+        old: 'GRAPHQL-2021-10',
+        stated_changes_limit: size,
+        stated_changes_offset: 1,
+      });
+      expect(got.s.rows).toHaveLength(3);
+      expect(got.s.stated_changes).toHaveLength(200);
+      expect(got.s.stated_changes.at(-1)?.title).toBe('Change 200');
+      expect(got.s).toMatchObject({
+        stated_changes_next_offset: 201,
+        stated_changes_total: 202,
+        stated_changes_url: 'https://graphql.test/all',
+      });
+      expect(
+        got.notice.some((n) => n.includes('stated_changes_limit 201 was lowered to 200')),
+      ).toBe(size === 201);
+    }
+  });
+
+  it.each(['stated_changes_limit', 'stated_changes_offset'])('rejects invalid %s', (field) => {
+    for (const value of [-1, 0.5, 'many']) {
+      expect(
+        standardsCompareVersions.input.safeParse({ old: 'RFC 1', [field]: value }).success,
+      ).toBe(false);
+    }
   });
 
   it('are said to be missing when they could not be read, which is not that there are none', async () => {
@@ -912,10 +1028,12 @@ describe('stated_changes', () => {
     );
     const got = await compare({ old: 'GRAPHQL-2021-10' });
     expect(got.s).toMatchObject({ total: 3, stated_changes: [] });
+    expect(got.s).not.toHaveProperty('stated_changes_total');
     expect(got.notice[0]).toBe(UNREAD);
     isDown = false;
     const again = await compare({ old: 'GRAPHQL-2021-10' });
     expect(again.s.stated_changes).toEqual([]);
+    expect(again.s.stated_changes_total).toBe(0);
     expect(again.notice).not.toContain(UNREAD);
   });
 
@@ -964,6 +1082,7 @@ describe('stated_changes', () => {
     );
     const got = await compare({ old: 'GQL-1' });
     expect(got.s.stated_changes.map(({ title }) => title)).toEqual(['GQL-2', 'GQL-4']);
+    expect(got.s).not.toHaveProperty('stated_changes_total');
     expect(got.s.stated_changes_url).toBe('https://graphql.test/GQL-2');
     expect(got.notice).toContain(
       "One of the publisher's lists of changes could not be read, so stated_changes has only the others.",
