@@ -21,6 +21,7 @@ describe('bodyForInput', () => {
     ['opentelemetry', 'opentelemetry'],
     ['OTel', 'opentelemetry'],
     ['OTLP', 'opentelemetry'],
+    ['SemConv', 'opentelemetry'],
   ])('reads %j as %s', (word, body) => {
     expect(bodyForInput(word)).toBe(body);
   });

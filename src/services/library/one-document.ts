@@ -9,7 +9,6 @@ import {
   indexAddresses,
   type Place,
 } from '../../domain/address.js';
-import { currencyFor } from '../../domain/currency.js';
 import type {
   CatalogEntry,
   Currency,
@@ -102,7 +101,7 @@ export const olderVersion = (
 export const currencyOfOpened = (
   { document, entry }: Pick<Opened, 'document' | 'entry'>,
   older?: DocumentVersion,
-): Currency => (older ? currencyFor(entry, older) : currencyOfText(document, entry, Date.now()));
+): Currency => currencyOfText(document, entry, Date.now(), older);
 
 /** Whether only the text can show that a version exists: a commit that the publisher's record doesn't name comes without anything but its name. */
 export const isUnlisted = (version: DocumentVersion | undefined): boolean =>

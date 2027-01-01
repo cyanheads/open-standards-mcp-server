@@ -21,6 +21,25 @@ const read = (markdown: string, options = MDX) => inlineText(lineOf(markdown, op
 const textOf = (markdown: string, options = MDX) => read(markdown, options).text;
 
 describe('inlineText', () => {
+  it('reads stability badges without turning other images into prose', () => {
+    expect(
+      textOf(
+        '**Status:** ![Deprecated](https://img.shields.io/badge/-deprecated-red)<br>Moved.',
+        MD,
+      ),
+    ).toBe('Status: Deprecated\nMoved.');
+    expect(
+      textOf('![Release Candidate](https://img.shields.io/badge/-rc-orange)', {
+        ...MD,
+        isCell: true,
+      }),
+    ).toBe('Release Candidate');
+    expect(textOf('![Stable](https://example.com/badge/-stable-green)', MD)).toBe('');
+    expect(textOf('![Stable](https://img.shields.io.example.org/badge/-stable-green)', MD)).toBe(
+      '',
+    );
+    expect(textOf('![Stable](https://img.shields.io/logo/stable)', MD)).toBe('');
+  });
   it('drops the marks of emphasis, and code, without parting a word', () => {
     expect(textOf('**Servers** _MUST_ not re*do* `a  b` or ***c***')).toBe(
       'Servers MUST not redo a  b or c',

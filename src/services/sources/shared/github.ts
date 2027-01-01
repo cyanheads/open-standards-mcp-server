@@ -10,7 +10,7 @@ import { broken } from './broken.js';
 
 const API = 'https://api.github.com/repos';
 /** No specification comes near it. */
-const MAX_FILE_BYTES = 2 * 1024 * 1024;
+export const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const VERSIONS = 100;
 
 /** A file at one state of a repository. */

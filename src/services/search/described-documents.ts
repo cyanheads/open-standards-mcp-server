@@ -103,10 +103,14 @@ export class DescribedDocuments {
     stored: StoredDocument | undefined,
     version: DocumentVersion | undefined,
   ): Currency {
-    if (version) return currencyFor(entry, version);
-    if (!stored?.stamp) return entry.currency;
-    const { stamp, version: ofText } = stored;
-    return currencyOfText({ stamp, version: ofText }, entry, this.#clock.now());
+    if (!stored?.stamp) return currencyFor(entry, version);
+    const { stamp, version: ofText, status } = stored;
+    return currencyOfText(
+      { stamp, version: ofText, ...(status !== undefined && { status }) },
+      entry,
+      this.#clock.now(),
+      version,
+    );
   }
 
   #noticesOf(rowid: number, hash: string): Notices | undefined {

@@ -181,7 +181,7 @@ export function currencyOf(entry: Standing, lookUp: StandingLookup, checkedAt: s
 /**
  * The currency of an entry at one of its versions. Without a version, or at the latest, it is the entry's own.
  *
- * An older version is never current, and the latest one leads its `newerInSeries`. That one is marked as in force only when the entry itself is current: the last revision of an expired draft is not. A version whose own status the publisher doesn't give takes the entry's.
+ * An older version is never current, and the latest one leads its `newerInSeries`. That one is marked as in force only when the entry itself is current. OpenTelemetry status varies by file within each release, so only its own text can supply it.
  *
  * `latest` gives the link its version and address. Without it the entry's own are used.
  */
@@ -193,11 +193,11 @@ export function currencyFor(
   const { currency } = entry;
   if (!version || version.isLatest) return currency;
   const { expiresOn: _, isDraft: __, ...lasting } = currency;
-  const status = version.status ?? currency.status;
+  const status = version.status ?? (entry.body === 'opentelemetry' ? 'Unknown' : currency.status);
   const isDraft =
-    version.status === undefined
+    version.status === undefined && entry.body !== 'opentelemetry'
       ? currency.isDraft
-      : statusRule(entry.body, version.status)?.isDraft;
+      : statusRule(entry.body, status)?.isDraft;
   // W3C prints one version number for all of a document's dated publications.
   const label = latest?.version ?? (entry.body === 'w3c' ? entry.published : entry.version);
   const newest: DocumentRef = {

@@ -835,14 +835,17 @@ describe('the publishers’ table', () => {
 
   it('has one host that takes the token', async () => {
     const github = 'https://raw.githubusercontent.com/a';
+    const codeload = 'https://codeload.github.com/a';
     const { client, headers } = world(
-      { [github]: ok(), [`${API}/a`]: ok() },
+      { [github]: ok(), [`${API}/a`]: ok(), [codeload]: ok() },
       { hasOwnTable: true, githubToken: TOKEN },
     );
     await finish(client.text({ url: github }, scope()));
     await finish(client.text({ url: `${API}/a` }, scope()));
     expect(headers(0)).not.toHaveProperty('authorization');
     expect(headers(1)).toHaveProperty('authorization');
+    await finish(client.bytes({ url: codeload }, scope()));
+    expect(headers(2)).not.toHaveProperty('authorization');
   });
 });
 

@@ -181,6 +181,18 @@ function readTokens(tokens: readonly Token[], options: TextOptions): InlineText 
       case 'code_inline':
         plain.code(content);
         break;
+      case 'image': {
+        // Shields badges carry the actual value of status fields and stability cells.
+        const src = attrs?.find(([name]) => name === 'src')?.[1];
+        const badge = typeof src === 'string' && URL.parse(src);
+        if (
+          badge &&
+          badge.origin === 'https://img.shields.io' &&
+          badge.pathname.startsWith('/badge/')
+        )
+          plain.text(content);
+        break;
+      }
       case 'softbreak':
         plain.text(' ');
         break;
@@ -210,7 +222,7 @@ function readTokens(tokens: readonly Token[], options: TextOptions): InlineText 
         break;
       }
       default:
-        // `strong_open` and the like, and images.
+        // `strong_open` and the like.
         break;
     }
   }

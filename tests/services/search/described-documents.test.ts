@@ -25,6 +25,23 @@ const describer = ({ catalog, clock, documents }: SearchWorld) =>
   new DescribedDocuments({ catalog, clock, documents });
 
 describe('a text that the list has moved past', () => {
+  it('retains the indexed OpenTelemetry release’s draft status after a new release', async () => {
+    const id = 'OTEL-CONFIGURATION-SDK';
+    const entry = listed('opentelemetry', id, { version: '1.40.0', status: 'Development' });
+    const world = await searchWorld({
+      opentelemetry: { bodies: ['opentelemetry'], entries: [entry] },
+    });
+    await world.list();
+    await world.store(id, text, { status: 'Development' });
+    await world.relist('opentelemetry', [{ ...entry, version: '1.64.0', status: 'Stable' }]);
+    const { documents } = await world.sections({ query: 'zebra' });
+    expect(documents[0]?.currency).toMatchObject({
+      status: 'Development',
+      isDraft: true,
+      isCurrent: false,
+      newerInSeries: [{ version: '1.64.0', inForce: true }],
+    });
+  });
   it('is still searched, as what it is: a version that is no longer current', async () => {
     const world = await start('css');
     await world.store('css', text);

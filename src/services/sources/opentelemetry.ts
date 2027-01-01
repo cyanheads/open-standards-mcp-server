@@ -1,5 +1,5 @@
 /**
- * @fileoverview The source for OpenTelemetry: the core specification documents from `open-telemetry/opentelemetry-specification` and OTLP from `open-telemetry/opentelemetry-proto`, each at its latest release tag with older release tags loaded on demand.
+ * @fileoverview OpenTelemetry core, OTLP and Semantic Conventions, each at its own GitHub release tags.
  * @module src/services/sources/opentelemetry
  */
 
@@ -12,7 +12,9 @@ import type {
   SourceStamp,
 } from '../../domain/model.js';
 import { compareVersions, isAfterUpTo, isLaterVersion } from '../../domain/reference/versions.js';
+import { outsideConventions } from '../../domain/semantic-conventions.js';
 import { nameKey } from '../../domain/text.js';
+import { releasePages, seedReleases } from './opentelemetry/release-pages.js';
 import { broken } from './shared/broken.js';
 import { documentNotices, keywordConvention } from './shared/document-notices.js';
 import {
@@ -21,9 +23,9 @@ import {
   type GitHubFile,
   rawUrl,
   readFile,
-  repositoryFiles,
   requireFile,
 } from './shared/github.js';
+import { githubArchive } from './shared/github-archive.js';
 import { listStamp, printedText, type Release, readReleases } from './shared/github-documents.js';
 import { markdownBlocks, readMarkdown } from './shared/markdown-reader.js';
 import type {
@@ -38,16 +40,13 @@ import type {
 
 const SPEC_REPO = 'open-telemetry/opentelemetry-specification';
 const PROTO_REPO = 'open-telemetry/opentelemetry-proto';
+const CONVENTIONS_REPO = 'open-telemetry/semantic-conventions';
 const SPEC_README_PATH = 'specification/README.md';
 const OTLP_PATH = 'docs/specification.md';
 /** Specification files expected after skipping redirect stubs and empty directory shells. */
 const LEAST_SPEC_DOCUMENTS = 10;
 /** Page size requested from GitHub's releases endpoint. */
 const RELEASES_PER_PAGE = 100;
-/** Upper bound on on-demand release pagination in `versions()` and `statedChanges()`. */
-const MAX_RELEASE_PAGES = 3;
-/** Matches `HostQueue`'s open-request limit so a cold list load does not flood the shared queue. */
-const LIST_CONCURRENCY = 4;
 
 /** `1.64.0` of `v1.64.0`, `0.3` of `0.3`, and undefined for pre-release candidates. */
 const versionOf = (tag: string) => /^v?(\d+(?:\.\d+)+)$/.exec(tag)?.[1];
@@ -74,8 +73,7 @@ async function allReleases(
   stopAt?: (page: readonly Release[]) => boolean,
 ): Promise<VersionedRelease[]> {
   const seen = new Map<string, Release>();
-  for (let page = 1; page <= MAX_RELEASE_PAGES; page++) {
-    const { rawCount, releases } = await readReleases(repo, io, page);
+  for await (const { rawCount, releases } of releasePages(repo, io)) {
     for (const release of releases) {
       if (!seen.has(release.tag)) seen.set(release.tag, release);
     }
@@ -118,20 +116,21 @@ export function statusIn(sections: readonly ParsedSection[]): string {
   if (rest === '') return 'Not stated';
   // An undefined Markdown reference link like `[Stable][]` stays literal in `readMarkdown()`'s text.
   const unwrapped = rest.replace(/^\[([^\]]+)\]\[[^\]]*\]/, '$1').trim();
-  const term = unwrapped.split(/[,.]|\s+except\b/i, 1)[0]?.trim() ?? '';
+  const term = unwrapped.split(/[,.]|\sexcept\b/i, 1)[0]?.trim() ?? '';
   return term === '' ? 'Not stated' : term;
 }
 
 const relativeSpecPath = (path: string) =>
   path
-    .replace(/^specification\//, '')
+    .replace(/^(?:specification|docs)\//, '')
     .replace(/\.md$/i, '')
     .replace(/(?:^|\/)README$/i, '');
 
 /** `OTEL` for `specification/README.md`, `OTEL-COMMON` for `specification/common/README.md`, `OTEL-TRACE-SDK-EXPORTERS-STDOUT` for `specification/trace/sdk_exporters/stdout.md`. */
 export function specEntryId(path: string): string {
   const trimmed = relativeSpecPath(path);
-  return trimmed === '' ? 'OTEL' : `OTEL-${trimmed.replace(/[/_]/g, '-').toUpperCase()}`;
+  const prefix = path.startsWith('docs/') ? 'SEMCONV' : 'OTEL';
+  return trimmed === '' ? prefix : `${prefix}-${trimmed.replace(/[/_]/g, '-').toUpperCase()}`;
 }
 
 /** Space-separated words from the path under `specification/`, dropping trailing `/README`. */
@@ -150,43 +149,6 @@ function groupOf(path: string): string | undefined {
 const capitalise = (word: string) =>
   word === '' ? word : `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
 
-/** Runs `work` over `items` with at most `limit` in flight, preserving order. Aborts and settles sibling workers on the first error. */
-async function mapBounded<T, R>(
-  items: readonly T[],
-  limit: number,
-  signal: AbortSignal,
-  work: (item: T, batchSignal: AbortSignal) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  const stop = new AbortController();
-  const batchSignal = AbortSignal.any([signal, stop.signal]);
-  let next = 0;
-  let firstError: unknown;
-  let failed = false;
-  const worker = async () => {
-    while (!failed) {
-      batchSignal.throwIfAborted();
-      const index = next++;
-      const item = items[index];
-      if (item === undefined) return;
-      try {
-        results[index] = await work(item, batchSignal);
-      } catch (error) {
-        if (!failed) {
-          failed = true;
-          firstError = error;
-          stop.abort(error);
-        }
-        return;
-      }
-    }
-  };
-  await Promise.allSettled(Array.from({ length: Math.min(limit, items.length) }, worker));
-  if (failed) throw firstError;
-  signal.throwIfAborted();
-  return results;
-}
-
 interface ScannedSpec {
   file: GitHubFile;
   heading: string;
@@ -195,79 +157,76 @@ interface ScannedSpec {
   status: string;
 }
 
-/** The list `opentelemetry`. Two API requests on an unchanged refresh, and one tree API request plus the raw Markdown files when either latest release tag has changed. */
-async function loadDocuments(have: SourceStamp | undefined, io: SourceIo): Promise<ListLoad> {
-  const [spec, proto] = await Promise.all([
-    readReleases(SPEC_REPO, io),
-    readReleases(PROTO_REPO, io),
+/** A move notice alone has no specification text. A deprecated page with requirements still does. */
+function moved(sections: readonly ParsedSection[]): boolean {
+  const [first] = sections;
+  return (
+    sections.length === 1 &&
+    first?.blocks.length === 1 &&
+    /\bhave moved to\b/i.test(first.blocks[0]?.text ?? '')
+  );
+}
+
+async function latest(repo: string, io: SourceIo) {
+  const page = await readReleases(repo, io);
+  const [release] = versionedReleases(page.releases);
+  if (!release)
+    throw broken(`https://github.com/${repo}/releases`, `GitHub lists no releases of ${repo}.`);
+  seedReleases(repo, page, io);
+  return { ...release, repo, readAt: page.stamp.readAt };
+}
+
+function scan(file: GitHubFile, text: string): ScannedSpec | undefined {
+  const { path, repo } = file;
+  if (isRedirectStub(text)) return;
+  const sections = readMarkdown([{ text, isMdx: false, url: blobUrl(file) }], 'github');
+  if (
+    !sections.some(({ blocks }) => blocks.length > 0) ||
+    (repo === CONVENTIONS_REPO && moved(sections))
+  )
+    return;
+  const heading = sections[0]?.heading;
+  if (!heading) throw broken(rawUrl(file), `The OpenTelemetry file ${path} has no title.`);
+  return {
+    file,
+    heading,
+    id: repo === PROTO_REPO ? 'OTLP' : specEntryId(path),
+    path,
+    status: statusIn(sections),
+  };
+}
+
+async function loadDocuments(
+  semconv: boolean,
+  have: SourceStamp | undefined,
+  io: SourceIo,
+): Promise<ListLoad> {
+  const [release, proto] = await Promise.all([
+    latest(semconv ? CONVENTIONS_REPO : SPEC_REPO, io),
+    semconv ? undefined : latest(PROTO_REPO, io),
   ]);
-  const [latestSpec] = versionedReleases(spec.releases);
-  const [latestProto] = versionedReleases(proto.releases);
-  if (!latestSpec) {
-    throw broken(
-      `https://github.com/${SPEC_REPO}/releases`,
-      `GitHub lists no releases of ${SPEC_REPO}.`,
-    );
-  }
-  if (!latestProto) {
-    throw broken(
-      `https://github.com/${PROTO_REPO}/releases`,
-      `GitHub lists no releases of ${PROTO_REPO}.`,
-    );
-  }
-  const earliest = Math.min(Date.parse(spec.stamp.readAt), Date.parse(proto.stamp.readAt));
+  const { repo, tag, version, published } = release;
   const stamp = listStamp(
-    [latestSpec.tag, latestSpec.published, latestProto.tag, latestProto.published],
-    new Date(earliest).toISOString(),
+    [tag, published, ...(proto ? [proto.tag, proto.published] : [])],
+    proto && proto.readAt < release.readAt ? proto.readAt : release.readAt,
   );
   if (have?.etag === stamp.etag) return { state: 'unchanged', stamp };
-
-  const { paths } = await repositoryFiles({ repo: SPEC_REPO, ref: latestSpec.tag }, io);
-  const mdPaths = paths
-    .filter((path) => path.startsWith('specification/') && /\.md$/i.test(path))
-    .toSorted();
-  if (!mdPaths.includes(SPEC_README_PATH)) {
-    throw broken(
-      `https://github.com/${SPEC_REPO}/tree/${encodeURI(latestSpec.tag)}/specification`,
-      `${SPEC_REPO} at ${latestSpec.tag} has no ${SPEC_README_PATH}.`,
-    );
+  const folder = semconv ? 'docs' : 'specification';
+  const files = await githubArchive(repo, tag, folder, io);
+  const specDocs: ScannedSpec[] = [];
+  for (const [path, text] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    io.signal.throwIfAborted();
+    if (semconv && outsideConventions(path.split('/')[1])) continue;
+    const doc = scan({ repo, ref: tag, path }, text);
+    if (doc) specDocs.push(doc);
   }
-
-  const otlpFile: GitHubFile = { repo: PROTO_REPO, ref: latestProto.tag, path: OTLP_PATH };
-  const scanned = await mapBounded(
-    [...mdPaths, OTLP_PATH],
-    LIST_CONCURRENCY,
-    io.signal,
-    async (path, batchSignal): Promise<ScannedSpec | undefined> => {
-      const isOtlp = path === OTLP_PATH;
-      const file: GitHubFile = isOtlp ? otlpFile : { repo: SPEC_REPO, ref: latestSpec.tag, path };
-      const { text } = await requireFile(file, { ...io, signal: batchSignal });
-      if (!isOtlp && isRedirectStub(text)) return undefined;
-      const sections = readMarkdown([{ text, isMdx: false, url: blobUrl(file) }], 'github');
-      if (!sections.some(({ blocks }) => blocks.length > 0)) return undefined;
-      const heading = sections[0]?.heading;
-      if (!heading) {
-        throw broken(rawUrl(file), `The OpenTelemetry file ${path} has no title.`);
-      }
-      return {
-        file,
-        heading,
-        id: isOtlp ? 'OTLP' : specEntryId(path),
-        path,
-        status: statusIn(sections),
-      };
-    },
-  );
-
-  const otlp = scanned.pop();
-  if (!otlp) {
-    throw broken(rawUrl(otlpFile), `The OTLP specification at ${latestProto.tag} has no text.`);
-  }
-  const specDocs = scanned.filter((doc): doc is ScannedSpec => doc !== undefined);
-  if (specDocs.length < LEAST_SPEC_DOCUMENTS) {
+  if (
+    !specDocs.some((doc) => doc.path === `${folder}/README.md`) ||
+    specDocs.length < LEAST_SPEC_DOCUMENTS
+  ) {
     throw broken(
-      `https://github.com/${SPEC_REPO}/tree/${encodeURI(latestSpec.tag)}/specification`,
-      `Only ${specDocs.length} specification documents were found in ${SPEC_REPO} at ${latestSpec.tag}.`,
+      `https://github.com/${repo}/tree/${tag}/${folder}`,
+      `The specification in ${repo} at ${tag} is incomplete.`,
     );
   }
 
@@ -292,18 +251,25 @@ async function loadDocuments(have: SourceStamp | undefined, io: SourceIo): Promi
       isDuplicateHeading && group !== undefined ? `${capitalise(group)} ${heading}` : heading;
     const title = /\bopentelemetry\b/i.test(baseTitle) ? baseTitle : `OpenTelemetry ${baseTitle}`;
     const words = pathWordsOf(path);
-    const pathAlias = words === '' ? undefined : `OpenTelemetry ${words}`;
+    const pathAlias =
+      words === ''
+        ? undefined
+        : semconv
+          ? `OpenTelemetry Semantic Conventions ${words}`
+          : `OpenTelemetry ${words}`;
     const knownKeys = new Set([nameKey(id), nameKey(title)]);
     const aliases =
       pathAlias !== undefined && !knownKeys.has(nameKey(pathAlias)) ? [pathAlias] : [];
+    if (semconv && path.endsWith('/README.md') && words)
+      aliases.push(`${words} semantic conventions`);
     return {
       id,
       body: 'opentelemetry',
       title,
       aliases,
       status,
-      version: latestSpec.version,
-      published: latestSpec.published,
+      version,
+      published,
       indexable: true,
       url: blobUrl(file),
       textUrl: rawUrl(file),
@@ -311,14 +277,18 @@ async function loadDocuments(have: SourceStamp | undefined, io: SourceIo): Promi
     };
   });
 
+  if (!proto) return { state: 'loaded', stamp, entries: specEntries };
+  const otlpFile = { repo: PROTO_REPO, ref: proto.tag, path: OTLP_PATH };
+  const otlp = scan(otlpFile, (await requireFile(otlpFile, io)).text);
+  if (!otlp) throw broken(rawUrl(otlpFile), `The OTLP specification at ${proto.tag} has no text.`);
   const otlpEntry: ListedEntry = {
     id: 'OTLP',
     body: 'opentelemetry',
     title: otlp.heading,
     aliases: ['OTLP Specification'],
     status: otlp.status,
-    version: latestProto.version,
-    published: latestProto.published,
+    version: proto.version,
+    published: proto.published,
     indexable: true,
     url: blobUrl(otlpFile),
     textUrl: rawUrl(otlpFile),
@@ -339,7 +309,7 @@ async function specConvention(ref: string, io: SourceIo): Promise<KeywordConvent
   return keywordConvention(sections);
 }
 
-/** Reads one OpenTelemetry specification document or OTLP at its latest or requested release tag. */
+/** Reads one OpenTelemetry document at its latest or requested release tag. */
 async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promise<ReadResult> {
   const listed = fileAt(entry.textUrl ?? '');
   if (!listed) return { state: 'unreadable', why: 'no_text' };
@@ -396,6 +366,7 @@ async function read({ entry, have, version }: ReadRequest, io: SourceIo): Promis
       version: requested,
       isLatest: version?.isLatest ?? isListed,
       sections,
+      status: statusIn(sections),
       partial: false,
       stamp: answer.stamp,
       ...notices,
@@ -427,7 +398,12 @@ async function statedChanges(
   if (older.entryId !== newer.entryId || !isLaterVersion(newer.version, older.version)) {
     return { changes: [] };
   }
-  const repo = newer.entryId === 'OTLP' ? PROTO_REPO : SPEC_REPO;
+  const repo =
+    newer.entryId === 'OTLP'
+      ? PROTO_REPO
+      : newer.entryId.startsWith('SEMCONV')
+        ? CONVENTIONS_REPO
+        : SPEC_REPO;
   const releases = await allReleases(repo, io, (page) =>
     page.some(({ tag }) => {
       const version = versionOf(tag);
@@ -444,11 +420,24 @@ async function statedChanges(
   return { changes, more: `https://github.com/${repo}/releases` };
 }
 
-/** The OpenTelemetry specification and OTLP, read at their GitHub release tags. */
+/** The core specification and OTLP refresh together, Semantic Conventions independently. */
 export const opentelemetryAdapter: SourceAdapter = {
-  parserVersion: 1,
-  lists: [{ id: 'opentelemetry', bodies: ['opentelemetry'], refreshHours: 24 }],
-  loadList: (_id, have, io) => loadDocuments(have, io),
+  parserVersion: 2,
+  lists: [
+    {
+      id: 'opentelemetry',
+      bodies: ['opentelemetry'],
+      ids: /^(?:OTEL(?:-|$)|OTLP$)/i,
+      refreshHours: 24,
+    },
+    {
+      id: 'opentelemetry-semconv',
+      bodies: ['opentelemetry'],
+      ids: /^SEMCONV(?:-|$)/i,
+      refreshHours: 24,
+    },
+  ],
+  loadList: (id, have, io) => loadDocuments(id === 'opentelemetry-semconv', have, io),
   read,
   versions,
   statedChanges,

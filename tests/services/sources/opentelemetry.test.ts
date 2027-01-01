@@ -3,12 +3,15 @@
  * @module tests/services/sources/opentelemetry
  */
 
-import { describe, expect, it } from 'vitest';
+import { strToU8, zipSync } from 'fflate';
+import { describe, expect, it, vi } from 'vitest';
 import { currencyFor } from '../../../src/domain/currency.js';
 import type { DocumentVersion, ParsedDocument, ParsedSection } from '../../../src/domain/model.js';
 import { parseReference } from '../../../src/domain/reference/parse.js';
 import { resolveReference } from '../../../src/domain/reference/resolve.js';
 import { extractStatements } from '../../../src/domain/statements.js';
+import { unreadListNotices } from '../../../src/mcp-server/tools/wire/notices.js';
+import { guidanceFor, unresolvedFailure } from '../../../src/mcp-server/tools/wire/unresolved.js';
 import {
   isRedirectStub,
   opentelemetryAdapter,
@@ -16,7 +19,12 @@ import {
   statusIn,
 } from '../../../src/services/sources/opentelemetry.js';
 import { expectCostRatio } from '../../helpers/cpu-cost.js';
-import { type FakePage, fakeHosts, READ_AT, unreachable } from '../../helpers/fake-hosts.js';
+import {
+  type FakePage,
+  fakeHosts as hosts,
+  READ_AT,
+  unreachable,
+} from '../../helpers/fake-hosts.js';
 import { fixtureText } from '../../helpers/fixtures.js';
 import { catalogEntries, entryIn, listedIn } from '../../helpers/listed-entries.js';
 import { json, markdown } from '../../helpers/mcp-repository.js';
@@ -26,12 +34,15 @@ const SPEC_REPO = 'open-telemetry/opentelemetry-specification';
 const PROTO_REPO = 'open-telemetry/opentelemetry-proto';
 const SPEC_TAG = 'v1.64.0';
 const PROTO_TAG = 'v1.12.0';
-const TREE_SHA = '1111111111111111111111111111111111111111';
+function fakeHosts(...args: Parameters<typeof hosts>) {
+  const world = hosts(...args);
+  world.io.deadlineAt = Date.now() + 45000;
+  return world;
+}
 
 const releasesUrl = (repo: string, page = 1) =>
   `https://api.github.com/repos/${repo}/releases?per_page=100${page > 1 ? `&page=${page}` : ''}`;
-const treeUrl = (tag: string) =>
-  `https://api.github.com/repos/${SPEC_REPO}/git/trees/${tag}?recursive=1`;
+const archiveUrl = (tag: string) => `https://codeload.github.com/${SPEC_REPO}/zip/refs/tags/${tag}`;
 const raw = (repo: string, ref: string, path: string) =>
   `https://raw.githubusercontent.com/${repo}/${ref}/${path}`;
 const blob = (repo: string, ref: string, path: string) =>
@@ -252,19 +263,17 @@ const SPEC_FILES: Record<string, string> = {
   ].join('\n'),
 };
 
-function makeTree(paths: readonly string[]) {
-  return json(
-    JSON.stringify({
-      sha: TREE_SHA,
-      truncated: false,
-      tree: [
-        { path: 'README.md', type: 'blob' },
-        { path: 'specification', type: 'tree' },
-        { path: 'specification/trace/img/diagram.png', type: 'blob' },
-        ...paths.map((path) => ({ path, type: 'blob' })),
-      ],
-    }),
-  );
+function archive(specFiles: Record<string, string>, tag = SPEC_TAG): FakePage {
+  return {
+    body: zipSync(
+      Object.fromEntries(
+        Object.entries(specFiles).map(([path, text]) => [
+          `opentelemetry-specification-${tag.slice(1)}/${path}`,
+          strToU8(text),
+        ]),
+      ),
+    ),
+  };
 }
 
 function repositories(
@@ -275,7 +284,7 @@ function repositories(
   return {
     [releasesUrl(SPEC_REPO)]: json(JSON.stringify(SPEC_RELEASES)),
     [releasesUrl(PROTO_REPO)]: json(JSON.stringify(PROTO_RELEASES)),
-    [treeUrl(specTag)]: makeTree(Object.keys(specFiles)),
+    [archiveUrl(specTag)]: archive(specFiles, specTag),
     ...Object.fromEntries(
       Object.entries(specFiles).map(([path, text]) => [
         raw(SPEC_REPO, specTag, path),
@@ -293,6 +302,147 @@ function load(changed: Record<string, FakePage> = {}, etag?: string) {
 }
 
 const entriesOf = async (changed?: Record<string, FakePage>) => listedIn(await load(changed).list);
+
+it('distinguishes a pending list from failure in notices, guidance and errors', () => {
+  for (const error of [undefined, unreachable('https://example.test/')]) {
+    const unread = [{ what: 'list', body: 'opentelemetry', error } as const];
+    const answer = { outcome: 'unavailable' as const, body: 'OpenTelemetry', near: [], unread };
+    const expected = error
+      ? 'The OpenTelemetry list could not be read'
+      : 'The OpenTelemetry list is still being read';
+    expect(unreadListNotices(unread)[0]).toContain(expected);
+    expect(guidanceFor('OTLP', answer)).toContain(expected);
+    expect(unresolvedFailure('OTLP', answer).message).toContain(expected);
+  }
+});
+
+it('reads a single core archive and one OTLP file', async () => {
+  const cold = load();
+  await cold.list;
+  expect(cold.requests.map((r) => new URL(r.url).hostname).sort()).toEqual([
+    'api.github.com',
+    'api.github.com',
+    'codeload.github.com',
+    'raw.githubusercontent.com',
+  ]);
+});
+
+it('shares release reads across parallel lookups and notes', async () => {
+  const { io, requests } = fakeHosts(repositories());
+  const entries = catalogEntries(await entriesOf());
+  await Promise.all(
+    ['OTEL', 'OTEL-TRACE-SDK'].map((id) =>
+      opentelemetryAdapter.versions?.(entryIn(entries, id), io),
+    ),
+  );
+  await opentelemetryAdapter.statedChanges?.(
+    { entryId: 'OTEL', version: '1.63.0' } as ParsedDocument,
+    { entryId: 'OTEL', version: '1.64.0' } as ParsedDocument,
+    io,
+  );
+  expect(requests).toEqual([{ url: releasesUrl(SPEC_REPO) }]);
+});
+
+it('reads the historical document status independently of the latest status', async () => {
+  const entry = entryIn(catalogEntries(await entriesOf()), 'OTEL-TRACE-SDK');
+  const version = { version: '1.40.0', isLatest: false, url: entry.url };
+  const { io } = fakeHosts({
+    [raw(SPEC_REPO, 'v1.40.0', 'specification/trace/sdk.md')]: markdown(
+      '# Tracing SDK\n\n**Status:** Development\n',
+    ),
+    [raw(SPEC_REPO, 'v1.40.0', 'specification/README.md')]: markdown(specReadme),
+  });
+  expect(currencyFor(entry, version)).toMatchObject({ status: 'Unknown', isCurrent: false });
+  expect(currencyFor(entry, version)).not.toHaveProperty('isDraft');
+  expect(await opentelemetryAdapter.read?.({ entry, version }, io)).toMatchObject({
+    document: { status: 'Development' },
+  });
+});
+
+it('routes the Semantic Conventions name to its own edition, even with core present', async () => {
+  const entries = await entriesOf();
+  const root = entries.find((e) => e.id === 'OTEL');
+  if (!root) throw new Error('No core spec');
+  const title = 'OpenTelemetry Semantic Conventions';
+  const catalog = smallCatalog([
+    ...entries,
+    { ...root, id: 'OTEL-SEMANTIC-CONVENTIONS', title },
+    { ...root, id: 'SEMCONV', title },
+  ]);
+  const parsed = parseReference(title);
+  if (!parsed) throw new Error('No citation');
+  expect(resolveReference(parsed, catalog)).toMatchObject({
+    outcome: 'found',
+    entries: [{ id: 'SEMCONV' }],
+  });
+});
+
+it('loads Semantic Conventions separately and preserves status badges', async () => {
+  const repo = 'open-telemetry/semantic-conventions';
+  const { io, requests } = fakeHosts({
+    [releasesUrl(repo)]: json(
+      JSON.stringify([makeRelease('v1.46.0', '2026-12-01'), makeRelease('v1.30.0', '2025-01-24')]),
+    ),
+    [raw(repo, 'v1.30.0', 'docs/resource/browser.md')]: NOT_FOUND,
+    'https://codeload.github.com/open-telemetry/semantic-conventions/zip/refs/tags/v1.46.0': {
+      body: zipSync({
+        'semantic-conventions-1.46.0/docs/README.md': strToU8(
+          '# OpenTelemetry semantic conventions\n\nOverview',
+        ),
+        'semantic-conventions-1.46.0/docs/resource/browser.md': strToU8(
+          '# Browser\n\n**Status:** ![Deprecated](https://img.shields.io/badge/-deprecated-red)<br>Moved to another repository.\n\nBody',
+        ),
+        'semantic-conventions-1.46.0/docs/registry/attributes/foo.md': strToU8('# Foo\n\nText.'),
+        'semantic-conventions-1.46.0/docs/non-normative/examples.md':
+          strToU8('# Examples\n\nText.'),
+        'semantic-conventions-1.46.0/docs/how-to-write-conventions/README.md':
+          strToU8('# Guide\n\nText.'),
+        'semantic-conventions-1.46.0/docs/gen-ai/README.md': strToU8(
+          '# Moved: Generative AI semantic conventions\n\n> GenAI semantic conventions have moved to another repository.',
+        ),
+        'semantic-conventions-1.46.0/docs/resource/zos.md': strToU8(
+          '# z/OS\n\nSemantic conventions for z/OS have moved to another repository.',
+        ),
+        ...Object.fromEntries(
+          Array.from({ length: 10 }, (_, i) => [
+            `semantic-conventions-1.46.0/docs/example/${i}.md`,
+            strToU8('# Sample\n\nText'),
+          ]),
+        ),
+      }),
+    },
+  });
+  const loaded = await opentelemetryAdapter.loadList('opentelemetry-semconv', undefined, io);
+  expect(listedIn(loaded)).toContainEqual(
+    expect.objectContaining({ id: 'SEMCONV-RESOURCE-BROWSER', status: 'Deprecated' }),
+  );
+  expect(listedIn(loaded)).toHaveLength(12);
+  expect(
+    (await opentelemetryAdapter.loadList('opentelemetry-semconv', loaded.stamp, io)).state,
+  ).toBe('unchanged');
+  const entry = entryIn(catalogEntries(listedIn(loaded)), 'SEMCONV-RESOURCE-BROWSER');
+  const old = (await opentelemetryAdapter.versions?.(entry, io))?.[1];
+  if (!old) throw new Error('Missing conventions release');
+  expect(old).toMatchObject({
+    version: '1.30.0',
+    published: '2025-01-24',
+    url: blob(repo, 'v1.30.0', 'docs/resource/browser.md'),
+  });
+  expect(await opentelemetryAdapter.read?.({ entry, version: old }, io)).toEqual({
+    state: 'no_such_version',
+  });
+  const doc = (version: string) => ({ entryId: 'SEMCONV', version }) as ParsedDocument;
+  const changes = await opentelemetryAdapter.statedChanges?.(doc('1.30.0'), doc('1.46.0'), io);
+  expect(changes?.changes).toMatchObject([
+    { title: 'v1.46.0', url: `https://github.com/${repo}/releases/tag/v1.46.0` },
+  ]);
+  expect(requests.map((r) => r.url)).toEqual([
+    releasesUrl(repo),
+    `https://codeload.github.com/${repo}/zip/refs/tags/v1.46.0`,
+    releasesUrl(repo),
+    raw(repo, 'v1.30.0', 'docs/resource/browser.md'),
+  ]);
+});
 
 describe('helpers: redirect detection, status parsing, and id normalization', () => {
   it('detects Hugo redirect stubs only in leading HTML comments', () => {
@@ -379,9 +529,9 @@ describe('loadList', () => {
       url.startsWith('https://raw.githubusercontent.com/'),
     );
     expect(apiCold.map(({ url }) => url).sort()).toEqual(
-      [releasesUrl(SPEC_REPO), releasesUrl(PROTO_REPO), treeUrl(SPEC_TAG)].sort(),
+      [releasesUrl(SPEC_REPO), releasesUrl(PROTO_REPO)].sort(),
     );
-    expect(rawCold.length).toBe(Object.keys(SPEC_FILES).length + 1);
+    expect(rawCold).toEqual([{ url: raw(PROTO_REPO, PROTO_TAG, 'docs/specification.md') }]);
     expect(cold.requests.some(({ url }) => new URL(url).hostname === 'opentelemetry.io')).toBe(
       false,
     );
@@ -485,9 +635,11 @@ describe('loadList', () => {
 
   it('preserves an unknown explicit front-section status as unknown currency', async () => {
     const entries = await entriesOf({
-      [raw(SPEC_REPO, SPEC_TAG, 'specification/entities/data-model.md')]: markdown(
-        '# Entity Data Model\n\n**Status**: [Feature-freeze](../document-status.md)\n\nBody.\n',
-      ),
+      [archiveUrl(SPEC_TAG)]: archive({
+        ...SPEC_FILES,
+        'specification/entities/data-model.md':
+          '# Entity Data Model\n\n**Status**: [Feature-freeze](../document-status.md)\n\nBody.\n',
+      }),
     });
     const entry = entryIn(catalogEntries(entries), 'OTEL-ENTITIES-DATA-MODEL');
     expect(entry.currency.status).toBe('Feature-freeze');
@@ -531,7 +683,7 @@ describe('loadList', () => {
       unavailable(`https://github.com/${PROTO_REPO}/releases`),
     );
     await expect(
-      entriesOf({ [treeUrl(SPEC_TAG)]: makeTree(['specification/trace/sdk.md']) }),
+      entriesOf({ [archiveUrl(SPEC_TAG)]: archive({ 'specification/trace/sdk.md': traceSdk }) }),
     ).rejects.toMatchObject(
       unavailable(`https://github.com/${SPEC_REPO}/tree/${SPEC_TAG}/specification`),
     );
@@ -559,52 +711,51 @@ describe('loadList', () => {
     const { io } = fakeHosts(repositories(), AbortSignal.abort(gone));
     await expect(opentelemetryAdapter.loadList('opentelemetry', undefined, io)).rejects.toBe(gone);
 
-    const url = raw(SPEC_REPO, SPEC_TAG, 'specification/trace/sdk.md');
+    const url = raw(PROTO_REPO, PROTO_TAG, 'docs/specification.md');
     await expect(entriesOf({ [url]: { fails: unreachable(url) } })).rejects.toMatchObject(
       unavailable(url),
     );
   });
 
-  it('aborts and settles sibling raw fetches before rejecting when a worker fails in loadList', async () => {
-    const pages = repositories();
-    const firstFour = Object.keys(SPEC_FILES).toSorted().slice(0, 4);
-    const failPath = firstFour[1] ?? '';
-    const siblingPaths = new Set(firstFour.filter((path) => path !== failPath));
-    const failUrl = raw(SPEC_REPO, SPEC_TAG, failPath);
-    let abortedSiblings = 0;
-    let settledSiblings = 0;
-    const base = fakeHosts(pages).io;
-    const io: typeof base = {
-      ...base,
-      http: {
-        ...base.http,
-        text: async (request, scope) => {
-          if (request.url === failUrl) throw unreachable(request.url);
-          if ([...siblingPaths].some((path) => request.url === raw(SPEC_REPO, SPEC_TAG, path))) {
-            return await new Promise((_, reject) => {
-              const onAbort = () => {
-                abortedSiblings += 1;
-                settledSiblings += 1;
-                reject(scope.signal.reason ?? new Error('aborted'));
-              };
-              if (scope.signal.aborted) onAbort();
-              else scope.signal.addEventListener('abort', onAbort, { once: true });
-            });
-          }
-          return await base.http.text(request, scope);
-        },
-      },
-    };
-    await expect(
-      opentelemetryAdapter.loadList('opentelemetry', undefined, io),
-    ).rejects.toMatchObject(unavailable(failUrl));
-    expect(abortedSiblings).toBeGreaterThanOrEqual(1);
-    expect(settledSiblings).toBe(abortedSiblings);
+  it('stops after a failed archive read without scheduling raw siblings', async () => {
+    const url = archiveUrl(SPEC_TAG);
+    const failed = load({ [url]: { fails: unreachable(url) } });
+    await expect(failed.list).rejects.toMatchObject(unavailable(url));
+    expect(
+      failed.requests.some(({ url }) => new URL(url).hostname === 'raw.githubusercontent.com'),
+    ).toBe(false);
+  });
+
+  it('rejects damaged directories, wrong roots, unsafe paths and duplicate ids', async () => {
+    const files = archive(SPEC_FILES).body;
+    if (!(files instanceof Uint8Array)) throw new Error('Expected ZIP bytes');
+    for (const page of [
+      { body: files.slice(0, -1) },
+      archive(SPEC_FILES, 'v1.0.0'),
+      archive({ ...SPEC_FILES, 'specification/../x.md': '# Heading\n\nText' }),
+      archive({ ...SPEC_FILES, 'specification/trace-sdk.md': traceSdk }),
+      archive({ ...SPEC_FILES, 'specification/large.md': 'a'.repeat(2 * 1024 * 1024 + 1) }),
+    ]) {
+      await expect(entriesOf({ [archiveUrl(SPEC_TAG)]: page })).rejects.toMatchObject({
+        data: { reason: 'source_unavailable' },
+      });
+    }
   });
 
   it('declares its list metadata', () => {
     expect(opentelemetryAdapter.lists).toEqual([
-      { id: 'opentelemetry', bodies: ['opentelemetry'], refreshHours: 24 },
+      {
+        id: 'opentelemetry',
+        bodies: ['opentelemetry'],
+        refreshHours: 24,
+        ids: /^(?:OTEL(?:-|$)|OTLP$)/i,
+      },
+      {
+        id: 'opentelemetry-semconv',
+        bodies: ['opentelemetry'],
+        refreshHours: 24,
+        ids: /^SEMCONV(?:-|$)/i,
+      },
     ]);
   });
 });
@@ -745,7 +896,13 @@ describe('read', () => {
     expect(result.document.convention?.url).toBe(
       `${blob(SPEC_REPO, 'v1.63.0', 'specification/README.md')}#notation-conventions-and-compliance`,
     );
-    expect(currencyFor(entry, older)).toMatchObject({
+    expect(result.document.status).toBe('Stable');
+    expect(
+      currencyFor(entry, {
+        ...older,
+        ...(result.document.status && { status: result.document.status }),
+      }),
+    ).toMatchObject({
       isCurrent: false,
       status: 'Stable',
       newerInSeries: [expect.objectContaining({ document: 'OTEL-TRACE-SDK', inForce: true })],
@@ -820,6 +977,98 @@ describe('read', () => {
 describe('versions and statedChanges', () => {
   const entryOf = async (id: string) => entryIn(catalogEntries(await entriesOf()), id);
 
+  it('seeds from discovery, checks the head independently and expires reuse', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      const pages = repositories();
+      const { io, requests } = fakeHosts(pages);
+      const list = await opentelemetryAdapter.loadList('opentelemetry', undefined, io);
+      const entry = entryIn(catalogEntries(listedIn(list)), 'OTEL');
+      const fetches = () => requests.filter((r) => r.url === releasesUrl(SPEC_REPO)).length;
+      expect((await opentelemetryAdapter.versions?.(entry, io))?.[0]?.version).toBe('1.64.0');
+      expect(fetches()).toBe(1);
+      expect((await opentelemetryAdapter.loadList('opentelemetry', list.stamp, io)).state).toBe(
+        'unchanged',
+      );
+      expect(fetches()).toBe(2);
+      vi.setSystemTime(Date.now() + 300001);
+      const again = { ...io, deadlineAt: Date.now() + 45000 };
+      await opentelemetryAdapter.versions?.(entry, again);
+      expect(fetches()).toBe(3);
+      pages[releasesUrl(SPEC_REPO)] = json(
+        JSON.stringify([makeRelease('v1.65.0', '2026-12-31'), ...SPEC_RELEASES]),
+      );
+      pages[archiveUrl('v1.65.0')] = archive(SPEC_FILES, 'v1.65.0');
+      expect((await opentelemetryAdapter.loadList('opentelemetry', list.stamp, again)).state).toBe(
+        'loaded',
+      );
+      expect((await opentelemetryAdapter.versions?.(entry, again))?.[0]?.version).toBe('1.65.0');
+      expect(fetches()).toBe(4);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('lets one waiter cancel while the other receives the shared history', async () => {
+    const entry = await entryOf('OTEL');
+    const { io, requests } = fakeHosts(repositories());
+    const started = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const original = io.http.json;
+    io.http.json = async (request, scope) => {
+      started.resolve();
+      await release.promise;
+      return original(request, scope);
+    };
+    const controller = new AbortController();
+    const first = opentelemetryAdapter.versions?.(entry, { ...io, signal: controller.signal });
+    await started.promise;
+    const second = opentelemetryAdapter.versions?.(entry, io);
+    controller.abort();
+    await expect(first).rejects.toBe(controller.signal.reason);
+    release.resolve();
+    expect(await second).toHaveLength(4);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('retries a failed later page and never serves a partial history as complete', async () => {
+    const entry = await entryOf('OTEL');
+    const one = releasesUrl(SPEC_REPO);
+    const two = releasesUrl(SPEC_REPO, 2);
+    const pages: Record<string, FakePage> = {
+      [one]: json(
+        JSON.stringify(
+          Array.from({ length: 100 }, (_, i) =>
+            makeRelease(`v1.${101 - i}.0`, '2026-01-01', '', i === 99),
+          ),
+        ),
+      ),
+      [two]: json('{}'),
+    };
+    const { io, requests } = fakeHosts(pages);
+    await expect(opentelemetryAdapter.versions?.(entry, io)).rejects.toMatchObject(
+      unavailable(two),
+    );
+    pages[two] = json(JSON.stringify([makeRelease('v1.0.0', '2021-02-09')]));
+    expect(await opentelemetryAdapter.versions?.(entry, io)).toHaveLength(100);
+    expect(requests.map((r) => r.url)).toEqual([one, two, two]);
+  });
+
+  it('keeps each file address on the repository’s shared release history', async () => {
+    const { io } = fakeHosts(repositories());
+    for (const [id, path] of [
+      ['OTEL', 'specification/README.md'],
+      ['OTEL-TRACE-SDK', 'specification/trace/sdk.md'],
+    ] as const) {
+      const versions = await opentelemetryAdapter.versions?.(await entryOf(id), io);
+      expect(versions?.[1]).toMatchObject({
+        version: '1.63.0',
+        url: blob(SPEC_REPO, 'v1.63.0', path),
+        textUrl: raw(SPEC_REPO, 'v1.63.0', path),
+      });
+    }
+  });
+
   it('lists all release tags highest version first and omits versionAt so CatalogService treats the list as complete', async () => {
     const entry = await entryOf('OTEL-TRACE-SDK');
     const { io, requests } = fakeHosts(repositories());
@@ -836,7 +1085,7 @@ describe('versions and statedChanges', () => {
     expect(requests).toEqual([{ url: releasesUrl(SPEC_REPO) }]);
   });
 
-  it('paginates releases on demand up to the cap when page 1 has 100 items, and never in loadList', async () => {
+  it('paginates releases on demand when page 1 has 100 items, and never in loadList', async () => {
     const entry = await entryOf('OTEL-TRACE-SDK');
     const page1 = Array.from({ length: 100 }, (_, i) =>
       makeRelease(`v1.${200 - i}.0`, `2026-01-${String((i % 28) + 1).padStart(2, '0')}`),
@@ -864,6 +1113,11 @@ describe('versions and statedChanges', () => {
     );
     expect(changes?.changes.map(({ title }) => title)).toEqual(['v1.200.0']);
     expect(early.requests).toEqual([{ url: releasesUrl(SPEC_REPO, 1) }]);
+    expect(await opentelemetryAdapter.versions?.(entry, early.io)).toHaveLength(101);
+    expect(early.requests.map((r) => r.url)).toEqual([
+      releasesUrl(SPEC_REPO),
+      releasesUrl(SPEC_REPO, 2),
+    ]);
   });
 
   it('returns GitHub release notes oldest first in statedChanges and skips non-increasing pairs', async () => {

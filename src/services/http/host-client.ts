@@ -100,6 +100,7 @@ const PUBLISHER_HOSTS: readonly HostRule[] = [
   { origin: 'https://docs.oasis-open-projects.org' },
   { origin: 'https://spec.commonmark.org' },
   { origin: 'https://raw.githubusercontent.com' },
+  { origin: 'https://codeload.github.com' },
   { origin: 'https://api.github.com', isGitHubApi: true },
 ];
 

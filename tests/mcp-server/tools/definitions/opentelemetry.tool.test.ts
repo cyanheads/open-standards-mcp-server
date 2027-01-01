@@ -6,12 +6,15 @@
 import '../tool-env.js';
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { KeywordConvention } from '../../../../src/domain/model.js';
 import { standardsCompareVersions } from '../../../../src/mcp-server/tools/definitions/standards-compare-versions.tool.js';
 import { standardsGetDocuments } from '../../../../src/mcp-server/tools/definitions/standards-get-documents.tool.js';
 import { standardsGetSections } from '../../../../src/mcp-server/tools/definitions/standards-get-sections.tool.js';
 import { standardsListRequirements } from '../../../../src/mcp-server/tools/definitions/standards-list-requirements.tool.js';
+import { opentelemetryAdapter } from '../../../../src/services/sources/opentelemetry.js';
+import { fakeHosts } from '../../../helpers/fake-hosts.js';
+import { fixtureText } from '../../../helpers/fixtures.js';
 import { call, refusal } from '../read-back.js';
 import { type FakeLists, listed, section, startTools, textOf } from '../tool-world.js';
 
@@ -86,7 +89,7 @@ const lists = (): FakeLists => ({
       'OTEL-TRACE-SDK@1.63.0': textOf(
         'OTEL-TRACE-SDK',
         [section('sampling', 'Sampling', ['The SDK SHOULD invoke ShouldSample.'])],
-        { version: '1.63.0', isLatest: false, convention: OTEL_CONVENTION },
+        { version: '1.63.0', isLatest: false, convention: OTEL_CONVENTION, status: 'Development' },
       ),
       'OTEL-TRACE-SDK@1.0.0': { state: 'no_such_version' },
     },
@@ -94,6 +97,132 @@ const lists = (): FakeLists => ({
 });
 
 describe('OpenTelemetry tools (structuredContent and content[])', () => {
+  it('returns the attribute table and credits the core keyword rule on both surfaces', async () => {
+    const id = 'SEMCONV-HTTP-HTTP-SPANS';
+    const textUrl =
+      'https://raw.githubusercontent.com/open-telemetry/semantic-conventions/v1.46.0/docs/http/http-spans.md';
+    const root =
+      'https://raw.githubusercontent.com/open-telemetry/opentelemetry-specification/main/specification/README.md';
+    const { http } = fakeHosts({
+      [textUrl]: { body: fixtureText('opentelemetry/http-spans.md') },
+      [root]: { body: fixtureText('opentelemetry/specification-readme.md') },
+    }).io;
+    await startTools({
+      'opentelemetry-semconv': {
+        bodies: ['opentelemetry'],
+        entries: [
+          listed('opentelemetry', id, 'Semantic conventions for HTTP spans', {
+            version: '1.46.0',
+            status: 'Stable',
+            textUrl,
+          }),
+        ],
+        texts: {
+          [id]: (request, io) => {
+            if (!opentelemetryAdapter.read) throw new Error('No reader.');
+            return opentelemetryAdapter.read(request, { ...io, http });
+          },
+        },
+      },
+    });
+    const row = 'http.request.method\tStable\tRequired';
+    const got = await call(standardsGetSections, {
+      document: 'https://opentelemetry.io/docs/specs/semconv/http/http-spans/#http-server-span',
+    });
+    expect(got.s.sections[0]?.blocks.some((block) => block.text.includes(row))).toBe(true);
+    expect(got.text).toContain(row);
+    const reqs = await call(standardsListRequirements, { document: id });
+    expect(reqs.s.statements.map((s) => s.keywords)).toEqual([['MUST']]);
+    expect(reqs.s.convention?.url).toContain('/opentelemetry-specification/blob/main/');
+    expect(reqs.text).toContain('/opentelemetry-specification/blob/main/');
+  });
+
+  it('keeps the conventions separate from core on failure and during a cold wait', async () => {
+    const world = await startTools(
+      {
+        opentelemetry: {
+          bodies: ['opentelemetry'],
+          ids: /^OTEL/,
+          entries: [
+            listed(
+              'opentelemetry',
+              'OTEL-SEMANTIC-CONVENTIONS',
+              'OpenTelemetry Semantic Conventions',
+              { status: 'Mixed' },
+            ),
+          ],
+        },
+        'opentelemetry-semconv': { bodies: ['opentelemetry'], ids: /^SEMCONV/, fails: 'hang' },
+      },
+      { isTimeHeld: true },
+    );
+    const pending = world.until('list opentelemetry-semconv');
+    const get = call(standardsGetDocuments, {
+      references: ['OTEL-SEMANTIC-CONVENTIONS', 'OpenTelemetry Semantic Conventions 1.30.0'],
+    });
+    await pending;
+    await vi.advanceTimersByTimeAsync(16_000);
+    const got = await get;
+    expect(got.s.references.map((r) => r.outcome)).toEqual(['found', 'unavailable']);
+    expect(got.s.references[1]?.guidance).toContain(
+      'Semantic Conventions list is still being read',
+    );
+    expect(got.text).toContain('Semantic Conventions list is still being read');
+  });
+  it('reports only the status of the version actually read and retains it for metadata lookups', async () => {
+    const world = await startTools(lists());
+    const document = 'OTEL-TRACE-SDK@1.63.0';
+    const metadata = () => call(standardsGetDocuments, { references: [document] });
+    const before = await metadata();
+    expect(before.s.documents[0]?.currency).toMatchObject({ status: 'Unknown', is_current: false });
+    expect(before.s.documents[0]?.currency).not.toHaveProperty('is_draft');
+    expect(before.text).toContain('status: Unknown');
+    expect(before.text).toContain(
+      'Use standards_get_sections to check whether this release has the file.',
+    );
+    expect(world.asked.filter((x) => x.startsWith('read '))).toEqual([]);
+    const opened = await call(standardsGetSections, { document });
+    const stored = await metadata();
+    const reqs = await call(standardsListRequirements, { document });
+    for (const result of [opened, stored, reqs]) {
+      expect(result.s.documents[0]?.currency).toMatchObject({
+        is_current: false,
+        status: 'Development',
+        is_draft: true,
+        newer_in_series: [{ version: '1.64.0', in_force: true }],
+      });
+      expect(result.text).toContain('status: Development');
+      expect(result.text).toContain('is_draft: true');
+    }
+    expect(world.asked.filter((x) => x === `read ${document}`)).toHaveLength(1);
+  });
+
+  it('distinguishes a missing release file from an older file awaiting its first read', async () => {
+    await startTools(lists());
+    const document = 'OTEL-TRACE-SDK@1.0.0';
+    const sections = await call(standardsGetSections, { document });
+    const requirements = await call(standardsListRequirements, { document });
+    const citation = await call(standardsGetDocuments, {
+      references: [document],
+      include: ['outline'],
+    });
+    for (const got of [sections, requirements, citation]) {
+      expect(got.s.documents[0]).toMatchObject({
+        text: 'link_only',
+        currency: { status: 'Unknown' },
+      });
+      for (const body of [got.notice.join('\n'), got.text]) {
+        expect(body).toContain('The file for OTEL-TRACE-SDK@1.0.0 was not found at this path.');
+        expect(body).not.toContain('standards_get_sections');
+      }
+    }
+    const metadata = await call(standardsGetDocuments, { references: [document] });
+    expect(metadata.s.documents[0]?.currency.status).toBe('Unknown');
+    expect(metadata.text).toContain(
+      'Use standards_get_sections to check whether this release has the file.',
+    );
+  });
+
   it('reads sections and lists uppercase-only BCP 14 requirements on both surfaces', async () => {
     await startTools(lists());
 
@@ -131,6 +260,11 @@ describe('OpenTelemetry tools (structuredContent and content[])', () => {
     expect(diff.s.old.version).toBe('1.63.0');
     expect(diff.s.new[0]?.version).toBe('1.64.0');
     expect(diff.s.counts.changed).toBe(1);
+    expect(diff.s.documents.find(({ version }) => version === '1.63.0')?.currency).toMatchObject({
+      is_draft: true,
+      status: 'Development',
+    });
+    expect(diff.text).toContain('status: Development');
     expect(diff.s.documents.find(({ version }) => version === '1.63.0')?.currency.is_current).toBe(
       false,
     );
