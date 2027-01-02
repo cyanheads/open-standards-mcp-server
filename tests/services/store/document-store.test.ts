@@ -14,7 +14,7 @@ import {
   documentHash,
   type StoredDocument,
 } from '../../../src/services/store/document-store.js';
-import { listed } from '../index/fill-world.js';
+import { listed, watchLog } from '../index/fill-world.js';
 import { checkIndexes, everything, openFile, rowsWith, rowsWritten } from './store-file.js';
 
 const READ_AT = '2026-12-24T12:00:00.000Z';
@@ -829,5 +829,343 @@ describe('what is deleted', () => {
       [1, 'webref/ed/fetch'],
       [2, 'document'],
     ]);
+  });
+});
+
+describe('forward compatibility and unreadable rows', () => {
+  beforeEach(() => list(listed('ietf', 'RFC1', { title: 'On Nonces' })));
+
+  it('ignores and strips unknown future JSON keys in every DocumentStore schema', async () => {
+    const notice = section('N', 'Notice text.', { role: 'boilerplate' });
+    const withNotice: Required<ParsedDocument> = {
+      ...full,
+      partial: false,
+      sections: [...full.sections, notice],
+    };
+    const stored = await put(withNotice, 'index', 7);
+    await database.write(() => {
+      const docRow = database
+        .prepare('SELECT json FROM documents WHERE rowid = ?')
+        .get(stored.rowid);
+      const docObj = JSON.parse(String(docRow?.json)) as Record<string, unknown>;
+      docObj.futureDocumentField = 123;
+      (docObj.convention as Record<string, unknown>).futureConventionField = true;
+      (docObj.licence as Record<string, unknown>).futureLicenceField = 'extra';
+      database
+        .prepare('UPDATE documents SET json = ? WHERE rowid = ?')
+        .run(JSON.stringify(docObj), stored.rowid);
+
+      const secRow = database
+        .prepare("SELECT rowid, json FROM sections WHERE document = ? AND id = '3.1'")
+        .get(stored.rowid);
+      const secObj = JSON.parse(String(secRow?.json)) as {
+        blocks: [string, number, Record<string, unknown>?][];
+        replacedBy: Record<string, unknown>[];
+        [k: string]: unknown;
+      };
+      secObj.futureSectionField = 'x';
+      secObj.replacedBy[0] = { ...secObj.replacedBy[0], futureReplacedByField: 1 };
+      const blk = secObj.blocks[1]?.[2] as {
+        defines: Record<string, unknown>[];
+        mergedCells: Record<string, unknown>[];
+        requirements: Record<string, unknown>[];
+        [k: string]: unknown;
+      };
+      blk.futureBlockField = 1;
+      blk.defines[0] = { ...blk.defines[0], futureDefineField: 'y' };
+      blk.mergedCells[0] = { ...blk.mergedCells[0], futureCellField: 'z' };
+      blk.requirements[0] = { ...blk.requirements[0], futureRequirementField: true };
+      database
+        .prepare('UPDATE sections SET json = ? WHERE rowid = ?')
+        .run(JSON.stringify(secObj), Number(secRow?.rowid));
+    });
+
+    const log = watchLog();
+    expect(store.find(1)).toStrictEqual(stored);
+    expect(store.byRowids([stored.rowid]).get(stored.rowid)).toStrictEqual(stored);
+    expect(store.load(stored.rowid)).toStrictEqual(withNotice);
+    expect(store.notices(stored.rowid)).toMatchObject({
+      convention: withNotice.convention,
+      licence: withNotice.licence,
+      sections: [notice],
+    });
+    const secRowid = Number(
+      database.read(
+        () =>
+          database
+            .prepare("SELECT rowid FROM sections WHERE document = ? AND id = '3.1'")
+            .get(stored.rowid)?.rowid,
+      ),
+    );
+    expect(store.sections([secRowid])[0]?.section).toStrictEqual(fullSection);
+    expect(store.coverage()).toEqual([{ body: 'ietf', documents: 1, indexed: 1, unreadable: 0 }]);
+    expect(store.indexed()[0]?.document).toStrictEqual(stored);
+    expect(log).toEqual([]);
+  });
+
+  it.each<[string, string]>([
+    ['incompatible partial type', '{"partial":"yes"}'],
+    ['unknown lacksChapters enum', '{"partial":false,"lacksChapters":"future_why"}'],
+    ['malformed JSON', '{bad'],
+    ['non-object JSON', '[]'],
+  ])('degrades cleanly and repairs in place when documents.json has %s', async (_, badJson) => {
+    const original = textOf([section('1', 'Alpha.'), section('2', 'Beta.')]);
+    const stored = await put(original);
+    await database.write(() =>
+      database.prepare('UPDATE documents SET json = ? WHERE rowid = ?').run(badJson, stored.rowid),
+    );
+
+    const log = watchLog();
+    expect(store.find(1)).toBeUndefined();
+    expect(store.byRowids([stored.rowid]).size).toBe(0);
+    expect(store.load(stored.rowid)).toBeUndefined();
+    expect(store.notices(stored.rowid)).toBeUndefined();
+    expect(store.coverage()).toEqual([{ body: 'ietf', documents: 1, indexed: 0, unreadable: 0 }]);
+    expect(store.indexed()).toEqual([expect.objectContaining({ entry: 1, id: 'RFC1' })]);
+    expect(store.indexed()[0]).not.toHaveProperty('document');
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
+
+    // Enqueueing clears the unreadable payload so fill can pick it up.
+    await database.write(() => store.enqueue([{ entry: 1, priority: 0 }]));
+    expect(store.find(1)).toMatchObject({ rowid: stored.rowid, state: 'pending', priority: 0 });
+    expect(store.wanted(NOW, 10).map(({ rowid }) => rowid)).toEqual([stored.rowid]);
+
+    // Putting fresh text overwrites the unreadable row in place without UNIQUE errors.
+    await database.write(() =>
+      database.prepare('UPDATE documents SET json = ? WHERE rowid = ?').run(badJson, stored.rowid),
+    );
+    const repaired = await put(original);
+    expect(repaired.rowid).toBe(stored.rowid);
+    expect(store.load(repaired.rowid)).toStrictEqual(original);
+  });
+
+  it('returns undefined from load() and skips unreadable sections without crashing notices()', async () => {
+    const notice = section('N', 'Notice.', { role: 'boilerplate' });
+    const doc = textOf([section('1', 'First.'), section('2', 'Second.'), notice]);
+    const stored = await put(doc);
+
+    for (const [label, mutate] of [
+      [
+        'unknown role enum',
+        () => {
+          const row = database
+            .prepare("SELECT rowid, json FROM sections WHERE document = ? AND id = '1'")
+            .get(stored.rowid);
+          const obj = JSON.parse(String(row?.json)) as Record<string, unknown>;
+          obj.role = 'future_role';
+          database
+            .prepare('UPDATE sections SET json = ? WHERE rowid = ?')
+            .run(JSON.stringify(obj), Number(row?.rowid));
+        },
+      ],
+      [
+        'malformed JSON',
+        () => {
+          database
+            .prepare("UPDATE sections SET json = '{bad' WHERE document = ? AND id = '1'")
+            .run(stored.rowid);
+        },
+      ],
+    ] as const) {
+      await put(doc);
+      await database.write(mutate);
+      const log = watchLog();
+      expect(store.find(1), label).toBeDefined();
+      expect(store.load(stored.rowid), label).toBeUndefined();
+      expect(
+        store.sections([1, 2]).map(({ section: s }) => s.id),
+        label,
+      ).toEqual(['2']);
+      expect(store.notices(stored.rowid)?.sections, label).toEqual([notice]);
+      expect(
+        log.some((line) => line.startsWith('warning: ')),
+        label,
+      ).toBe(true);
+    }
+  });
+
+  it('returns undefined from load() and notices() when DocumentJson has an incompatible nested type', async () => {
+    const stored = await put(textOf([section('1', 'Alpha.')]));
+    await database.write(() =>
+      database
+        .prepare('UPDATE documents SET json = ? WHERE rowid = ?')
+        .run('{"partial":false,"convention":"not-an-object"}', stored.rowid),
+    );
+    const log = watchLog();
+    expect(store.find(1)).toBeDefined();
+    expect(store.load(stored.rowid)).toBeUndefined();
+    expect(store.notices(stored.rowid)).toBeUndefined();
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
+  });
+
+  it('skips entries with an unknown future body id in coverage, waiting, and indexed', async () => {
+    await database.write(() => {
+      database
+        .prepare(
+          "INSERT INTO entries (rowid, list, listed, id, body, title, names, status, tier, indexable, json) VALUES (99, 'future', 1, 'FUT1', 'future_body', 'Future', '[\"FUT1\"]', 'Final', 1, 1, '{\"url\":\"https://example.org/fut1\"}')",
+        )
+        .run();
+      store.enqueue([{ entry: 99, priority: 1 }]);
+    });
+    const log = watchLog();
+    expect(store.coverage()).toEqual([{ body: 'ietf', documents: 1, indexed: 0, unreadable: 0 }]);
+    expect(store.waiting()).toEqual(new Map());
+    expect(store.indexed().map(({ id }) => id)).toEqual(['RFC1']);
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
+  });
+
+  it('replaces an unreadable latest row without leaving duplicate latest=1 rows when the same version is also stored', async () => {
+    const older = { ...textOf([section('1', 'Old latest.')]), version: '1.0', isLatest: true };
+    const pinned = { ...textOf([section('1', 'Named 2.0.')]), version: '2.0', isLatest: false };
+    const latestStored = await put(older);
+    await put(pinned);
+    await database.write(() =>
+      database
+        .prepare("UPDATE documents SET json = '{bad' WHERE rowid = ?")
+        .run(latestStored.rowid),
+    );
+
+    const log = watchLog();
+    const promoted = await put({
+      ...textOf([section('1', 'Promoted 2.0.')]),
+      version: '2.0',
+      isLatest: true,
+    });
+    const latestCount = Number(
+      database.read(
+        () =>
+          database
+            .prepare('SELECT count(*) AS n FROM documents WHERE entry = 1 AND latest = 1')
+            .get()?.n,
+      ),
+    );
+    expect(latestCount).toBe(1);
+    expect(promoted.rowid).toBe(latestStored.rowid);
+    expect(store.find(1)?.version).toBe('2.0');
+    expect(store.load(promoted.rowid)?.sections[0]?.blocks[0]?.text).toBe('Promoted 2.0.');
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
+  });
+
+  it('clears orphaned sections, FTS rows, and document definitions when enqueue or markUnreadable wipes an unreadable row', async () => {
+    const seedAndBreak = async (
+      token: string,
+      breakRow: (rowid: number) => void = (rowid) => {
+        database.prepare("UPDATE documents SET json = '{bad' WHERE rowid = ?").run(rowid);
+      },
+    ) => {
+      const stored = await put(textOf([section('1', `${token}.`)]));
+      await database.write(() => {
+        database
+          .prepare(
+            "INSERT INTO definitions (rowid, key, term, entry, section, basis, text, url, origin) VALUES (?, 'cleanupterm', 'CleanupTerm', 1, '1', 'marked', 'Def text', 'https://example.org', 'document')",
+          )
+          .run(database.takeRowids('definitions', 1));
+        breakRow(stored.rowid);
+      });
+      return stored;
+    };
+    const countOrphans = (rowid: number, token: string) =>
+      database.read(() => ({
+        sections: Number(
+          database.prepare('SELECT count(*) AS n FROM sections WHERE document = ?').get(rowid)?.n,
+        ),
+        links: Number(
+          database
+            .prepare('SELECT count(*) AS n FROM section_document WHERE document = ?')
+            .get(rowid)?.n,
+        ),
+        fts: Number(
+          database
+            .prepare('SELECT count(*) AS n FROM sections_fts WHERE sections_fts MATCH ?')
+            .get(token)?.n,
+        ),
+        defs: Number(
+          database
+            .prepare(
+              "SELECT count(*) AS n FROM definitions WHERE origin = 'document' AND entry = 1",
+            )
+            .get()?.n,
+        ),
+      }));
+
+    watchLog();
+    const marked = await seedAndBreak('UniqueTokenForMark');
+    await database.write(() =>
+      store.markUnreadable(1, {
+        why: 'no_text',
+        scope: 'index',
+        at: '2026-06-01T00:00:00.000Z',
+        parser: 1,
+      }),
+    );
+    expect(countOrphans(marked.rowid, 'UniqueTokenForMark')).toEqual({
+      sections: 0,
+      links: 0,
+      fts: 0,
+      defs: 0,
+    });
+
+    const queued = await seedAndBreak('UniqueTokenForQueue');
+    await database.write(() => store.enqueue([{ entry: 1, priority: 0 }]));
+    expect(countOrphans(queued.rowid, 'UniqueTokenForQueue')).toEqual({
+      sections: 0,
+      links: 0,
+      fts: 0,
+      defs: 0,
+    });
+
+    // Also clear valid-JSON rows with an incompatible nested DocumentJson field or corrupt section JSON.
+    for (const [label, breakRow] of [
+      [
+        'NestedCompat',
+        (rowid: number) =>
+          database
+            .prepare(
+              'UPDATE documents SET json = \'{"partial":false,"convention":{"caseRule":"future_v99","quote":"x","url":"https://a.example"}}\' WHERE rowid = ?',
+            )
+            .run(rowid),
+      ],
+      [
+        'CorruptSection',
+        (rowid: number) =>
+          database.prepare("UPDATE sections SET json = '{bad' WHERE document = ?").run(rowid),
+      ],
+    ] as const) {
+      const markedCompat = await seedAndBreak(`Mark${label}`, breakRow);
+      await database.write(() =>
+        store.markUnreadable(1, {
+          why: 'no_text',
+          scope: 'index',
+          at: '2026-06-01T00:00:00.000Z',
+          parser: 1,
+        }),
+      );
+      expect(countOrphans(markedCompat.rowid, `Mark${label}`), `mark ${label}`).toEqual({
+        sections: 0,
+        links: 0,
+        fts: 0,
+        defs: 0,
+      });
+      expect(store.find(1)?.hash, `mark hash ${label}`).toBeUndefined();
+      expect(
+        store.coverage().find(({ body }) => body === 'ietf'),
+        `coverage ${label}`,
+      ).toEqual({
+        body: 'ietf',
+        documents: 1,
+        indexed: 0,
+        unreadable: 1,
+      });
+
+      const queuedCompat = await seedAndBreak(`Queue${label}`, breakRow);
+      await database.write(() => store.enqueue([{ entry: 1, priority: 0 }]));
+      expect(countOrphans(queuedCompat.rowid, `Queue${label}`), `queue ${label}`).toEqual({
+        sections: 0,
+        links: 0,
+        fts: 0,
+        defs: 0,
+      });
+      expect(store.find(1)?.hash, `queue hash ${label}`).toBeUndefined();
+    }
   });
 });

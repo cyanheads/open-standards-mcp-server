@@ -650,3 +650,27 @@ describe('closing', () => {
     expect(holder).toBeDefined();
   });
 });
+
+describe('an unreadable stored document row', () => {
+  it('plans without failing, re-reads unconditionally, and repairs malformed documents.json', async () => {
+    const world = await fillWorld({ lists: rfcs(1) });
+    const rowid = world.row('RFC1')?.rowid ?? 0;
+    expect(rowid).toBeGreaterThan(0);
+    await world.close();
+
+    // Corrupt documents.json directly, then restart fill on the same file.
+    const raw = new DatabaseSync(join(world.folder, DATABASE_FILE_NAME));
+    onTestFinished(() => raw.close());
+    raw.prepare("UPDATE documents SET json = '{bad' WHERE rowid = ?").run(rowid);
+
+    const log = watchLog();
+    const restarted = await fillWorld({
+      clock: world.clock,
+      folder: world.folder,
+      lists: rfcs(1),
+    });
+    expect(restarted.row('RFC1')).toMatchObject({ rowid, state: 'stored' });
+    expect(restarted.documents.load(rowid)).toBeDefined();
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
+  });
+});

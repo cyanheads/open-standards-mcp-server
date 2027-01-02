@@ -1,6 +1,6 @@
 # open-standards-mcp-server - Directory Structure
 
-Generated on: 2027-01-01 04:48:29
+Generated on: 2027-01-02 05:59:42
 
 ```text
 open-standards-mcp-server/
@@ -456,6 +456,7 @@ open-standards-mcp-server/
 │   │       ├── definitions/
 │   │       │   ├── erratum-citations.test.ts
 │   │       │   ├── input-schemas.test.ts
+│   │       │   ├── nist-legacy-urls.test.ts
 │   │       │   ├── opentelemetry.tool.test.ts
 │   │       │   ├── standards-compare-versions.no-clamping.test.ts
 │   │       │   ├── standards-compare-versions.texts.test.ts
@@ -497,6 +498,7 @@ open-standards-mcp-server/
 │   │       ├── read-back.ts
 │   │       ├── read-sections.ts
 │   │       ├── shelf.ts
+│   │       ├── store-compat.test.ts
 │   │       ├── tool-env.ts
 │   │       └── tool-world.ts
 │   └── services/

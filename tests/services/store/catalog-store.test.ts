@@ -16,6 +16,7 @@ import {
   type ListChange,
 } from '../../../src/services/store/catalog-store.js';
 import type { Database } from '../../../src/services/store/database.js';
+import { watchLog } from '../index/fill-world.js';
 import { checkIndexes, everything, openFile, rowsWith, rowsWritten } from './store-file.js';
 
 type Loaded = Extract<ListLoad, { state: 'loaded' }>;
@@ -719,3 +720,183 @@ describe('the state of a list', () => {
 function isEqual(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
+
+describe('forward compatibility and unreadable rows', () => {
+  it('ignores and strips unknown future JSON keys in every CatalogStore schema', async () => {
+    const rich = entry('RFC9110', {
+      pages: [{ id: 'p1', path: 'p1.html' }],
+      supersededBy: [{ title: 'Future', url: 'https://example.org/future' }],
+    });
+    await put('ietf-rfc', [rich], {
+      errata: [erratum('7138', 'RFC9110', { sections: ['1'] })],
+    });
+    await readPage('ietf-rfc', { ...rich, abstract: 'From page.' });
+    await store.noteVersion('0.2.2', READ_AT);
+
+    await database.write(() => {
+      const eRow = database.prepare("SELECT json, detail FROM entries WHERE id = 'RFC9110'").get();
+      const eJson = JSON.parse(String(eRow?.json)) as {
+        pages: Record<string, unknown>[];
+        supersededBy: Record<string, unknown>[];
+        [k: string]: unknown;
+      };
+      eJson.futureEntryKey = 1;
+      eJson.pages[0] = { ...eJson.pages[0], futurePageKey: true };
+      eJson.supersededBy[0] = { ...eJson.supersededBy[0], futureRelKey: 'x' };
+      const detailJson = {
+        ...(JSON.parse(String(eRow?.detail)) as Record<string, unknown>),
+        futureDetailKey: 2,
+      };
+      database
+        .prepare("UPDATE entries SET json = ?, detail = ? WHERE id = 'RFC9110'")
+        .run(JSON.stringify(eJson), JSON.stringify(detailJson));
+
+      const errRow = database.prepare("SELECT json FROM errata WHERE id = '7138'").get();
+      const errJson = {
+        ...(JSON.parse(String(errRow?.json)) as Record<string, unknown>),
+        futureErratumKey: 'extra',
+      };
+      database.prepare("UPDATE errata SET json = ? WHERE id = '7138'").run(JSON.stringify(errJson));
+
+      const srvRow = database.prepare("SELECT value FROM meta WHERE key = 'server'").get();
+      const srvJson = {
+        ...(JSON.parse(String(srvRow?.value)) as Record<string, unknown>),
+        futureServerKey: true,
+      };
+      database
+        .prepare("UPDATE meta SET value = ? WHERE key = 'server'")
+        .run(JSON.stringify(srvJson));
+    });
+
+    const log = watchLog();
+    expect(store.byId('RFC9110')?.entry).toStrictEqual({ ...rich, abstract: 'From page.' });
+    expect(store.byRowids([1]).get(1)?.entry).toStrictEqual({ ...rich, abstract: 'From page.' });
+    expect(store.fromList('ietf-rfc')).toStrictEqual([{ ...rich, abstract: 'From page.' }]);
+    expect(store.erratum('7138')).toStrictEqual(erratum('7138', 'RFC9110', { sections: ['1'] }));
+    expect(store.errata(1)).toStrictEqual([erratum('7138', 'RFC9110', { sections: ['1'] })]);
+    expect(store.server()).toStrictEqual({ since: READ_AT, version: '0.2.2' });
+    // putDetail and replaceList decode entries.detail cleanly too.
+    expect(await readPage('ietf-rfc', { ...rich, abstract: 'Updated.' }, LATER)).toBe(1);
+    await put('ietf-rfc', [rich]);
+    expect(log).toEqual([]);
+  });
+
+  it('degrades cleanly and repairs unreadable meta.server, entries.detail, entries.json, and errata.json', async () => {
+    const first = entry('RFC1');
+    const second = entry('RFC2');
+    await put('ietf-rfc', [first, second], {
+      errata: [erratum('1', 'RFC1'), erratum('2', 'RFC1')],
+    });
+    await readPage('ietf-rfc', { ...first, abstract: 'Page 1.' });
+    await store.noteVersion('0.2.2', READ_AT);
+
+    // Unreadable meta.server
+    await database.write(() =>
+      database.prepare("UPDATE meta SET value = '{bad' WHERE key = 'server'").run(),
+    );
+    const log = watchLog();
+    expect(store.server()).toBeUndefined();
+    await store.noteVersion('0.2.2', LATER);
+    expect(store.server()).toStrictEqual({ since: LATER, version: '0.2.2' });
+
+    // Unreadable entries.detail
+    await database.write(() =>
+      database.prepare("UPDATE entries SET detail = '{bad' WHERE id = 'RFC1'").run(),
+    );
+    expect(store.byId('RFC1')?.entry.abstract).toBe('Page 1.');
+    expect(await readPage('ietf-rfc', { ...first, abstract: 'Repaired.' }, LATER)).toBe(1);
+    expect(store.byId('RFC1')?.entry.abstract).toBe('Repaired.');
+
+    // Unreadable entries.json (repaired in place by replaceList keeping rowid 1)
+    await database.write(() =>
+      database.prepare("UPDATE entries SET json = '{bad' WHERE id = 'RFC1'").run(),
+    );
+    expect(store.byId('RFC1')).toBeUndefined();
+    expect(store.byRowids([1, 2]).size).toBe(1);
+    expect(store.fromList('ietf-rfc').map(({ id }) => id)).toEqual(['RFC2']);
+    await put('ietf-rfc', [first, second]);
+    expect(store.byId('RFC1')).toMatchObject({ rowid: 1, entry: first });
+
+    // Unreadable errata.json (malformed and unknown status enum)
+    await database.write(() => {
+      database.prepare("UPDATE errata SET json = '{bad' WHERE id = '1'").run();
+      database
+        .prepare(
+          `UPDATE errata SET json = '{"id":"2","entryId":"RFC1","sections":[],"status":"future","url":"https://example.org/2"}' WHERE id = '2'`,
+        )
+        .run();
+    });
+    expect(store.erratum('1')).toBeUndefined();
+    expect(store.erratum('2')).toBeUndefined();
+    expect(store.errata(1)).toEqual([]);
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
+  });
+
+  it('stores, reads, clears, strips unknown future keys, and degrades cleanly on unreadable scan checkpoints in meta', async () => {
+    const checkpoint = {
+      startedAt: READ_AT,
+      roots: [
+        {
+          root: 'https://docs.oasis-open.org/virtio/virtio/',
+          latest: '1.2',
+          entries: [
+            entry('VIRTIO-1.4', {
+              body: 'oasis',
+              series: 'VIRTIO',
+              version: '1.4',
+              status: 'Committee Specification 01',
+              indexable: false,
+            }),
+          ],
+        },
+        {
+          root: 'https://docs.oasis-open.org/mqtt/mqtt/',
+          latest: '5.0',
+          entries: [],
+        },
+      ],
+    };
+
+    expect(store.scanCheckpoint('oasis-committee')).toBeUndefined();
+    await database.write(() => store.putScanCheckpoint('oasis-committee', checkpoint));
+    expect(store.scanCheckpoint('oasis-committee')).toStrictEqual(checkpoint);
+
+    // Stored under meta key `oasis-committee:scan` with no schema change.
+    const raw = database.prepare("SELECT value FROM meta WHERE key = 'oasis-committee:scan'").get();
+    expect(typeof raw?.value).toBe('string');
+
+    // Unknown future keys on checkpoint, root, and nested entry are stripped with no warning.
+    const mutated = JSON.parse(String(raw?.value)) as {
+      roots: Array<{ entries: Array<Record<string, unknown>>; [k: string]: unknown }>;
+      [k: string]: unknown;
+    };
+    mutated.futureCheckpointKey = 1;
+    if (mutated.roots[0]) {
+      mutated.roots[0].futureRootKey = true;
+      if (mutated.roots[0].entries[0]) mutated.roots[0].entries[0].futureEntryKey = 'x';
+    }
+    await database.write(() =>
+      database
+        .prepare("UPDATE meta SET value = ? WHERE key = 'oasis-committee:scan'")
+        .run(JSON.stringify(mutated)),
+    );
+    const log = watchLog();
+    expect(store.scanCheckpoint('oasis-committee')).toStrictEqual(checkpoint);
+    expect(log).toEqual([]);
+
+    // Corrupt JSON and invalid shapes log a warning and return undefined instead of throwing store_damaged.
+    for (const bad of ['{not-json', '{"startedAt":123,"roots":[]}', '{"startedAt":"2026-12-24"}']) {
+      await database.write(() =>
+        database.prepare("UPDATE meta SET value = ? WHERE key = 'oasis-committee:scan'").run(bad),
+      );
+      expect(store.scanCheckpoint('oasis-committee')).toBeUndefined();
+    }
+    expect(log.filter((line) => line.startsWith('warning: ')).length).toBeGreaterThanOrEqual(3);
+
+    // Overwrite and clear cleanly.
+    await database.write(() => store.putScanCheckpoint('oasis-committee', checkpoint));
+    expect(store.scanCheckpoint('oasis-committee')).toStrictEqual(checkpoint);
+    await database.write(() => store.clearScanCheckpoint('oasis-committee'));
+    expect(store.scanCheckpoint('oasis-committee')).toBeUndefined();
+  });
+});

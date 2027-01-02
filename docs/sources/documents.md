@@ -95,7 +95,7 @@ An outline of five or more entries gives the sections, and otherwise the content
 | any other last part | `-ipd`, `-fpd`, `-2prd` | no |
 
 - **`version`** is the revision number that ends the id, and a first edition has none. An update shows only in `published`. The version of a text is the catalog's own for controls (`5.2.0`), and otherwise the entry's `version` or its date.
-- A legacy CSRC detail address can include a volume and revision together (`vol-1-rev-1`), a revision with an update (`rev-1a`), or Revision A of SP 800-27 (`rev-a`). The last maps to `SP800-27R`. Only a genuinely revisionless address names the first edition.
+- A legacy CSRC detail address can include a volume and revision together (`vol-1-rev-1`), a revision with an update (`rev-1a`), Revision A of SP 800-27 (`rev-a` → `SP800-27R`), an addendum (`addendum` → `-sup`), a second edition (`second-edition` → `-e2`), or a terminal `draft` stage (`ipd`). Only a genuinely revisionless address names the first edition, and an unrecognized qualifier offers the catalog's entries for that number as candidates without selecting an edition.
 - **Groups.** A number that NIST gave only to parts or volumes stands for all of them: `SP800-57` is Parts 1, 2, and 3. So does one whose only document of its own is a draft: `SP800-60` is Volumes 1 and 2 until Rev. 2 is final.
 - **Drafts** are listed and can be read, but are not indexed.
 - **Two fixed entries** have controls as data and are in neither list: `CSF2.0` and `AIRMF1.0`.
@@ -223,7 +223,7 @@ Baselines: Rev. 5 low 149, moderate 287, high 370, privacy 96; Rev. 4 low 124, m
 
 The approvals page gives 535 entries: 454 with HTML, 46 with a PDF, and 35 with a link. The 310 indexed ones are OASIS Standards and their errata.
 
-The weekly `oasis-committee` list starts from the approved documents’ version directories. It reads higher editions at the highest committee stage (`cs`, `csd`, `csprd`), including the numbered parts of OData. Marked-up comparisons and review metadata are excluded. Calls use the approvals while discovery runs. A failed directory read leaves the previous list in place. The catalog combines both lists when computing the default edition and `newerInSeries`, so each can refresh independently.
+The weekly `oasis-committee` list is deferred and runs on the `fill` lane, starting from the approved documents’ version directories. It reads higher editions at the highest committee stage (`cs`, `csd`, `csprd`), including the numbered parts of OData. Marked-up comparisons and review metadata are excluded. While it has not finished (loading or after a failure), calls use the approvals without turning misses into `unavailable`, disclose that newer committee editions aren't covered yet on misses and OASIS matches, omit namesake notices on unrelated matches, and keep OASIS listed in reference, coverage, fill, and group checks. Scan progress checkpoints every five roots and on abort or failure into `meta` (`oasis-committee:scan`, keeping `SCHEMA_VERSION = 1`) so interrupted runs resume remaining roots across restarts without re-reading finished directories, discarding checkpoints older than the weekly interval or a newer server version and re-scanning any root whose approved baseline moved. A failed directory read leaves the previous list in place; completion atomically replaces `oasis-committee` (protecting newer approvals in `oasis`) and clears the checkpoint. The catalog combines both lists when computing the default edition and `newerInSeries`, so each can refresh independently.
 
 ### Currency
 

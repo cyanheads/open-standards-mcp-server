@@ -4,10 +4,21 @@
  */
 
 import { JsonRpcErrorCode, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
-import { describe, expect, it } from 'vitest';
-import type { NotSearched } from '../../../src/services/search/search-reads.js';
-import { nothingSearched } from '../../../src/services/search/search-reads.js';
-import { listed, numbered, refusal, silence } from '../index/fill-world.js';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { CatalogService } from '../../../src/services/catalog/catalog-service.js';
+import { entryFacts } from '../../../src/services/catalog/entry-facts.js';
+import { LibraryService } from '../../../src/services/library/library-service.js';
+import {
+  type NotSearched,
+  nothingSearched,
+  SearchReads,
+} from '../../../src/services/search/search-reads.js';
+import { CatalogStore } from '../../../src/services/store/catalog-store.js';
+import { Database } from '../../../src/services/store/database.js';
+import { DefinitionStore } from '../../../src/services/store/definition-store.js';
+import { DocumentStore } from '../../../src/services/store/document-store.js';
+import { SearchStore } from '../../../src/services/store/search-store.js';
+import { FakeClock, listed, newFolder, numbered, refusal, silence } from '../index/fill-world.js';
 import {
   isWaiting,
   linesOf,
@@ -934,5 +945,142 @@ describe('a search with nothing to go through', () => {
     expect(nothingSearched([failed], [])).toBeDefined();
     expect(nothingSearched([failed, missed], [])).toBeUndefined();
     expect(nothingSearched([{ reason: 'over_the_cap', reference: 'z' }], [])).toBeUndefined();
+  });
+
+  it('ignores deferred unread lists in nothingSearched and treats OASIS as listed in coverage once approvals are read', async () => {
+    expect(
+      nothingSearched([], [{ list: 'oasis-committee', bodies: ['oasis'], deferred: true }]),
+    ).toBeUndefined();
+    expect(
+      nothingSearched(
+        [],
+        [
+          {
+            list: 'oasis-committee',
+            bodies: ['oasis'],
+            deferred: true,
+            error: silence('docs.oasis-open.org'),
+          },
+        ],
+      ),
+    ).toBeUndefined();
+    // Non-deferred unread list beside a deferred one still fails.
+    expect(
+      nothingSearched(
+        [],
+        [
+          { list: 'oasis-committee', bodies: ['oasis'], deferred: true },
+          { list: 'oasis', bodies: ['oasis'], error: silence('www.oasis-open.org') },
+        ],
+      )?.message,
+    ).toBe('Nothing could be searched: the list of OASIS could not be read.');
+
+    /** Coverage marks OASIS listed when approvals are stored and only deferred oasis-committee is unread, and unlisted when oasis approvals themselves are unread. */
+    const clock = new FakeClock();
+    const database = await Database.open(newFolder());
+    const entries = new CatalogStore(database, entryFacts);
+    const definitions = new DefinitionStore(database);
+    const documents = new DocumentStore(database);
+    const search = new SearchStore(database);
+    let failApprovals = false;
+    const noHttp = {
+      bytes: () => Promise.reject(new Error('no http')),
+      json: () => Promise.reject(new Error('no http')),
+      text: () => Promise.reject(new Error('no http')),
+    };
+    const catalog = new CatalogService({
+      adapters: [
+        {
+          parserVersion: 1,
+          lists: [
+            { id: 'oasis', bodies: ['oasis'], refreshHours: 168 },
+            {
+              id: 'oasis-committee',
+              bodies: ['oasis'],
+              needs: ['oasis'],
+              refreshHours: 168,
+              deferred: true,
+            },
+          ],
+          async loadList(id, _have, io) {
+            if (id === 'oasis') {
+              if (failApprovals) throw silence('www.oasis-open.org');
+              return {
+                state: 'loaded',
+                stamp: { readAt: '2026-12-24T12:00:00.000Z' },
+                entries: [listed('oasis', 'MQTT-5.0')],
+              };
+            }
+            return await new Promise((_, reject) => {
+              io.signal.addEventListener('abort', () => reject(io.signal.reason), { once: true });
+            });
+          },
+        },
+      ],
+      clock,
+      database,
+      definitions,
+      http: noHttp,
+      store: entries,
+    });
+    const library = new LibraryService({
+      catalog,
+      clock,
+      database,
+      definitions,
+      documents,
+      entries,
+      http: noHttp,
+    });
+    onTestFinished(async () => {
+      await library.close();
+      await catalog.close();
+      database.close();
+    });
+    const reads = new SearchReads({
+      catalog,
+      clock,
+      documents,
+      fill: { waiting: () => 0, want: () => undefined },
+      library,
+      search,
+    });
+
+    // Before oasis approvals load, OASIS is unlisted.
+    failApprovals = true;
+    await catalog.load(
+      { gives: 'entries', bodies: ['oasis'] },
+      { deadlineAt: clock.now() + 5000, priority: 'call', signal: new AbortController().signal },
+    );
+    expect(reads.coverage(['oasis'], new Map())).toEqual([
+      {
+        body: 'oasis',
+        documents: 0,
+        indexed: 0,
+        isComplete: false,
+        isListed: false,
+        readNow: 0,
+        unreadable: 0,
+      },
+    ]);
+
+    // After oasis approvals load (with oasis-committee still unread/loading), OASIS is listed.
+    failApprovals = false;
+    clock.jump(31_000);
+    await catalog.load(
+      { gives: 'entries', bodies: ['oasis'] },
+      { deadlineAt: clock.now() + 5000, priority: 'call', signal: new AbortController().signal },
+    );
+    expect(reads.coverage(['oasis'], new Map())).toEqual([
+      {
+        body: 'oasis',
+        documents: 1,
+        indexed: 0,
+        isComplete: false,
+        isListed: true,
+        readNow: 0,
+        unreadable: 0,
+      },
+    ]);
   });
 });

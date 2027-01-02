@@ -9,7 +9,14 @@ import { z } from 'zod';
 import { BODIES } from '../../domain/bodies.js';
 import type { BodyId, DocumentPage, Erratum, SourceStamp } from '../../domain/model.js';
 import { isLaterVersion } from '../../domain/reference/versions.js';
-import type { ListedEntry, ListId, ListLoad, RelationTarget } from '../sources/source-adapter.js';
+import type {
+  ListedEntry,
+  ListId,
+  ListLoad,
+  ListScanCheckpoint,
+  RelationTarget,
+  ScannedRoot,
+} from '../sources/source-adapter.js';
 import { canonicalJson, type Database, jsonColumn, readRow } from './database.js';
 
 /** What the catalog works out about an entry, and the store keeps in columns to look up and sort by. */
@@ -72,9 +79,9 @@ const isBody = (value: unknown): value is BodyId =>
 export const BodyColumn = z.custom<BodyId>(isBody);
 
 const Relations: z.ZodType<RelationTarget[]> = z.array(
-  z.union([z.string(), z.strictObject({ title: z.string(), url: z.string() })]),
+  z.union([z.string(), z.object({ title: z.string(), url: z.string() })]),
 );
-const Page: z.ZodType<DocumentPage> = z.strictObject({
+const Page: z.ZodType<DocumentPage> = z.object({
   id: z.string(),
   path: z.string(),
   was: z.array(z.string()).exactOptional(),
@@ -112,10 +119,10 @@ const OTHER_FIELDS = {
   url: z.string(),
   withdrawnOn: z.string().exactOptional(),
 };
-const OtherFields = z.strictObject(OTHER_FIELDS) satisfies z.ZodType<
+const OtherFields = z.object(OTHER_FIELDS) satisfies z.ZodType<
   Omit<ListedEntry, keyof typeof COLUMN_FIELDS>
 >;
-const Listed = z.strictObject({
+const Listed = z.object({
   ...COLUMN_FIELDS,
   ...OTHER_FIELDS,
 }) satisfies z.ZodType<ListedEntry>;
@@ -165,10 +172,27 @@ const ListRow = z.object({
 
 /** The newest version of the server that has used the file, and since when. */
 const ServerRow = z.object({
-  value: jsonColumn(z.strictObject({ since: z.string(), version: z.string() })),
+  value: jsonColumn(z.object({ since: z.string(), version: z.string() })),
 });
 
-const StoredErratum = z.strictObject({
+const ScannedRootSchema: z.ZodType<ScannedRoot> = z.object({
+  entries: z.array(Listed),
+  latest: z.string(),
+  root: z.string(),
+});
+
+const ScanCheckpointRow = z.object({
+  value: jsonColumn(
+    z.object({
+      roots: z.array(ScannedRootSchema),
+      startedAt: z.string(),
+    }),
+  ),
+});
+
+const scanCheckpointKey = (list: ListId) => `${list}:scan`;
+
+const StoredErratum = z.object({
   corrected: z.string().exactOptional(),
   entryId: z.string(),
   id: z.string(),
@@ -186,8 +210,9 @@ const ErratumRow = z.object({ json: jsonColumn(StoredErratum) });
 const SELECT_ENTRY =
   'SELECT e.rowid, e.id, e.list, e.body, e.listed, e.detail_at, e.series, e.series_default, e.title, e.names, e.abstract, e.keywords, e.grp, e.published, e.version, e.status, e.is_current, e.is_draft, e.indexable, e.json FROM entries e';
 
-function decodeEntry(stored: unknown): StoredEntry {
-  const row = readRow(EntryRow, stored);
+function decodeEntry(stored: unknown): StoredEntry | undefined {
+  const row = readRow(EntryRow, stored, 'entries');
+  if (!row) return;
   const [id = row.id, ...aliases] = row.names;
   return {
     rowid: row.rowid,
@@ -265,7 +290,12 @@ type LoadedList = Extract<ListLoad, { state: 'loaded' }>;
 /** A row before a write. */
 interface OldRow {
   columns: Readonly<Record<string, SQLOutputValue>>;
-  current: StoredEntry;
+  /** Absent when the stored row could not be decoded; it is replaced or removed by rowid. */
+  current?: StoredEntry;
+  id: string;
+  list: ListId;
+  listed: boolean;
+  rowid: number;
   /** What the list last said, when the document's page has added to it. */
   under: ListedEntry | null;
 }
@@ -300,11 +330,16 @@ export class CatalogStore {
     this.#describe = describe;
     this.lists = database.remember<ReadonlyMap<ListId, ListState>>(() => {
       const rows = database.prepare('SELECT * FROM lists ORDER BY rowid').all();
-      return new Map(rows.map((row) => decodeList(row)).map((state) => [state.list, state]));
+      return new Map(
+        rows.flatMap((row) => {
+          const state = decodeList(row);
+          return state ? ([[state.list, state]] as const) : [];
+        }),
+      );
     });
     this.server = database.remember(() => {
       const row = database.prepare("SELECT value FROM meta WHERE key = 'server'").get();
-      return row === undefined ? undefined : readRow(ServerRow, row).value;
+      return row === undefined ? undefined : readRow(ServerRow, row, 'meta.server')?.value;
     });
   }
 
@@ -344,7 +379,12 @@ export class CatalogStore {
         )
         .all(JSON.stringify(ids)),
     );
-    return new Map(rows.map((row) => [String(row.wanted), decodeEntry(row)]));
+    const found = new Map<string, StoredEntry>();
+    for (const row of rows) {
+      const entry = decodeEntry(row);
+      if (entry) found.set(String(row.wanted), entry);
+    }
+    return found;
   }
 
   byRowids(rowids: readonly number[]): Map<number, StoredEntry> {
@@ -355,7 +395,12 @@ export class CatalogStore {
         )
         .all(JSON.stringify(rowids)),
     );
-    return new Map(rows.map(decodeEntry).map((stored) => [stored.rowid, stored]));
+    const found = new Map<number, StoredEntry>();
+    for (const row of rows) {
+      const entry = decodeEntry(row);
+      if (entry) found.set(entry.rowid, entry);
+    }
+    return found;
   }
 
   /** The published rows of a list, without entries known only from a detail page. */
@@ -426,7 +471,7 @@ export class CatalogStore {
       .read(() =>
         this.#database.prepare('SELECT json FROM errata WHERE entry = ? ORDER BY rowid').all(entry),
       )
-      .map((row) => readRow(ErratumRow, row).json);
+      .flatMap((row) => readRow(ErratumRow, row, 'errata')?.json ?? []);
   }
 
   /** One report by its publisher's id, independent of a document's errata page. */
@@ -434,7 +479,7 @@ export class CatalogStore {
     const row = this.#database.read(() =>
       this.#database.prepare('SELECT json FROM errata WHERE id = ?').get(id),
     );
-    return row == null ? undefined : readRow(ErratumRow, row).json;
+    return row == null ? undefined : readRow(ErratumRow, row, `errata#${id}`)?.json;
   }
 
   /** How many entries the stored copy of a list has. It reads the whole table, so ask once for a refresh. */
@@ -491,28 +536,26 @@ export class CatalogStore {
     const waiting = new Map(entries);
     const facts = new Map<number, EntryFacts>();
     const put = (old: OldRow, next: ReadyEntry) => {
-      const { rowid, detailReadAt } = old.current;
-      const hasDetail = detailReadAt !== undefined;
-      const ready = hasDetail
-        ? this.#ready(rebase(old.current.entry, old.under, next.entry))
-        : next;
+      const { current, rowid } = old;
+      const hasDetail = current?.detailReadAt !== undefined;
+      const ready = hasDetail ? this.#ready(rebase(current.entry, old.under, next.entry)) : next;
       facts.set(rowid, ready.facts);
       const under = hasDetail ? next.entry : null;
       if (this.#update(old, ready, { list, listed: true, under })) change.changed.push(rowid);
     };
     // In the order of the row numbers: FTS5 writes a segment each time a number is lower than the one before it.
     for (const old of this.#rowsThatDiffer(list, waiting, facts)) {
-      const { rowid, entry, detailReadAt } = old.current;
-      const key = entry.id.toLowerCase();
+      const { current, rowid } = old;
+      const key = old.id.toLowerCase();
       const next = waiting.get(key);
       if (next !== undefined) {
         waiting.delete(key);
         put(old, next);
-      } else if (detailReadAt === undefined) {
+      } else if (current === undefined || current.detailReadAt === undefined) {
         this.#remove(old);
         change.removed.push(rowid);
       } else {
-        const ready = this.#ready(entry);
+        const ready = this.#ready(current.entry);
         facts.set(rowid, ready.facts);
         if (this.#update(old, ready, { list, listed: false, under: old.under })) {
           change.changed.push(rowid);
@@ -524,7 +567,7 @@ export class CatalogStore {
       const old = this.#oldRow(next.entry.id);
       if (old === undefined) fresh.push(next);
       // A prerequisite may have acquired this id while a slow supplemental scan ran.
-      else if (!protectedLists?.includes(old.current.list)) put(old, next);
+      else if (!protectedLists?.includes(old.list)) put(old, next);
     }
     const first = this.#database.takeRowids('entries', fresh.length);
     for (const [i, next] of fresh.entries()) {
@@ -556,6 +599,10 @@ export class CatalogStore {
       rowid = this.#database.takeRowids('entries', 1);
       ready = this.#ready(entry);
       this.#insert(rowid, ready, { list, listed: false, readAt });
+    } else if (old.current === undefined) {
+      rowid = old.rowid;
+      ready = this.#ready(entry);
+      this.#update(old, ready, { list: old.list, listed: old.listed, under: null, readAt });
     } else {
       const { current } = old;
       rowid = current.rowid;
@@ -598,8 +645,33 @@ export class CatalogStore {
     return Number(row?.rejected);
   }
 
+  /** Saved progress for an interrupted list scan, or undefined when none exists or the row is unreadable. */
+  scanCheckpoint(list: ListId): ListScanCheckpoint | undefined {
+    const key = scanCheckpointKey(list);
+    const row = this.#database.read(() =>
+      this.#database.prepare('SELECT value FROM meta WHERE key = ?').get(key),
+    );
+    return row === undefined ? undefined : readRow(ScanCheckpointRow, row, `meta.${key}`)?.value;
+  }
+
+  /** Stores progress for an interrupted list scan in `meta`. Call it inside `write()`. */
+  putScanCheckpoint(list: ListId, checkpoint: ListScanCheckpoint): void {
+    this.#database
+      .prepare(
+        'INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value',
+      )
+      .run(scanCheckpointKey(list), JSON.stringify(checkpoint));
+  }
+
+  /** Clears saved scan progress for a list. Call it inside `write()`. */
+  clearScanCheckpoint(list: ListId): void {
+    this.#database.prepare('DELETE FROM meta WHERE key = ?').run(scanCheckpointKey(list));
+  }
+
   #entries(sql: string, key: string): StoredEntry[] {
-    return this.#database.read(() => this.#database.prepare(sql).all(key)).map(decodeEntry);
+    return this.#database
+      .read(() => this.#database.prepare(sql).all(key))
+      .flatMap((row) => decodeEntry(row) ?? []);
   }
 
   #ready(entry: ListedEntry): ReadyEntry {
@@ -660,7 +732,8 @@ export class CatalogStore {
       under: ListedEntry | null;
     },
   ): boolean {
-    const { rowid, list, listed, detailReadAt } = old.current;
+    const { list, listed, rowid } = old;
+    const detailReadAt = old.current?.detailReadAt;
     const detail = next.under === null ? null : JSON.stringify(next.under);
     const changed = list !== next.list || listed !== next.listed || !isUnchanged(old.columns, row);
     if (!changed && next.readAt === undefined && detail === old.columns.detail) return false;
@@ -683,7 +756,7 @@ export class CatalogStore {
   }
 
   #remove(old: OldRow): void {
-    const { rowid } = old.current;
+    const { rowid } = old;
     this.#unindex(rowid, old.columns);
     this.#database.prepare('DELETE FROM entries WHERE rowid = ?').run(rowid);
     this.#database.prepare('DELETE FROM errata WHERE entry = ?').run(rowid);
@@ -840,8 +913,9 @@ export class CatalogStore {
   }
 }
 
-function decodeList(stored: unknown): ListState {
-  const row = readRow(ListRow, stored);
+function decodeList(stored: unknown): ListState | undefined {
+  const row = readRow(ListRow, stored, 'lists');
+  if (!row) return;
   return {
     list: row.list,
     isRefusal: row.is_refusal === 1,
@@ -859,6 +933,19 @@ function decodeList(stored: unknown): ListState {
 }
 
 function decodeOldRow(columns: Record<string, SQLOutputValue>): OldRow {
-  const under = readRow(jsonColumn(Listed).nullable(), columns.detail);
-  return { columns, current: decodeEntry(columns), under };
+  const rowid = Number(columns.rowid);
+  const current = decodeEntry(columns);
+  const under =
+    columns.detail === null
+      ? null
+      : (readRow(jsonColumn(Listed), columns.detail, `entries#${rowid}.detail`) ?? null);
+  return {
+    columns,
+    id: String(columns.id),
+    list: String(columns.list),
+    listed: columns.listed === 1,
+    rowid,
+    under,
+    ...(current !== undefined && { current }),
+  };
 }

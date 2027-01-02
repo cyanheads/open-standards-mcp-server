@@ -4,10 +4,23 @@
  */
 
 import { JsonRpcErrorCode, McpError, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import type { Definition } from '../../../src/domain/model.js';
+import { CatalogService } from '../../../src/services/catalog/catalog-service.js';
+import { entryFacts } from '../../../src/services/catalog/entry-facts.js';
 import { withPublisher } from '../../../src/services/catalog/list-loader.js';
-import type { ListedEntry, ListLoad } from '../../../src/services/sources/source-adapter.js';
+import { oasisAdapter } from '../../../src/services/sources/oasis.js';
+import type {
+  CallScope,
+  HostClient,
+  HttpRequest,
+  ListedEntry,
+  ListLoad,
+} from '../../../src/services/sources/source-adapter.js';
+import { CatalogStore } from '../../../src/services/store/catalog-store.js';
+import { Database } from '../../../src/services/store/database.js';
+import { DefinitionStore } from '../../../src/services/store/definition-store.js';
+import { fakeHosts } from '../../helpers/fake-hosts.js';
 import {
   at,
   type Caller,
@@ -124,9 +137,16 @@ describe('a list that has never been read', () => {
     const pending = load(world);
     await until(() => world.asked().includes('list oasis-committee'));
     expect(await isSettled(pending)).toBe(true);
-    expect(await pending).toMatchObject([{ list: 'oasis-committee' }]);
+    // Default call-lane load omits deferred lists; includeDeferred: true surfaces them tagged deferred.
+    expect(await pending).toEqual([]);
     expect(world.entry('VIRTIO-1.2').seriesDefault).toBe(true);
-    expect(await load(world)).toMatchObject([{ list: 'oasis-committee' }]);
+    expect(
+      await world.catalog.load(
+        { gives: 'entries', includeDeferred: true },
+        caller(world.clock).scope,
+      ),
+    ).toMatchObject([{ list: 'oasis-committee', deferred: true }]);
+    expect(world.lanes('list oasis-committee')).toEqual(['fill']);
     const fill = load(world, caller(world.clock, { ms: 2 * MINUTE, priority: 'fill' }));
     copy.give([
       edition('1.3', 'Committee Specification Draft 01'),
@@ -1176,5 +1196,300 @@ describe('a status the server doesn’t know', () => {
       'error: "Mysterious" is not a status this server knows, so documents of IETF that have it are shown without saying whether they are current.',
     ]);
     expect(world.entry('RFC1').currency).not.toHaveProperty('isCurrent');
+  });
+});
+
+describe('resumable oasis-committee scan checkpoints across restarts and refreshes', () => {
+  const DOCS = 'https://docs.oasis-open.org';
+  const dir = (...names: string[]) => ({
+    body: `<html><body><h1>Index of /</h1><pre><a href="../">../</a>${names.map((name) => `<a href="${name}">${name}</a>`).join('')}</pre></body></html>`,
+  });
+  const html = (title: string) => ({
+    body: `<html><head><title>${title}</title></head><body></body></html>`,
+  });
+  const approval = (slug: string, version: string, id: string): ListedEntry => ({
+    id,
+    body: 'oasis',
+    title: `${slug} Version ${version}`,
+    aliases: [],
+    status: 'OASIS Standard',
+    series: slug.toUpperCase(),
+    seriesDefault: true,
+    version,
+    url: `${DOCS}/${slug}/${slug}/v${version}/os/${slug}-v${version}-os.html`,
+    textUrl: `${DOCS}/${slug}/${slug}/v${version}/os/${slug}-v${version}-os.html`,
+    indexable: true,
+  });
+
+  async function openOasisProcess(
+    folder: string,
+    clock: FakeClock,
+    approvals: readonly ListedEntry[],
+    pages: Record<string, { body: string; status?: number }>,
+    options: {
+      onRequest?: (
+        url: string,
+        priority: 'call' | 'fill',
+        signal: AbortSignal,
+      ) => Promise<void> | void;
+    } = {},
+  ) {
+    const { io: baseIo, requests } = fakeHosts(pages);
+    const lanes: Array<{ priority: 'call' | 'fill'; url: string }> = [];
+    const http: HostClient = {
+      ...baseIo.http,
+      async bytes<const R extends HttpRequest>(request: R, scope: CallScope) {
+        lanes.push({ url: request.url, priority: scope.priority });
+        await options.onRequest?.(request.url, scope.priority, scope.signal);
+        return baseIo.http.bytes(request, scope);
+      },
+    };
+    const adapter = {
+      ...oasisAdapter,
+      loadList: (
+        id: Parameters<typeof oasisAdapter.loadList>[0],
+        have: Parameters<typeof oasisAdapter.loadList>[1],
+        io: Parameters<typeof oasisAdapter.loadList>[2],
+        base: Parameters<typeof oasisAdapter.loadList>[3],
+        scan: Parameters<typeof oasisAdapter.loadList>[4],
+      ) => {
+        if (id === 'oasis') {
+          return Promise.resolve({
+            state: 'loaded' as const,
+            stamp: { readAt: new Date(clock.now()).toISOString() },
+            entries: [...approvals],
+          });
+        }
+        return oasisAdapter.loadList(id, have, io, base, scan);
+      },
+    };
+    const database = await Database.open(folder);
+    const store = new CatalogStore(database, entryFacts);
+    const definitions = new DefinitionStore(database);
+    const catalog = new CatalogService({
+      adapters: [adapter],
+      clock,
+      database,
+      definitions,
+      http,
+      store,
+    });
+    let closed = false;
+    const close = async () => {
+      if (closed) return;
+      closed = true;
+      await catalog.close();
+      database.close();
+    };
+    onTestFinished(close);
+    return { catalog, close, database, lanes, requests, store };
+  }
+
+  it('checkpoints on close(), resumes on a fresh process with fewer requests, runs strictly on fill lane, and protects newer oasis approvals', async () => {
+    const folder = newFolder();
+    const clock = new FakeClock();
+    const approvals = [
+      approval('alpha', '1.0', 'ALPHA-1.0'),
+      approval('beta', '1.0', 'BETA-1.0'),
+      approval('gamma', '1.0', 'GAMMA-1.0'),
+      approval('delta', '1.0', 'DELTA-1.0'),
+    ];
+    const pages: Record<string, { body: string }> = {};
+    for (const slug of ['alpha', 'beta', 'gamma', 'delta']) {
+      const root = `${DOCS}/${slug}/${slug}/`;
+      pages[root] = dir('v1.0/', 'v1.1/');
+      pages[`${root}v1.1/`] = dir('cs01/');
+      pages[`${root}v1.1/cs01/`] = dir(`${slug}-v1.1-cs01.html`);
+      pages[`${root}v1.1/cs01/${slug}-v1.1-cs01.html`] = html(`${slug} Version 1.1`);
+    }
+
+    // Process 1: pause at root 3 (gamma) on its abort signal, then close() to simulate server shutdown mid-scan.
+    const holdGamma = new Owed<void>();
+    const proc1 = await openOasisProcess(folder, clock, approvals, pages, {
+      onRequest: async (url, _priority, signal) => {
+        if (url === `${DOCS}/gamma/gamma/`) await holdGamma.for({ signal });
+      },
+    });
+    // Trigger deferred scan from a `call`-priority request.
+    await proc1.catalog.load({ gives: 'entries', bodies: ['oasis'] }, caller(clock).scope);
+    await holdGamma.asked;
+    // Another call arriving while oasis-committee is scanning must NEVER elevate it to `call` lane.
+    await proc1.catalog.resolve('ALPHA 2.0', caller(clock).scope);
+    await proc1.close();
+
+    // Every single oasis-committee request ran strictly on the `fill` lane.
+    expect(proc1.lanes.length).toBeGreaterThan(0);
+    expect(proc1.lanes.every(({ priority }) => priority === 'fill')).toBe(true);
+
+    // Process 2 on the same SQLite DB: verify checkpoint persisted in `meta`, no partial entries committed yet.
+    const proc2 = await openOasisProcess(folder, clock, approvals, pages);
+    const saved = proc2.store.scanCheckpoint('oasis-committee');
+    expect(saved?.roots.map(({ root }) => root)).toEqual([
+      `${DOCS}/alpha/alpha/`,
+      `${DOCS}/beta/beta/`,
+    ]);
+    expect(proc2.store.lists().get('oasis-committee')?.stamp).toBeUndefined();
+    expect(proc2.catalog.entry('ALPHA-1.1')).toBeUndefined();
+
+    // Simulate oasis approvals upgrading DELTA-1.1 to OASIS Standard before committee scan commits.
+    const upgraded = await proc2.store.prepareList({
+      state: 'loaded',
+      stamp: { readAt: new Date(clock.now() + SECOND).toISOString() },
+      entries: [...approvals, approval('delta', '1.1', 'DELTA-1.1')],
+    });
+    await proc2.database.write(() =>
+      proc2.store.replaceList({ id: 'oasis', bodies: ['oasis'] }, upgraded),
+    );
+
+    // Resume scan on fill scope to completion.
+    expect(
+      await proc2.catalog.load(
+        { gives: 'entries', bodies: ['oasis'] },
+        caller(clock, { ms: 2 * MINUTE, priority: 'fill' }).scope,
+      ),
+    ).toEqual([]);
+
+    // Already-scanned alpha and beta roots were NOT re-requested in Process 2!
+    expect(proc2.requests.some(({ url }) => url.includes('/alpha/'))).toBe(false);
+    expect(proc2.requests.some(({ url }) => url.includes('/beta/'))).toBe(false);
+    expect(proc2.requests.some(({ url }) => url.includes('/gamma/'))).toBe(true);
+    expect(proc2.lanes.every(({ priority }) => priority === 'fill')).toBe(true);
+
+    // All committee entries committed, checkpoint deleted atomically, and approved DELTA-1.1 stayed in `oasis`.
+    expect(proc2.store.scanCheckpoint('oasis-committee')).toBeUndefined();
+    expect(proc2.catalog.entry('ALPHA-1.1')?.currency.status).toBe('Committee Specification 01');
+    expect(proc2.catalog.entry('BETA-1.1')?.currency.status).toBe('Committee Specification 01');
+    expect(proc2.catalog.entry('GAMMA-1.1')?.currency.status).toBe('Committee Specification 01');
+    expect(proc2.catalog.entry('DELTA-1.1')?.currency.status).toBe('OASIS Standard');
+    expect(proc2.store.byId('DELTA-1.1')?.list).toBe('oasis');
+    await proc2.close();
+  });
+
+  it('keeps prior stored oasis-committee entries intact during an interrupted weekly refresh and resumes after cooldown', async () => {
+    const folder = newFolder();
+    const clock = new FakeClock();
+    const approvals = [approval('alpha', '1.0', 'ALPHA-1.0'), approval('beta', '1.0', 'BETA-1.0')];
+    let betaDown = false;
+    let alphaVersion = '1.1';
+    const makePages = () => ({
+      [`${DOCS}/alpha/alpha/`]: dir('v1.0/', `v${alphaVersion}/`),
+      [`${DOCS}/alpha/alpha/v${alphaVersion}/`]: dir('cs01/'),
+      [`${DOCS}/alpha/alpha/v${alphaVersion}/cs01/`]: dir(`alpha-v${alphaVersion}-cs01.html`),
+      [`${DOCS}/alpha/alpha/v${alphaVersion}/cs01/alpha-v${alphaVersion}-cs01.html`]: html(
+        `alpha Version ${alphaVersion}`,
+      ),
+      [`${DOCS}/beta/beta/`]: betaDown ? { body: 'Down', status: 500 } : dir('v1.0/', 'v1.1/'),
+      [`${DOCS}/beta/beta/v1.1/`]: dir('cs01/'),
+      [`${DOCS}/beta/beta/v1.1/cs01/`]: dir('beta-v1.1-cs01.html'),
+      [`${DOCS}/beta/beta/v1.1/cs01/beta-v1.1-cs01.html`]: html('beta Version 1.1'),
+    });
+
+    // Week 1: complete initial scan.
+    const week1 = await openOasisProcess(folder, clock, approvals, makePages());
+    await week1.catalog.load(
+      { gives: 'entries', bodies: ['oasis'] },
+      caller(clock, { ms: 2 * MINUTE, priority: 'fill' }).scope,
+    );
+    expect(week1.catalog.entry('ALPHA-1.1')?.id).toBe('ALPHA-1.1');
+    expect(week1.catalog.entry('BETA-1.1')?.id).toBe('BETA-1.1');
+    await week1.close();
+
+    // Week 2: alpha now has 1.2, beta transiently fails with 500.
+    clock.pass(7 * DAY);
+    alphaVersion = '1.2';
+    betaDown = true;
+    watchLog();
+    const week2Fail = await openOasisProcess(folder, clock, approvals, makePages());
+    await week2Fail.catalog.load({ gives: 'entries', bodies: ['oasis'] }, caller(clock).scope);
+    await until(() => week2Fail.store.lists().get('oasis-committee')?.errorAt !== undefined);
+    await clock.idle();
+
+    // Checkpoint saved alpha 1.2, while prior stored ALPHA-1.1 & BETA-1.1 remain intact!
+    expect(
+      week2Fail.store.scanCheckpoint('oasis-committee')?.roots.map(({ root }) => root),
+    ).toEqual([`${DOCS}/alpha/alpha/`]);
+    expect(week2Fail.catalog.entry('ALPHA-1.1')?.id).toBe('ALPHA-1.1');
+    expect(week2Fail.catalog.entry('ALPHA-1.2')).toBeUndefined();
+    expect(week2Fail.catalog.entry('BETA-1.1')?.id).toBe('BETA-1.1');
+    await week2Fail.close();
+
+    // After 1 hour retry window, beta recovers: refresh resumes skipping alpha!
+    clock.pass(HOUR);
+    betaDown = false;
+    const week2Resume = await openOasisProcess(folder, clock, approvals, makePages());
+    await week2Resume.catalog.load({ gives: 'entries', bodies: ['oasis'] }, caller(clock).scope);
+    await until(() => week2Resume.store.scanCheckpoint('oasis-committee') === undefined);
+    await clock.idle();
+
+    expect(week2Resume.requests.some(({ url }) => url.includes('/alpha/'))).toBe(false);
+    expect(week2Resume.requests.some(({ url }) => url.includes('/beta/'))).toBe(true);
+    expect(week2Resume.catalog.entry('ALPHA-1.2')?.id).toBe('ALPHA-1.2');
+    expect(week2Resume.catalog.entry('ALPHA-1.1')).toBeUndefined();
+    expect(week2Resume.catalog.entry('BETA-1.1')?.id).toBe('BETA-1.1');
+    await week2Resume.close();
+  });
+
+  it('discards stale (> 7d), older-server-version, and corrupt checkpoints and scans fresh', async () => {
+    const folder = newFolder();
+    const clock = new FakeClock();
+    const approvals = [approval('alpha', '1.0', 'ALPHA-1.0')];
+    const pages = {
+      [`${DOCS}/alpha/alpha/`]: dir('v1.0/', 'v1.1/'),
+      [`${DOCS}/alpha/alpha/v1.1/`]: dir('cs01/'),
+      [`${DOCS}/alpha/alpha/v1.1/cs01/`]: dir('alpha-v1.1-cs01.html'),
+      [`${DOCS}/alpha/alpha/v1.1/cs01/alpha-v1.1-cs01.html`]: html('alpha Version 1.1'),
+    };
+    const log = watchLog();
+
+    // 1. Stale checkpoint (> 7 days old) is ignored and alpha is re-scanned.
+    const procStale = await openOasisProcess(folder, clock, approvals, pages);
+    await procStale.database.write(() =>
+      procStale.store.putScanCheckpoint('oasis-committee', {
+        startedAt: new Date(clock.now() - 8 * DAY).toISOString(),
+        roots: [{ root: `${DOCS}/alpha/alpha/`, latest: '1.0', entries: [] }],
+      }),
+    );
+    await procStale.catalog.load(
+      { gives: 'entries', bodies: ['oasis'] },
+      caller(clock, { ms: 2 * MINUTE, priority: 'fill' }).scope,
+    );
+    expect(procStale.requests.some(({ url }) => url.includes('/alpha/'))).toBe(true);
+    expect(procStale.catalog.entry('ALPHA-1.1')?.id).toBe('ALPHA-1.1');
+    await procStale.close();
+
+    // 2. Older-server-version checkpoint is discarded after server upgrades.
+    const folder2 = newFolder();
+    const procUpgrade = await openOasisProcess(folder2, clock, approvals, pages);
+    await procUpgrade.database.write(() =>
+      procUpgrade.store.putScanCheckpoint('oasis-committee', {
+        startedAt: new Date(clock.now() - HOUR).toISOString(),
+        roots: [{ root: `${DOCS}/alpha/alpha/`, latest: '1.0', entries: [] }],
+      }),
+    );
+    await procUpgrade.store.noteVersion('0.2.3', new Date(clock.now()).toISOString());
+    await procUpgrade.catalog.load(
+      { gives: 'entries', bodies: ['oasis'] },
+      caller(clock, { ms: 2 * MINUTE, priority: 'fill' }).scope,
+    );
+    expect(procUpgrade.requests.some(({ url }) => url.includes('/alpha/'))).toBe(true);
+    expect(procUpgrade.catalog.entry('ALPHA-1.1')?.id).toBe('ALPHA-1.1');
+    await procUpgrade.close();
+
+    // 3. Corrupt checkpoint in meta logs warning and falls back to fresh scan without store_damaged.
+    const folder3 = newFolder();
+    const procCorrupt = await openOasisProcess(folder3, clock, approvals, pages);
+    await procCorrupt.database.write(() =>
+      procCorrupt.database
+        .prepare("INSERT INTO meta (key, value) VALUES ('oasis-committee:scan', '{bad')")
+        .run(),
+    );
+    await procCorrupt.catalog.load(
+      { gives: 'entries', bodies: ['oasis'] },
+      caller(clock, { ms: 2 * MINUTE, priority: 'fill' }).scope,
+    );
+    expect(procCorrupt.catalog.entry('ALPHA-1.1')?.id).toBe('ALPHA-1.1');
+    expect(procCorrupt.store.scanCheckpoint('oasis-committee')).toBeUndefined();
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
+    await procCorrupt.close();
   });
 });

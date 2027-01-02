@@ -1548,3 +1548,199 @@ describe('NIST withdrawn publication chains', () => {
     expect(world.catalog.named('OTel sampling guidance')).toEqual([]);
   });
 });
+
+describe('deferred oasis-committee list during resolve() and load()', () => {
+  const oasisApprovals = [
+    listed('oasis', 'VIRTIO-1.2', {
+      title: 'Virtual I/O Device (VIRTIO) Version 1.2',
+      series: 'VIRTIO',
+      version: '1.2',
+      seriesDefault: true,
+      status: 'Committee Specification 01',
+      aliases: ['VirtIO'],
+      url: 'https://docs.oasis-open.org/virtio/virtio/v1.2/cs01/virtio-v1.2-cs01.html',
+      textUrl: 'https://docs.oasis-open.org/virtio/virtio/v1.2/cs01/virtio-v1.2-cs01.html',
+      indexable: false,
+    }),
+    listed('oasis', 'MQTT-5.0', {
+      title: 'MQTT Version 5.0',
+      series: 'MQTT',
+      version: '5.0',
+      seriesDefault: true,
+      status: 'OASIS Standard',
+      url: 'https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html',
+      textUrl: 'https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html',
+    }),
+    listed('oasis', 'OC2LS-1.0', {
+      title: 'Open Command and Control (OpenC2) Language Specification Version 1.0',
+      series: 'OC2LS',
+      version: '1.0',
+      seriesDefault: true,
+      status: 'Committee Specification 02',
+    }),
+  ];
+
+  const deferredWorld = async (
+    committee: 'hang' | 'fail',
+    extra: { oasisFails?: boolean; w3cFails?: boolean } = {},
+  ) => {
+    const held = new Owed<ListedEntry[]>();
+    const world = await openWorld([
+      publisher(
+        'ietf-rfc',
+        'ietf',
+        [listed('ietf', 'RFC9110', { title: 'HTTP Semantics', group: 'httpbis' })],
+        { ids: /^(?:RFC|BCP|STD|FYI)\d+$/i },
+      ),
+      publisher('whatwg', 'whatwg', [
+        listed('whatwg', 'whatwg-encoding', { title: 'Encoding Standard', aliases: ['Encoding'] }),
+      ]),
+      publisher(
+        'w3c',
+        'w3c',
+        [listed('w3c', 'w3c-encoding', { title: 'Encoding', status: 'Retired' })],
+        extra.w3cFails ? { load: refuse } : {},
+      ),
+      publisher('oasis', 'oasis', oasisApprovals, extra.oasisFails ? { load: refuse } : {}),
+      publisher('oasis-committee', 'oasis', [], {
+        deferred: true,
+        needs: ['oasis'],
+        load: (io) => (committee === 'hang' ? held.for(io) : refuse()),
+      }),
+    ]);
+    await world.catalog.load({ gives: 'entries' }, caller(world.clock).scope);
+    if (committee === 'hang' && !extra.oasisFails) {
+      await until(() => world.asked().includes('list oasis-committee'));
+    }
+    if (committee === 'fail' && !extra.oasisFails) {
+      await until(() => world.entries.lists().get('oasis-committee')?.errorAt !== undefined);
+      await world.clock.idle();
+    }
+    return { held, world };
+  };
+
+  it.each(['hang', 'fail'] as const)(
+    'keeps not_found with candidates and avoids namesake notice on non-OASIS exact matches while oasis-committee is %s',
+    async (mode) => {
+      const { world } = await deferredWorld(mode);
+      const deferredUnread = [
+        expect.objectContaining({
+          what: 'list',
+          body: 'oasis',
+          list: 'oasis-committee',
+          deferred: true,
+          ...(mode === 'fail' ? { error: expect.anything() } : {}),
+        }),
+      ];
+
+      // Unmatched names stay not_found with near candidates + deferred unread list.
+      expect(await resolve(world, 'HTTP Semantics and Content')).toMatchObject({
+        outcome: 'not_found',
+        near: [{ id: 'RFC9110' }],
+        unread: deferredUnread,
+      });
+      expect(await resolve(world, 'Completely Nonexistent Spec')).toMatchObject({
+        outcome: 'not_found',
+        near: [],
+        unread: deferredUnread,
+      });
+
+      // OASIS misses stay not_found with candidates + deferred unread list.
+      expect(await resolve(world, 'MQTT 6.0')).toMatchObject({
+        outcome: 'not_found',
+        missingVersion: '6.0',
+        near: [{ id: 'MQTT-5.0' }],
+        unread: deferredUnread,
+      });
+      expect(await resolve(world, 'VirtIO 1.4')).toMatchObject({
+        outcome: 'not_found',
+        unread: deferredUnread,
+      });
+      expect(
+        await resolve(
+          world,
+          'https://docs.oasis-open.org/virtio/virtio/v1.4/cs01/virtio-v1.4-cs01.html',
+        ),
+      ).toMatchObject({
+        outcome: 'not_found',
+        unread: deferredUnread,
+      });
+
+      // Exact non-OASIS match carries NO unread notice from oasis-committee.
+      expect(await resolve(world, 'Encoding')).toMatchObject({
+        outcome: 'found',
+        entries: [{ id: 'whatwg-encoding' }],
+        unread: [],
+      });
+
+      // Exact OASIS matches — both by name and by canonical ID — carry the deferred oasis-committee unread entry.
+      expect(await resolve(world, 'VirtIO')).toMatchObject({
+        outcome: 'found',
+        entries: [{ id: 'VIRTIO-1.2' }],
+        unread: deferredUnread,
+      });
+      expect(await resolve(world, 'VIRTIO-1.2')).toMatchObject({
+        outcome: 'found',
+        entries: [{ id: 'VIRTIO-1.2' }],
+        unread: deferredUnread,
+      });
+      expect(await resolve(world, 'OpenC2')).toMatchObject({
+        outcome: 'found',
+        entries: [{ id: 'OC2LS-1.0' }],
+        unread: deferredUnread,
+      });
+
+      // Non-OASIS canonical ID and miss never mention oasis-committee.
+      expect(await resolve(world, 'RFC9110')).toMatchObject({
+        outcome: 'found',
+        entries: [{ id: 'RFC9110' }],
+        unread: [],
+      });
+      expect(await resolve(world, 'RFC 99999')).toMatchObject({
+        outcome: 'not_found',
+        unread: [],
+      });
+
+      // oasis-committee ran strictly on the fill lane.
+      expect(world.lanes('list oasis-committee')).toEqual(['fill']);
+    },
+  );
+
+  it('still returns unavailable naming a non-deferred unread list alongside oasis-committee', async () => {
+    const { world } = await deferredWorld('hang', { w3cFails: true });
+    const unmatched = await resolve(world, 'HTTP Semantics and Content');
+    expect(unmatched).toMatchObject({
+      outcome: 'unavailable',
+      body: 'W3C',
+    });
+    expect(unmatched.unread).toHaveLength(1);
+    expect(unmatched.unread[0]).toMatchObject({ what: 'list', body: 'w3c' });
+    expect(unmatched.unread[0]?.deferred).toBeUndefined();
+
+    // Non-OASIS exact match gets W3C unread, not oasis-committee.
+    const encoding = await resolve(world, 'Encoding');
+    expect(encoding).toMatchObject({
+      outcome: 'found',
+      entries: [{ id: 'whatwg-encoding' }],
+    });
+    expect(encoding.unread.map(({ body, list }) => [body, list])).toEqual([['w3c', undefined]]);
+
+    // OASIS-only miss still uses loaded oasis approvals and returns not_found + deferred notice.
+    expect(await resolve(world, 'MQTT 6.0')).toMatchObject({
+      outcome: 'not_found',
+      near: [{ id: 'MQTT-5.0' }],
+      unread: [expect.objectContaining({ list: 'oasis-committee', deferred: true })],
+    });
+
+    // When oasis approvals themselves fail, OASIS lookups are unavailable naming OASIS (not oasis-committee).
+    const { world: noOasis } = await deferredWorld('hang', { oasisFails: true });
+    const noMqtt = await resolve(noOasis, 'MQTT 6.0');
+    expect(noMqtt).toMatchObject({
+      outcome: 'unavailable',
+      body: 'OASIS',
+    });
+    expect(noMqtt.unread).toHaveLength(1);
+    expect(noMqtt.unread[0]).toMatchObject({ what: 'list', body: 'oasis' });
+    expect(noMqtt.unread[0]?.deferred).toBeUndefined();
+  });
+});

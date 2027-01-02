@@ -112,11 +112,21 @@ export class DocumentReader {
    * @param addresses What the pages to read have to hold. Absent: the whole document.
    * @param onText Called with the text before it is stored, since the wait for the write lock can take seconds.
    */
-  async read(
+  read(
     target: Target,
     addresses: readonly Locator[] | undefined,
     scope: LoadScope,
     onText: (text: FreshText) => void,
+  ): Promise<Reading> {
+    return this.#read(target, addresses, scope, onText, true);
+  }
+
+  async #read(
+    target: Target,
+    addresses: readonly Locator[] | undefined,
+    scope: LoadScope,
+    onText: (text: FreshText) => void,
+    canCompare: boolean,
   ): Promise<Reading> {
     const { clock, documents, http } = this.#options;
     const { adapter, row, version } = target;
@@ -129,13 +139,16 @@ export class DocumentReader {
       const kept = documents.find(row, version?.version);
       seen = kept?.stamp?.readAt;
       const canStand =
+        canCompare &&
         !version &&
         kept?.stamp !== undefined &&
         !kept.partial &&
         // The controls can be the same as ever when the file with the chapters can be read again.
         kept.lacksChapters === undefined &&
         isParsedAlike(kept, adapter) &&
-        isStillLatest({ version: kept.version, stamp: kept.stamp }, entry, clock.now());
+        isStillLatest({ version: kept.version, stamp: kept.stamp }, entry, clock.now()) &&
+        // An unreadable stored text must not send a conditional stamp that can reply unchanged.
+        documents.load(kept.rowid) !== undefined;
       have = canStand ? kept : undefined;
       result = await adapter.read(
         {
@@ -162,10 +175,10 @@ export class DocumentReader {
       case 'unchanged': {
         if (!have) throw new Error(`The source of ${target.entry.id} compared it with nothing.`);
         const text = await this.#confirm(have, scope);
-        // The stored text is gone by now, so the next answer is the whole of it.
+        // The stored text is gone or unreadable by now, so ask unconditionally once for the whole of it.
         return text
           ? { state: 'read', isAnswer: true, ...text }
-          : this.read(target, addresses, scope, onText);
+          : this.#read(target, addresses, scope, onText, false);
       }
       case 'unreadable':
         if (!version) await this.#noteUnreadable(target, result.why, seen, scope);
@@ -263,16 +276,19 @@ export class DocumentReader {
     const latest = read.isLatest ? documents.find(row) : undefined;
     const isLatest = latest !== undefined && isSameVersion(latest.version, read.version);
     const same = isLatest ? latest : documents.find(row, read.version);
-    const ahead = [same, latest].find((kept) => kept && isAhead(kept, read, entry, seen));
-    if (ahead) {
-      const document = ahead.partial ? undefined : documents.load(ahead.rowid);
-      return document
-        ? { document, isWanted: false, stored: ahead }
-        : { document: read, isWanted: false };
+    for (const kept of isLatest ? [latest] : [same, latest]) {
+      if (!kept || !isAhead(kept, read, entry, seen)) continue;
+      const document = documents.load(kept.rowid);
+      if (!document) continue;
+      return kept.partial
+        ? { document: read, isWanted: false }
+        : { document, isWanted: false, stored: kept };
     }
     if (!read.partial) return { document: read, isWanted: true };
     // Pages of a new version don't take the place of the whole text of an old one.
-    if (latest?.stamp && !latest.partial) return { document: read, isWanted: false };
+    if (latest?.stamp && !latest.partial && documents.load(latest.rowid) !== undefined) {
+      return { document: read, isWanted: false };
+    }
 
     if (!same?.stamp || same.parser !== adapter.parserVersion) {
       return { document: read, isWanted: true };

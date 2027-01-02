@@ -34,6 +34,7 @@ import {
   until,
   type World,
   type WorldOptions,
+  watchLog,
 } from '../catalog/catalog-world.js';
 
 type Read = NonNullable<Publisher['read']>;
@@ -527,4 +528,187 @@ describe('an entry that leaves the catalog during the read', () => {
     expect(text).toMatchObject({ entry: { id: 'RFC20' }, document: { entryId: 'RFC20' } });
     expect(text).not.toHaveProperty('stored');
   });
+});
+
+describe('an unreadable stored row', () => {
+  type Mutation = (db: DatabaseSync, docRowid: number) => void;
+
+  const mutations: [string, Mutation][] = [
+    [
+      'documents.json with incompatible partial type',
+      (db, rowid) => {
+        const json = JSON.parse(
+          String(db.prepare('SELECT json FROM documents WHERE rowid = ?').get(rowid)?.json),
+        ) as Record<string, unknown>;
+        json.partial = 'yes';
+        db.prepare('UPDATE documents SET json = ? WHERE rowid = ?').run(
+          JSON.stringify(json),
+          rowid,
+        );
+      },
+    ],
+    [
+      'documents.json with unknown lacksChapters enum',
+      (db, rowid) => {
+        const json = JSON.parse(
+          String(db.prepare('SELECT json FROM documents WHERE rowid = ?').get(rowid)?.json),
+        ) as Record<string, unknown>;
+        json.lacksChapters = 'future_why';
+        db.prepare('UPDATE documents SET json = ? WHERE rowid = ?').run(
+          JSON.stringify(json),
+          rowid,
+        );
+      },
+    ],
+    [
+      'documents.json with malformed JSON',
+      (db, rowid) => {
+        db.prepare("UPDATE documents SET json = '{bad' WHERE rowid = ?").run(rowid);
+      },
+    ],
+    [
+      'documents.json with incompatible nested convention type',
+      (db, rowid) => {
+        const json = JSON.parse(
+          String(db.prepare('SELECT json FROM documents WHERE rowid = ?').get(rowid)?.json),
+        ) as Record<string, unknown>;
+        json.convention = 'bad';
+        db.prepare('UPDATE documents SET json = ? WHERE rowid = ?').run(
+          JSON.stringify(json),
+          rowid,
+        );
+      },
+    ],
+    [
+      'sections.json with unknown role enum',
+      (db, rowid) => {
+        const sec = db.prepare('SELECT rowid, json FROM sections WHERE document = ?').get(rowid);
+        const json = JSON.parse(String(sec?.json)) as Record<string, unknown>;
+        json.role = 'future_role';
+        db.prepare('UPDATE sections SET json = ? WHERE rowid = ?').run(
+          JSON.stringify(json),
+          Number(sec?.rowid),
+        );
+      },
+    ],
+    [
+      'sections.json with malformed JSON',
+      (db, rowid) => {
+        db.prepare("UPDATE sections SET json = '{bad' WHERE document = ?").run(rowid);
+      },
+    ],
+  ];
+
+  it.each(mutations)(
+    'forces an unconditional refetch without have (no 304/unchanged recursion) and replaces %s',
+    async (_, mutate) => {
+      // Mirrors OpenTelemetry's adapter: returns { state: 'unchanged' } whenever have is passed.
+      const world: World = await openLists([
+        living(({ have }) => (have ? { state: 'unchanged' } : atCommit(world, 'fresh'))),
+      ]);
+      const first = textIn(await open(world, 'whatwg-url'));
+      const rowid = first.stored?.rowid ?? 0;
+      world.requests.length = 0;
+
+      const raw = new DatabaseSync(join(world.folder, DATABASE_FILE_NAME));
+      onTestFinished(() => raw.close());
+      mutate(raw, rowid);
+
+      const log = watchLog();
+      const recovered = textIn(await open(world, 'whatwg-url'));
+      expect(words(recovered.document)).toEqual(['The words at fresh.']);
+      expect(recovered.stored?.rowid).toBe(rowid);
+      // Exactly one read, with have omitted (never looping on unchanged).
+      expect(world.requests).toHaveLength(1);
+      expect(world.requests[0]?.request).not.toHaveProperty('have');
+      expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
+
+      // Subsequent open reads the repaired row straight from SQLite.
+      expect(words(textIn(await open(world, 'whatwg-url')).document)).toEqual([
+        'The words at fresh.',
+      ]);
+      expect(world.requests).toHaveLength(1);
+    },
+  );
+
+  it('retries once without have (no recursion) if a row turns unreadable during a 304 check', async () => {
+    const slow = new Owed<ReadResult>();
+    const world: World = await openLists([
+      living(({ have }, io) => {
+        if (world.times('read whatwg-url') === 2) return slow.for(io);
+        if (have) return { state: 'unchanged' };
+        return atCommit(world, 'repaired');
+      }),
+    ]);
+    const { stored } = textIn(await open(world, 'whatwg-url'));
+    world.clock.pass(DAY);
+    const call = open(world, 'whatwg-url');
+    await slow.asked;
+    // Corrupt sections.json mid-flight while the conditional check is waiting.
+    const raw = new DatabaseSync(join(world.folder, DATABASE_FILE_NAME));
+    onTestFinished(() => raw.close());
+    raw.prepare("UPDATE sections SET json = '{bad' WHERE document = ?").run(stored?.rowid ?? 0);
+    const log = watchLog();
+    slow.give({ state: 'unchanged' });
+
+    const recovered = textIn(await call);
+    expect(words(recovered.document)).toEqual(['The words at repaired.']);
+    expect(world.requests.map(({ request }) => request?.have !== undefined)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
+  });
+
+  it('does not treat a newer unreadable row as ahead during reconcile', async () => {
+    const owed = new Owed<ParsedDocument>();
+    const options = { clock: new FakeClock(), folder: newFolder() };
+    const slow = await openLists([living((_, io) => owed.for(io))], options);
+    const quick = await openWorld([living(() => atCommit(quick, 'bbb'))], options);
+
+    const call = open(slow, 'whatwg-url');
+    await owed.asked;
+    const old = atCommit(slow, 'aaa');
+    slow.clock.pass(SECOND);
+    const { stored } = textIn(await open(quick, 'whatwg-url'));
+    // Corrupt the newer row written by the other process.
+    const raw = new DatabaseSync(join(options.folder, DATABASE_FILE_NAME));
+    onTestFinished(() => raw.close());
+    raw.prepare("UPDATE sections SET json = '{bad' WHERE document = ?").run(stored?.rowid ?? 0);
+    const log = watchLog();
+
+    owed.give(old);
+    const result = textIn(await call);
+    expect(words(result.document)).toEqual(['The words at aaa.']);
+    expect(result.stored?.version).toBe('aaa');
+    expect(words(slow.documents.load(result.stored?.rowid ?? 0) as ParsedDocument)).toEqual([
+      'The words at aaa.',
+    ]);
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
+  });
+
+  it.each(mutations.slice(0, 4))(
+    'surfaces source_unavailable (not store_damaged) when publisher is down over %s',
+    async (_, mutate) => {
+      let offline = false;
+      const world: World = await openLists([
+        living(({ have }) => {
+          if (offline) return Promise.reject(silence('whatwg.test'));
+          if (have) return { state: 'unchanged' };
+          return atCommit(world, 'aaa');
+        }),
+      ]);
+      const { stored } = textIn(await open(world, 'whatwg-url'));
+      const raw = new DatabaseSync(join(world.folder, DATABASE_FILE_NAME));
+      onTestFinished(() => raw.close());
+      mutate(raw, stored?.rowid ?? 0);
+      offline = true;
+      watchLog();
+      await expect(open(world, 'whatwg-url')).rejects.toMatchObject({
+        code: JsonRpcErrorCode.ServiceUnavailable,
+        data: { reason: 'source_unavailable', body: 'whatwg' },
+      });
+    },
+  );
 });

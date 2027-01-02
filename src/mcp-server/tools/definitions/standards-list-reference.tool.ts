@@ -164,7 +164,9 @@ function bodyRows(bodies: readonly BodyId[]): NonNullable<Output['bodies']> {
   const { catalog, documents, fill } = getServices();
   const counts = new Map(documents.coverage().map((row) => [row.body, row]));
   const listed = catalog.documentCounts();
-  const lists = catalog.lists().filter(({ gives }) => gives.includes('entries'));
+  const lists = catalog
+    .lists()
+    .filter(({ deferred, gives }) => !deferred && gives.includes('entries'));
   return bodies.map((body) => {
     const { fullName, url } = BODIES[body];
     const { documents: indexable = 0, indexed = 0, unreadable = 0 } = counts.get(body) ?? {};

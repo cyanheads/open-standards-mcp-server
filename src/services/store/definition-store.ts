@@ -414,7 +414,7 @@ export class DefinitionStore {
                 keys: JSON.stringify(keys),
                 includeSuperseded: Number(isNamed || scope.includeSuperseded),
               })
-              .map((row) => readRow(TermRow, row))
+              .flatMap((row) => readRow(TermRow, row, 'definitions.term') ?? [])
               .map(({ basis, term: other }) => printedTerm(other, basis))
               .sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
       const terms = [...readTerms(respelledKeys), ...readTerms(containingKeys)];
@@ -427,7 +427,7 @@ export class DefinitionStore {
     const rows = this.#database
       .prepare(BY_KEY)
       .all({ ...parametersOf(scope), key: termKey(term) })
-      .map((row) => readRow(DefinitionRow, row));
+      .flatMap((row) => readRow(DefinitionRow, row, 'definitions') ?? []);
     // A glossary entry can describe several printed occurrences. Join it to the first and keep every other location.
     const printed = new Map<string, number>();
     if (rows.some(({ origin }) => origin === 'nist-glossary')) {
@@ -456,10 +456,9 @@ export class DefinitionStore {
       .prepare(SAME_PLACES)
       .all(JSON.stringify([...entries]), JSON.stringify(anchors));
     for (const row of stored) {
-      const { entry, anchor, origin, defined_for, section, heading, text, url } = readRow(
-        PlaceRow,
-        row,
-      );
+      const placeRow = readRow(PlaceRow, row, 'definitions.place');
+      if (!placeRow) continue;
+      const { entry, anchor, origin, defined_for, section, heading, text, url } = placeRow;
       const place = `${entry}#${anchor}`;
       if (origin !== DOCUMENT) {
         if (defined_for !== undefined) owners.set(place, defined_for);

@@ -4,14 +4,23 @@
  */
 
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { CatalogService } from '../../../src/services/catalog/catalog-service.js';
+import { entryFacts } from '../../../src/services/catalog/entry-facts.js';
+import { LibraryService } from '../../../src/services/library/library-service.js';
 import {
   type DocumentResults,
+  DocumentSearch,
   type TextAccess,
   textAccess,
 } from '../../../src/services/search/document-search.js';
 import type { ListedEntry } from '../../../src/services/sources/source-adapter.js';
-import { DAY, listed, silence } from '../index/fill-world.js';
+import { CatalogStore } from '../../../src/services/store/catalog-store.js';
+import { Database } from '../../../src/services/store/database.js';
+import { DefinitionStore } from '../../../src/services/store/definition-store.js';
+import { DocumentStore } from '../../../src/services/store/document-store.js';
+import { SearchStore } from '../../../src/services/store/search-store.js';
+import { DAY, FakeClock, listed, newFolder, silence } from '../index/fill-world.js';
 import { isWaiting, type SearchWorld, searchWorld, section, until } from './search-world.js';
 
 /** A row whose publisher leaves something out. */
@@ -224,6 +233,143 @@ describe('a document that people know by another name', () => {
       'RFC6750',
       'RFC6749',
     ]);
+  });
+
+  it('ranks IGMPv1, SNMPv2c, HTTP/1.0, MIME 1.0, OAuth 1.0, BGP-4, and DTLS 1.0/1.2 first without boosting unknown versions', async () => {
+    const world = await searchWorld({
+      ietf: {
+        bodies: ['ietf'],
+        entries: [
+          listed('ietf', 'RFC1112', {
+            title: 'Host extensions for IP multicasting',
+            status: 'Internet Standard',
+            published: '1989-08',
+          }),
+          listed('ietf', 'RFC1901', {
+            title: 'Introduction to Community-based SNMPv2',
+            status: 'Historic',
+            published: '1996-01',
+          }),
+          listed('ietf', 'RFC1420', {
+            title: 'SNMP over IPX',
+            abstract: 'SNMP v2c notes and SNMPv2 overview',
+            published: '1993-03',
+          }),
+          listed('ietf', 'RFC1945', {
+            title: 'Hypertext Transfer Protocol -- HTTP/1.0',
+            status: 'Informational',
+            published: '1996-05',
+          }),
+          listed('ietf', 'RFC2045', {
+            title: 'Multipurpose Internet Mail Extensions (MIME) Part One',
+            status: 'Draft Standard',
+            published: '1996-11',
+          }),
+          listed('ietf', 'RFC2046', {
+            title: 'Multipurpose Internet Mail Extensions (MIME) Part Two',
+            status: 'Draft Standard',
+            published: '1996-11',
+          }),
+          listed('ietf', 'RFC2047', {
+            title: 'MIME (Multipurpose Internet Mail Extensions) Part Three',
+            status: 'Draft Standard',
+            published: '1996-11',
+          }),
+          listed('ietf', 'RFC2048', {
+            title: 'Multipurpose Internet Mail Extensions (MIME) Part Four',
+            status: 'Best Current Practice',
+            supersededBy: ['RFC4289'],
+            published: '1996-11',
+          }),
+          listed('ietf', 'RFC2049', {
+            title: 'Multipurpose Internet Mail Extensions (MIME) Part Five',
+            status: 'Draft Standard',
+            published: '1996-11',
+          }),
+          listed('ietf', 'RFC2565', {
+            title: 'Internet Printing Protocol/1.0: Encoding and Transport',
+            abstract: 'MIME 1.0 transport framing',
+            published: '1999-04',
+          }),
+          listed('ietf', 'RFC3416', {
+            title: 'Version 2 of the Protocol Operations for SNMP',
+            status: 'Internet Standard',
+            published: '2002-12',
+          }),
+          listed('ietf', 'RFC3411', {
+            title: 'An Architecture for Describing SNMP Management Frameworks',
+            status: 'Internet Standard',
+            published: '2002-12',
+          }),
+          listed('ietf', 'RFC5849', {
+            title: 'The OAuth 1.0 Protocol',
+            status: 'Informational',
+            supersededBy: ['RFC6749'],
+            published: '2010-04-20',
+          }),
+          listed('ietf', 'RFC6749', {
+            title: 'The OAuth 2.0 Authorization Framework',
+            published: '2012-10-13',
+          }),
+          listed('ietf', 'draft-ietf-oauth-v2-1', {
+            title: 'The OAuth 2.1 Authorization Framework',
+            adopted: true,
+            status: 'Active',
+            indexable: false,
+            published: '2026-12-11',
+          }),
+          listed('ietf', 'RFC4271', {
+            title: 'A Border Gateway Protocol 4 (BGP-4)',
+            status: 'Draft Standard',
+            published: '2006-01-13',
+          }),
+          listed('ietf', 'RFC4347', {
+            title: 'Datagram Transport Layer Security',
+            status: 'Historic',
+            supersededBy: ['RFC6347'],
+            published: '2006-04-26',
+          }),
+          listed('ietf', 'RFC6347', {
+            title: 'Datagram Transport Layer Security Version 1.2',
+            status: 'Proposed Standard',
+            supersededBy: ['RFC9147'],
+            published: '2012-01-20',
+          }),
+          listed('ietf', 'RFC9147', {
+            title: 'The Datagram Transport Layer Security (DTLS) Protocol Version 1.3',
+            published: '2022-04',
+          }),
+        ],
+        groups: [{ id: 'STD62', members: ['RFC3411', 'RFC3416'] }],
+      },
+      w3c: {
+        bodies: ['w3c'],
+        entries: [
+          listed('w3c', 'REC-WebCGM', {
+            title: 'WebCGM 1.0',
+            abstract: 'MIME 1.0 media type registration',
+            published: '2001-12-17',
+          }),
+        ],
+      },
+    });
+    await world.list();
+    expect(idsOf(await world.find({ query: 'IGMPv1' }))[0]).toBe('RFC1112');
+    expect(idsOf(await world.find({ query: 'SNMPv2c' }))[0]).toBe('RFC1901');
+    expect(idsOf(await world.find({ query: 'SNMP v2c' }))[0]).toBe('RFC1901');
+    expect(idsOf(await world.find({ query: 'HTTP/1.0' }))[0]).toBe('RFC1945');
+    const mimeResults = idsOf(await world.find({ query: 'MIME 1.0' }));
+    expect(mimeResults.slice(0, 4)).toEqual(['RFC2045', 'RFC2046', 'RFC2047', 'RFC2049']);
+    expect(mimeResults).not.toContain('RFC2048');
+    expect(idsOf(await world.find({ query: 'OAuth 1.0' }))[0]).toBe('RFC5849');
+    expect(idsOf(await world.find({ query: 'BGP-4' }))[0]).toBe('RFC4271');
+    expect(idsOf(await world.find({ query: 'DTLS 1.0' }))[0]).toBe('RFC4347');
+    expect(idsOf(await world.find({ query: 'DTLS 1.2' }))[0]).toBe('RFC6347');
+    // Unlisted versions of multi-RFC/STD hand names stay unboosted in search.
+    expect((await world.find({ query: 'SNMPv99' })).total).toBe(0);
+    expect((await world.find({ query: 'MIME 2.0' })).total).toBe(0);
+    expect((await world.find({ query: 'HTTP/0.9' })).total).toBe(0);
+    expect(idsOf(await world.find({ query: 'SNMPv2' }))).toEqual(['RFC1420', 'RFC1901']);
   });
 });
 
@@ -524,5 +670,131 @@ describe('OpenTelemetry groups', () => {
     expect(idsOf(await loaded.find({ bodies: ['opentelemetry'], group: 'trace' }))).toEqual([
       'OTEL-TRACE-SDK',
     ]);
+  });
+});
+
+describe('deferred oasis-committee list in DocumentSearch', () => {
+  it('treats OASIS as listed for unknownGroup and body relaxation once approvals are read, while still reporting unread deferred list', async () => {
+    const clock = new FakeClock();
+    const database = await Database.open(newFolder());
+    const entries = new CatalogStore(database, entryFacts);
+    const definitions = new DefinitionStore(database);
+    const documents = new DocumentStore(database);
+    const search = new SearchStore(database);
+    const noHttp = {
+      bytes: () => Promise.reject(new Error('no http')),
+      json: () => Promise.reject(new Error('no http')),
+      text: () => Promise.reject(new Error('no http')),
+    };
+    const stamp = { readAt: '2026-12-24T12:00:00.000Z' };
+    const catalog = new CatalogService({
+      adapters: [
+        {
+          parserVersion: 1,
+          lists: [{ id: 'ietf-rfc', bodies: ['ietf'], refreshHours: 24 }],
+          loadList: async () => ({
+            state: 'loaded',
+            stamp,
+            entries: [listed('ietf', 'RFC9110', { title: 'HTTP Semantics', group: 'httpbis' })],
+          }),
+        },
+        {
+          parserVersion: 1,
+          lists: [{ id: 'mcp', bodies: ['mcp'], refreshHours: 24 }],
+          loadList: async () => ({
+            state: 'loaded',
+            stamp,
+            entries: [listed('mcp', 'MCP-2025', { title: 'MCP', group: 'Standards Track' })],
+          }),
+        },
+        {
+          parserVersion: 1,
+          lists: [{ id: 'opentelemetry', bodies: ['opentelemetry'], refreshHours: 24 }],
+          loadList: async () => ({
+            state: 'loaded',
+            stamp,
+            entries: [listed('opentelemetry', 'OTEL-1', { title: 'OTel Trace', group: 'trace' })],
+          }),
+        },
+        {
+          parserVersion: 1,
+          lists: [
+            { id: 'oasis', bodies: ['oasis'], refreshHours: 168 },
+            {
+              id: 'oasis-committee',
+              bodies: ['oasis'],
+              needs: ['oasis'],
+              refreshHours: 168,
+              deferred: true,
+            },
+          ],
+          loadList: async (id, _have, io) => {
+            if (id === 'oasis') {
+              return {
+                state: 'loaded',
+                stamp,
+                entries: [
+                  listed('oasis', 'MQTT-5.0', { title: 'MQTT Version 5.0', group: 'mqtt' }),
+                  listed('oasis', 'MQTT-3.1.1', { title: 'MQTT Version 3.1.1', group: 'mqtt' }),
+                ],
+              };
+            }
+            return await new Promise((_, reject) => {
+              io.signal.addEventListener('abort', () => reject(io.signal.reason), { once: true });
+            });
+          },
+        },
+      ],
+      clock,
+      database,
+      definitions,
+      http: noHttp,
+      store: entries,
+    });
+    const library = new LibraryService({
+      catalog,
+      clock,
+      database,
+      definitions,
+      documents,
+      entries,
+      http: noHttp,
+    });
+    onTestFinished(async () => {
+      await library.close();
+      await catalog.close();
+      database.close();
+    });
+    const docSearch = new DocumentSearch({
+      catalog,
+      clock,
+      database,
+      documents,
+      entries,
+      fill: { waiting: () => 0, want: () => undefined },
+      library,
+      search,
+    });
+    const scope = () => ({
+      deadlineAt: clock.now() + 10_000,
+      priority: 'call' as const,
+      signal: new AbortController().signal,
+    });
+
+    // Unscoped group check fires unknownGroup even though oasis-committee is unread.
+    const badGroup = await docSearch.find(
+      { group: 'nonexistent', includeDrafts: true, limit: 20 },
+      scope(),
+    );
+    expect(badGroup.unknownGroup).toEqual({ group: 'nonexistent', scoped: false });
+    expect(badGroup.unread).toMatchObject([{ list: 'oasis-committee', deferred: true }]);
+
+    // Relaxation without `bodies` works because all required lists are read (2 MQTT docs > 1 IETF doc).
+    const relaxed = await docSearch.find(
+      { bodies: ['ietf'], query: 'MQTT', includeDrafts: true, limit: 20 },
+      scope(),
+    );
+    expect(relaxed.relaxed).toEqual({ without: 'bodies', total: 2 });
+    expect(relaxed.unread).toEqual([]);
   });
 });

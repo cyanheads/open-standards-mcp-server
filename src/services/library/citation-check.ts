@@ -307,20 +307,44 @@ async function readTargets(
   };
   const waiting = targets.filter((target) => target.needsText && !live.has(target));
   for (const target of targets) if (!waiting.includes(target)) check(target);
+  let readsLeft = MOST_READ - live.size;
   for (let i = 0; i < waiting.length; i += MOST_AT_ONCE) {
     const some = waiting.slice(i, i + MOST_AT_ONCE);
     const stored = await library.openMany(
       some.map(({ request }) => request),
       fromStore(scope),
     );
+    const broken: Target[] = [];
     for (const [j, target] of some.entries()) {
       const outcome = stored[j];
-      if (outcome) opened.set(target, outcome);
-      check(target);
+      // A whole row whose sections failed to decode passes `library.stored()` without loading them, then returns `late` from `fromStore`. Refetch it within the remaining live read budget.
+      if (
+        outcome?.state === 'late' &&
+        !outcome.isReading &&
+        readsLeft > 0 &&
+        library.stored(target.request)
+      ) {
+        broken.push(target);
+        readsLeft -= 1;
+      } else {
+        if (outcome) opened.set(target, outcome);
+        check(target);
+      }
+    }
+    if (broken.length > 0) {
+      const refetched = await library.openMany(
+        broken.map(({ request }) => request),
+        reads,
+      );
+      for (const [j, target] of broken.entries()) {
+        const outcome = refetched[j];
+        if (outcome) opened.set(target, outcome);
+        check(target);
+      }
     }
     await setImmediate();
   }
-  return { checked, readsLeft: MOST_READ - live.size };
+  return { checked, readsLeft };
 }
 
 /** Whether what the list says of a document is not the whole of its standing until its own page has been read. */

@@ -125,7 +125,7 @@ export class LibraryService {
     this.#uses = new SharedLoads(clock);
   }
 
-  /** The stored text that `open()` would answer a call with at once. Undefined when it would ask the publisher first, and when there is no text. It reads the store and loads nothing. */
+  /** The stored text that `open()` would answer a call with at once. Undefined when it would ask the publisher first, and when there is no readable text. */
   stored(request: OpenRequest): StoredDocument | undefined {
     const target = this.#target(request);
     if (!target) return;

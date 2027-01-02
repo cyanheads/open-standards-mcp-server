@@ -140,7 +140,10 @@ export class DocumentSearch {
     const begun = cursor ? decodeWalk(TOOL, args, database.indexId, cursor) : undefined;
     const unread = begun
       ? []
-      : await catalog.load({ gives: 'entries', ...(bodies && { bodies }) }, scope);
+      : await catalog.load(
+          { gives: 'entries', includeDeferred: true, ...(bodies && { bodies }) },
+          scope,
+        );
     throwIfCancelled(scope);
     if (unread.length > 0 && !this.#hasList(bodies)) {
       const problem = nothingSearched([], unread);
@@ -274,7 +277,7 @@ export class DocumentSearch {
     without('includeDrafts', !filter.includeDrafts, { includeDrafts: true });
     if (wider.length < 2) return;
     // Publishers whose lists haven't been read would make the number too small.
-    const isAllListed = this.#isAllListed();
+    const isAllListed = this.#isListed();
     return wider
       .filter(([name]) => (name === 'bodies' ? isAllListed : name !== 'query' || !hasSome))
       .map(([name, each]) => ({ without: name, total: search.documents(each, { limit: 0 }).total }))
@@ -285,23 +288,13 @@ export class DocumentSearch {
       );
   }
 
-  /** Whether every entry list in the catalog has been read. */
-  #isAllListed(): boolean {
+  /** Whether every required entry list in scope has been read. */
+  #isListed(bodies?: readonly BodyId[]): boolean {
     return this.#options.catalog
-      .lists()
-      .every(({ gives, readAt }) => !gives.includes('entries') || readAt !== undefined);
-  }
-
-  /** Whether every entry list for the given publishers has been read. */
-  #isListed(bodies: readonly BodyId[]): boolean {
-    const wanted = new Set(bodies);
-    return this.#options.catalog
-      .lists()
+      .lists(bodies)
       .every(
-        ({ bodies: listBodies, gives, readAt }) =>
-          !gives.includes('entries') ||
-          !listBodies.some((body) => wanted.has(body)) ||
-          readAt !== undefined,
+        ({ deferred, gives, readAt }) =>
+          deferred || !gives.includes('entries') || readAt !== undefined,
       );
   }
 

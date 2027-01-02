@@ -13,7 +13,16 @@ import { broken } from '../shared/broken.js';
 import { requirePage } from '../shared/fetch-page.js';
 import { walkHtml } from '../shared/html-walk.js';
 import { oneLine } from '../shared/one-line.js';
-import type { ListedEntry, ListLoad, SourceIo } from '../source-adapter.js';
+import type {
+  ListedEntry,
+  ListLoad,
+  ListScanControl,
+  ScannedRoot,
+  SourceIo,
+} from '../source-adapter.js';
+
+/** Flush checkpointed scan progress after this many newly scanned roots. */
+const CHECKPOINT_EVERY = 5;
 
 /** Only follow a child of a directory derived from an approval. */
 async function directory(url: string, io: SourceIo): Promise<string[]> {
@@ -88,51 +97,96 @@ function versionRoots(base: readonly ListedEntry[]) {
   return roots;
 }
 
-/** Build a complete replacement off the request path. On any failed read the stored list stays intact. */
+/** Scan one specification directory root for committee editions newer than `latest`. */
+async function scanRoot(
+  root: string,
+  latest: string,
+  approved: ReadonlySet<string>,
+  io: SourceIo,
+): Promise<ListedEntry[]> {
+  const entries: ListedEntry[] = [];
+  const folders = await directory(root, io);
+  if (!folders.some((name) => name.toLowerCase() === `v${latest}/` || name === `${latest}/`))
+    throw broken(root, 'The folder of the approved edition is missing.');
+  for (const folder of folders) {
+    const version = /^v?(\d+(?:\.\d+)+)\/$/i.exec(folder)?.[1];
+    if (!version || !isLaterVersion(version, latest)) continue;
+    const stages = (await directory(root + folder, io)).filter((name) =>
+      /^cs(?:d|prd)?\d\d\/$/i.test(name),
+    );
+    const code = (name: string) => name.slice(0, -1).toLowerCase();
+    const chosen = stages.sort((a, b) => compareStages(code(a), code(b))).at(-1);
+    if (!chosen) continue;
+    const stage = code(chosen);
+    for (const url of await texts(root + folder + chosen, io)) {
+      const path = new URL(url).pathname.replace(/\.html?$/i, '');
+      const { id, isErrata, stage: printed, folderStage } = readOasisFile(path);
+      if (isErrata || approved.has(id)) continue;
+      const status = stageStatus(printed ?? folderStage ?? stage);
+      if (!status || (printed && printed !== stage))
+        throw broken(url, 'The publication does not match its committee stage.');
+      const { html } = await requirePage(url, io);
+      const series = id.replace(`-${version}-SPEC`, '').replace(`-${version}`, '');
+      entries.push({
+        id,
+        body: 'oasis',
+        title: titleOf(url, html),
+        version,
+        series,
+        status,
+        url,
+        textUrl: url,
+        aliases: [path.slice(path.lastIndexOf('/') + 1)],
+        indexable: false,
+      });
+    }
+  }
+  return entries;
+}
+
+/** Build a complete replacement off the request path, checkpointing finished roots so interrupted scans resume. On any failed read the stored list stays intact. */
 export async function loadCommitteeEditions(
   base: readonly ListedEntry[],
   io: SourceIo,
+  scan?: ListScanControl,
 ): Promise<ListLoad> {
-  const entries: ListedEntry[] = [];
+  const roots = versionRoots(base);
   const approved = new Set(base.map(({ id }) => id));
-  const readAt = new Date().toISOString();
-  for (const [root, latest] of versionRoots(base)) {
-    const folders = await directory(root, io);
-    if (!folders.some((name) => name.toLowerCase() === `v${latest}/` || name === `${latest}/`))
-      throw broken(root, 'The folder of the approved edition is missing.');
-    for (const folder of folders) {
-      const version = /^v?(\d+(?:\.\d+)+)\/$/i.exec(folder)?.[1];
-      if (!version || !isLaterVersion(version, latest)) continue;
-      const stages = (await directory(root + folder, io)).filter((name) =>
-        /^cs(?:d|prd)?\d\d\/$/i.test(name),
-      );
-      const code = (name: string) => name.slice(0, -1).toLowerCase();
-      const chosen = stages.sort((a, b) => compareStages(code(a), code(b))).at(-1);
-      if (!chosen) continue;
-      const stage = code(chosen);
-      for (const url of await texts(root + folder + chosen, io)) {
-        const path = new URL(url).pathname.replace(/\.html?$/i, '');
-        const { id, isErrata, stage: printed, folderStage } = readOasisFile(path);
-        if (isErrata || approved.has(id)) continue;
-        const status = stageStatus(printed ?? folderStage ?? stage);
-        if (!status || (printed && printed !== stage))
-          throw broken(url, 'The publication does not match its committee stage.');
-        const { html } = await requirePage(url, io);
-        const series = id.replace(`-${version}-SPEC`, '').replace(`-${version}`, '');
-        entries.push({
-          id,
-          body: 'oasis',
-          title: titleOf(url, html),
-          version,
-          series,
-          status,
-          url,
-          textUrl: url,
-          aliases: [path.slice(path.lastIndexOf('/') + 1)],
-          indexable: false,
-        });
-      }
+  const done = new Map<string, ScannedRoot>();
+  for (const saved of scan?.roots ?? []) {
+    if (roots.get(saved.root) === saved.latest) done.set(saved.root, saved);
+  }
+
+  let dirty = 0;
+  const flush = async () => {
+    if (!scan || dirty === 0) return;
+    dirty = 0;
+    await scan.save([...done.values()]);
+  };
+
+  try {
+    for (const [root, latest] of roots) {
+      if (done.has(root)) continue;
+      io.signal.throwIfAborted();
+      const found = await scanRoot(root, latest, approved, io);
+      done.set(root, { root, latest, entries: found });
+      dirty += 1;
+      if (dirty >= CHECKPOINT_EVERY) await flush();
+    }
+  } catch (error) {
+    await flush();
+    throw error;
+  }
+
+  const entries: ListedEntry[] = [];
+  for (const root of roots.keys()) {
+    for (const entry of done.get(root)?.entries ?? []) {
+      if (!approved.has(entry.id)) entries.push(entry);
     }
   }
-  return { state: 'loaded', stamp: { readAt }, entries };
+  return {
+    state: 'loaded',
+    stamp: { readAt: scan?.now?.() ?? new Date().toISOString() },
+    entries,
+  };
 }

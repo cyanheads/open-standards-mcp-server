@@ -367,13 +367,13 @@ export const oasisAdapter: SourceAdapter = {
       refreshHours: 168,
     },
   ],
-  loadList(id, have, io, base) {
+  loadList(id, have, io, base, scan) {
     switch (id) {
       case 'oasis':
         return loadOasisList(io);
       case 'oasis-committee':
         if (!base) throw new Error('Committee discovery needs the OASIS approvals.');
-        return loadCommitteeEditions(base, io);
+        return loadCommitteeEditions(base, io, scan);
       case 'oasis-errata':
         return loadSamlErrata(have, io);
       default:

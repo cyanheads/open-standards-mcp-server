@@ -117,10 +117,10 @@ const yes = z.boolean().exactOptional();
 const texts = z.array(z.string()).exactOptional();
 
 /** What a block has besides its kind and text. */
-const BlockExtras = z.strictObject({
+const BlockExtras = z.object({
   algorithm: yes,
   anchor: text,
-  defines: z.array(z.strictObject({ id: text, term: z.string() })).exactOptional(),
+  defines: z.array(z.object({ id: text, term: z.string() })).exactOptional(),
   depth: z.number().exactOptional(),
   headerRows: z.number().exactOptional(),
   ids: texts,
@@ -131,7 +131,7 @@ const BlockExtras = z.strictObject({
   marker: text,
   mergedCells: z
     .array(
-      z.strictObject({
+      z.object({
         column: z.number(),
         columns: z.number(),
         row: z.number(),
@@ -140,12 +140,12 @@ const BlockExtras = z.strictObject({
     )
     .exactOptional(),
   page: z.number().exactOptional(),
-  requirements: z.array(z.strictObject({ id: z.string(), text: z.string() })).exactOptional(),
+  requirements: z.array(z.object({ id: z.string(), text: z.string() })).exactOptional(),
   terms: texts,
 }) satisfies z.ZodType<Omit<Block, 'kind' | 'text'>>;
 
 /** What a section has besides its text. `blocks` gives each block's kind and the length of its text in UTF-16 units. */
-const SectionJson = z.strictObject({
+const SectionJson = z.object({
   anchor: text,
   blocks: z.array(z.tuple([z.enum(KINDS), z.number()]).rest(BlockExtras)),
   /** Set only on a section that isn't searched. */
@@ -159,9 +159,7 @@ const SectionJson = z.strictObject({
   number: text,
   parent: text,
   profiles: texts,
-  replacedBy: z
-    .array(z.strictObject({ document: z.string(), section: z.string() }))
-    .exactOptional(),
+  replacedBy: z.array(z.object({ document: z.string(), section: z.string() })).exactOptional(),
   role: z.enum([
     'body',
     'front',
@@ -183,10 +181,14 @@ type SectionJson = z.infer<typeof SectionJson>;
 /** Why the file with a publication's chapters can't be read. */
 const LacksChapters = z.enum(['no_text', 'too_large', 'too_long', 'broken_link']);
 
+/** SQL predicate for a `documents` row (`d`) whose `json` is valid, whole (`partial: false`), and decodable by this server's `LacksChapters` enum. */
+export const VALID_WHOLE_JSON =
+  "CASE WHEN json_valid(d.json) THEN d.json ->> 'partial' END IS 0 AND (CASE WHEN json_valid(d.json) THEN d.json ->> 'lacksChapters' END IS NULL OR CASE WHEN json_valid(d.json) THEN d.json ->> 'lacksChapters' END IN ('no_text', 'too_large', 'too_long', 'broken_link'))";
+
 /** What a document has besides its sections and its stamp. */
-const DocumentJson = z.strictObject({
+const DocumentJson = z.object({
   convention: z
-    .strictObject({
+    .object({
       caseRule: z.enum(['upper', 'any']),
       quote: z.string(),
       url: z.string(),
@@ -196,7 +198,7 @@ const DocumentJson = z.strictObject({
   copyright: text,
   lacksChapters: LacksChapters.exactOptional(),
   legal: text,
-  licence: z.strictObject({ name: z.string(), url: z.string() }).exactOptional(),
+  licence: z.object({ name: z.string(), url: z.string() }).exactOptional(),
   partial: z.boolean(),
   status: text,
   statusText: text,
@@ -223,10 +225,12 @@ const DocumentRow = z.object({
   read_at: z.string().nullable(),
   used_at: z.string().nullable(),
   /** 1 or 0, read out of `json`. */
-  partial: z.number().nullable(),
+  partial: z.union([z.literal(0), z.literal(1)]).nullable(),
   /** Read out of `json`. */
   lacks_chapters: LacksChapters.nullable(),
   text_status: z.string().nullable(),
+  /** 1 when `json` is null or a valid JSON object; 0 otherwise. */
+  json_ok: z.literal(1),
 });
 
 const SectionRow = z.object({
@@ -261,10 +265,11 @@ const CoverageRow = z.object({
 const SEARCHED = ['heading', 'context', 'body'] as const;
 
 const DOCUMENT_COLUMNS =
-  "d.rowid, d.entry, d.version, d.latest, d.scope, d.state, d.priority, d.attempts, d.next_try_at, d.error, d.failed_parser, d.parser, d.hash, d.etag, d.last_modified, d.read_at, d.used_at, d.json ->> 'partial' AS partial, d.json ->> 'lacksChapters' AS lacks_chapters, d.json ->> 'status' AS text_status";
+  "d.rowid, d.entry, d.version, d.latest, d.scope, d.state, d.priority, d.attempts, d.next_try_at, d.error, d.failed_parser, d.parser, d.hash, d.etag, d.last_modified, d.read_at, d.used_at, CASE WHEN json_valid(d.json) THEN d.json ->> 'partial' END AS partial, CASE WHEN json_valid(d.json) THEN d.json ->> 'lacksChapters' END AS lacks_chapters, CASE WHEN json_valid(d.json) THEN d.json ->> 'status' END AS text_status, CASE WHEN d.json IS NULL THEN 1 WHEN json_valid(d.json) THEN json_type(d.json) = 'object' ELSE 0 END AS json_ok";
 
-function decodeDocument(stored: unknown): StoredDocument {
-  const row = readRow(DocumentRow, stored);
+function decodeDocument(stored: unknown): StoredDocument | undefined {
+  const row = readRow(DocumentRow, stored, 'documents');
+  if (!row) return;
   return {
     rowid: row.rowid,
     entry: row.entry,
@@ -431,7 +436,12 @@ export class DocumentStore {
         )
         .all(JSON.stringify(rowids)),
     );
-    return new Map(rows.map(decodeDocument).map((stored) => [stored.rowid, stored]));
+    const found = new Map<number, StoredDocument>();
+    for (const row of rows) {
+      const stored = decodeDocument(row);
+      if (stored) found.set(stored.rowid, stored);
+    }
+    return found;
   }
 
   /** The whole text, as it was parsed. Undefined when none is stored. */
@@ -448,7 +458,7 @@ export class DocumentStore {
         'convention' | 'copyright' | 'licence' | 'sections' | 'status' | 'statusText'
       >
     | undefined {
-    return this.#load(rowid, "json ->> 'role' = 'boilerplate'");
+    return this.#load(rowid, "CASE WHEN json_valid(json) THEN json ->> 'role' END = 'boilerplate'");
   }
 
   #load(rowid: number, wanted: string): ParsedDocument | undefined {
@@ -459,21 +469,29 @@ export class DocumentStore {
         )
         .get(rowid);
       if (row == null || row.hash === null) return;
-      const { stamp, version, latest } = decodeDocument(row);
-      if (stamp === undefined) return;
-      const sections = this.#database
+      const stored = decodeDocument(row);
+      if (!stored?.stamp) return;
+      const documentJson = readRow(jsonColumn(DocumentJson), row.json, `documents#${rowid}`);
+      const entryId = readRow(z.string(), row.entry_id, `documents#${rowid}.entry_id`);
+      if (!documentJson || entryId === undefined) return;
+      const rawSections = this.#database
         .prepare(
           `SELECT rowid, document, id, heading, context, body, json FROM sections WHERE document = ? AND ${wanted} ORDER BY position`,
         )
-        .all(rowid)
-        .map((section) => decodeSection(readRow(SectionRow, section)));
+        .all(rowid);
+      const sections: ParsedSection[] = [];
+      for (const section of rawSections) {
+        const parsed = readRow(SectionRow, section, `sections#${String(section.rowid)}`);
+        if (!parsed) return;
+        sections.push(decodeSection(parsed));
+      }
       return {
-        ...readRow(jsonColumn(DocumentJson), row.json),
-        entryId: readRow(z.string(), row.entry_id),
-        isLatest: latest,
+        ...documentJson,
+        entryId,
+        isLatest: stored.latest,
         sections,
-        stamp,
-        version,
+        stamp: stored.stamp,
+        version: stored.version,
       };
     });
   }
@@ -487,10 +505,11 @@ export class DocumentStore {
         )
         .all(JSON.stringify(rowids)),
     );
-    return rows.map((stored) => {
-      const row = readRow(SectionRow, stored);
+    return rows.flatMap((stored): StoredSection[] => {
+      const row = readRow(SectionRow, stored, `sections#${String(stored.rowid)}`);
+      if (!row) return [];
       const [, , ...path] = row.context.split('\n');
-      return { rowid: row.rowid, document: row.document, section: decodeSection(row), path };
+      return [{ rowid: row.rowid, document: row.document, section: decodeSection(row), path }];
     });
   }
 
@@ -513,20 +532,31 @@ export class DocumentStore {
   ): StoredDocument | undefined {
     const { entryId, isLatest, partial, stamp, version } = document;
     const entry = this.#database
-      .prepare('SELECT rowid, title, names FROM entries WHERE id = ?')
+      .prepare('SELECT rowid, id, title, names FROM entries WHERE id = ?')
       .get(entryId);
     if (entry == null) return;
     const entryRowid = Number(entry.rowid);
+    const rawSame = this.#rawRow(entryRowid, version);
+    const rawLatest = isLatest ? this.#rawRow(entryRowid) : undefined;
     const sameVersion = this.find(entryRowid, version);
-    const old = (isLatest ? this.find(entryRowid) : undefined) ?? sameVersion;
-    if (partial && sameVersion?.hash !== undefined && !sameVersion.partial) return sameVersion;
+    const latest = isLatest ? this.find(entryRowid) : undefined;
+    const old = isLatest ? (latest ?? (rawLatest ? undefined : sameVersion)) : sameVersion;
+    if (
+      partial &&
+      sameVersion?.hash !== undefined &&
+      !sameVersion.partial &&
+      this.load(sameVersion.rowid) !== undefined
+    ) {
+      return sameVersion;
+    }
+    const targetRowid = rawLatest?.rowid ?? rawSame?.rowid;
     // A version that a call once asked for by name has become the latest.
-    if (sameVersion !== undefined && sameVersion.rowid !== old?.rowid) {
-      this.remove(sameVersion.rowid);
+    if (rawSame !== undefined && rawSame.rowid !== targetRowid) {
+      this.remove(rawSame.rowid);
     }
 
     const { json, sections, hash } = encodeDocument(document);
-    const rowid = old?.rowid ?? this.#database.takeRowids('documents', 1);
+    const rowid = targetRowid ?? this.#database.takeRowids('documents', 1);
     const staysQueued = partial && old?.state === 'pending';
     this.#database
       .prepare(
@@ -536,7 +566,7 @@ export class DocumentStore {
         rowid,
         entryRowid,
         version,
-        Number(isLatest || old?.latest === true),
+        Number(isLatest || old?.latest === true || rawSame?.latest === true),
         old?.latest === true && !isLatest ? old.scope : scope,
         staysQueued ? 'pending' : 'stored',
         staysQueued ? (old.priority ?? null) : null,
@@ -550,7 +580,11 @@ export class DocumentStore {
         stamp.readAt,
         json,
       );
-    const names = readRow(jsonColumn(z.array(z.string())), entry.names);
+    const names = readRow(
+      jsonColumn(z.array(z.string())),
+      entry.names,
+      `entries#${entryRowid}.names`,
+    ) ?? [String(entry.id)];
     const contexts = contextsOf(document.sections, names, String(entry.title));
     this.#putSections(
       rowid,
@@ -611,19 +645,23 @@ export class DocumentStore {
         )
         .all(),
     );
-    return rows.map((stored) => {
-      const row = readRow(IndexedRow, stored);
-      return {
-        entry: row.entry_rowid,
-        id: row.id,
-        list: row.list,
-        body: row.body,
-        status: row.status,
-        ...(row.is_current !== null && { isCurrent: row.is_current === 1 }),
-        ...(row.published !== null && { published: row.published }),
-        ...(row.entry_version !== null && { version: row.entry_version }),
-        ...(stored.rowid !== null && { document: decodeDocument(stored) }),
-      };
+    return rows.flatMap((stored): IndexedEntry[] => {
+      const row = readRow(IndexedRow, stored, 'entries');
+      if (!row) return [];
+      const document = stored.rowid === null ? undefined : decodeDocument(stored);
+      return [
+        {
+          entry: row.entry_rowid,
+          id: row.id,
+          list: row.list,
+          body: row.body,
+          status: row.status,
+          ...(row.is_current !== null && { isCurrent: row.is_current === 1 }),
+          ...(row.published !== null && { published: row.published }),
+          ...(row.entry_version !== null && { version: row.entry_version }),
+          ...(document && { document }),
+        },
+      ];
     });
   }
 
@@ -634,9 +672,12 @@ export class DocumentStore {
     const update = this.#database.prepare(
       "UPDATE documents SET scope = 'index', state = 'pending', priority = ?, attempts = 0, next_try_at = NULL, error = NULL, failed_parser = NULL WHERE entry = ? AND latest = 1",
     );
-    const missing = items.filter(
-      ({ entry, priority }) => Number(update.run(priority, entry).changes) === 0,
-    );
+    const missing = items.filter(({ entry, priority }) => {
+      if (Number(update.run(priority, entry).changes) === 0) return true;
+      // An unreadable stored payload can't stay in use and would hide the queued row from find().
+      if (!this.#isReadable(this.find(entry))) this.#clearUnreadable(entry);
+      return false;
+    });
     const first = this.#database.takeRowids('documents', missing.length);
     const insert = this.#database.prepare(
       "INSERT INTO documents (rowid, entry, version, latest, scope, state, priority, attempts) VALUES (?, ?, '', 1, 'index', 'pending', ?, 0)",
@@ -656,7 +697,7 @@ export class DocumentStore {
           )
           .all(now, limit),
       )
-      .map(decodeDocument);
+      .flatMap((row) => decodeDocument(row) ?? []);
   }
 
   /** Notes that a document could not be read. It is tried again after an hour, a day, and a week, and after that it is `unreadable`. `parser` is the adapter's `parserVersion`: a later one tries again. Call it inside `write()`. */
@@ -689,12 +730,48 @@ export class DocumentStore {
         "UPDATE documents SET state = 'unreadable', priority = NULL, next_try_at = NULL, error = ?, failed_parser = ? WHERE entry = ? AND latest = 1",
       )
       .run(why, parser, entry);
-    if (Number(changes) > 0) return;
+    if (Number(changes) > 0) {
+      if (!this.#isReadable(this.find(entry))) this.#clearUnreadable(entry);
+      return;
+    }
     this.#database
       .prepare(
         "INSERT INTO documents (rowid, entry, version, latest, scope, state, attempts, error, failed_parser, used_at) VALUES (?, ?, '', 1, ?, 'unreadable', 0, ?, ?, ?)",
       )
       .run(this.#database.takeRowids('documents', 1), entry, scope, why, parser, at);
+  }
+
+  /** True when the row has no stored payload yet or its stored document and sections all decode cleanly. */
+  #isReadable(kept: StoredDocument | undefined): boolean {
+    return kept !== undefined && (kept.hash === undefined || this.load(kept.rowid) !== undefined);
+  }
+
+  /** Clears an unreadable latest payload and its indexed sections and definitions so stale text is never served after the row is reset. */
+  #clearUnreadable(entry: number): void {
+    const raw = this.#rawRow(entry);
+    if (!raw) return;
+    this.#putSections(raw.rowid, []);
+    this.#database
+      .prepare("DELETE FROM definitions WHERE origin = 'document' AND entry = ?")
+      .run(entry);
+    this.#database
+      .prepare(
+        'UPDATE documents SET parser = NULL, hash = NULL, etag = NULL, last_modified = NULL, read_at = NULL, json = NULL WHERE rowid = ?',
+      )
+      .run(raw.rowid);
+  }
+
+  /** Row identity without decoding `json`, so `put()` overwrites an unreadable row in place. */
+  #rawRow(entry: number, version?: string): { rowid: number; latest: boolean } | undefined {
+    const row =
+      version === undefined
+        ? this.#database
+            .prepare('SELECT rowid, latest FROM documents WHERE entry = ? AND latest = 1')
+            .get(entry)
+        : this.#database
+            .prepare('SELECT rowid, latest FROM documents WHERE entry = ? AND version = ?')
+            .get(entry, version);
+    return row == null ? undefined : { rowid: Number(row.rowid), latest: row.latest === 1 };
   }
 
   /** Keeps the database within its size, whoever asks for one document after another. The one with the row number `kept` stays. */
@@ -783,18 +860,23 @@ export class DocumentStore {
     // Apart from the first count, because joining from the entries takes three times as long.
     const read = this.#database
       .prepare(
-        "SELECT e.body, count(CASE WHEN d.hash IS NOT NULL AND d.json ->> 'partial' = 0 THEN 1 END) AS indexed, count(CASE WHEN d.hash IS NULL AND d.state = 'unreadable' THEN 1 END) AS unreadable FROM documents d CROSS JOIN entries e ON e.rowid = d.entry WHERE d.latest = 1 AND d.scope = 'index' AND e.indexable = 1 GROUP BY e.body",
+        `SELECT e.body, count(CASE WHEN d.hash IS NOT NULL AND ${VALID_WHOLE_JSON} THEN 1 END) AS indexed, count(CASE WHEN d.hash IS NULL AND d.state = 'unreadable' THEN 1 END) AS unreadable FROM documents d CROSS JOIN entries e ON e.rowid = d.entry WHERE d.latest = 1 AND d.scope = 'index' AND e.indexable = 1 GROUP BY e.body`,
       )
       .all();
     const byBody = new Map(read.map((row) => [row.body, row]));
-    return counts.map(({ body, documents }) => {
+    return counts.flatMap(({ body, documents }) => {
       const row = byBody.get(body ?? null);
-      return readRow(CoverageRow, {
-        body,
-        documents,
-        indexed: row?.indexed ?? 0,
-        unreadable: row?.unreadable ?? 0,
-      });
+      const coverage = readRow(
+        CoverageRow,
+        {
+          body,
+          documents,
+          indexed: row?.indexed ?? 0,
+          unreadable: row?.unreadable ?? 0,
+        },
+        'documents.coverage',
+      );
+      return coverage ? [coverage] : [];
     });
   }
 
@@ -804,7 +886,7 @@ export class DocumentStore {
         "SELECT e.body, count(*) AS waiting FROM documents d CROSS JOIN entries e ON e.rowid = d.entry WHERE d.state = 'pending' AND d.latest = 1 AND e.indexable = 1 GROUP BY e.body",
       )
       .all()
-      .map((row) => readRow(WaitingRow, row));
+      .flatMap((row) => readRow(WaitingRow, row, 'documents.waiting') ?? []);
     return new Map(rows.map(({ body, waiting }) => [body, waiting]));
   }
 }

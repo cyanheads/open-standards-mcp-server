@@ -6,8 +6,14 @@
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
 import { describe, expect, it } from 'vitest';
 import type { DocumentRef } from '../../../../src/domain/model.js';
+import { loadCommitteeEditions } from '../../../../src/services/sources/oasis/committee-list.js';
 import { loadOasisList } from '../../../../src/services/sources/oasis/list.js';
-import type { ListedEntry } from '../../../../src/services/sources/source-adapter.js';
+import type {
+  CallScope,
+  HttpRequest,
+  ListedEntry,
+  ScannedRoot,
+} from '../../../../src/services/sources/source-adapter.js';
 import { type FakePage, fakeHosts, READ_AT, unreachable } from '../../../helpers/fake-hosts.js';
 import { catalogEntries, entryIn, listedIn } from '../../../helpers/listed-entries.js';
 import {
@@ -899,5 +905,235 @@ describe('the standing of a document', () => {
     expect(
       others.map(({ currency, id }) => [id, currency.isCurrent, currency.isDraft]),
     ).toStrictEqual([['WSRM-WS_RELIABILITY-1.1-ERRATA-CD1.0', true, true]]);
+  });
+});
+
+describe('resumable committee scan checkpoints', () => {
+  const dir = (...names: string[]): FakePage => ({
+    body: `<html><body><h1>Index of /</h1><pre><a href="../">../</a>${names.map((name) => `<a href="${name}">${name}</a>`).join('')}</pre></body></html>`,
+  });
+  const html = (title: string): FakePage => ({
+    body: `<html><head><title>${title}</title></head><body></body></html>`,
+  });
+  const approvedEntry = (slug: string, version: string, id: string): ListedEntry => ({
+    id,
+    body: 'oasis',
+    title: `${slug} Version ${version}`,
+    aliases: [],
+    status: 'OASIS Standard',
+    version,
+    series: slug.toUpperCase(),
+    url: `${DOCS}/${slug}/${slug}/v${version}/os/${slug}-v${version}-os.html`,
+    textUrl: `${DOCS}/${slug}/${slug}/v${version}/os/${slug}-v${version}-os.html`,
+    indexable: true,
+  });
+
+  const makeSite = () => {
+    const base: ListedEntry[] = [
+      approvedEntry('spec1', '1.0', 'SPEC1-1.0'),
+      approvedEntry('spec2', '1.0', 'SPEC2-1.0'),
+      approvedEntry('spec3', '1.0', 'SPEC3-1.0'),
+      approvedEntry('spec4', '1.0', 'SPEC4-1.0'),
+      approvedEntry('spec5', '1.0', 'SPEC5-1.0'),
+      approvedEntry('odata', '4.01', 'ODATA-4.01-PART1-PROTOCOL'),
+      approvedEntry('spec7', '1.0', 'SPEC7-1.0'),
+    ];
+    const pages: Record<string, FakePage> = {};
+    for (const slug of ['spec1', 'spec2', 'spec3', 'spec4', 'spec5', 'spec7']) {
+      const root = `${DOCS}/${slug}/${slug}/`;
+      pages[root] = dir('v1.0/', 'v1.1/');
+      pages[`${root}v1.1/`] = dir('csd01/', 'cs01/');
+      pages[`${root}v1.1/cs01/`] = dir(`${slug}-v1.1-cs01.html`);
+      pages[`${root}v1.1/cs01/${slug}-v1.1-cs01.html`] = html(`${slug} Version 1.1`);
+    }
+    // Nested multi-part directory tree (past first level) for OData 4.02.
+    const odataRoot = `${DOCS}/odata/odata/`;
+    pages[odataRoot] = dir('v4.01/', 'v4.02/');
+    pages[`${odataRoot}v4.02/`] = dir('csd01/', 'cs01/');
+    pages[`${odataRoot}v4.02/cs01/`] = dir('part1-protocol/', 'part2-url-conventions/', 'schemas/');
+    pages[`${odataRoot}v4.02/cs01/part1-protocol/`] = dir('odata-v4.02-cs01-part1-protocol.html');
+    pages[`${odataRoot}v4.02/cs01/part1-protocol/odata-v4.02-cs01-part1-protocol.html`] = html(
+      'OData Version 4.02 Part 1: Protocol',
+    );
+    pages[`${odataRoot}v4.02/cs01/part2-url-conventions/`] = dir(
+      'odata-v4.02-cs01-part2-url-conventions.html',
+    );
+    pages[
+      `${odataRoot}v4.02/cs01/part2-url-conventions/odata-v4.02-cs01-part2-url-conventions.html`
+    ] = html('OData Version 4.02 Part 2: URL Conventions');
+    return { base, pages };
+  };
+
+  it('checkpoints every 5 roots and on transient failure, then resumes skipping finished roots', async () => {
+    const { base, pages } = makeSite();
+    // Fail on root 7 after root 5 periodic flush and root 6 (nested OData parts) finish.
+    const failingPages = {
+      ...pages,
+      [`${DOCS}/spec7/spec7/`]: { status: 500, body: 'Server Error' },
+    };
+    const saves: ScannedRoot[][] = [];
+    const first = fakeHosts(failingPages);
+    await expect(
+      loadCommitteeEditions(base, first.io, {
+        roots: [],
+        save: async (roots) => {
+          saves.push(roots.map((item) => ({ ...item, entries: [...item.entries] })));
+        },
+      }),
+    ).rejects.toMatchObject({ data: { reason: 'source_unavailable' } });
+
+    // Periodic flush at 5 roots + error flush with 6 roots (including both nested OData parts).
+    expect(saves.map((snapshot) => snapshot.length)).toEqual([5, 6]);
+    const saved = saves.at(-1) ?? [];
+    expect(
+      saved.find((item) => item.root.includes('/odata/'))?.entries.map(({ id }) => id),
+    ).toEqual(['ODATA-4.02-PART1-PROTOCOL', 'ODATA-4.02-PART2-URL-CONVENTIONS']);
+
+    // Resume with full pages: roots 1..6 are NOT re-requested, only root 7 is scanned.
+    const resumed = fakeHosts(pages);
+    const loaded = listedIn(
+      await loadCommitteeEditions(base, resumed.io, {
+        roots: saved,
+        save: async () => undefined,
+      }),
+    );
+    expect(resumed.requests.map(({ url }) => url)).toEqual([
+      `${DOCS}/spec7/spec7/`,
+      `${DOCS}/spec7/spec7/v1.1/`,
+      `${DOCS}/spec7/spec7/v1.1/cs01/`,
+      `${DOCS}/spec7/spec7/v1.1/cs01/spec7-v1.1-cs01.html`,
+    ]);
+    expect(loaded.map(({ id }) => id)).toEqual([
+      'SPEC1-1.1',
+      'SPEC2-1.1',
+      'SPEC3-1.1',
+      'SPEC4-1.1',
+      'SPEC5-1.1',
+      'ODATA-4.02-PART1-PROTOCOL',
+      'ODATA-4.02-PART2-URL-CONVENTIONS',
+      'SPEC7-1.1',
+    ]);
+  });
+
+  it('flushes progress on mid-scan abort without writing when aborted before root 1 finishes', async () => {
+    const { base, pages } = makeSite();
+    // Abort immediately before root 1 finishes: save must NOT be called.
+    const emptyAbort = new AbortController();
+    emptyAbort.abort(new Error('stopped early'));
+    let emptySaves = 0;
+    const zero = fakeHosts(pages);
+    await expect(
+      loadCommitteeEditions(
+        base,
+        { ...zero.io, signal: emptyAbort.signal },
+        {
+          roots: [],
+          save: async () => {
+            emptySaves += 1;
+          },
+        },
+      ),
+    ).rejects.toThrow('stopped early');
+    expect(emptySaves).toBe(0);
+
+    // Abort after 2 roots finish (below CHECKPOINT_EVERY=5): flushes those 2 roots on abort.
+    const controller = new AbortController();
+    const { io } = fakeHosts(pages);
+    const wrappedIo = {
+      ...io,
+      signal: controller.signal,
+      http: {
+        ...io.http,
+        async bytes<const R extends HttpRequest>(request: R, scope: CallScope) {
+          if (request.url === `${DOCS}/spec3/spec3/`) controller.abort(new Error('shutdown'));
+          return io.http.bytes(request, scope);
+        },
+      },
+    };
+    const snapshots: ScannedRoot[][] = [];
+    await expect(
+      loadCommitteeEditions(base, wrappedIo, {
+        roots: [],
+        save: async (roots) => {
+          snapshots.push([...roots]);
+        },
+      }),
+    ).rejects.toThrow('shutdown');
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0]?.map(({ root }) => root)).toEqual([
+      `${DOCS}/spec1/spec1/`,
+      `${DOCS}/spec2/spec2/`,
+    ]);
+  });
+
+  it('handles base approval changes mid-scan: scans new roots, re-scans upgraded roots, drops removed roots, and skips newly approved ids', async () => {
+    const { pages } = makeSite();
+    const checkpoint: ScannedRoot[] = [
+      // Kept: same root and same latest version 1.0.
+      {
+        root: `${DOCS}/spec1/spec1/`,
+        latest: '1.0',
+        entries: [
+          {
+            ...approvedEntry('spec1', '1.1', 'SPEC1-1.1'),
+            status: 'Committee Specification 01',
+            indexable: false,
+          },
+        ],
+      },
+      // Upgraded in base (1.0 -> 1.1): must be re-scanned, dropping stale 1.1 entry.
+      {
+        root: `${DOCS}/spec2/spec2/`,
+        latest: '1.0',
+        entries: [
+          {
+            ...approvedEntry('spec2', '1.1', 'SPEC2-1.1'),
+            status: 'Committee Specification 01',
+            indexable: false,
+          },
+        ],
+      },
+      // Removed from base: must be omitted from final entries.
+      {
+        root: `${DOCS}/removed/removed/`,
+        latest: '1.0',
+        entries: [
+          {
+            ...approvedEntry('removed', '1.1', 'REMOVED-1.1'),
+            status: 'Committee Specification 01',
+            indexable: false,
+          },
+        ],
+      },
+    ];
+    // New root `spec8` added mid-scan; `spec2` upgraded to approved 1.1 (with 1.2 committee draft); `spec1` already has SPEC1-1.1 approved separately.
+    const nextBase: ListedEntry[] = [
+      approvedEntry('spec1', '1.0', 'SPEC1-1.0'),
+      approvedEntry('spec1', '1.1', 'SPEC1-1.1'),
+      approvedEntry('spec2', '1.1', 'SPEC2-1.1'),
+      approvedEntry('spec8', '1.0', 'SPEC8-1.0'),
+    ];
+    const updatedPages: Record<string, FakePage> = {
+      ...pages,
+      [`${DOCS}/spec1/spec1/`]: dir('v1.0/', 'v1.1/'),
+      [`${DOCS}/spec2/spec2/`]: dir('v1.0/', 'v1.1/', 'v1.2/'),
+      [`${DOCS}/spec2/spec2/v1.2/`]: dir('csd01/'),
+      [`${DOCS}/spec2/spec2/v1.2/csd01/`]: dir('spec2-v1.2-csd01.html'),
+      [`${DOCS}/spec2/spec2/v1.2/csd01/spec2-v1.2-csd01.html`]: html('spec2 Version 1.2'),
+      [`${DOCS}/spec8/spec8/`]: dir('v1.0/', 'v1.1/'),
+      [`${DOCS}/spec8/spec8/v1.1/`]: dir('cs01/'),
+      [`${DOCS}/spec8/spec8/v1.1/cs01/`]: dir('spec8-v1.1-cs01.html'),
+      [`${DOCS}/spec8/spec8/v1.1/cs01/spec8-v1.1-cs01.html`]: html('spec8 Version 1.1'),
+    };
+    const { io, requests } = fakeHosts(updatedPages);
+    const loaded = listedIn(
+      await loadCommitteeEditions(nextBase, io, {
+        roots: checkpoint,
+        save: async () => undefined,
+      }),
+    );
+    // spec1 upgraded to 1.1 -> re-scanned (no newer folder > 1.1), spec2 upgraded -> re-scanned (finds 1.2), spec8 new -> scanned (finds 1.1), removed -> dropped.
+    expect(loaded.map(({ id }) => id)).toEqual(['SPEC2-1.2', 'SPEC8-1.1']);
+    expect(requests.some(({ url }) => url.includes('/removed/'))).toBe(false);
   });
 });

@@ -17,7 +17,7 @@ import {
 } from '../../domain/text.js';
 import { type Database, readRow } from './database.js';
 import type { DefinitionScope } from './definition-store.js';
-import { BLOCK_GAP } from './document-store.js';
+import { BLOCK_GAP, VALID_WHOLE_JSON } from './document-store.js';
 import { SCHEMA_SQL } from './schema.js';
 
 /** One word or phrase to search for. */
@@ -178,12 +178,12 @@ const MATCHING_SECTIONS =
 /** `bm25()` weighs heading, context, and body. */
 const BEST_SECTIONS = 'bm25(sections_fts, 8, 2, 1), f.rowid';
 const SECTIONS_OF_INDEX = listSql('f.rowid', {
-  from: `${MATCHING_SECTIONS} AND d.scope = 'index' AND ${IN_BODIES}`,
+  from: `${MATCHING_SECTIONS} AND d.scope = 'index' AND d.hash IS NOT NULL AND ${VALID_WHOLE_JSON} AND ${IN_BODIES}`,
   isWanted: IS_CURRENT,
   order: BEST_SECTIONS,
 });
 const SECTIONS_OF_DOCUMENTS = listSql('f.rowid', {
-  from: `${MATCHING_SECTIONS} AND s.document IN (SELECT value FROM json_each(:documents))`,
+  from: `${MATCHING_SECTIONS} AND d.hash IS NOT NULL AND json_valid(d.json) AND json_type(d.json) = 'object' AND s.document IN (SELECT value FROM json_each(:documents))`,
   isWanted: '1',
   order: BEST_SECTIONS,
 });
@@ -193,7 +193,7 @@ const MOST_HEADINGS = 2000;
 /** What a heading can have beside a term: its number, and another ending. */
 const LONGEST_REST = 20;
 /** `sections.heading` begins with the number. The length keeps the text of long headings unread. */
-const HEADED_SECTIONS = `SELECT t.rowid AS id, t.heading, t.json ->> 'number' AS number FROM (SELECT f.rowid AS id, e.tier, e.published FROM sections_fts f CROSS JOIN section_document s ON s.section = f.rowid CROSS JOIN documents d ON d.rowid = s.document CROSS JOIN entries e ON e.rowid = d.entry WHERE f.sections_fts MATCH :match AND d.latest = 1 AND iif(:entries IS NOT NULL, d.entry IN (SELECT value FROM json_each(:entries)), d.scope = 'index' AND ${IN_BODIES} AND ${IS_CURRENT}) ORDER BY e.tier, e.published DESC, f.rowid LIMIT ${MOST_HEADINGS}) h CROSS JOIN sections t ON t.rowid = h.id WHERE length(t.heading) <= length(:term) + ${LONGEST_REST} ORDER BY h.tier, h.published DESC, h.id`;
+const HEADED_SECTIONS = `SELECT t.rowid AS id, t.heading, CASE WHEN json_valid(t.json) THEN t.json ->> 'number' END AS number FROM (SELECT f.rowid AS id, e.tier, e.published FROM sections_fts f CROSS JOIN section_document s ON s.section = f.rowid CROSS JOIN documents d ON d.rowid = s.document CROSS JOIN entries e ON e.rowid = d.entry WHERE f.sections_fts MATCH :match AND d.latest = 1 AND d.hash IS NOT NULL AND json_valid(d.json) AND json_type(d.json) = 'object' AND iif(:entries IS NOT NULL, d.entry IN (SELECT value FROM json_each(:entries)), d.scope = 'index' AND ${IN_BODIES} AND ${IS_CURRENT}) ORDER BY e.tier, e.published DESC, f.rowid LIMIT ${MOST_HEADINGS}) h CROSS JOIN sections t ON t.rowid = h.id WHERE length(t.heading) <= length(:term) + ${LONGEST_REST} ORDER BY h.tier, h.published DESC, h.id`;
 
 /**
  * `+rowid` keeps the match itself one pass: SQLite would otherwise start it again for each row number.
@@ -237,7 +237,7 @@ const PARTIAL_DOCUMENTS = {
 };
 const TERMS_OF_ENTRIES = `SELECT f.rowid AS id, t.key AS term FROM ${TERM_MATCHES} AND f.rowid IN (SELECT value FROM json_each(:rows))`;
 
-const IS_UNREAD = `e.indexable = 1 AND ${IN_BODIES} AND ${IS_CURRENT} AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.entry = e.rowid AND d.latest = 1 AND (d.state = 'unreadable' OR d.next_try_at > :now OR (d.hash IS NOT NULL AND d.json ->> 'partial' = 0)))`;
+const IS_UNREAD = `e.indexable = 1 AND ${IN_BODIES} AND ${IS_CURRENT} AND NOT EXISTS (SELECT 1 FROM documents d WHERE d.entry = e.rowid AND d.latest = 1 AND (d.state = 'unreadable' OR d.next_try_at > :now OR (d.hash IS NOT NULL AND ${VALID_WHOLE_JSON})))`;
 const UNREAD_REST = `SELECT e.rowid FROM entries e WHERE ${IS_UNREAD} ORDER BY e.tier, ${BY_DATE} LIMIT :limit`;
 const UNREAD_ENTRIES = `SELECT e.rowid FROM ${MATCHING_ENTRIES} AND ${IS_UNREAD} ORDER BY f.rowid IN (SELECT rowid FROM entries_fts WHERE entries_fts MATCH :every) DESC, ${ENTRY_SCORE}, e.rowid LIMIT :limit`;
 
@@ -513,7 +513,7 @@ export class SearchStore {
       }),
     );
     return rows
-      .map((row) => readRow(HeadedRow, row))
+      .flatMap((row) => readRow(HeadedRow, row, 'sections.headed') ?? [])
       .filter(({ heading, number }) => {
         const printed = number === null ? heading : heading.slice(number.length + 1);
         return termKey(printed) === key;
@@ -570,7 +570,11 @@ export class SearchStore {
     limit: number,
   ): z.infer<typeof Counts> & { rows: number[] } {
     const parameters = { ...filter, returned: list(returned), watermark };
-    const found = readRow(Counts, this.#database.prepare(counts).get(parameters));
+    const found = readRow(
+      Counts,
+      this.#database.prepare(counts).get(parameters),
+      'search.counts',
+    ) ?? { leftOut: 0, remaining: 0, rowSum: 0, total: 0 };
     if (limit === 0 || found.remaining === 0) return { ...found, rows: [] };
     const rows = this.#database.prepare(page).all({ ...parameters, limit });
     return { ...found, rows: rows.map(({ id }) => Number(id)) };
@@ -596,13 +600,17 @@ export class SearchStore {
     const sections = this.#database
       .prepare(MARKED_SECTIONS)
       .all({ ...marks, match: matchOf(terms, operator), rows: list(rowids) })
-      .map((stored) => {
-        const { rowid, heading, context, body } = readRow(MarkedRow, stored);
-        return {
-          rowid,
-          around: [...unmark(heading, marks), ...unmark(context, marks)],
-          inside: unmark(body, marks),
-        };
+      .flatMap((stored) => {
+        const row = readRow(MarkedRow, stored, 'sections_fts.marked');
+        if (!row) return [];
+        const { rowid, heading, context, body } = row;
+        return [
+          {
+            rowid,
+            around: [...unmark(heading, marks), ...unmark(context, marks)],
+            inside: unmark(body, marks),
+          },
+        ];
       });
     const spellings = sections.flatMap(({ around, inside }) => [...around, ...inside]);
     const termsOf = this.#termsOf(terms, new Set(spellings.map(({ text }) => text)));

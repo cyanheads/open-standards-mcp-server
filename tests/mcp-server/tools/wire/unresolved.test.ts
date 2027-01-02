@@ -186,4 +186,51 @@ describe('something that could not be read', () => {
     const page = unread('page', 'whatwg', used, [entry('whatwg-url', 'whatwg')]);
     expect(hintOf('URL', page)).toContain('takes no more requests until');
   });
+
+  it('appends deferred oasis-committee disclosure to not_found guidance and message while preserving candidates and recovery', () => {
+    const loading: Unread = {
+      what: 'list',
+      body: 'oasis',
+      list: 'oasis-committee',
+      deferred: true,
+    };
+    const failedDeferred: Unread = { ...loading, error: failed };
+
+    const withNear = missing({ near: [entry('RFC9110', 'ietf')], unread: [loading] });
+    expect(guidanceFor('HTTP Semantics and Content', withNear)).toBe(
+      'Pass one of the candidate ids if it is the one meant. The OASIS committee publications list is still being read, so newer OASIS committee editions are not covered yet.',
+    );
+    expect(unresolvedFailure('HTTP Semantics and Content', withNear)).toEqual({
+      reason: 'document_not_found',
+      message:
+        'Nothing matches "HTTP Semantics and Content". The OASIS committee publications list is still being read, so newer OASIS committee editions are not covered yet.',
+      data: { recovery: { hint: 'Pass one of these ids: RFC9110.' } },
+      options: { literals: ['RFC9110'] },
+    });
+
+    const withVersion = missing({
+      missingVersion: '6.0',
+      near: [entry('MQTT-5.0', 'oasis')],
+      unread: [failedDeferred],
+    });
+    expect(guidanceFor('MQTT 6.0', withVersion)).toBe(
+      'This server lists no version 6.0. Pass one of the candidate ids if it is the one meant. The OASIS committee publications list could not be read, so newer OASIS committee editions are not covered yet.',
+    );
+    expect(unresolvedFailure('MQTT 6.0', withVersion)).toEqual({
+      reason: 'document_not_found',
+      message:
+        'Nothing matches "MQTT 6.0". This server lists no version 6.0. The OASIS committee publications list could not be read, so newer OASIS committee editions are not covered yet.',
+      data: { recovery: { hint: 'Pass one of these ids: MQTT-5.0.' } },
+      options: { literals: ['MQTT-5.0'] },
+    });
+
+    // Without near candidates, default tool recovery is preserved (no data.recovery override).
+    const bare = missing({ unread: [loading] });
+    expect(unresolvedFailure('Completely Nonexistent Spec', bare)).toEqual({
+      reason: 'document_not_found',
+      message:
+        'Nothing matches "Completely Nonexistent Spec". The OASIS committee publications list is still being read, so newer OASIS committee editions are not covered yet.',
+      options: { literals: [] },
+    });
+  });
 });

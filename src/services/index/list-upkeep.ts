@@ -26,6 +26,7 @@ interface Item {
   /** When it was last asked for, in epoch milliseconds. */
   askedAt: number;
   bodies: readonly BodyId[];
+  deferred: boolean;
   gives: ListContent;
   id: ListId;
   isLoading: boolean;
@@ -59,16 +60,26 @@ export class ListUpkeep {
     this.#refreshes = new Backoff({ clock, patience: 3, waitsMs: WAITS_MS });
     this.#items = adapters
       .flatMap(({ lists }) => lists)
-      .map(({ bodies, gives: [gives = 'entries'] = [], id, needs = [], refreshHours }) => ({
-        askedAt: 0,
-        bodies,
-        gives,
-        id,
-        isLoading: false,
-        needs,
-        refreshMs: refreshHours * HOUR_MS,
-        waits: new Backoff({ clock, patience: 1, waitsMs: WAITS_MS }),
-      }))
+      .map(
+        ({
+          bodies,
+          deferred = false,
+          gives: [gives = 'entries'] = [],
+          id,
+          needs = [],
+          refreshHours,
+        }) => ({
+          askedAt: 0,
+          bodies,
+          deferred,
+          gives,
+          id,
+          isLoading: false,
+          needs,
+          refreshMs: refreshHours * HOUR_MS,
+          waits: new Backoff({ clock, patience: 1, waitsMs: WAITS_MS }),
+        }),
+      )
       .sort((a, b) => Number(b.gives === 'entries') - Number(a.gives === 'entries'));
   }
 
@@ -77,19 +88,23 @@ export class ListUpkeep {
     return this.#items.filter(({ isLoading }) => isLoading).length;
   }
 
-  /** Whether every list with documents of a publisher has been read. */
+  /** Whether every required list with documents of a publisher has been read. */
   hasEntriesOf(body: BodyId): boolean {
     const lists = this.#options.entries.lists();
     return this.#items.every(
-      ({ bodies, gives, id }) =>
-        gives !== 'entries' || !bodies.includes(body) || lists.get(id)?.stamp !== undefined,
+      ({ bodies, deferred, gives, id }) =>
+        deferred ||
+        gives !== 'entries' ||
+        !bodies.includes(body) ||
+        lists.get(id)?.stamp !== undefined,
     );
   }
 
-  /** Whether a list with documents of a publisher is being read for the first time. */
+  /** Whether a required list with documents of a publisher is being read for the first time. */
   isLoadingEntriesOf(body: BodyId): boolean {
     return this.#items.some(
-      ({ bodies, gives, isLoading }) => isLoading && gives === 'entries' && bodies.includes(body),
+      ({ bodies, deferred, gives, isLoading }) =>
+        !deferred && isLoading && gives === 'entries' && bodies.includes(body),
     );
   }
 

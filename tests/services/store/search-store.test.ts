@@ -17,7 +17,7 @@ import {
   type SectionPage,
   type SectionScope,
 } from '../../../src/services/store/search-store.js';
-import { listed } from '../index/fill-world.js';
+import { listed, watchLog } from '../index/fill-world.js';
 import { section } from '../search/search-world.js';
 import { openFile } from './store-file.js';
 
@@ -866,5 +866,41 @@ describe('texts that are not in the index', () => {
     expect(search.matching(search.query('"a client"'), texts)).toEqual([3]);
     // Nothing of one call is left for the next.
     expect(search.matching(search.query('client'), ['none'])).toEqual([]);
+  });
+});
+
+describe('malformed and incompatible JSON in search queries', () => {
+  it('guards json ->> in headed() and unread() against malformed or incompatible JSON', async () => {
+    await add(
+      {
+        id: 'E1',
+        entry: { title: 'Zebra spec' },
+        sections: [section('1', 'Zebra', ['Body text.'])],
+      },
+      {
+        id: 'E2',
+        entry: { title: 'Zebra second' },
+        sections: [section('1', 'Zebra', ['Second body.'])],
+      },
+    );
+    await database.write(() => {
+      database.prepare("UPDATE documents SET json = '{bad' WHERE rowid = 1").run();
+      database.prepare('UPDATE documents SET json = \'{"partial":"yes"}\' WHERE rowid = 2').run();
+      database.prepare("UPDATE sections SET json = '{bad' WHERE rowid = 1").run();
+      database.prepare('UPDATE sections SET json = \'{"number":42}\' WHERE rowid = 2').run();
+    });
+    const log = watchLog();
+    // Both malformed and non-boolean partial rows count as unread instead of crashing.
+    expect(search.unread(search.query('zebra'), INDEX, { limit: 10, now: NOW })).toEqual([1, 2]);
+    // Unreadable documents.json rows are excluded from section search total and hits.
+    expect(search.sections(search.query('body'), INDEX, { limit: 10 })).toMatchObject({
+      total: 0,
+      hits: [],
+    });
+    // headed() does not throw malformed JSON or store_damaged on bad sections.json.
+    expect(
+      search.headed('zebra', { includeSuperseded: false, includeUncatalogued: false }, 10),
+    ).toEqual([]);
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
   });
 });

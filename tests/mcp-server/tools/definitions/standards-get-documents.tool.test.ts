@@ -5,15 +5,23 @@
 
 import '../tool-env.js';
 
-import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { describe, expect, it } from 'vitest';
+import { mkdirSync } from 'node:fs';
+import type { CoreServices } from '@cyanheads/mcp-ts-core';
+import { JsonRpcErrorCode, serviceUnavailable } from '@cyanheads/mcp-ts-core/errors';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { standardsCompareVersions } from '../../../../src/mcp-server/tools/definitions/standards-compare-versions.tool.js';
+import { standardsFindDefinitions } from '../../../../src/mcp-server/tools/definitions/standards-find-definitions.tool.js';
 import { standardsGetDocuments } from '../../../../src/mcp-server/tools/definitions/standards-get-documents.tool.js';
 import { standardsGetSections } from '../../../../src/mcp-server/tools/definitions/standards-get-sections.tool.js';
+import { standardsListRequirements } from '../../../../src/mcp-server/tools/definitions/standards-list-requirements.tool.js';
 import { standardsSearchDocuments } from '../../../../src/mcp-server/tools/definitions/standards-search-documents.tool.js';
+import { standardsSearchSections } from '../../../../src/mcp-server/tools/definitions/standards-search-sections.tool.js';
+import { createServices, getServices } from '../../../../src/services/services.js';
 import { type Input, lookUp, outcomes } from '../look-up.js';
 import { call, refusal } from '../read-back.js';
 import { alone, PLACES } from '../read-sections.js';
 import { shelf } from '../shelf.js';
+import { FOLDER } from '../tool-env.js';
 import {
   type FakeList,
   type FakeLists,
@@ -21,6 +29,7 @@ import {
   section,
   silence,
   startTools,
+  stopTools,
   textOf,
 } from '../tool-world.js';
 
@@ -692,5 +701,292 @@ describe('how many', () => {
       hint: 'Correct the argument named in the message and call again. standards_list_reference with topic references shows how to write a citation.',
     });
     expect(world.asked).toEqual([]);
+  });
+});
+
+describe('deferred oasis-committee across tools', () => {
+  async function startDeferredWorld(
+    mode: 'hang' | 'fail',
+    { w3cFail = false }: { w3cFail?: boolean } = {},
+  ) {
+    const READ_AT = new Date().toISOString();
+    mkdirSync(FOLDER, { recursive: true });
+    const makeText = (
+      entryId: string,
+      heading = 'Overview',
+      text = `Normative text of ${entryId}.`,
+    ) => ({
+      state: 'read' as const,
+      document: {
+        entryId,
+        version: '2022-06-01',
+        isLatest: true,
+        partial: false,
+        stamp: { readAt: READ_AT },
+        sections: [
+          {
+            id: '1',
+            number: '1',
+            heading,
+            level: 1,
+            role: 'body' as const,
+            informative: false,
+            url: `https://text.test/${entryId}#1`,
+            blocks: [{ kind: 'paragraph' as const, text }],
+          },
+        ],
+      },
+    });
+    const committeeFailed = Promise.withResolvers<void>();
+    const adapters = [
+      {
+        parserVersion: 1,
+        lists: [
+          {
+            id: 'ietf-rfc',
+            bodies: ['ietf'] as const,
+            ids: /^(?:RFC|BCP|STD|FYI)\d+$/i,
+            refreshHours: 24 as const,
+          },
+        ],
+        loadList: async () => ({
+          state: 'loaded' as const,
+          stamp: { readAt: READ_AT },
+          entries: [listed('ietf', 'RFC9110', 'HTTP Semantics', { group: 'httpbis' })],
+        }),
+        read: async ({ entry }: { entry: { id: string } }) =>
+          makeText(entry.id, 'HTTP Semantics', 'Clients MUST send Host.'),
+      },
+      {
+        parserVersion: 1,
+        lists: [{ id: 'whatwg', bodies: ['whatwg'] as const, refreshHours: 24 as const }],
+        loadList: async () => ({
+          state: 'loaded' as const,
+          stamp: { readAt: READ_AT },
+          entries: [
+            listed('whatwg', 'whatwg-encoding', 'Encoding Standard', { aliases: ['Encoding'] }),
+          ],
+        }),
+        read: async ({ entry }: { entry: { id: string } }) =>
+          makeText(entry.id, 'Encoding', 'Encoders MUST decode UTF-8.'),
+      },
+      {
+        parserVersion: 1,
+        lists: [{ id: 'w3c', bodies: ['w3c'] as const, refreshHours: 24 as const }],
+        loadList: async () => {
+          if (w3cFail) {
+            throw serviceUnavailable('api.w3.org did not answer.', {
+              reason: 'source_unavailable',
+              body: 'w3c',
+            });
+          }
+          return {
+            state: 'loaded' as const,
+            stamp: { readAt: READ_AT },
+            entries: [listed('w3c', 'w3c-encoding', 'Encoding', { status: 'Retired' })],
+          };
+        },
+        read: async ({ entry }: { entry: { id: string } }) => makeText(entry.id),
+      },
+      {
+        parserVersion: 2,
+        lists: [
+          { id: 'oasis', bodies: ['oasis'] as const, refreshHours: 168 as const },
+          {
+            id: 'oasis-committee',
+            bodies: ['oasis'] as const,
+            needs: ['oasis'] as const,
+            refreshHours: 168 as const,
+            deferred: true,
+          },
+        ],
+        loadList: async (id: string, _have: unknown, io: { signal: AbortSignal }) => {
+          if (id === 'oasis') {
+            return {
+              state: 'loaded' as const,
+              stamp: { readAt: READ_AT },
+              entries: [
+                listed('oasis', 'VIRTIO-1.2', 'Virtual I/O Device (VIRTIO) Version 1.2', {
+                  series: 'VIRTIO',
+                  version: '1.2',
+                  seriesDefault: true,
+                  status: 'Committee Specification 01',
+                  group: 'virtio',
+                  aliases: ['VirtIO'],
+                  url: 'https://docs.oasis-open.org/virtio/virtio/v1.2/cs01/virtio-v1.2-cs01.html',
+                  textUrl:
+                    'https://docs.oasis-open.org/virtio/virtio/v1.2/cs01/virtio-v1.2-cs01.html',
+                  indexable: false,
+                }),
+                listed('oasis', 'MQTT-5.0', 'MQTT Version 5.0', {
+                  series: 'MQTT',
+                  version: '5.0',
+                  seriesDefault: true,
+                  status: 'OASIS Standard',
+                  group: 'mqtt',
+                  url: 'https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html',
+                  textUrl: 'https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html',
+                }),
+              ],
+            };
+          }
+          if (mode === 'fail') {
+            committeeFailed.resolve();
+            throw serviceUnavailable('docs.oasis-open.org did not answer.', {
+              reason: 'source_unavailable',
+              body: 'oasis',
+            });
+          }
+          return await new Promise<never>((_, reject) => {
+            io.signal.addEventListener('abort', () => reject(io.signal.reason), { once: true });
+          });
+        },
+        read: async ({ entry }: { entry: { id: string } }) => makeText(entry.id),
+      },
+    ];
+    await createServices(
+      { config: { mcpServerVersion: '0.2.2', mcpTransportType: 'stdio' } } as Pick<
+        CoreServices,
+        'config'
+      >,
+      { adapters },
+    );
+    onTestFinished(stopTools);
+    const { catalog, library } = getServices();
+    const scope = {
+      deadlineAt: Date.now() + 10_000,
+      priority: 'call' as const,
+      signal: new AbortController().signal,
+    };
+    await catalog.load({ gives: 'entries' }, scope);
+    if (mode === 'fail') {
+      await committeeFailed.promise;
+      // Wait for ListLoader.#noteFailure and SharedLoads.#run to settle.
+      for (let i = 0; i < 20; i += 1) {
+        const unread = await catalog.load({ gives: 'entries', includeDeferred: true }, scope);
+        if (unread.some(({ error, list }) => list === 'oasis-committee' && error !== undefined)) {
+          break;
+        }
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+    }
+    for (const id of ['RFC9110', 'MQTT-5.0']) {
+      const entry = catalog.entry(id);
+      if (entry) await library.open({ entry }, scope);
+    }
+  }
+
+  it.each(['hang', 'fail'] as const)(
+    'returns normal not_found outcomes, candidates, and clean deferred notices while oasis-committee is %s',
+    async (mode) => {
+      await startDeferredWorld(mode);
+
+      const expectedDeferred =
+        mode === 'hang'
+          ? 'The OASIS committee publications list is still being read, so newer OASIS committee editions are not covered yet.'
+          : 'The OASIS committee publications list could not be read, so newer OASIS committee editions are not covered yet.';
+
+      // standards_get_documents batch
+      const batch = await lookUp({
+        references: ['HTTP Semantics and Content', 'Encoding', 'VirtIO', 'VirtIO 1.4', 'MQTT 6.0'],
+      });
+      expect(batch.s.references.map(({ outcome, reference }) => [reference, outcome])).toEqual([
+        ['HTTP Semantics and Content', 'not_found'],
+        ['Encoding', 'found'],
+        ['VirtIO', 'found'],
+        ['VirtIO 1.4', 'not_found'],
+        ['MQTT 6.0', 'not_found'],
+      ]);
+      expect(batch.s.references[0]?.candidates?.map(({ id }) => id)).toEqual(['RFC9110']);
+      expect(batch.s.references[0]?.guidance).not.toContain(expectedDeferred);
+      expect(batch.s.references[4]?.candidates?.map(({ id }) => id)).toEqual(['MQTT-5.0']);
+      expect(batch.notice).toContain(expectedDeferred);
+      expect(batch.notice.some((line) => line.includes('may hold another document'))).toBe(false);
+
+      // Exact non-OASIS match alone carries NO notice from oasis-committee.
+      const encodingOnly = await lookUp({ references: ['Encoding'] });
+      expect(encodingOnly.notice).toEqual([]);
+
+      // Exact OASIS match — by name and by canonical ID — carries the deferred committee notice once.
+      const virtioOnly = await lookUp({ references: ['VirtIO'] });
+      expect(virtioOnly.notice).toEqual([expectedDeferred]);
+      const virtioId = await lookUp({ references: ['VIRTIO-1.2'] });
+      expect(virtioId.notice).toEqual([expectedDeferred]);
+      const rfcId = await lookUp({ references: ['RFC9110'] });
+      expect(rfcId.notice).toEqual([]);
+
+      // Unresolved call alone carries the deferred committee notice once (top-level notice, not duplicated in guidance).
+      const missOnly = await lookUp({ references: ['HTTP Semantics and Content'] });
+      expect(missOnly.notice).toEqual([expectedDeferred]);
+      expect(missOnly.s.references[0]?.guidance).toBe(
+        'Pass one of the candidate ids if it is the one meant.',
+      );
+
+      // standards_get_sections, standards_list_requirements, standards_compare_versions return document_not_found with RFC9110.
+      for (const failed of [
+        await refusal(standardsGetSections, { document: 'HTTP Semantics and Content' }),
+        await refusal(standardsListRequirements, { document: 'HTTP Semantics and Content' }),
+        await refusal(standardsCompareVersions, { old: 'HTTP Semantics and Content' }),
+      ]) {
+        expect(failed.reason).toBe('document_not_found');
+        expect(failed.hint).toContain('RFC9110');
+        expect(failed.message).toContain(expectedDeferred);
+      }
+
+      // standards_get_sections("Encoding") has no namesake notice; ("VirtIO") has deferred notice.
+      expect((await call(standardsGetSections, { document: 'Encoding' })).notice).toEqual([]);
+      expect((await call(standardsGetSections, { document: 'VirtIO' })).notice).toEqual([
+        expectedDeferred,
+      ]);
+
+      // standards_search_sections(documents) returns not_searched with not_found + RFC9110 + deferred disclosure.
+      const searchedNamed = await call(standardsSearchSections, {
+        query: 'Host',
+        documents: ['HTTP Semantics and Content'],
+      });
+      expect(searchedNamed.s.not_searched).toMatchObject([
+        {
+          reference: 'HTTP Semantics and Content',
+          reason: 'not_found',
+          candidates: [{ id: 'RFC9110' }],
+          guidance: expect.stringContaining(expectedDeferred),
+        },
+      ]);
+
+      // standards_search_sections(bodies: ['oasis']) & standards_find_definitions(bodies: ['oasis']) treat OASIS as listed/complete.
+      const oasisSections = await call(standardsSearchSections, {
+        query: 'Normative',
+        bodies: ['oasis'],
+      });
+      expect(oasisSections.s.coverage).toEqual([
+        { body: 'oasis', documents: 1, indexed: 1, read_now: 0, unreadable: 0, complete: true },
+      ]);
+      expect(oasisSections.notice).toEqual([]);
+
+      const oasisDefs = await call(standardsFindDefinitions, {
+        term: 'nonexistent',
+        bodies: ['oasis'],
+      });
+      expect(oasisDefs.s.coverage).toEqual([
+        { body: 'oasis', documents: 1, indexed: 1, read_now: 0, unreadable: 0, complete: true },
+      ]);
+      expect(oasisDefs.notice.some((line) => line.includes('of 1 documents'))).toBe(true);
+      expect(oasisDefs.notice.some((line) => line.includes('still being read'))).toBe(false);
+      expect(oasisDefs.notice.some((line) => line.includes('could not be read'))).toBe(false);
+    },
+  );
+
+  it('still fails unmatched names with unavailable naming W3C when W3C fails alongside deferred oasis-committee', async () => {
+    await startDeferredWorld('hang', { w3cFail: true });
+    const failed = await refusal(standardsGetSections, { document: 'HTTP Semantics and Content' });
+    expect(failed.reason).toBe('source_unavailable');
+    expect(failed.message).toContain('The W3C list could not be read');
+
+    const batch = await lookUp({ references: ['HTTP Semantics and Content', 'Encoding'] });
+    expect(batch.s.references[0]?.outcome).toBe('unavailable');
+    expect(batch.s.references[0]?.guidance).toContain('The W3C list could not be read');
+    expect(batch.notice).toEqual([
+      'The W3C list could not be read. It may hold another document with this name.',
+    ]);
   });
 });

@@ -133,7 +133,8 @@ export function nothingSearched(
   let isAnyIdle = false;
   const publishers = (bodies: readonly BodyId[]) =>
     listed.format(bodies.map((body) => BODIES[body].name));
-  for (const { bodies, error } of unread) {
+  for (const { bodies, deferred, error } of unread) {
+    if (deferred) continue;
     (error === undefined ? late : failed).push(`the list of ${publishers(bodies)}`);
     if (error !== undefined) errors.push(error);
   }
@@ -264,7 +265,9 @@ export class SearchReads {
     readNow: ReadonlyMap<BodyId, number>,
   ): BodyCoverage[] {
     const { catalog, documents, fill } = this.#options;
-    const lists = catalog.lists(bodies).filter(({ gives }) => gives.includes('entries'));
+    const lists = catalog
+      .lists(bodies)
+      .filter(({ deferred, gives }) => !deferred && gives.includes('entries'));
     const counted = new Map(documents.coverage().map((row) => [row.body, row]));
     return BODY_IDS.filter(
       (body) => bodies?.includes(body) ?? lists.some((list) => list.bodies.includes(body)),

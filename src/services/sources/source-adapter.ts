@@ -87,6 +87,31 @@ export interface SourceIo extends CallScope {
   http: HostClient;
 }
 
+/** One directory root finished during an incremental list scan. */
+export interface ScannedRoot {
+  entries: readonly ListedEntry[];
+  /** Highest approved version in this root when it was scanned. */
+  latest: string;
+  root: string;
+}
+
+/** Progress saved between interrupted reads of a long-running list scan. */
+export interface ListScanCheckpoint {
+  roots: readonly ScannedRoot[];
+  /** When this scan began, ISO 8601. */
+  startedAt: string;
+}
+
+/** Resume state and persistence hook for a long-running list scan. */
+export interface ListScanControl {
+  /** Current time, ISO 8601, from the catalog clock. */
+  now?(): string;
+  /** Finished roots from an earlier interrupted run, when still valid. */
+  readonly roots: readonly ScannedRoot[];
+  /** Persists finished roots so a later run can skip them. */
+  save(roots: readonly ScannedRoot[]): Promise<void>;
+}
+
 /** `ietf-rfc`, `ietf-draft`, `ietf-errata`, `w3c`, `webref`. A part of a list has the list's id first: `webref/ed/fetch`. */
 export type ListId = string;
 
@@ -194,12 +219,13 @@ export interface SourceAdapter {
     io: SourceIo,
   ): Promise<DetailEntry | undefined>;
   readonly lists: readonly ListSpec[];
-  /** A deferred list receives the entries of its prerequisites, already stored by the catalog. */
+  /** A deferred list receives the entries of its prerequisites, already stored by the catalog, and optional scan checkpoint control. */
   loadList(
     id: ListId,
     have: SourceStamp | undefined,
     io: SourceIo,
     base?: readonly ListedEntry[],
+    scan?: ListScanControl,
   ): Promise<ListLoad>;
   /** Raise it when parsing changes what is stored. */
   readonly parserVersion: number;

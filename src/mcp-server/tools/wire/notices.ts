@@ -66,7 +66,7 @@ export function whenToCallAgain(error?: unknown): string {
     : `The site takes no more requests until ${at}. Call again then.`;
 }
 
-type UnreadList = { body: BodyId; error?: unknown; list?: string };
+type UnreadList = { body: BodyId; deferred?: true; error?: unknown; list?: string };
 
 /** An unfinished read has no failure to report. */
 export function listReadState({ body, error, list }: UnreadList): string {
@@ -79,9 +79,20 @@ export function listReadState({ body, error, list }: UnreadList): string {
   return `The ${name} list ${error === undefined ? 'is still being read' : 'could not be read'}`;
 }
 
-/** For the lists that could hold another document of the name a call gave. */
+/** Disclosure for a deferred supplemental list that has not finished loading yet. */
+export function deferredListNotice(list: UnreadList): string {
+  const what =
+    list.list === 'oasis-committee' ? 'newer OASIS committee editions' : 'its supplemental entries';
+  return `${listReadState(list)}, so ${what} are not covered yet.`;
+}
+
+/** For the lists that could hold another document of the name a call gave, or deferred supplemental editions not yet covered. */
 export const unreadListNotices = (unread: readonly UnreadList[]): string[] =>
-  unread.map((list) => `${listReadState(list)}. It may hold another document with this name.`);
+  unread.map((list) =>
+    list.deferred
+      ? deferredListNotice(list)
+      : `${listReadState(list)}. It may hold another document with this name.`,
+  );
 
 /** For a stored text whose publisher was to be asked whether it has changed, and didn't answer. */
 export const uncheckedText = ({

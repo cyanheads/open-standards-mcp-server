@@ -3,16 +3,27 @@
  * @module tests/services/index/list-upkeep
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
+import { CatalogService } from '../../../src/services/catalog/catalog-service.js';
+import { entryFacts } from '../../../src/services/catalog/entry-facts.js';
+import { FillService } from '../../../src/services/index/fill-service.js';
+import { ListUpkeep } from '../../../src/services/index/list-upkeep.js';
+import { LibraryService } from '../../../src/services/library/library-service.js';
+import { CatalogStore } from '../../../src/services/store/catalog-store.js';
+import { Database } from '../../../src/services/store/database.js';
+import { DefinitionStore } from '../../../src/services/store/definition-store.js';
+import { DocumentStore } from '../../../src/services/store/document-store.js';
 import {
   type Asked,
   DAY,
+  FakeClock,
   fillWorld,
   Gate,
   HOUR,
   list,
   listed,
   MINUTE,
+  newFolder,
   numbered,
   refusal,
   waitsOf,
@@ -201,5 +212,139 @@ describe('the refresh', () => {
     expect(world.loads).toHaveLength(8);
     await world.leap(DAY - 3 * MINUTE);
     expect(world.loads).toHaveLength(8);
+  });
+});
+
+describe('deferred lists in ListUpkeep and FillService.state()', () => {
+  it('marks OASIS entries present and index complete once approvals are read, even while oasis-committee is loading', async () => {
+    const clock = new FakeClock();
+    const folder = newFolder();
+    const database = await Database.open(folder);
+    const entries = new CatalogStore(database, entryFacts);
+    const definitions = new DefinitionStore(database);
+    const documents = new DocumentStore(database);
+    const noHttp = {
+      bytes: () => Promise.reject(new Error('no http')),
+      json: () => Promise.reject(new Error('no http')),
+      text: () => Promise.reject(new Error('no http')),
+    };
+    const gate = new Gate();
+    const adapters = [
+      {
+        parserVersion: 1,
+        lists: [
+          { id: 'oasis', bodies: ['oasis'] as const, refreshHours: 168 as const },
+          {
+            id: 'oasis-committee',
+            bodies: ['oasis'] as const,
+            needs: ['oasis'] as const,
+            refreshHours: 168 as const,
+            deferred: true,
+          },
+        ],
+        async loadList(id: string, _have: unknown, io: { signal: AbortSignal }) {
+          if (id === 'oasis') {
+            return {
+              state: 'loaded' as const,
+              stamp: { readAt: new Date(clock.now()).toISOString() },
+              entries: [listed('oasis', 'MQTT-5.0')],
+            };
+          }
+          await gate.wait('oasis-committee', io.signal);
+          return {
+            state: 'loaded' as const,
+            stamp: { readAt: new Date(clock.now()).toISOString() },
+            entries: [],
+          };
+        },
+        async read({ entry }: { entry: { id: string } }) {
+          return {
+            state: 'read' as const,
+            document: {
+              entryId: entry.id,
+              version: '5.0',
+              isLatest: true,
+              partial: false,
+              stamp: { readAt: new Date(clock.now()).toISOString() },
+              sections: [
+                {
+                  id: '1',
+                  number: '1',
+                  heading: 'Scope',
+                  level: 1,
+                  role: 'body' as const,
+                  informative: false,
+                  url: `https://oasis.test/${entry.id}#1`,
+                  blocks: [{ kind: 'paragraph' as const, text: 'MQTT text.' }],
+                },
+              ],
+            },
+          };
+        },
+      },
+    ];
+    const catalog = new CatalogService({
+      adapters,
+      clock,
+      database,
+      definitions,
+      http: noHttp,
+      store: entries,
+    });
+    const library = new LibraryService({
+      catalog,
+      clock,
+      database,
+      definitions,
+      documents,
+      entries,
+      http: noHttp,
+    });
+    const upkeep = new ListUpkeep({
+      adapters,
+      catalog,
+      clock,
+      entries,
+      onEnd: () => undefined,
+    });
+    const fill = new FillService({
+      adapters,
+      catalog,
+      clock,
+      database,
+      documents,
+      entries,
+      folder,
+      freeBytes: async () => 10_000_000_000,
+      isOn: true,
+      library,
+    });
+    onTestFinished(async () => {
+      await fill.close();
+      await library.close();
+      await catalog.close();
+      if (database.lease.held) await database.lease.release();
+      database.close();
+    });
+
+    // Before oasis approvals are read, OASIS has no entries and is not complete.
+    expect(upkeep.hasEntriesOf('oasis')).toBe(false);
+    expect(fill.state('oasis')).toBe('waiting');
+
+    // Load oasis approvals (leaving oasis-committee hanging) and open MQTT-5.0 into the index.
+    const scope = {
+      deadlineAt: clock.now() + 10_000,
+      priority: 'call' as const,
+      signal: new AbortController().signal,
+    };
+    await catalog.load({ gives: 'entries', bodies: ['oasis'] }, scope);
+    const mqtt = catalog.entry('MQTT-5.0');
+    if (!mqtt) throw new Error('MQTT-5.0 missing');
+    await library.open({ entry: mqtt }, scope);
+
+    // Approvals are stored and all indexable OASIS docs are indexed, while oasis-committee is still loading.
+    expect(entries.lists().get('oasis-committee')?.stamp).toBeUndefined();
+    expect(upkeep.hasEntriesOf('oasis')).toBe(true);
+    expect(fill.state('oasis')).toBe('complete');
   });
 });

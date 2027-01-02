@@ -325,7 +325,7 @@ function guidanceOf(result: CitationResult): string | undefined {
         const [entry] = answer.near;
         return `Only the text of ${entry?.id ?? 'the document'} shows whether it has version ${answer.missingVersion}. ${guidanceForText(why, documents)}`;
       }
-      return guidanceFor(reference, answer);
+      return guidanceFor(reference, answer, { includeDeferred: false });
     }
     default:
       return result satisfies never;
@@ -714,7 +714,9 @@ export const standardsGetDocuments = tool('standards_get_documents', {
         : undefined,
       ...includeNotices(documents, extras, include, errataWindow),
       ...checked.results.flatMap(({ outcome, unreadLists }) =>
-        outcome === 'unresolved' ? [] : unreadListNotices(unreadLists),
+        outcome === 'unresolved'
+          ? unreadListNotices(unreadLists.filter(({ deferred }) => deferred))
+          : unreadListNotices(unreadLists),
       ),
       uncheckedNote(checked),
       ...documentNotices(documents.map(shownOf), {

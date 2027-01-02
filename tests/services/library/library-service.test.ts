@@ -847,6 +847,26 @@ describe('what is stored of an entry', () => {
     expect(world.asked()).toEqual([]);
   });
 
+  it('re-fetches unconditionally in open() when stored sections are unreadable without double-loading in stored()', async () => {
+    const world = await openLists(rfc(({ entry }) => textOf(entry, at(0))));
+    const entry = world.entry('RFC1');
+    const first = textIn(await open(world, 'RFC1'));
+    expect(world.library.stored({ entry })?.rowid).toBe(first.stored?.rowid);
+
+    await world.database.write(() =>
+      world.database
+        .prepare("UPDATE sections SET json = '{bad' WHERE document = ?")
+        .run(first.stored?.rowid ?? 0),
+    );
+    const log = watchLog();
+    // Whole-document metadata stays lightweight; open() detects unreadable sections on load and refetches.
+    expect(world.library.stored({ entry })?.rowid).toBe(first.stored?.rowid);
+    const reopened = textIn(await open(world, 'RFC1'));
+    expect(words(reopened.document)).toEqual(['The words of RFC1.']);
+    expect(world.times('read RFC1')).toBe(2);
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
+  });
+
   it('has the day of its last use when it isn’t part of the index', async () => {
     const world = await openLists(
       publisher(

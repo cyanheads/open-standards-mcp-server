@@ -7,7 +7,7 @@ import { type ErrorFactoryOptions, McpError } from '@cyanheads/mcp-ts-core/error
 import { MAX_REFERENCE_LENGTH, parseReference } from '../../../domain/reference/parse.js';
 import type { CatalogAnswer } from '../../../services/catalog/catalog-service.js';
 import { quotaEndsAt } from '../../../services/http/host-client.js';
-import { listReadState, whenToCallAgain } from './notices.js';
+import { deferredListNotice, listReadState, whenToCallAgain } from './notices.js';
 
 /** An answer that doesn't settle on what was asked for. */
 export type Unresolved = Exclude<CatalogAnswer, { outcome: 'found' }>;
@@ -65,8 +65,19 @@ function afterUnread(answer: Missing): string {
     : whenToCallAgain(error);
 }
 
+/** Deferred supplemental disclosures attached to a not_found answer. */
+const deferredNotes = ({ unread }: Missing): string =>
+  unread
+    .filter(({ deferred }) => deferred)
+    .map(deferredListNotice)
+    .join(' ');
+
 /** What to do next about a reference, in a sentence or two. */
-export function guidanceFor(reference: string, answer: Unresolved): string {
+export function guidanceFor(
+  reference: string,
+  answer: Unresolved,
+  { includeDeferred = true }: { includeDeferred?: boolean } = {},
+): string {
   switch (answer.outcome) {
     case 'ambiguous':
       return 'Pass one of the candidate ids.';
@@ -83,10 +94,16 @@ export function guidanceFor(reference: string, answer: Unresolved): string {
         return `The RFC Editor lists no erratum ${citation.target.id}. ${CHECK_ERRATUM}`;
       const names = versionNames(answer);
       const missing = missingFrom(reference, answer);
-      if (names !== '') return `${missing} It lists ${names}.`;
+      const deferred = includeDeferred ? deferredNotes(answer) : '';
       const next =
         answer.near.length > 0 ? 'Pass one of the candidate ids if it is the one meant.' : BY_TITLE;
-      return missing === undefined ? next : `${missing} ${next}`;
+      const base =
+        names !== ''
+          ? `${missing} It lists ${names}.`
+          : missing === undefined
+            ? next
+            : `${missing} ${next}`;
+      return deferred === '' ? base : `${base} ${deferred}`;
     }
     default:
       return answer satisfies never;
@@ -162,13 +179,18 @@ export function unresolvedFailure(
       const names = versionNames(answer);
       const ids = answer.near.map(({ id }) => id);
       const missing = missingFrom(reference, answer);
+      const deferred = deferredNotes(answer);
       const pass =
         version !== undefined && answer.missingVersion !== undefined
           ? 'Pass one of these ids as document and leave version out'
           : 'Pass one of these ids';
       return {
         reason: 'document_not_found',
-        message: `Nothing matches "${reference}".${missing === undefined ? '' : ` ${missing}`}`,
+        message: [
+          `Nothing matches "${reference}".`,
+          ...(missing === undefined ? [] : [missing]),
+          ...(deferred === '' ? [] : [deferred]),
+        ].join(' '),
         ...(names !== ''
           ? hinted(
               version === undefined

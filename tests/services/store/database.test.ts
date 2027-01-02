@@ -15,7 +15,8 @@ import {
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { JsonRpcErrorCode, notFound } from '@cyanheads/mcp-ts-core/errors';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { logger } from '@cyanheads/mcp-ts-core/utils';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 import {
   Database,
@@ -171,13 +172,25 @@ describe('opening', () => {
     const file = direct(folder);
     file.exec('DELETE FROM meta');
     file.close();
-    watchLog();
+    const errors: unknown[] = [];
+    const spy = vi.spyOn(logger, 'error').mockImplementation((_msg, ctx) => {
+      errors.push(ctx);
+    });
+    onTestFinished(() => spy.mockRestore());
     expect((await open(folder)).problem).toBe('store_damaged');
+    expect(errors).toEqual([
+      expect.objectContaining({
+        extra: expect.objectContaining({
+          problem: 'store_damaged',
+          error: 'meta.index_id is missing',
+        }),
+      }),
+    ]);
   });
 });
 
 describe('damage found while the file is in use', () => {
-  it('is named by the read that meets it, and by a row that this server never wrote', async () => {
+  it('is named by the read that meets it, while unreadable rows are skipped with a warning', async () => {
     const folder = newFolder();
     const before = await open(folder);
     await before.write(() => note(before, 'RFC14'));
@@ -202,13 +215,15 @@ describe('damage found while the file is in use', () => {
       database.read(() => database.prepare('SELECT count(*) AS n FROM entries').get()),
     ).toEqual({ n: 0 });
 
+    const log = watchLog();
     const Row = z.object({ json: jsonColumn(z.object({ level: z.number() })) });
-    expect(readRow(Row, { json: '{"level":2}' })).toEqual({ json: { level: 2 } });
+    expect(readRow(Row, { json: '{"level":2,"future":true}' })).toEqual({ json: { level: 2 } });
+    expect(log).toEqual([]);
     for (const json of ['{"level":2', '{"level":"2"}', null]) {
-      expect(() => readRow(Row, { json })).toThrow(
-        expect.objectContaining({ data: { reason: 'store_damaged' } }),
-      );
+      expect(readRow(Row, { json }, 'test')).toBeUndefined();
     }
+    expect(log).toHaveLength(3);
+    expect(log.every((line) => line.startsWith('warning: '))).toBe(true);
   });
 });
 

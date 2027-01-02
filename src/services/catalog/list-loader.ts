@@ -14,6 +14,7 @@ import type {
   ListedEntry,
   ListId,
   ListLoad,
+  ListScanControl,
 } from '../sources/source-adapter.js';
 import type { CatalogStore, ListChange, ListState } from '../store/catalog-store.js';
 import { type Database, storeFailure } from '../store/database.js';
@@ -50,6 +51,8 @@ const MOST_REFUSALS = 2;
 /** A list that an answer needed and that has never been read. */
 export interface UnreadList {
   bodies: readonly BodyId[];
+  /** True for a supplemental deferred list that starts in the background without blocking calls. */
+  deferred?: true;
   /** Why it could not be read. Absent: it is still being read. */
   error?: unknown;
   list: ListId;
@@ -123,19 +126,20 @@ export class ListLoader {
           return [];
         }
         const failure = this.#recentFailure(list, bodies, state);
-        if (failure) return [{ list, bodies, error: failure }];
+        const defer = planned.deferred ? ({ deferred: true } as const) : {};
+        if (failure) return [{ list, bodies, ...defer, error: failure }];
         if (planned.deferred && scope.priority === 'call') {
           if (!isTimeUp(scope, clock))
             this.#loads.start(list, listPolicy(list), (own) => this.#read(planned, own));
-          return [{ list, bodies }];
+          return [{ list, bodies, deferred: true }];
         }
         try {
           const { state } = await this.#join(list, wait);
-          return state === 'arrived' ? [] : [{ list, bodies }];
+          return state === 'arrived' ? [] : [{ list, bodies, ...defer }];
         } catch (error) {
           throwIfCancelled(scope);
           if (isStopping(error)) throw error;
-          return [{ list, bodies, error }];
+          return [{ list, bodies, ...defer, error }];
         }
       }),
     );
@@ -302,16 +306,15 @@ export class ListLoader {
 
   /** Reads one list or part, and stores what it gave or why it failed. */
   async #read(planned: PlannedList, scope: CallScope): Promise<void> {
-    const { http } = this.#options;
-    const { adapter, bodies, id } = planned;
+    const { http, store } = this.#options;
+    const { adapter, bodies, deferred, id } = planned;
     try {
       await this.#readNeeds(planned, scope);
       const have = this.#row(id);
       const stamp = have?.stamp && !this.#isOlderWork(have.stamp) ? have.stamp : undefined;
-      const base = planned.deferred
-        ? planned.needs.flatMap((need) => this.#options.store.fromList(need))
-        : undefined;
-      const load = await adapter.loadList(id, stamp, sourceIo(scope, http), base);
+      const base = deferred ? planned.needs.flatMap((need) => store.fromList(need)) : undefined;
+      const scan = deferred ? this.#scanControl(planned) : undefined;
+      const load = await adapter.loadList(id, stamp, sourceIo(scope, http), base, scan);
       if (load.state === 'loaded') await this.#store(planned, load, have, scope.signal);
       else await this.#confirm(planned, load, have, scope.signal);
       this.#failures.delete(id);
@@ -321,6 +324,34 @@ export class ListLoader {
       await this.#noteFailure(planned, failure);
       throw failure;
     }
+  }
+
+  /** Resume state and persistence hook for a deferred list scan. Discards stale or older-server checkpoints cleanly. */
+  #scanControl(planned: PlannedList): ListScanControl {
+    const { clock, database, store } = this.#options;
+    const saved = store.scanCheckpoint(planned.id);
+    const isValid =
+      saved !== undefined &&
+      !Number.isNaN(Date.parse(saved.startedAt)) &&
+      !this.#isOlderWork({ readAt: saved.startedAt }) &&
+      this.#since(saved.startedAt) < planned.refreshMs;
+    const startedAt = isValid ? saved.startedAt : new Date(clock.now()).toISOString();
+    return {
+      now: () => new Date(clock.now()).toISOString(),
+      roots: isValid ? saved.roots : [],
+      save: async (roots) => {
+        try {
+          // Without the load's signal, so an abort, timeout, or server stop still saves progress.
+          await database.write(() => store.putScanCheckpoint(planned.id, { roots, startedAt }));
+        } catch (error) {
+          if (storeFailure(error) === undefined) throw error;
+          logger.warning(
+            `Progress of the list ${planned.id} could not be saved: ${messageOf(error)}`,
+            requestContextService.createRequestContext({ operation: 'saveScanCheckpoint' }),
+          );
+        }
+      },
+    };
   }
 
   async #readNeeds({ bodies, id, needs }: PlannedList, scope: CallScope): Promise<void> {
@@ -347,7 +378,7 @@ export class ListLoader {
 
   /** The stored copy still stands, unless another process has stored a later one meanwhile. */
   async #confirm(
-    { id }: PlannedList,
+    { deferred, id }: PlannedList,
     { stamp }: Extract<ListLoad, { state: 'unchanged' }>,
     have: ListState | undefined,
     signal: AbortSignal,
@@ -355,7 +386,10 @@ export class ListLoader {
     const { database, store } = this.#options;
     await database.write(
       () => {
-        if (this.#row(id)?.stamp?.readAt === have?.stamp?.readAt) store.checkList(id, stamp);
+        if (this.#row(id)?.stamp?.readAt === have?.stamp?.readAt) {
+          store.checkList(id, stamp);
+          if (deferred) store.clearScanCheckpoint(id);
+        }
       },
       { signal },
     );
@@ -384,12 +418,14 @@ export class ListLoader {
         if (count * 10 < before * 9 && (now?.rejected ?? 0) < MOST_REFUSALS) {
           const refusal = `The new copy has ${count} entries and the stored one ${before}.`;
           store.rejectList(id, refusal, new Date(clock.now()).toISOString());
+          if (deferred) store.clearScanCheckpoint(id);
           return { refusal };
         }
         const change = store.replaceList(
           { id, bodies, protectedLists: deferred ? needs : [] },
           prepared,
         );
+        if (deferred) store.clearScanCheckpoint(id);
         const unmatched =
           load.definitions === undefined ? [] : definitions.replaceList(id, load.definitions);
         return { change, unmatched: [...change.unmatched, ...unmatched] };

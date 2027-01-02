@@ -15,7 +15,7 @@ import {
   DefinitionStore,
 } from '../../../src/services/store/definition-store.js';
 import { type DocumentScope, DocumentStore } from '../../../src/services/store/document-store.js';
-import { listed } from '../index/fill-world.js';
+import { listed, watchLog } from '../index/fill-world.js';
 import { section } from '../search/search-world.js';
 import { openFile, rowsWritten } from './store-file.js';
 
@@ -752,5 +752,38 @@ describe('other terms with the same words', () => {
       'terminology_section',
       'in_text',
     ]);
+  });
+
+  it('skips rows with an unknown future basis or source_status with a warning', async () => {
+    await putList(
+      'nist-glossary',
+      define('widget', { entryId: 'SP800-63', basis: 'glossary', text: 'A real widget.' }),
+      define('widget box', { entryId: 'SP800-63', basis: 'glossary', text: 'A real box.' }),
+    );
+    await database.write(() => {
+      database
+        .prepare(
+          "INSERT INTO definitions (key, term, entry, basis, url, origin) VALUES ('widget', 'widget', 5, 'future_basis', 'https://text.test/#fut', 'future-list')",
+        )
+        .run();
+      database
+        .prepare(
+          "INSERT INTO definitions (key, term, entry, basis, source_status, url, origin) VALUES ('widget', 'widget', 5, 'glossary', 'FutureStatus', 'https://text.test/#fut2', 'future-list')",
+        )
+        .run();
+      database
+        .prepare(
+          "INSERT INTO definitions (key, term, entry, basis, url, origin) VALUES ('widget future', 'widget future', 5, 'future_basis', 'https://text.test/#fut3', 'future-list')",
+        )
+        .run();
+    });
+    const log = watchLog();
+    expect(find('widget').definitions).toHaveLength(1);
+    expect(find('widget').definitions[0]?.definition.text).toBe('A real widget.');
+    expect(store.similar('widget', EVERYWHERE, 10)).toEqual({
+      terms: ['widget box'],
+      total: 1,
+    });
+    expect(log.some((line) => line.startsWith('warning: '))).toBe(true);
   });
 });

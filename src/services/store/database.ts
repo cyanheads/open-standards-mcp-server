@@ -107,14 +107,24 @@ function classified(error: unknown): unknown {
 }
 
 /**
- * A stored row, checked.
- *
- * @throws McpError `store_damaged` for a row this version of the server would not have written.
+ * A stored row, checked. Logs a warning and returns undefined for a row this version of the server cannot read (for example, one written in an incompatible shape by a newer version).
  */
-export function readRow<T>(schema: z.ZodType<T>, row: unknown): T {
+export function readRow<T>(schema: z.ZodType<T>, row: unknown, what?: string): T | undefined {
   const { success, data, error } = schema.safeParse(row);
-  if (!success) throw storeError('store_damaged', error);
-  return data;
+  if (success) return data;
+  logger.warning(
+    `Ignored an unreadable stored row${what ? ` (${what})` : ''}: ${error.issues[0]?.message ?? error.message}`,
+    requestContextService.createRequestContext({
+      operation: 'readRow',
+      additionalContext: {
+        ...(what !== undefined && { what }),
+        issues: error.issues
+          .slice(0, 3)
+          .map(({ code, message, path }) => ({ code, message, path })),
+      },
+    }),
+  );
+  return undefined;
 }
 
 /** A column that holds JSON. */
@@ -390,7 +400,7 @@ export class Database {
 }
 
 function reasonOf(error: unknown): string {
-  const cause = error instanceof McpError ? error.cause : error;
+  const cause = error instanceof McpError ? (error.cause ?? error) : error;
   return cause instanceof Error ? cause.message : String(cause);
 }
 
@@ -437,7 +447,9 @@ function prepareTables(connection: DatabaseSync): string {
     }
   }
   const id = connection.prepare('SELECT value FROM meta WHERE key = ?').get('index_id')?.value;
-  if (typeof id !== 'string') throw storeError('store_damaged');
+  if (typeof id !== 'string') {
+    throw storeError('store_damaged', new Error('meta.index_id is missing'));
+  }
   return id;
 }
 

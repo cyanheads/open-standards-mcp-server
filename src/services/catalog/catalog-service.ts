@@ -64,6 +64,8 @@ export interface CatalogServiceOptions {
 /** Something a complete answer needed and did not get. */
 export interface Unread {
   body: BodyId;
+  /** True for a supplemental deferred list whose unread state does not make lookups unavailable. */
+  deferred?: true;
   /** Why it could not be read. Absent: the time ran out, and it may still be on its way. */
   error?: unknown;
   /** Separate collections that can be absent while the main list is available. */
@@ -151,6 +153,8 @@ export type ChangeList =
 /** What is known of one list. */
 export interface ListStatus {
   bodies: readonly BodyId[];
+  /** True for a supplemental deferred list that starts in the background without blocking calls. */
+  deferred?: true;
   gives: readonly ListContent[];
   /** Its refresh is two intervals late. */
   isLate: boolean;
@@ -199,18 +203,24 @@ export class CatalogService {
   }
 
   /**
-   * Makes sure of the lists that hold something, for some publishers or for all, parts included. It waits only for what has never been read, a call for up to 15 seconds, and returns the lists that still haven't been.
+   * Makes sure of the lists that hold something, for some publishers or for all, parts included. It waits only for what has never been read, a call for up to 15 seconds, and returns the lists that still haven't been. Deferred lists start in the background and are omitted from call-lane results unless `includeDeferred` is true.
    *
    * Rejects only for the caller's cancellation and when the server stops.
    */
   async load(
-    { bodies, gives }: { bodies?: readonly BodyId[]; gives: ListContent },
+    {
+      bodies,
+      gives,
+      includeDeferred = false,
+    }: { bodies?: readonly BodyId[]; gives: ListContent; includeDeferred?: boolean },
     scope: CallScope,
   ): Promise<UnreadList[]> {
     const lists = this.#plan.giving(gives, bodies).map(({ id }) => id);
     const unread = await this.#loader.ready(lists, scope);
     await Promise.all(lists.map((list) => this.#loader.readParts(list, scope)));
-    return unread;
+    return scope.priority === 'fill' || includeDeferred
+      ? unread
+      : unread.filter(({ deferred }) => !deferred);
   }
 
   /** What is known of every list, or of those of some publishers. It reads the store and loads nothing. */
@@ -219,11 +229,12 @@ export class CatalogService {
     return this.#plan
       .all()
       .filter((list) => bodies === undefined || list.bodies.some((body) => bodies.includes(body)))
-      .map(({ bodies: own, gives, id, refreshMs }) => {
+      .map(({ bodies: own, deferred, gives, id, refreshMs }) => {
         const readAt = states.get(id)?.stamp?.readAt;
         const parts = this.#store.parts(id);
         return {
           bodies: own,
+          ...(deferred && { deferred: true as const }),
           gives: [...gives],
           isLate: readAt !== undefined && this.#age(readAt) >= 3 * refreshMs,
           list: id,
@@ -311,11 +322,23 @@ export class CatalogService {
     const citation = typeof reference === 'string' ? parseReference(reference) : reference;
     if (!citation) return { outcome: 'not_found', near: [], unread: [] };
 
-    // An id copied from an earlier answer needs no more than its own list.
+    // An id copied from an earlier answer needs no more than its own list plus any deferred lists for that publisher.
     const { written = '' } = citation;
     const copied = written === '' ? undefined : this.#store.byId(written);
     const isCopied = copied?.entry.id === written && /[^\p{L}]/u.test(written);
-    const rounds = isCopied ? [[copied.list]] : this.#plan.rounds(citation);
+    const rounds = isCopied
+      ? [
+          [
+            ...new Set([
+              copied.list,
+              ...this.#plan
+                .giving('entries', [copied.entry.body])
+                .filter(({ deferred }) => deferred)
+                .map(({ id }) => id),
+            ]),
+          ],
+        ]
+      : this.#plan.rounds(citation);
     // A list of a round that isn't reached was never asked for, so it is no gap in the answer.
     const asked = new Set<ListId>();
     const failures = new Map<ListId, unknown>();
@@ -482,12 +505,15 @@ export class CatalogService {
 
   #look(citation: ParsedCitation, asked: ReadonlySet<ListId>): ResolvedReference {
     return this.#database.read(() => {
-      const unread = this.#unreadLists(asked).map(({ body }) => body);
+      // Deferred lists do not turn misses into unavailable or add namesake warnings on unrelated matches.
+      const unread = this.#unreadLists(asked)
+        .filter(({ deferred }) => !deferred)
+        .map(({ body }) => body);
       return resolveReference(citation, new CatalogReader(this.#store, () => unread));
     });
   }
 
-  /** Those of the lists that have never been read and can hold a document, with why. That a number was never issued only explains why no list has it. */
+  /** Those of the lists that have never been read and can hold a document, with why. */
   #unreadLists(
     lists: ReadonlySet<ListId>,
     failures: ReadonlyMap<ListId, unknown> = new Map(),
@@ -495,18 +521,18 @@ export class CatalogService {
     const states = this.#store.lists();
     return [...lists]
       .filter((list) => !states.get(list)?.stamp)
-      .flatMap((list) => {
-        const { bodies, gives } = this.#plan.list(list);
+      .flatMap((list): Unread[] => {
+        const { bodies, deferred, gives } = this.#plan.list(list);
         if (!gives.has('entries') && !gives.has('errata')) return [];
         const [body] = bodies;
         const error = failures.get(list);
-        const supplemental =
-          list === 'opentelemetry-semconv' || list === 'oasis-committee' || gives.has('errata');
+        const supplemental = deferred || list === 'opentelemetry-semconv' || gives.has('errata');
         return body
           ? [
               {
                 what: 'list',
                 body,
+                ...(deferred && { deferred: true as const }),
                 ...(supplemental && { list }),
                 ...(error !== undefined && { error }),
               },
@@ -621,16 +647,25 @@ export class CatalogService {
     lists: Unread[],
     scope: CallScope,
   ): Promise<CatalogAnswer> {
+    const required = lists.filter(({ deferred }) => !deferred);
+    const deferred = lists.filter(({ deferred }) => deferred);
+    const deferredFor = (entries: readonly CatalogEntry[]) =>
+      deferred.filter(({ body }) => entries.some((entry) => entry.body === body));
+
     if (result.outcome === 'ambiguous') {
       const { candidates, unread } = result;
-      return { outcome: 'ambiguous', candidates, unread: unread ? lists : [] };
+      return {
+        outcome: 'ambiguous',
+        candidates,
+        unread: [...(unread ? required : []), ...deferredFor(candidates)],
+      };
     }
     if (result.outcome !== 'found') {
       const { body, highestRfc, missingVersion, near, outcome } = result;
       return {
         outcome,
         near,
-        unread: outcome === 'unavailable' ? lists : [],
+        unread: outcome === 'unavailable' ? required : outcome === 'not_found' ? deferred : [],
         ...(body !== undefined && { body }),
         ...(highestRfc !== undefined && { highestRfc }),
         ...(missingVersion !== undefined && { missingVersion }),
@@ -642,7 +677,7 @@ export class CatalogService {
       outcome: 'found' as const,
       alsoNamed,
       entries,
-      unread: result.unread ? lists : [],
+      unread: [...(result.unread ? required : []), ...deferredFor(entries)],
       ...(result.erratum && { erratum: result.erratum }),
       ...(locator && { locator }),
     };

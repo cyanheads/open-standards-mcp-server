@@ -12,10 +12,12 @@ import type {
 } from '../../../../src/domain/model.js';
 import type { ShownDocument } from '../../../../src/mcp-server/tools/wire/document-card.js';
 import {
+  deferredListNotice,
   documentNotices,
   lateListNotices,
   Notices,
   noticeTrailer,
+  unreadListNotices,
 } from '../../../../src/mcp-server/tools/wire/notices.js';
 import type { ListStatus } from '../../../../src/services/catalog/catalog-service.js';
 import { readBack } from '../read-back.js';
@@ -369,5 +371,35 @@ describe('Notices', () => {
   it('shows words of a caller as they are, one line for each sentence', () => {
     const notice = 'No "*x*" [a](b) <i>.\n# Two `b` &amp; > \\';
     expect(readBack(noticeTrailer.notice.render(notice)).notice).toEqual(notice.split('\n'));
+  });
+});
+
+describe('unreadListNotices and deferredListNotice', () => {
+  it('uses deferred committee wording instead of the namesake notice for deferred lists', () => {
+    expect(deferredListNotice({ body: 'oasis', list: 'oasis-committee', deferred: true })).toBe(
+      'The OASIS committee publications list is still being read, so newer OASIS committee editions are not covered yet.',
+    );
+    expect(
+      deferredListNotice({
+        body: 'oasis',
+        list: 'oasis-committee',
+        deferred: true,
+        error: new Error('down'),
+      }),
+    ).toBe(
+      'The OASIS committee publications list could not be read, so newer OASIS committee editions are not covered yet.',
+    );
+    expect(deferredListNotice({ body: 'w3c', list: 'w3c-extra', deferred: true })).toBe(
+      'The W3C list is still being read, so its supplemental entries are not covered yet.',
+    );
+    expect(
+      unreadListNotices([
+        { body: 'w3c', error: new Error('down') },
+        { body: 'oasis', list: 'oasis-committee', deferred: true },
+      ]),
+    ).toEqual([
+      'The W3C list could not be read. It may hold another document with this name.',
+      'The OASIS committee publications list is still being read, so newer OASIS committee editions are not covered yet.',
+    ]);
   });
 });

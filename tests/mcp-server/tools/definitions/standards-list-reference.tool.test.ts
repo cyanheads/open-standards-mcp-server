@@ -5,17 +5,20 @@
 
 import '../tool-env.js';
 
+import { mkdirSync } from 'node:fs';
+import type { CoreServices } from '@cyanheads/mcp-ts-core';
 import { JsonRpcErrorCode } from '@cyanheads/mcp-ts-core/errors';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { BODIES, BODY_IDS } from '../../../../src/domain/bodies.js';
 import type { BodyId } from '../../../../src/domain/model.js';
 import { standardsListReference } from '../../../../src/mcp-server/tools/definitions/standards-list-reference.tool.js';
-import { getServices } from '../../../../src/services/services.js';
+import { createServices, getServices } from '../../../../src/services/services.js';
 import type { ListedEntry } from '../../../../src/services/sources/source-adapter.js';
 import { GROUPS, LISTINGS } from '../../../helpers/small-catalog.js';
 import { type Answer, call, expectPieces, href, refusal } from '../read-back.js';
 import { shelf } from '../shelf.js';
-import { type FakeLists, listed, startTools, stock } from '../tool-world.js';
+import { FOLDER } from '../tool-env.js';
+import { type FakeLists, listed, startTools, stock, stopTools } from '../tool-world.js';
 
 type Input = Parameters<typeof call<typeof standardsListReference>>[1];
 type Found = Answer<Awaited<ReturnType<typeof call<typeof standardsListReference>>>['s']>;
@@ -150,6 +153,74 @@ describe('bodies', () => {
     for (const name of ['documents', 'indexable', 'list_read_at']) {
       expect(s.bodies?.[0]).not.toHaveProperty(name);
     }
+  });
+
+  it('reports OASIS counts and list_read_at when approvals are read and only deferred oasis-committee is unread', async () => {
+    mkdirSync(FOLDER, { recursive: true });
+    const READ_AT = '2026-12-24T12:00:00.000Z';
+    let failApprovals = false;
+    await createServices(
+      { config: { mcpServerVersion: '0.2.2', mcpTransportType: 'stdio' } } as Pick<
+        CoreServices,
+        'config'
+      >,
+      {
+        adapters: [
+          {
+            parserVersion: 2,
+            lists: [
+              { id: 'oasis', bodies: ['oasis'], refreshHours: 168 },
+              {
+                id: 'oasis-committee',
+                bodies: ['oasis'],
+                needs: ['oasis'],
+                refreshHours: 168,
+                deferred: true,
+              },
+            ],
+            async loadList(id, _have, io) {
+              if (id === 'oasis') {
+                if (failApprovals) throw new Error('oasis down');
+                return {
+                  state: 'loaded',
+                  stamp: { readAt: READ_AT },
+                  entries: [
+                    listed('oasis', 'MQTT-5.0', 'MQTT Version 5.0', { indexable: true }),
+                    listed('oasis', 'VIRTIO-1.2', 'VIRTIO 1.2', { indexable: false }),
+                  ],
+                };
+              }
+              return await new Promise((_, reject) => {
+                io.signal.addEventListener('abort', () => reject(io.signal.reason), { once: true });
+              });
+            },
+          },
+        ],
+      },
+    );
+    onTestFinished(stopTools);
+
+    // Before oasis approvals are loaded, OASIS omits documents/indexable/list_read_at.
+    failApprovals = true;
+    const before = await look({ topic: 'bodies', bodies: ['oasis'] });
+    expect(before.s.bodies?.[0]).not.toHaveProperty('documents');
+    expect(before.s.bodies?.[0]).not.toHaveProperty('list_read_at');
+
+    // Once oasis approvals are loaded (with oasis-committee still unread/loading), OASIS reports counts and list_read_at.
+    failApprovals = false;
+    await getServices().catalog.load(
+      { gives: 'entries', bodies: ['oasis'] },
+      { deadlineAt: Date.now() + 10_000, priority: 'call', signal: new AbortController().signal },
+    );
+    const after = await look({ topic: 'bodies', bodies: ['oasis'] });
+    expect(after.s.bodies?.[0]).toMatchObject({
+      body: 'oasis',
+      documents: 2,
+      indexable: 1,
+      indexed: 0,
+      unreadable: 0,
+      list_read_at: READ_AT,
+    });
   });
 });
 

@@ -109,12 +109,20 @@ export class ListPlan {
     );
   }
 
-  /** The rounds of several targets side by side. */
+  /** The rounds of several targets side by side. Deferred lists join round 0 so they start in the background without blocking or adding a round. */
   #roundsOf(targets: readonly ReferenceTarget[]): ListId[][] {
-    const each = targets.map((target) => this.holding(target));
-    const count = Math.max(0, ...each.map(({ length }) => length));
+    const deferred: ListId[] = [];
+    const each = targets.map((target) => {
+      const required: PlannedList[] = [];
+      for (const list of this.holding(target)) {
+        if (list.deferred) deferred.push(list.id);
+        else required.push(list);
+      }
+      return required;
+    });
+    const count = Math.max(deferred.length > 0 ? 1 : 0, ...each.map(({ length }) => length));
     return Array.from({ length: count }, (_, i) => [
-      ...new Set(each.flatMap((lists) => lists[i]?.id ?? [])),
+      ...new Set([...each.flatMap((lists) => lists[i]?.id ?? []), ...(i === 0 ? deferred : [])]),
     ]);
   }
 
