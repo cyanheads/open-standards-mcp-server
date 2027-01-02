@@ -51,15 +51,35 @@ const NIST_STAGE = '(ipd|iprd|iwd|fpd|\\dpr?d)';
 
 /** "Rev. 1a" is how NIST prints the update of SP 800-22 Rev. 1, and an update has the id of what it updates. */
 const SP_PATTERN = new RegExp(
-  `^(nist[ .-]?)?(?:(sp|special pub(?:lication|\\.)?(?: \\(sp\\))?)[ .-]?)?(\\d{3,4}-\\d{1,3})([a-h](?![a-qs-uw-z]))?(?:,? ?(?:part|pt\\.?) ?(\\d))?(?:,? ?(?:volume |vol\\.? ?|v(?=\\d))(\\d))?(?:,? ?\\(?(?:revision|rev\\.?|r) ?(\\d{1,2}(?:\\.\\d{1,2}){0,2})a?\\)?|-(\\d)|,? ?(?:version|ver\\.?) ?(\\d))?(?:[ -]?\\(?(?:includes )?(?:update|upd\\.?) ?\\d\\)?)?(?:[ -]\\(?${NIST_STAGE}\\)?)?$`,
+  `^(nist[ .-]?)?(?:(sp|special pub(?:lication|\\.)?(?: \\(sp\\))?)[ .-]?)?(\\d{3,4}-\\d{1,3})((?:[a-df-h]|e(?!\\d))(?![a-qtuw-z]|s(?!up)))?(?:,? ?(?:part|pt\\.?) ?(\\d))?(?:,? ?(?:volume |vol\\.? ?|v(?=\\d))(\\d))?(?:,? ?\\(?(?:revision|rev\\.?|r) ?(\\d{1,2}(?:\\.\\d{1,2}){0,2})a?\\)?|-(\\d)|,? ?(?:version|ver\\.?) ?(\\d)|((?:,? |-)(?:addendum|add|supplement|sup1?)|sup1?)|((?:,? |-)?e2|(?:,? |-)(?:\\(e2\\)|\\(?(?:second|2nd)[ -]edition\\)?)))?(?:[ -]?\\(?(?:includes )?(?:update|upd\\.?) ?\\d\\)?)?(?:[ -]\\(?${NIST_STAGE}\\)?)?$`,
   'i',
 );
 
 function specialPublication(match: RegExpExecArray): ReferenceTarget | undefined {
-  const [, , series, number = '', letter = '', part, volume, revision, dashed, edition, stage] =
-    match;
+  const [
+    ,
+    ,
+    series,
+    number = '',
+    letter = '',
+    part,
+    volume,
+    revision,
+    dashed,
+    edition,
+    supplement,
+    secondEdition,
+    stage,
+  ] = match;
   if (series === undefined && !number.startsWith('800-')) return undefined;
   const name = `SP${number}${letter.toUpperCase()}${part ? `pt${part}` : ''}${volume ? `v${volume}` : ''}`;
+  const stageSuffix = stage === undefined ? '' : `-${stage.toLowerCase()}`;
+  if (supplement !== undefined) {
+    return { kind: 'id', body: 'nist', id: `${name}-sup${stageSuffix}` };
+  }
+  if (secondEdition !== undefined) {
+    return { kind: 'id', body: 'nist', id: `${name}-e2${stageSuffix}` };
+  }
   if (stage !== undefined) {
     const suffix = revision
       ? `r${revision}`
@@ -68,7 +88,7 @@ function specialPublication(match: RegExpExecArray): ReferenceTarget | undefined
         : edition
           ? `ver${edition}`
           : '';
-    return { kind: 'id', body: 'nist', id: `${name}${suffix}-${stage.toLowerCase()}` };
+    return { kind: 'id', body: 'nist', id: `${name}${suffix}${stageSuffix}` };
   }
   const version = revision ?? dashed ?? edition;
   // NIST published SP 800-63-3 volumes A, B, and C without a revision suffix (`SP800-63A`, `SP800-63B`, `SP800-63C`).
@@ -234,9 +254,18 @@ export const REFERENCE_PATTERNS: readonly ReferencePattern[] = [
   {
     body: 'nist',
     form: 'FIPS by number',
-    pattern:
-      /^(?:nist[ .-]?)?fips(?: pubs?(?:lication|\.)?)?[ .-]?(\d{1,3})(?:-(\d{1,2}))?(?:[ -]?\(?(?:update|upd\.?) ?\d\)?)?$/i,
-    build: ([, number, revision]) => inSeries('nist', `FIPS${number}`, revision),
+    pattern: new RegExp(
+      `^(?:nist[ .-]?)?fips(?: pubs?(?:lication|\\.)?)?[ .-]?(\\d{1,3})(?:-(\\d{1,2}))?(?:[ -]?\\(?(?:update|upd\\.?) ?\\d\\)?)?(?:[ -]\\(?${NIST_STAGE}\\)?)?$`,
+      'i',
+    ),
+    build: ([, number, revision, stage]) =>
+      stage === undefined
+        ? inSeries('nist', `FIPS${number}`, revision)
+        : {
+            kind: 'id',
+            body: 'nist',
+            id: `FIPS${number}${revision ? `-${revision}` : ''}-${stage.toLowerCase()}`,
+          },
     examples: ['FIPS 186-5', 'FIPS PUB 186-5', 'FIPS 197'],
   },
   {

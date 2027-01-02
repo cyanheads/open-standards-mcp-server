@@ -329,8 +329,44 @@ describe('HAND_NAMES', () => {
         written: name,
       });
     }
-    // Includes 77 additional protocol names and editions.
-    expect(HAND_NAMES.size).toBe(328);
+    // Includes 77 additional protocol names and editions plus IGMPv1, SNMPv2c, HTTP/1.0, MIME 1.0, OAuth 1.0/1, BGP-4, DTLS 1.0/1.2.
+    expect(HAND_NAMES.size).toBe(339);
+  });
+
+  it('maps IGMPv1, SNMPv2c, HTTP/1.0, MIME 1.0, OAuth 1.0/1, BGP-4, and DTLS 1.0/1.2 while leaving IMAP4 out', () => {
+    const cases: readonly (readonly [
+      string,
+      readonly { kind: 'id'; body: 'ietf'; id: string }[],
+    ])[] = [
+      ['IGMPv1', [{ kind: 'id', body: 'ietf', id: 'RFC1112' }]],
+      ['SNMPv2c', [{ kind: 'id', body: 'ietf', id: 'RFC1901' }]],
+      ['SNMP v2c', [{ kind: 'id', body: 'ietf', id: 'RFC1901' }]],
+      ['SNMP 2c', [{ kind: 'id', body: 'ietf', id: 'RFC1901' }]],
+      ['HTTP/1.0', [{ kind: 'id', body: 'ietf', id: 'RFC1945' }]],
+      [
+        'MIME 1.0',
+        [
+          { kind: 'id', body: 'ietf', id: 'RFC2045' },
+          { kind: 'id', body: 'ietf', id: 'RFC2046' },
+          { kind: 'id', body: 'ietf', id: 'RFC2047' },
+          { kind: 'id', body: 'ietf', id: 'RFC2049' },
+        ],
+      ],
+      ['OAuth 1.0', [{ kind: 'id', body: 'ietf', id: 'RFC5849' }]],
+      ['OAuth 1', [{ kind: 'id', body: 'ietf', id: 'RFC5849' }]],
+      ['BGP-4', [{ kind: 'id', body: 'ietf', id: 'RFC4271' }]],
+      ['DTLS 1.0', [{ kind: 'id', body: 'ietf', id: 'RFC4347' }]],
+      ['DTLS 1.2', [{ kind: 'id', body: 'ietf', id: 'RFC6347' }]],
+    ];
+    for (const [name, targets] of cases) {
+      const key = nameKey(name);
+      expect(HAND_NAMES.get(key), name).toEqual(targets);
+      expect(parseReference(name), name).toEqual({
+        target: { kind: 'name', key },
+        written: name,
+      });
+    }
+    expect(HAND_NAMES.has(nameKey('IMAP4'))).toBe(false);
   });
 });
 

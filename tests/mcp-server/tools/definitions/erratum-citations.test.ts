@@ -7,8 +7,9 @@ import { expect, it } from 'vitest';
 import type { Erratum } from '../../../../src/domain/model.js';
 import { parseReference } from '../../../../src/domain/reference/parse.js';
 import { standardsGetSections } from '../../../../src/mcp-server/tools/definitions/standards-get-sections.tool.js';
+import { standardsListRequirements } from '../../../../src/mcp-server/tools/definitions/standards-list-requirements.tool.js';
 import { lookUp } from '../look-up.js';
-import { refusal } from '../read-back.js';
+import { call, refusal } from '../read-back.js';
 import { read } from '../read-sections.js';
 import { type FakeList, listed, section, silence, startTools, textOf } from '../tool-world.js';
 
@@ -158,4 +159,246 @@ it('reports the unavailable list', async () => {
   expect(await refusal(standardsGetSections, { document: url })).toMatchObject({
     reason: 'source_unavailable',
   });
+});
+
+it('resolves erratum-first pairs across get_documents, get_sections, and list_requirements', async () => {
+  await start({
+    texts: {
+      RFC9110: textOf('RFC9110', [
+        section('1', 'Introduction', ['A server MUST implement HTTP.']),
+        section('12.5.1', 'Accept', ['A client SHOULD send Accept.']),
+      ]),
+    },
+  });
+  const got = await lookUp({ references: ['EID 7138, RFC 9110'] });
+  expect(got.s.references).toMatchObject([
+    {
+      outcome: 'found',
+      documents: ['RFC9110'],
+      section: { section: '12.5.1' },
+      erratum: { id: '7138', status: 'verified' },
+    },
+  ]);
+  const sec = await read({ document: 'EID 7138, RFC 9110', errata: 'none' });
+  expect(sec.s.sections.map((s) => s.section)).toEqual(['12.5.1']);
+  const reqs = await call(standardsListRequirements, { document: 'EID 7138, RFC 9110' });
+  expect(reqs.s.statements.map((st) => st.section)).toEqual(['12.5.1']);
+  expect(reqs.text).toContain('A client SHOULD send Accept.');
+  expect(reqs.text).not.toContain('A server MUST implement HTTP.');
+});
+
+it('resolves RFC-first errata, STD/BCP pairs, RFC 7322 §4.8.6.5 citations, and of/for prepositions across all tools', async () => {
+  const errata1912: Erratum = {
+    id: '1912',
+    entryId: 'RFC2978',
+    sections: ['2.3'],
+    sectionText: '2.3',
+    status: 'verified',
+    url: 'https://www.rfc-editor.org/errata/eid1912',
+    original: 'old-charset',
+    corrected: 'new-charset',
+  };
+  const errata5794: Erratum = {
+    id: '5794',
+    entryId: 'RFC5545',
+    sections: [],
+    sectionText: 'ToC',
+    status: 'verified',
+    url: 'https://www.rfc-editor.org/errata/eid5794',
+  };
+  await startTools({
+    'ietf-rfc': {
+      bodies: ['ietf'],
+      entries: [
+        listed('ietf', 'RFC9110', 'HTTP Semantics'),
+        listed('ietf', 'RFC9112', 'HTTP/1.1'),
+        listed('ietf', 'RFC2978', 'IANA Charset Registration Procedures'),
+        listed('ietf', 'RFC5545', 'iCalendar'),
+      ],
+      groups: [
+        { id: 'STD97', members: ['RFC9110'] },
+        { id: 'BCP19', members: ['RFC2978'] },
+      ],
+      errata: { list: [...reports, errata1912, errata5794] },
+      texts: {
+        RFC9110: textOf('RFC9110', [
+          section('1', 'Introduction', ['A server MUST implement HTTP.']),
+          section('6.5.1', 'Trailer', ['A sender MAY generate trailers.']),
+          section('8', 'Eight', ['Section eight words.']),
+          section('12.5.1', 'Accept', ['A client SHOULD send Accept.']),
+        ]),
+        RFC2978: textOf('RFC2978', [
+          section('1', 'Intro', ['A charset MUST be registered.']),
+          section('2.3', 'Naming', ['A name SHOULD exclude single quotes.']),
+        ]),
+        RFC5545: textOf('RFC5545', [section('1', 'Intro', ['Calendar text.'])]),
+      },
+    },
+  });
+
+  // RFC-first, STD-first, title+erratum, section+erratum, and of/for forms all match EID 7138 on RFC9110 §12.5.1.
+  const rfc9110Forms = [
+    'RFC 9110 EID 7138',
+    'RFC 9110 (EID 7138)',
+    'RFC 9110, Errata ID 7138',
+    'RFC 9110 [Err7138]',
+    `RFC 9110 ${url}`,
+    'STD 97, EID 7138',
+    'RFC 9110 (HTTP Semantics), EID 7138',
+    'Section 12.5.1 of RFC 9110, EID 7138',
+    'EID 7138 of RFC 9110',
+    'Erratum ID 7138 for RFC 9110',
+  ];
+  const got9110 = await lookUp({ references: rfc9110Forms });
+  for (const row of got9110.s.references) {
+    expect(row, row.reference).toMatchObject({
+      outcome: 'found',
+      documents: ['RFC9110'],
+      section: { section: '12.5.1' },
+      erratum: {
+        id: '7138',
+        status: 'verified',
+        section_text: '12.5.1',
+        original: 'old',
+        corrected: 'new',
+      },
+    });
+  }
+
+  // RFC 7322 §4.8.6.5 and BCP 19 forms all resolve to RFC2978 §2.3 with erratum 1912.
+  const rfc2978Forms = [
+    'BCP 19, Erratum ID 1912',
+    'RFC Errata, Erratum ID 1912, RFC 2978',
+    '[Err1912]  RFC Errata, Erratum ID 1912, RFC 2978.',
+    '[Err1912] RFC Errata, Erratum ID 1912, RFC 2978, <https://www.rfc-editor.org/errata/eid1912>.',
+    'RFC 2978, RFC Errata, Erratum ID 1912',
+    'RFC Erratum, Erratum ID 1912, RFC 2978',
+  ];
+  const got2978 = await lookUp({ references: rfc2978Forms });
+  for (const row of got2978.s.references) {
+    expect(row, row.reference).toMatchObject({
+      outcome: 'found',
+      documents: ['RFC2978'],
+      section: { section: '2.3' },
+      erratum: {
+        id: '1912',
+        status: 'verified',
+        section_text: '2.3',
+        original: 'old-charset',
+        corrected: 'new-charset',
+      },
+    });
+  }
+
+  // Rejected, unplaced, fallback-section, and missing-section errata survive when RFC-first.
+  const gotSpecial = await lookUp({
+    references: ['RFC 9110 EID 7107', 'RFC 5545 EID 5794', 'RFC 9110 EID 4', 'RFC 9110 EID 5'],
+  });
+  expect(gotSpecial.s.references).toMatchObject([
+    {
+      outcome: 'found',
+      documents: ['RFC9110'],
+      section: { section: '6.5.1' },
+      erratum: { id: '7107', status: 'rejected' },
+    },
+    { outcome: 'found', documents: ['RFC5545'], erratum: { id: '5794', section_text: 'ToC' } },
+    { outcome: 'found', documents: ['RFC9110'], section: { section: '8' }, erratum: { id: '4' } },
+    { outcome: 'section_not_found', documents: ['RFC9110'], erratum: { id: '5' } },
+  ]);
+  expect(gotSpecial.s.references[1]).not.toHaveProperty('section');
+
+  // Single-document tools read ONLY the erratum's section (never the entire RFC).
+  for (const doc of ['RFC 9110 EID 7138', 'RFC 9110 (EID 7138)', 'EID 7138 of RFC 9110']) {
+    const sec = await read({ document: doc, errata: 'none' });
+    expect(
+      sec.s.sections.map((s) => s.section),
+      doc,
+    ).toEqual(['12.5.1']);
+    const reqs = await call(standardsListRequirements, { document: doc });
+    expect(
+      reqs.s.statements.map((st) => st.section),
+      doc,
+    ).toEqual(['12.5.1']);
+    expect(reqs.text, doc).toContain('A client SHOULD send Accept.');
+    expect(reqs.text, doc).not.toContain('A server MUST implement HTTP.');
+  }
+  for (const doc of [
+    'RFC Errata, Erratum ID 1912, RFC 2978',
+    '[Err1912]  RFC Errata, Erratum ID 1912, RFC 2978.',
+  ]) {
+    const sec = await read({ document: doc, errata: 'none' });
+    expect(
+      sec.s.sections.map((s) => s.section),
+      doc,
+    ).toEqual(['2.3']);
+    const reqs = await call(standardsListRequirements, { document: doc });
+    expect(
+      reqs.s.statements.map((st) => st.section),
+      doc,
+    ).toEqual(['2.3']);
+    expect(reqs.text, doc).toContain('A name SHOULD exclude single quotes.');
+    expect(reqs.text, doc).not.toContain('A charset MUST be registered.');
+  }
+
+  // Non-found and ambiguous guardrails stay strict.
+  const rejected = await lookUp({
+    references: [
+      'RFC 9110 (RFC Errata)',
+      'RFC 9110 EID 999999',
+      'RFC 9112 EID 7138',
+      'EID 7138, RFC 9112',
+      'RFC Errata, Erratum ID 1912, RFC 9110',
+      'EID 7138, EID 1912',
+      '[Err7138] RFC Errata, Erratum ID 1912, RFC 2978.',
+    ],
+  });
+  expect(rejected.s.references.map((r) => r.outcome)).toEqual([
+    'not_found',
+    'not_found',
+    'ambiguous',
+    'ambiguous',
+    'ambiguous',
+    'not_found',
+    'not_found',
+  ]);
+  expect(await refusal(standardsGetSections, { document: 'RFC 9112 EID 7138' })).toMatchObject({
+    reason: 'ambiguous_document',
+  });
+  expect(await refusal(standardsGetSections, { document: 'RFC 9110 (RFC Errata)' })).toMatchObject({
+    reason: 'document_not_found',
+  });
+});
+
+it('reports unavailable for RFC-first and RFC 7322 erratum citations when ietf-errata fails to load', async () => {
+  await startTools({
+    'ietf-rfc': {
+      bodies: ['ietf'],
+      entries: [
+        listed('ietf', 'RFC9110', 'HTTP Semantics'),
+        listed('ietf', 'RFC2978', 'IANA Charset Registration Procedures'),
+      ],
+      errata: { list: [], fails: 'error' },
+    },
+  });
+  const got = await lookUp({
+    references: [
+      'RFC 9110 EID 7138',
+      'EID 7138, RFC 9110',
+      'RFC Errata, Erratum ID 1912, RFC 2978',
+    ],
+  });
+  for (const row of got.s.references) {
+    expect(row, row.reference).toMatchObject({
+      outcome: 'unavailable',
+      guidance: expect.stringMatching(/errat/i),
+    });
+  }
+  expect(await refusal(standardsGetSections, { document: 'RFC 9110 EID 7138' })).toMatchObject({
+    reason: 'source_unavailable',
+  });
+  expect(
+    await refusal(standardsListRequirements, {
+      document: 'RFC Errata, Erratum ID 1912, RFC 2978',
+    }),
+  ).toMatchObject({ reason: 'source_unavailable' });
 });

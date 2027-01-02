@@ -448,6 +448,12 @@ function resolveGroup(id: string, catalog: CatalogLookup): ResolvedReference {
   return parts.length > 0 ? found(parts) : missing([]);
 }
 
+const byNistCandidate = (a: CatalogEntry, b: CatalogEntry) =>
+  Number(a.currency.isDraft ?? false) - Number(b.currency.isDraft ?? false) ||
+  Number(a.id.endsWith('-sup')) - Number(b.id.endsWith('-sup')) ||
+  newestFirst(a, b) ||
+  a.id.localeCompare(b.id, 'en');
+
 function resolveUrl(
   target: Extract<ReferenceTarget, { kind: 'url' }>,
   catalog: CatalogLookup,
@@ -466,6 +472,18 @@ function resolveUrl(
   for (const { target: guess, isSame } of urlGuesses(target)) {
     // An editor link can itself be a dated publication or a series shortlink.
     if (draft.length > 0 && !isSame) continue;
+    // Offer every catalog publication of a NIST number without emitting `needs` for an unknown legacy qualifier.
+    if (!isSame && guess.kind === 'series' && guess.body === 'nist') {
+      const group = catalog.group(guess.series);
+      const candidates = uniqueEntries([
+        ...catalog.series(guess.series),
+        ...group,
+        ...group.flatMap(({ series }) => (series ? catalog.series(series) : [])),
+        ...catalog.series(`${guess.series}-sup`),
+      ]).toSorted(byNistCandidate);
+      near.push(...candidates);
+      continue;
+    }
     const isPlain =
       target.version === undefined ||
       !('version' in guess || 'body' in guess || guess.kind === 'url');
@@ -683,7 +701,7 @@ function resolveName(
     if (parts.length > 1) return { outcome: 'ambiguous', candidates: parts };
     // Protocol versions are part of the hand-written name. The RFCs themselves carry no version.
     if (hand && entries.every((entry) => entry.id.startsWith('RFC')) && !isoDate(version)) {
-      return missing([], { missingVersion: version });
+      return missing(entries, { missingVersion: version });
     }
     return entries.every((entry) => entry.version !== undefined)
       ? missing(entries, { missingVersion: version })
@@ -756,6 +774,9 @@ function namedInTitle({ title }: CatalogEntry): { others: Set<string>; words: st
   };
 }
 
+/** Words that introduce or join an RFC erratum citation (RFC 7322 §4.8.6.5 and prepositions), valid only alongside a single report id. */
+const ERRATUM_WORDS: ReadonlySet<string> = new Set(['rfc errata', 'rfc erratum', 'of', 'for']);
+
 /** An unmatched text by the identifiers in it: one document when they agree and the rest describes it, and candidates otherwise. An identifier that is part of the document's own title counts for nothing beside that title. */
 function resolveMentions(
   { mentions = [], unmentioned = '' }: ParsedCitation,
@@ -787,13 +808,17 @@ function resolveMentions(
     );
   });
   const [only] = shared;
+  const isErratumNote = reports.size === 1 && ERRATUM_WORDS.has(unmentioned);
   if (
     only &&
     shared.length === 1 &&
     known.length === mentions.length &&
-    isDescription(unmentioned, only, mentions[0]?.name)
+    (isErratumNote || isDescription(unmentioned, only, mentions[0]?.name))
   ) {
-    const exact = known.find(({ result }) => result.version !== undefined) ?? first;
+    const exact =
+      known.find(({ result }) => result.erratum !== undefined) ??
+      known.find(({ result }) => result.version !== undefined) ??
+      first;
     const mentioned = known.find(({ locator }) => locator)?.locator;
     return {
       ...exact.result,

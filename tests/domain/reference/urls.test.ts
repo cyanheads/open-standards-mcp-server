@@ -168,9 +168,91 @@ describe('readUrl', () => {
     ['https://spec.graphql.org/September2026/', series('graphql', 'GRAPHQL', '2026-09')],
     ['http://facebook.github.io/graphql/June2018/', series('graphql', 'GRAPHQL', '2018-06')],
     ['https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final', id('nist', 'SP800-53r5')],
+    ['https://csrc.nist.gov/pubs/sp/800/53/r5/ipd', id('nist', 'SP800-53r5-ipd')],
+    ['https://csrc.nist.gov/pubs/sp/800/207/ipd', id('nist', 'SP800-207-ipd')],
+    ['https://csrc.nist.gov/pubs/fips/186-5/ipd', id('nist', 'FIPS186-5-ipd')],
+    ['https://csrc.nist.gov/pubs/sp/800/38/a/sup/final', id('nist', 'SP800-38A-sup')],
+    ['https://csrc.nist.gov/pubs/sp/800/63/b/sup/final', id('nist', 'SP800-63B-sup')],
+    ['https://csrc.nist.gov/pubs/sp/800/21/e2/final', id('nist', 'SP800-21-e2')],
     [
       'https://csrc.nist.gov/publications/detail/sp/800-57-part-1/rev-5/final',
       series('nist', 'SP800-57pt1', '5'),
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-22/rev-1a/final',
+      series('nist', 'SP800-22', '1'),
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-60/vol-1-rev-1/final',
+      series('nist', 'SP800-60v1', '1'),
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-60/vol-2-rev-1/final',
+      series('nist', 'SP800-60v2', '1'),
+    ],
+    ['https://csrc.nist.gov/publications/detail/sp/800-27/rev-a/final', id('nist', 'SP800-27R')],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-27/archive/2001-01-01',
+      id('nist', 'SP800-27'),
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-45/version-2/final',
+      series('nist', 'SP800-45', '2'),
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/draft',
+      id('nist', 'SP800-53r5-ipd'),
+    ],
+    ['https://csrc.nist.gov/publications/detail/sp/800-207/draft', id('nist', 'SP800-207-ipd')],
+    ['https://csrc.nist.gov/publications/detail/fips/186/5/draft', id('nist', 'FIPS186-5-ipd')],
+    ['https://csrc.nist.gov/publications/detail/fips/206/draft', id('nist', 'FIPS206-ipd')],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-38a/addendum/final',
+      id('nist', 'SP800-38A-sup'),
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-21/second-edition/archive/2005-12-01',
+      id('nist', 'SP800-21-e2'),
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-21/second-edition/final',
+      id('nist', 'SP800-21-e2'),
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-57-part-1/rev-5/draft',
+      id('nist', 'SP800-57pt1r5-ipd'),
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-38g/rev-1/draft',
+      id('nist', 'SP800-38Gr1-ipd'),
+    ],
+    ['https://csrc.nist.gov/publications/detail/sp/800-217/draft', id('nist', 'SP800-217-ipd')],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-60/vol-1-rev-1/draft',
+      id('nist', 'SP800-60v1r1-ipd'),
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/draft/extra',
+      { kind: 'url', url: 'csrc.nist.gov/publications/detail/sp/800-53/rev-5/draft/extra' },
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/draft/archive/2017-08-15',
+      {
+        kind: 'url',
+        url: 'csrc.nist.gov/publications/detail/sp/800-53/rev-5/draft/archive/2017-08-15',
+      },
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-207/draft/final',
+      { kind: 'url', url: 'csrc.nist.gov/publications/detail/sp/800-207/draft/final' },
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/sp/800-22/rev-999q/draft',
+      { kind: 'url', url: 'csrc.nist.gov/publications/detail/sp/800-22/rev-999q/draft' },
+    ],
+    [
+      'https://csrc.nist.gov/publications/detail/fips/186/5/unknown/final',
+      { kind: 'url', url: 'csrc.nist.gov/publications/detail/fips/186/5/unknown/final' },
     ],
     ['https://csrc.nist.gov/publications/detail/fips/140/3/final', series('nist', 'FIPS140', '3')],
     ['https://csrc.nist.gov/publications/detail/sp/800-171/final', id('nist', 'SP800-171')],
@@ -204,6 +286,14 @@ describe('readUrl', () => {
       'https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf',
       id('nist', 'SP800-38D'),
     ],
+    [
+      'https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a-add.pdf',
+      id('nist', 'SP800-38A-sup'),
+    ],
+    [
+      'https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-21e2.pdf',
+      id('nist', 'SP800-21-e2'),
+    ],
     ['https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf', id('nist', 'FIPS197')],
     ['https://nvlpubs.nist.gov/nistpubs/Legacy/FIPS/fipspub186.pdf', id('nist', 'FIPS186')],
     [
@@ -234,6 +324,25 @@ describe('readUrl', () => {
     ['https://doi.org/10.6028/NIST.FIPS.186', id('nist', 'FIPS186')],
     ['https://doi.org/10.6028/NIST.SP.800-126A', id('nist', 'SP800-126A')],
     ['https://doi.org/10.6028/NIST.SP.800-207', id('nist', 'SP800-207')],
+    ['https://doi.org/10.6028/NIST.SP.800-21e2', id('nist', 'SP800-21-e2')],
+    ['https://doi.org/10.6028/NIST.SP.800-38A-Add', id('nist', 'SP800-38A-sup')],
+    ['https://doi.org/10.6028/NIST.SP.800-63Bsup1', id('nist', 'SP800-63B-sup')],
+    ['https://doi.org/10.6028/NIST.SP.800-67ver1', series('nist', 'SP800-67', '1')],
+    [
+      'https://doi.org/10.6028/NIST.FIPS.186-5-draft',
+      { kind: 'url', url: 'doi.org/10.6028/nist.fips.186-5-draft' },
+    ],
+    [
+      'https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207-draft.pdf',
+      {
+        kind: 'url',
+        url: 'nvlpubs.nist.gov/nistpubs/specialpublications/nist.sp.800-207-draft.pdf',
+      },
+    ],
+    [
+      'https://doi.org/10.6028/NIST.SP.800-161r1-draft2',
+      { kind: 'url', url: 'doi.org/10.6028/nist.sp.800-161r1-draft2' },
+    ],
     [
       'https://modelcontextprotocol.io/specification/2025-11-25',
       series('mcp', 'MCP', '2025-11-25'),
@@ -500,6 +609,29 @@ describe('urlGuesses', () => {
       { isSame: true, target: id('oasis', 'MQTT-5.0', 'cs02') },
     ]);
     expect(guesses('https://docs.oasis-open.org/')).toEqual([]);
+  });
+
+  it('offers candidate-only base series guesses for unrecognized legacy CSRC detail URLs', () => {
+    expect(guesses('https://csrc.nist.gov/publications/detail/sp/800-22/rev-999q/final')).toEqual([
+      { isSame: false, target: series('nist', 'SP800-22') },
+    ]);
+    expect(guesses('https://csrc.nist.gov/publications/detail/sp/800-22/rev-999q/draft')).toEqual([
+      { isSame: false, target: series('nist', 'SP800-22') },
+    ]);
+    expect(
+      guesses('https://csrc.nist.gov/publications/detail/sp/800-60/vol-2-rev-xyz/final'),
+    ).toEqual([{ isSame: false, target: series('nist', 'SP800-60') }]);
+    expect(
+      guesses('https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/draft/extra'),
+    ).toEqual([{ isSame: false, target: series('nist', 'SP800-53') }]);
+    expect(
+      guesses('https://csrc.nist.gov/publications/detail/sp/800-57-part-1/rev-999q/final'),
+    ).toEqual([{ isSame: false, target: series('nist', 'SP800-57pt1') }]);
+    expect(guesses('https://csrc.nist.gov/publications/detail/fips/186/5/unknown/final')).toEqual([
+      { isSame: false, target: series('nist', 'FIPS186') },
+    ]);
+    expect(guesses('https://csrc.nist.gov/publications/detail/nistir/8259/final')).toEqual([]);
+    expect(guesses('https://csrc.nist.gov/publications/detail/sp/not-a-number/final')).toEqual([]);
   });
 
   it('knows nothing of an address on no publisher’s host', () => {

@@ -370,6 +370,44 @@ describe('a name', () => {
 
   it('with a version stays ambiguous between documents that state none', () => {
     expect(resolve('OAuth 3.0')).toEqual(resolve('OAuth'));
+    const rfcOnly = smallCatalog([
+      ...LISTINGS.filter(({ id }) => id !== 'draft-ietf-oauth-v2-1'),
+      {
+        id: 'RFC5849',
+        body: 'ietf',
+        aliases: ['RFC 5849'],
+        title: 'The OAuth 1.0 Protocol',
+        status: 'Informational',
+        published: '2010-04-20',
+        supersededBy: ['RFC6749'],
+        url: 'https://www.rfc-editor.org/rfc/rfc5849.html',
+      },
+    ]);
+    const withDraft = smallCatalog([
+      ...LISTINGS,
+      {
+        id: 'RFC5849',
+        body: 'ietf',
+        aliases: ['RFC 5849'],
+        title: 'The OAuth 1.0 Protocol',
+        status: 'Informational',
+        published: '2010-04-20',
+        supersededBy: ['RFC6749'],
+        url: 'https://www.rfc-editor.org/rfc/rfc5849.html',
+      },
+    ]);
+    expect(resolve('OAuth 1.0', withDraft)).toEqual(found('RFC5849'));
+    expect(resolve('OAuth 1', withDraft)).toEqual(found('RFC5849'));
+    expect(resolve('OAuth v1', withDraft)).toEqual(found('RFC5849'));
+    expect(resolve('IETF OAuth 1', withDraft)).toEqual(found('RFC5849'));
+    expect(resolve('OAuth 1.0', rfcOnly)).toEqual(found('RFC5849'));
+    expect(resolve('OAuth 1', rfcOnly)).toEqual(found('RFC5849'));
+    expect(resolve('OAuth 3.0', withDraft)).toEqual(resolve('OAuth', withDraft));
+    expect(resolve('OAuth 3.0', rfcOnly)).toEqual({
+      outcome: 'not_found',
+      missingVersion: '3.0',
+      near: ['RFC6749', 'RFC6750', 'RFC9700'],
+    });
   });
 
   it('with a version that several parts of a series have means the usual one', () => {
@@ -891,6 +929,245 @@ describe('a text with an identifier in it', () => {
     expect(
       resolve('HTTP Semantics, https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4'),
     ).toEqual({ ...found('RFC9110'), locator: { kind: 'anchor', value: 'section-15.6.4' } });
+    expect(resolve('RFC 9110 https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4')).toEqual({
+      ...found('RFC9110'),
+      locator: { kind: 'anchor', value: 'section-15.6.4' },
+    });
+  });
+
+  it('keeps non-erratum multi-mentions, date lookups, and IMAP4 missing-version candidates intact', () => {
+    const std62 = [3411, 3412, 3413, 3414, 3415, 3416, 3417, 3418].map((n) => ({
+      id: `RFC${n}`,
+      body: 'ietf' as const,
+      aliases: [`RFC ${n}`],
+      title: `SNMP Part ${n}`,
+      status: 'Internet Standard',
+      published: '2002-12',
+      url: `https://www.rfc-editor.org/rfc/rfc${n}.html`,
+    }));
+    const lookup = smallCatalog(
+      [
+        ...LISTINGS,
+        ...std62,
+        {
+          id: 'RFC9051',
+          body: 'ietf',
+          aliases: ['RFC 9051'],
+          title: 'Internet Message Access Protocol (IMAP) - Version 4rev2',
+          status: 'Proposed Standard',
+          published: '2021-08',
+          url: 'https://www.rfc-editor.org/rfc/rfc9051.html',
+        },
+      ],
+      { groups: { ...GROUPS, STD62: std62.map(({ id }) => id) } },
+    );
+    expect(resolve('IMAP4', lookup)).toEqual({
+      outcome: 'not_found',
+      missingVersion: '4',
+      near: ['RFC9051'],
+    });
+    expect(resolve('SNMP as of 2005', lookup)).toEqual({
+      ambiguous: std62.map(({ id }) => id),
+    });
+    expect(resolve('HTTP as of 2023', lookup)).toEqual({
+      ambiguous: ['RFC9110', 'RFC9111', 'RFC9112', 'RFC9113', 'RFC9114'],
+    });
+    expect(resolve('BCP 14, RFC 2119', lookup)).toEqual(found('RFC2119'));
+    expect(resolve('RFC 9110 (RFC Errata)', lookup)).toEqual({
+      outcome: 'not_found',
+      near: ['RFC9110'],
+    });
+    expect(resolve('RFC 9110 (RFC Erratum)', lookup)).toEqual({
+      outcome: 'not_found',
+      near: ['RFC9110'],
+    });
+    expect(resolve('RFC 9110 of', lookup)).toEqual({
+      outcome: 'not_found',
+      near: ['RFC9110'],
+    });
+    expect(resolve('RFC 9110 for', lookup)).toEqual({
+      outcome: 'not_found',
+      near: ['RFC9110'],
+    });
+    expect(resolve('BCP 14 of RFC 2119', lookup)).toEqual({
+      ambiguous: ['RFC2119', 'RFC8174'],
+    });
+  });
+
+  it('resolves RFC-first errata, RFC 7322 §4.8.6.5 citations, and of/for prepositions while rejecting mismatches and conflicts', () => {
+    const errata = new Map([
+      [
+        '7138',
+        {
+          id: '7138',
+          entryId: 'RFC9110',
+          status: 'verified' as const,
+          sections: ['12.5.1'],
+          sectionText: '12.5.1',
+          url: 'https://www.rfc-editor.org/errata/eid7138',
+        },
+      ],
+      [
+        '1912',
+        {
+          id: '1912',
+          entryId: 'RFC2978',
+          status: 'verified' as const,
+          sections: ['2.3'],
+          sectionText: '2.3',
+          url: 'https://www.rfc-editor.org/errata/eid1912',
+        },
+      ],
+      [
+        '7107',
+        {
+          id: '7107',
+          entryId: 'RFC9110',
+          status: 'rejected' as const,
+          sections: ['6.5.1'],
+          sectionText: '6.5.1',
+          url: 'https://www.rfc-editor.org/errata/eid7107',
+        },
+      ],
+      [
+        '5794',
+        {
+          id: '5794',
+          entryId: 'RFC5545',
+          status: 'verified' as const,
+          sections: [],
+          sectionText: 'ToC',
+          url: 'https://www.rfc-editor.org/errata/eid5794',
+        },
+      ],
+    ]);
+    const base = smallCatalog(
+      [
+        ...LISTINGS,
+        {
+          id: 'RFC2978',
+          body: 'ietf',
+          aliases: ['RFC 2978'],
+          title: 'IANA Charset Registration Procedures',
+          status: 'Best Current Practice',
+          published: '2000-10',
+          url: 'https://www.rfc-editor.org/rfc/rfc2978.html',
+        },
+        {
+          id: 'RFC5545',
+          body: 'ietf',
+          aliases: ['RFC 5545'],
+          title: 'Internet Calendaring and Scheduling Core Object Specification (iCalendar)',
+          status: 'Proposed Standard',
+          published: '2009-09',
+          url: 'https://www.rfc-editor.org/rfc/rfc5545.html',
+        },
+      ],
+      {
+        groups: {
+          ...GROUPS,
+          STD97: ['RFC9110'],
+          BCP19: ['RFC2978'],
+        },
+      },
+    );
+    const lookup: CatalogLookup = { ...base, erratum: (id) => errata.get(id) };
+    const eid7138 = {
+      found: ['RFC9110'],
+      erratum: errata.get('7138'),
+      locator: { kind: 'number', value: '12.5.1' },
+    };
+    const eid1912 = {
+      found: ['RFC2978'],
+      erratum: errata.get('1912'),
+      locator: { kind: 'number', value: '2.3' },
+    };
+    for (const input of [
+      'EID 7138, RFC 9110',
+      'RFC 9110 EID 7138',
+      'RFC 9110 (EID 7138)',
+      'RFC 9110, Errata ID 7138',
+      'RFC 9110, Erratum ID 7138',
+      'RFC 9110 [Err7138]',
+      'RFC 9110 https://www.rfc-editor.org/errata/eid7138',
+      'STD 97, EID 7138',
+      'RFC 9110 (HTTP Semantics), EID 7138',
+      'RFC 9110 EID 7138 (June 2022)',
+      'Section 12.5.1 of RFC 9110, EID 7138',
+      'EID 7138 of RFC 9110',
+      'Erratum ID 7138 for RFC 9110',
+      'EID 7138 of STD 97',
+    ]) {
+      expect(resolve(input, lookup), input).toEqual(eid7138);
+    }
+    for (const input of [
+      'BCP 19, Erratum ID 1912',
+      'RFC Errata, Erratum ID 1912, RFC 2978',
+      '[Err1912]  RFC Errata, Erratum ID 1912, RFC 2978.',
+      '[Err1912] RFC Errata, Erratum ID 1912, RFC 2978, <https://www.rfc-editor.org/errata/eid1912>.',
+      'RFC 2978, RFC Errata, Erratum ID 1912',
+      'RFC Erratum, Erratum ID 1912, RFC 2978',
+    ]) {
+      expect(resolve(input, lookup), input).toEqual(eid1912);
+    }
+    // Rejected and unplaced errata cited after their RFC stay intact.
+    expect(resolve('RFC 9110 EID 7107', lookup)).toEqual({
+      found: ['RFC9110'],
+      erratum: errata.get('7107'),
+      locator: { kind: 'number', value: '6.5.1' },
+    });
+    expect(resolve('RFC 5545 EID 5794', lookup)).toEqual({
+      found: ['RFC5545'],
+      erratum: errata.get('5794'),
+    });
+    // Explicit URL fragment overrides default erratum section while keeping the erratum.
+    expect(
+      resolve('https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4 EID 7138', lookup),
+    ).toEqual({
+      found: ['RFC9110'],
+      erratum: errata.get('7138'),
+      locator: { kind: 'anchor', value: 'section-15.6.4' },
+    });
+    expect(
+      resolve('RFC 9110, EID 7138, https://www.rfc-editor.org/rfc/rfc9110#section-15.6.4', lookup),
+    ).toEqual({
+      found: ['RFC9110'],
+      erratum: errata.get('7138'),
+      locator: { kind: 'anchor', value: 'section-15.6.4' },
+    });
+    // Mismatched RFC + erratum never return found.
+    expect(resolve('RFC 9112 EID 7138', lookup)).toEqual({ ambiguous: ['RFC9112', 'RFC9110'] });
+    expect(resolve('EID 7138, RFC 9112', lookup)).toEqual({ ambiguous: ['RFC9110', 'RFC9112'] });
+    expect(resolve('RFC Errata, Erratum ID 1912, RFC 9110', lookup)).toEqual({
+      ambiguous: ['RFC2978', 'RFC9110'],
+    });
+    expect(resolve('EID 7138 of RFC 9112', lookup)).toEqual({ ambiguous: ['RFC9110', 'RFC9112'] });
+    expect(resolve('BCP 14, EID 7138', lookup)).toEqual({
+      ambiguous: ['RFC2119', 'RFC8174', 'RFC9110'],
+    });
+    // Conflicting errata, missing errata, wrong title/date, and bare RFC Errata stay non-found.
+    expect(resolve('EID 7138, EID 1912', lookup)).toEqual({ outcome: 'not_found' });
+    expect(resolve('EID 7138, EID 7107', lookup)).toEqual({ outcome: 'not_found' });
+    expect(resolve('[Err7138] RFC Errata, Erratum ID 1912, RFC 2978.', lookup)).toEqual({
+      outcome: 'not_found',
+    });
+    expect(resolve('RFC 9110 EID 999999', lookup)).toEqual({
+      outcome: 'not_found',
+      near: ['RFC9110'],
+    });
+    expect(resolve('RFC 9110 EID 7138 (June 2021)', lookup)).toEqual({
+      outcome: 'not_found',
+      near: ['RFC9110'],
+    });
+    expect(resolve('RFC 9110 EID 7138 (HTTP Caching)', lookup)).toEqual({
+      outcome: 'not_found',
+      near: ['RFC9110'],
+    });
+    expect(resolve('RFC 9110 (RFC Errata)', lookup)).toEqual({
+      outcome: 'not_found',
+      near: ['RFC9110'],
+    });
+    expect(resolve('Errata 7138', lookup)).toEqual({ outcome: 'not_found' });
   });
 });
 
@@ -1400,6 +1677,193 @@ describe('what a request must still settle', () => {
       found('SP800-126Ar4'),
     );
     expect(resolve('SP 800-126A', lookup)).toEqual(found('SP800-126Ar4'));
+  });
+
+  it('resolves legacy CSRC drafts, addenda, second editions, and offers all series/group/sup candidates for unknown qualifiers', () => {
+    const nistEntries = [
+      ...LISTINGS,
+      {
+        id: 'SP800-22r1',
+        body: 'nist' as const,
+        series: 'SP800-22',
+        version: '1',
+        seriesDefault: true,
+        title: 'A Statistical Test Suite for Random and Pseudorandom Number Generators',
+        status: 'Final',
+        published: '2010-04',
+        url: 'https://csrc.nist.gov/pubs/sp/800/22/r1/upd1/final',
+      },
+      {
+        id: 'SP800-38A',
+        body: 'nist' as const,
+        series: 'SP800-38A',
+        seriesDefault: true,
+        title: 'Recommendation for Block Cipher Modes of Operation: Methods and Techniques',
+        status: 'Final',
+        published: '2001-12',
+        url: 'https://csrc.nist.gov/pubs/sp/800/38/a/final',
+      },
+      {
+        id: 'SP800-38Ar1-ipd',
+        body: 'nist' as const,
+        series: 'SP800-38A',
+        version: '1',
+        title: 'Recommendation for Block Cipher Modes of Operation: Methods and Techniques',
+        status: 'Initial Public Draft',
+        published: '2026-01',
+        url: 'https://csrc.nist.gov/pubs/sp/800/38/a/r1/ipd',
+      },
+      {
+        id: 'SP800-38A-sup',
+        body: 'nist' as const,
+        series: 'SP800-38A-sup',
+        seriesDefault: true,
+        title:
+          'Recommendation for Block Cipher Modes of Operation: Three Variants of Ciphertext Stealing',
+        status: 'Final',
+        published: '2010-10',
+        url: 'https://csrc.nist.gov/pubs/sp/800/38/a/sup/final',
+      },
+      {
+        id: 'SP800-60v1r1',
+        body: 'nist' as const,
+        series: 'SP800-60v1',
+        version: '1',
+        seriesDefault: true,
+        title: 'Guide for Mapping Types of Information and Information Systems: Volume 1',
+        status: 'Final',
+        published: '2008-08',
+        url: 'https://csrc.nist.gov/pubs/sp/800/60/v1/r1/final',
+      },
+      {
+        id: 'SP800-60v2r1',
+        body: 'nist' as const,
+        series: 'SP800-60v2',
+        version: '1',
+        seriesDefault: true,
+        title: 'Guide for Mapping Types of Information and Information Systems: Volume 2',
+        status: 'Final',
+        published: '2008-08',
+        url: 'https://csrc.nist.gov/pubs/sp/800/60/v2/r1/final',
+      },
+      {
+        id: 'SP800-60r2-iwd',
+        body: 'nist' as const,
+        series: 'SP800-60',
+        version: '2',
+        title: 'Guide for Mapping Types of Information and Information Systems',
+        status: 'Initial Working Draft',
+        published: '2026-06',
+        url: 'https://csrc.nist.gov/pubs/sp/800/60/r2/iwd',
+      },
+      {
+        id: 'SP800-57pt1r6-ipd',
+        body: 'nist' as const,
+        series: 'SP800-57pt1',
+        version: '6',
+        title: 'Recommendation for Key Management: Part 1 – General',
+        status: 'Initial Public Draft',
+        published: '2026-05',
+        url: 'https://csrc.nist.gov/pubs/sp/800/57/pt1/r6/ipd',
+      },
+    ];
+    const groups = {
+      ...GROUPS,
+      'SP800-60': ['SP800-60v1r1', 'SP800-60v2r1'],
+    };
+    const forward = smallCatalog(nistEntries, { groups });
+    const backward = smallCatalog(nistEntries.toReversed(), { groups });
+    for (const lookup of [forward, backward]) {
+      // Listed addendum resolves directly without detail lookup.
+      expect(
+        resolve('https://csrc.nist.gov/publications/detail/sp/800-38a/addendum/final', lookup),
+      ).toEqual(found('SP800-38A-sup'));
+      expect(resolve('SP 800-38A Addendum', lookup)).toEqual(found('SP800-38A-sup'));
+      expect(
+        resolve(
+          'https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38a-add.pdf',
+          lookup,
+        ),
+      ).toEqual(found('SP800-38A-sup'));
+
+      // Unlisted drafts and withdrawn second edition request exact ids via detail().
+      expect(
+        resolve('https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/draft', lookup),
+      ).toEqual({
+        outcome: 'not_found',
+        needs: { kind: 'entry', body: 'nist', ids: ['SP800-53r5-ipd'] },
+      });
+      expect(resolve('https://csrc.nist.gov/publications/detail/sp/800-207/draft', lookup)).toEqual(
+        {
+          outcome: 'not_found',
+          needs: { kind: 'entry', body: 'nist', ids: ['SP800-207-ipd'] },
+        },
+      );
+      expect(resolve('https://csrc.nist.gov/publications/detail/fips/186/5/draft', lookup)).toEqual(
+        {
+          outcome: 'not_found',
+          needs: { kind: 'entry', body: 'nist', ids: ['FIPS186-5-ipd'] },
+        },
+      );
+      expect(
+        resolve(
+          'https://csrc.nist.gov/publications/detail/sp/800-21/second-edition/archive/2005-12-01',
+          lookup,
+        ),
+      ).toEqual({
+        outcome: 'not_found',
+        needs: { kind: 'entry', body: 'nist', ids: ['SP800-21-e2'] },
+      });
+      expect(
+        resolve('https://csrc.nist.gov/publications/detail/sp/800-57-part-1/rev-5/draft', lookup),
+      ).toEqual({
+        outcome: 'not_found',
+        needs: { kind: 'entry', body: 'nist', ids: ['SP800-57pt1r5-ipd'] },
+      });
+      expect(resolve('FIPS 186-5 IPD', lookup)).toEqual({
+        outcome: 'not_found',
+        needs: { kind: 'entry', body: 'nist', ids: ['FIPS186-5-ipd'] },
+      });
+      expect(resolve('https://doi.org/10.6028/NIST.SP.800-21e2', lookup)).toEqual({
+        outcome: 'not_found',
+        needs: { kind: 'entry', body: 'nist', ids: ['SP800-21-e2'] },
+      });
+
+      // Unrecognized legacy qualifiers NEVER select an edition and NEVER emit needs.
+      expect(
+        resolve('https://csrc.nist.gov/publications/detail/sp/800-22/rev-999q/final', lookup),
+      ).toEqual({ outcome: 'not_found', near: ['SP800-22r1'] });
+      expect(
+        resolve('https://csrc.nist.gov/publications/detail/sp/800-22/rev-999q/draft', lookup),
+      ).toEqual({ outcome: 'not_found', near: ['SP800-22r1'] });
+      expect(
+        resolve('https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/draft/extra', lookup),
+      ).toEqual({ outcome: 'not_found', near: ['SP800-53r5'] });
+      expect(
+        resolve('https://csrc.nist.gov/publications/detail/sp/800-38a/bogus/final', lookup),
+      ).toEqual({
+        outcome: 'not_found',
+        near: ['SP800-38A', 'SP800-38A-sup', 'SP800-38Ar1-ipd'],
+      });
+      expect(
+        resolve('https://csrc.nist.gov/publications/detail/sp/800-60/vol-2-rev-xyz/final', lookup),
+      ).toEqual({
+        outcome: 'not_found',
+        near: ['SP800-60v1r1', 'SP800-60v2r1', 'SP800-60r2-iwd'],
+      });
+      expect(
+        resolve('https://csrc.nist.gov/publications/detail/sp/800-57/bogus/final', lookup),
+      ).toEqual({
+        outcome: 'not_found',
+        near: ['SP800-57pt1r5', 'SP800-57pt2r1', 'SP800-57pt1r6-ipd'],
+      });
+      expect(
+        resolve('https://csrc.nist.gov/publications/detail/fips/140/3/unknown/final', lookup),
+      ).toEqual({ outcome: 'not_found', near: ['FIPS140-3', 'FIPS140-2'] });
+      expect(
+        resolve('https://csrc.nist.gov/publications/detail/sp/800-999/bogus/final', lookup),
+      ).toEqual({ outcome: 'not_found' });
+    }
   });
 
   it('is nothing more once the publication has been read', () => {

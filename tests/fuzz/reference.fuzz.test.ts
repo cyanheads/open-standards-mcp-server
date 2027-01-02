@@ -22,7 +22,18 @@ const piece = fc.constantFrom(
   ...['§', '#', ' ', 'section ', 'appendix ', 'page ', 'line ', 'example ', 'control ', 'SC '],
   ...[' of ', ' in ', ' from ', ' as of ', '@', '(', ')', '[', ']', '"', '“', '`', '<', '>', '.'],
   ...['RFC ', '9110', '15.6.4', 'AC-2', '(3)', 'MQTT-3.1.0-2', 'MCP ', 'server/tools', 'SAML '],
-  ...['https://', 'www.rfc-editor.org/rfc/rfc9110', '%E0', '-', '2026-07', 'draft-a-07', '\u0301'],
+  ...['SP 800-38A ', 'Addendum', 'Second Edition', 'E2', 'FIPS 186-5 ', 'IPD', '2PD'],
+  ...['EID 7138', 'RFC Errata', 'SNMPv2c', 'MIME 1.0', 'HTTP/1.0', 'IGMPv1', 'BGP-4'],
+  ...[
+    'https://',
+    'www.rfc-editor.org/rfc/rfc9110',
+    'csrc.nist.gov/publications/detail/sp/800-53/rev-5/draft',
+    '%E0',
+    '-',
+    '2026-07',
+    'draft-a-07',
+    '\u0301',
+  ],
 );
 const anyText = fc.oneof(
   fc.string({ unit: 'binary', maxLength: 600 }),
@@ -79,6 +90,10 @@ describe('a citation', () => {
     ['RFC 9110 pages 12-14', rfc(9110), { kind: 'page', value: '12-14' }],
     ['SP 800-53 AC-2 (3)', sp('SP800-53'), { kind: 'control', value: 'ac-2.3' }],
     ['NIST SP 800-57 Part 1 Rev. 5', sp('SP800-57pt1', '5')],
+    ['SP 800-38Er1', sp('SP800-38E', '1')],
+    ['SP 800-38A Addendum', { kind: 'id', body: 'nist', id: 'SP800-38A-sup' }],
+    ['SP 800-21 Second Edition', { kind: 'id', body: 'nist', id: 'SP800-21-e2' }],
+    ['FIPS 186-5 IPD', { kind: 'id', body: 'nist', id: 'FIPS186-5-ipd' }],
     [
       'draft-ietf-oauth-v2-1-07',
       { kind: 'id', body: 'ietf', id: 'draft-ietf-oauth-v2-1', version: '07' },

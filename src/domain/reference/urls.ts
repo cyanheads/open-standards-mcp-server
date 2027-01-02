@@ -211,21 +211,42 @@ export function nistPublication(
   return { id: `${series}${suffix}`, series, ...(version !== undefined && { version }) };
 }
 
+/** The base identifier prefix and trailing segments of a pre-2024 CSRC `/publications/detail/` path. */
+function legacyCsrc(
+  path: readonly string[],
+): { base: string; rest: readonly string[] } | undefined {
+  const [root, detail, kind, number = '', ...rest] = path;
+  if (
+    root !== 'publications' ||
+    detail !== 'detail' ||
+    (kind !== 'sp' && kind !== 'fips') ||
+    number === ''
+  ) {
+    return undefined;
+  }
+  return { base: `${kind} ${number.replaceAll(/-(?=part|vol)|(?<=part|vol)-/g, ' ')}`, rest };
+}
+
 const csrc: Reader = (path) => {
   const publication = nistPublication(path);
   if (publication) return { kind: 'id', body: 'nist', id: publication.id };
   // The addresses from before 2024: `/publications/detail/sp/800-53/rev-5/final`, `/publications/detail/sp/800-63/3/final`, `/publications/detail/fips/140/3/final`.
-  const [, detail, kind, number = '', ...rest] = path;
-  if (detail !== 'detail' || (kind !== 'sp' && kind !== 'fips')) return;
+  const legacy = legacyCsrc(path);
+  if (!legacy) return;
+  const { base, rest } = legacy;
   // Keep all qualifiers together so an unrecognized one cannot silently select the first edition.
-  const stage = rest.findIndex((part) => part === 'archive' || part === 'final');
-  const qualifier = rest.slice(0, stage === -1 ? rest.length : stage).join('-');
-  const joined = /^\d+$/.test(qualifier) ? `-${qualifier}` : ` ${qualifier.replaceAll('-', ' ')}`;
-  return nistFirstEdition(
-    matchIdentifier(
-      `${kind} ${number.replaceAll(/-(?=part|vol)|(?<=part|vol)-/g, ' ')}${joined}`.trim(),
-    ),
-  );
+  const archive = rest.indexOf('archive');
+  const tail = archive === -1 ? rest.at(-1) : undefined;
+  const isDraft = tail === 'draft';
+  const end = archive !== -1 ? archive : tail === 'final' || isDraft ? -1 : rest.length;
+  const qualifier = rest.slice(0, end).join('-');
+  const joined =
+    qualifier === ''
+      ? ''
+      : /^\d+$/.test(qualifier)
+        ? `-${qualifier}`
+        : ` ${qualifier.replaceAll('-', ' ')}`;
+  return nistFirstEdition(matchIdentifier(`${base}${joined}${isDraft ? ' ipd' : ''}`.trim()));
 };
 
 /** File names hold the printed identifier: `NIST.SP.800-53r5.pdf`, `nistspecialpublication800-38d.pdf`, `fipspub186.pdf`. */
@@ -640,6 +661,13 @@ export function urlGuesses({ url }: Extract<ReferenceTarget, { kind: 'url' }>): 
         },
       },
     ];
+  }
+  if (host === 'csrc.nist.gov') {
+    const legacy = legacyCsrc(path);
+    const base = legacy && matchIdentifier(legacy.base);
+    return base?.kind === 'series'
+      ? [{ isSame: false, target: { kind: 'series', body: 'nist', series: base.series } }]
+      : [];
   }
   const spec = WHATWG_HOST.exec(host)?.[1];
   if (spec !== undefined) {

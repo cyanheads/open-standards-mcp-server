@@ -237,6 +237,7 @@ describe('a source', () => {
   it('has its printed name, and the id of a NIST publication in either style of name', () => {
     expect(Object.fromEntries(ids(definitions))).toEqual({
       'CNSSI 4009-2015': undefined,
+      'CNSSI 4009-2022': undefined,
       'FIPS 197': 'FIPS197',
       'FIPS 201': 'FIPS201',
       'FIPS 201-3': 'FIPS201-3',
@@ -268,7 +269,7 @@ describe('a source', () => {
       'NIST SP 800-57 Part 2 Rev.1': 'SP800-57pt2r1',
       'NIST SP 800-63-3': 'SP800-63-3',
       'NIST SP 800-63-4': 'SP800-63-4',
-      'NIST SP 800-63Bsup1': undefined,
+      'NIST SP 800-63Bsup1': 'SP800-63B-sup',
       'NIST SP 800-73pt1-5': 'SP800-73pt1-5',
       'NIST SP 800-86': 'SP800-86',
       'NIST SP 800-88 Rev. 1': 'SP800-88r1',
