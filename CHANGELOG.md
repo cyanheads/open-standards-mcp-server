@@ -2,6 +2,10 @@
 
 All notable changes to this project. Each entry links to its full per-version file in [changelog/](changelog/).
 
+## [0.2.3](changelog/0.2.x/0.2.3.md) — 2027-01-02
+
+Resolve historical protocol editions, RFC-first and RFC 7322 errata, and legacy NIST URLs, keep OASIS committee scans off call paths, and recover unreadable SQLite store rows.
+
 ## [0.2.2](changelog/0.2.x/0.2.2.md) — 2026-12-31
 
 Read OpenTelemetry Semantic Conventions by release, look up RFC errata by number and find definitions in Markdown and NIST glossaries.
