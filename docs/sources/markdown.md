@@ -40,7 +40,7 @@ A component is a tag at the start of a line whose name begins with a capital let
 - **Footnotes.** `[^1]` stays where it is used, and each `[^1]: …` line is a paragraph. Without the rule for it, a footnote that is only a link would be read as a link's definition and lost (SEP-2567).
 - **Definitions** come from a section headed exactly `Terminology`, `Definitions`, or `Glossary`. Either each subsection is a term (CloudEvents, OCI Runtime), or each list item that starts with a bold term and a colon is (OCI Distribution, MCP). For a single-file glossary the title itself supplies that context. A category such as `User Roles` can hold term headings one level deeper without being a term itself.
 - **Struck text keeps its `~~`.** Without them withdrawn text reads as live.
-- **A link gives its text, not its target.** Images and their alternative text are left out.
+- **A link gives its text, not its target.** Images and their alternative text are left out, except the label of a Shields badge (`img.shields.io/badge/…`), which holds the value of a status line or a stability cell.
 - **Superscripts** follow [`web.md`](web.md) § From tags to blocks: `2<sup>53</sup>` is `2^53`. `<sup>[end-2](#endpoints)</sup>` in OCI is a reference mark, and plain text.
 - **Anchors** written as `<a name="…">` go to the `ids` of the block, or of the section when they stand in a heading.
 - **`Block.keywords` is never set.** `**MUST**` is styling, and the documents' convention is capitals. A few keywords are not bold.
